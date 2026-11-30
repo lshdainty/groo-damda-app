@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:groo_damda_app/app/env.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
+import 'package:groo_damda_app/features/assistant/presentation/assistant_settings_section.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/avatar/p_avatar.dart';
@@ -305,7 +306,7 @@ class SettingsScreen extends ConsumerWidget {
             else if (auth.isLoading)
               loadingRegion(const _AccountRowSkeleton()),
 
-            for (final group in groups)
+            for (final group in groups) ...[
               // 목록 제목 위 16 — 첫 묶음도 계정 줄 아래 16(T2)
               Padding(
                 padding: const EdgeInsets.only(top: PSpacing.x4),
@@ -344,6 +345,10 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              // 담다 챗봇 — "앱" 묶음 바로 아래. 쓸 수 없는 사람에게는 구획째 없다(제 안에서 숨긴다)
+              if (group.label == l.settingsGroupApp)
+                const AssistantSettingsSection(),
+            ],
           ],
         ),
       ),

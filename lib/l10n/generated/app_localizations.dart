@@ -15210,6 +15210,378 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'금액 가림'**
   String get expCellHidden;
+
+  /// No description provided for @assistantName.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇'**
+  String get assistantName;
+
+  /// No description provided for @assistantSettingsSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇'**
+  String get assistantSettingsSection;
+
+  /// No description provided for @assistantSettingsSwitch.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇 쓰기'**
+  String get assistantSettingsSwitch;
+
+  /// No description provided for @assistantSettingsSwitchOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문과 내 가계부 기록으로 답해요'**
+  String get assistantSettingsSwitchOff;
+
+  /// 웹 assistant.settings.consentAt 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'{time}에 켰어요'**
+  String assistantSettingsConsentAt(String time);
+
+  /// No description provided for @assistantSettingsOffNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'꺼도 대화 이력과 키는 남아요'**
+  String get assistantSettingsOffNote;
+
+  /// No description provided for @assistantSettingsMaskNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'정확한 금액을 드리기 위해 답에서는 금액을 가리지 않아요'**
+  String get assistantSettingsMaskNote;
+
+  /// No description provided for @assistantSettingsLoadError.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇 설정을 불러오지 못했어요'**
+  String get assistantSettingsLoadError;
+
+  /// No description provided for @assistantSettingsTurnedOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇을 켰어요'**
+  String get assistantSettingsTurnedOn;
+
+  /// No description provided for @assistantSettingsTurnedOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇을 껐어요'**
+  String get assistantSettingsTurnedOff;
+
+  /// No description provided for @assistantKeyLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 키'**
+  String get assistantKeyLabel;
+
+  /// 웹 assistant.key.registered 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'등록됨 · {time}'**
+  String assistantKeyRegistered(String time);
+
+  /// No description provided for @assistantKeyRegisteredNoTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록됨'**
+  String get assistantKeyRegisteredNoTime;
+
+  /// No description provided for @assistantKeyNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록되지 않음'**
+  String get assistantKeyNone;
+
+  /// No description provided for @assistantKeyAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 넣기'**
+  String get assistantKeyAdd;
+
+  /// No description provided for @assistantKeyReplace.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기'**
+  String get assistantKeyReplace;
+
+  /// No description provided for @assistantKeyDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get assistantKeyDelete;
+
+  /// No description provided for @assistantKeyDialogTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 키 넣기'**
+  String get assistantKeyDialogTitle;
+
+  /// No description provided for @assistantKeyReplaceTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 키 바꾸기'**
+  String get assistantKeyReplaceTitle;
+
+  /// No description provided for @assistantKeyFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'API 키'**
+  String get assistantKeyFieldLabel;
+
+  /// No description provided for @assistantKeyPlaceholder.
+  ///
+  /// In ko, this message translates to:
+  /// **'sk-ant-…'**
+  String get assistantKeyPlaceholder;
+
+  /// No description provided for @assistantKeyHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'sk-ant- 로 시작하는 키를 붙여 넣어 주세요.'**
+  String get assistantKeyHelp;
+
+  /// No description provided for @assistantKeyWhere.
+  ///
+  /// In ko, this message translates to:
+  /// **'키는 Anthropic Console 의 API Keys 에서 만들 수 있어요. 요금은 이 키로 청구돼요.'**
+  String get assistantKeyWhere;
+
+  /// No description provided for @assistantKeyConsoleLink.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic Console 열기'**
+  String get assistantKeyConsoleLink;
+
+  /// No description provided for @assistantKeyShow.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 보이기'**
+  String get assistantKeyShow;
+
+  /// No description provided for @assistantKeyHide.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 가리기'**
+  String get assistantKeyHide;
+
+  /// No description provided for @assistantKeyPaste.
+  ///
+  /// In ko, this message translates to:
+  /// **'붙여넣기'**
+  String get assistantKeyPaste;
+
+  /// No description provided for @assistantKeySubmit.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록'**
+  String get assistantKeySubmit;
+
+  /// No description provided for @assistantKeyChecking.
+  ///
+  /// In ko, this message translates to:
+  /// **'키를 확인하는 중'**
+  String get assistantKeyChecking;
+
+  /// No description provided for @assistantKeyInvalidFormat.
+  ///
+  /// In ko, this message translates to:
+  /// **'sk-ant- 로 시작하는 키를 넣어 주세요.'**
+  String get assistantKeyInvalidFormat;
+
+  /// No description provided for @assistantKeyInvalidLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 길이가 맞지 않아요. 빠진 글자가 없는지 확인해 주세요.'**
+  String get assistantKeyInvalidLength;
+
+  /// No description provided for @assistantKeyPasteFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'붙여 넣지 못했어요. 칸에 직접 붙여 넣어 주세요.'**
+  String get assistantKeyPasteFailed;
+
+  /// No description provided for @assistantKeySaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'키를 등록했어요'**
+  String get assistantKeySaved;
+
+  /// No description provided for @assistantKeyDeleteTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'키를 지울까요?'**
+  String get assistantKeyDeleteTitle;
+
+  /// No description provided for @assistantKeyDeleteDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우면 담다 챗봇에 물을 수 없어요. 대화 이력은 남아요.'**
+  String get assistantKeyDeleteDesc;
+
+  /// No description provided for @assistantKeyDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'키를 지웠어요'**
+  String get assistantKeyDeleted;
+
+  /// No description provided for @assistantLimitLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루 요금 상한'**
+  String get assistantLimitLabel;
+
+  /// 웹 assistant.limit.help 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'{min} ~ {max} · 기본 {defaultLimit}'**
+  String assistantLimitHelp(String min, String max, String defaultLimit);
+
+  /// 웹 assistant.limit.outOfRange 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'{min} ~ {max} 사이로 정할 수 있어요'**
+  String assistantLimitOutOfRange(String min, String max);
+
+  /// No description provided for @assistantLimitBadFormat.
+  ///
+  /// In ko, this message translates to:
+  /// **'소수 둘째 자리까지 숫자로 넣어 주세요'**
+  String get assistantLimitBadFormat;
+
+  /// No description provided for @assistantLimitReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본으로'**
+  String get assistantLimitReset;
+
+  /// No description provided for @assistantLimitSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장'**
+  String get assistantLimitSave;
+
+  /// No description provided for @assistantLimitSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루 요금 상한을 바꿨어요'**
+  String get assistantLimitSaved;
+
+  /// No description provided for @assistantConsentTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇을 켜기 전에'**
+  String get assistantConsentTitle;
+
+  /// No description provided for @assistantConsentB1.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문과, 답에 필요한 내 가계부 · 일정 기록이 Anthropic 으로 보내져요.'**
+  String get assistantConsentB1;
+
+  /// 웹 assistant.consent.b2 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'요금은 내 Anthropic 키로 청구돼요. 하루 상한은 {amount} 이고 설정에서 바꿀 수 있어요.'**
+  String assistantConsentB2(String amount);
+
+  /// No description provided for @assistantConsentB3.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화는 담다에 저장되고, 마지막으로 물은 날부터 90일 뒤 지워져요. 언제든 끄고 지울 수 있어요.'**
+  String get assistantConsentB3;
+
+  /// No description provided for @assistantConsentAgree.
+  ///
+  /// In ko, this message translates to:
+  /// **'동의하고 켜기'**
+  String get assistantConsentAgree;
+
+  /// No description provided for @assistantConsentAgreeAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'동의하기'**
+  String get assistantConsentAgreeAgain;
+
+  /// No description provided for @assistantConsentCancel.
+  ///
+  /// In ko, this message translates to:
+  /// **'취소'**
+  String get assistantConsentCancel;
+
+  /// No description provided for @assistantConsentAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'안내가 바뀌었어요. 다시 읽고 동의해 주세요.'**
+  String get assistantConsentAgain;
+
+  /// No description provided for @assistantErrAssist001.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금은 담다 챗봇을 쓸 수 없어요.'**
+  String get assistantErrAssist001;
+
+  /// No description provided for @assistantErrAssist002.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 계정에서는 담다 챗봇을 쓸 수 없어요.'**
+  String get assistantErrAssist002;
+
+  /// No description provided for @assistantErrAssist003.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇이 꺼져 있어요. 설정에서 켜 주세요.'**
+  String get assistantErrAssist003;
+
+  /// No description provided for @assistantErrAssist004.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜기 전에 안내를 읽고 동의해 주세요.'**
+  String get assistantErrAssist004;
+
+  /// No description provided for @assistantErrAssist005.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 모양이 맞지 않아요. sk-ant- 로 시작하는 키를 넣어 주세요.'**
+  String get assistantErrAssist005;
+
+  /// No description provided for @assistantErrAssist006.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 이 이 키를 받지 않았어요. 키를 다시 확인해 주세요.'**
+  String get assistantErrAssist006;
+
+  /// No description provided for @assistantErrAssist007.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.'**
+  String get assistantErrAssist007;
+
+  /// 웹 assistant.error.ASSIST_008 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'{min} ~ {max} 사이로, 소수 둘째 자리까지 정할 수 있어요.'**
+  String assistantErrAssist008(String min, String max);
+
+  /// No description provided for @assistantErrAssist012.
+  ///
+  /// In ko, this message translates to:
+  /// **'안내가 바뀌었어요. 다시 읽고 동의해 주세요.'**
+  String get assistantErrAssist012;
+
+  /// No description provided for @assistantErrNetwork.
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷에 연결돼 있지 않아요.'**
+  String get assistantErrNetwork;
+
+  /// No description provided for @assistantErrUnknown.
+  ///
+  /// In ko, this message translates to:
+  /// **'문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.'**
+  String get assistantErrUnknown;
 }
 
 class _AppLocalizationsDelegate
