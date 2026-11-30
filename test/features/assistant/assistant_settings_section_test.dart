@@ -1,0 +1,457 @@
+// 설정 > 담다 챗봇 구획 — 상태별: 쓸 수 없음 · 불러오기 실패 · 꺼짐 · 다시 동의 필요 · 켜짐/키 없음 · 켜짐/키 있음 ·
+// 키 거절 · 키 모양 · 상한 범위 밖 · 상한 저장 · 키가 상태에 남지 않음. 진짜 요청 없음(가짜 저장소).
+//
+// 그림: `ASSIST_SHOT_OUT` 환경 변수 폴더에 상태별 PNG 를 쓴다(없으면 건너뜀). 실제 글꼴(Pretendard)로 그린다.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/core/network/api_exception.dart';
+import 'package:groo_damda_app/features/assistant/application/assistant_providers.dart';
+import 'package:groo_damda_app/features/assistant/data/assistant_settings_repository.dart';
+import 'package:groo_damda_app/features/assistant/domain/assistant_status.dart';
+import 'package:groo_damda_app/features/assistant/presentation/assistant_settings_section.dart';
+import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+
+import '../../support/plain_text.dart';
+import '../../support/real_fonts.dart';
+
+const _fakeKey = 'sk-ant-TESTONLY_not_a_real_key_0000';
+
+AssistantStatus _status({
+  bool available = true,
+  bool enabled = false,
+  String? consentAt,
+  bool consentRequired = true,
+  String limit = '0.30',
+  bool custom = false,
+  bool key = false,
+}) => AssistantStatus(
+  available: available,
+  enabled: enabled,
+  consentAt: consentAt,
+  consentRequired: consentRequired,
+  dailyCostLimit: limit,
+  dailyCostCustom: custom,
+  dailyCostMax: '1.00',
+  keyRegistered: key,
+  keyRegisteredAt: key ? '2026-11-30T05:03:00' : null,
+);
+
+class _Repo extends AssistantSettingsRepository {
+  _Repo(this.status, {this.keyError, this.loadError = false}) : super(Dio());
+  AssistantStatus status;
+  final String? keyError;
+  final bool loadError;
+  final settings = <Map<String, Object?>>[];
+  final keys = <String>[];
+  var deletes = 0;
+
+  @override
+  Future<AssistantStatus> getStatus() async {
+    if (loadError) throw ApiException(code: 'NETWORK', message: '');
+    return status;
+  }
+
+  @override
+  Future<AssistantStatus> updateSettings({
+    bool? enabled,
+    bool? consent,
+    String? dailyCostLimit,
+    bool resetDailyCostLimit = false,
+  }) async {
+    settings.add({
+      'enabled': ?enabled,
+      'consent': ?consent,
+      'dailyCostLimit': ?dailyCostLimit,
+      if (resetDailyCostLimit) 'resetDailyCostLimit': true,
+    });
+    if (dailyCostLimit == '0.99') {
+      throw ApiException(code: 'ASSIST_008', message: '', statusCode: 400);
+    }
+    return status;
+  }
+
+  @override
+  Future<AssistantStatus> registerKey(String apiKey) async {
+    keys.add(apiKey);
+    if (keyError != null) {
+      throw ApiException(code: keyError!, message: '', statusCode: 400);
+    }
+    return status;
+  }
+
+  @override
+  Future<AssistantStatus> deleteKey() async {
+    deletes++;
+    return status;
+  }
+}
+
+final _shotKey = GlobalKey();
+
+final _keyInput = find.descendant(
+  of: find.byKey(const ValueKey('assistant-key-field')),
+  matching: find.byType(TextField),
+);
+
+Future<(_Repo, ProviderContainer)> _pump(
+  WidgetTester tester,
+  _Repo repo, {
+  Brightness brightness = Brightness.light,
+  String locale = 'ko',
+}) async {
+  final container = ProviderContainer(
+    // 앱과 같이 자동 다시 받기는 끈다(session_scope appProviderRetry)
+    retry: (_, _) => null,
+    overrides: [
+      assistantSettingsRepositoryProvider.overrideWith((ref) async => repo),
+    ],
+  );
+  addTearDown(container.dispose);
+  tester.view.physicalSize = const Size(375 * 2, 1100 * 2);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: brightness == Brightness.dark
+            ? GrooTheme.dark()
+            : GrooTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: Locale(locale),
+        // 시트 · 확인창(루트 길잡이)까지 담는다
+        builder: (context, child) =>
+            RepaintBoundary(key: _shotKey, child: child),
+        home: Scaffold(
+          body: ListView(children: const [AssistantSettingsSection()]),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (repo, container);
+}
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  final out = Platform.environment['ASSIST_SHOT_OUT'];
+  if (out == null) return;
+  await tester.runAsync(() async {
+    final r =
+        _shotKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final img = await r.toImage(pixelRatio: 2);
+    final bytes = (await img.toByteData(format: ui.ImageByteFormat.png))!;
+    File('$out/$name.png').writeAsBytesSync(bytes.buffer.asUint8List());
+  });
+}
+
+void main() {
+  late AppLocalizations l;
+  setUpAll(() async {
+    await loadRealFonts();
+    l = await AppLocalizations.delegate.load(const Locale('ko'));
+  });
+
+  testWidgets('쓸 수 없음(available=false) — 구획째 없다', (tester) async {
+    await _pump(tester, _Repo(_status(available: false)));
+    expect(find.byKey(const ValueKey('assistant-settings')), findsNothing);
+    expect(findTextContaining('담다 챗봇'), findsNothing);
+  });
+
+  testWidgets('불러오기 실패 — 오류 글 + 다시 시도', (tester) async {
+    await _pump(tester, _Repo(_status(), loadError: true));
+    expect(
+      find.byKey(const ValueKey('assistant-settings-failed')),
+      findsOneWidget,
+    );
+    expect(findPlain(l.assistantSettingsLoadError), findsOneWidget);
+    await _shot(tester, '01-load-failed');
+  });
+
+  testWidgets('꺼짐 — 켜면 동의 알림 한 장, 동의해야 {enabled, consent}', (tester) async {
+    final (repo, _) = await _pump(tester, _Repo(_status()));
+    expect(findPlain(l.assistantSettingsSwitchOff), findsOneWidget);
+    expect(findPlain(l.assistantSettingsMaskNote), findsNothing);
+    expect(findPlain(l.assistantKeyNone), findsOneWidget);
+    await _shot(tester, '02-off');
+
+    // 취소하면 아무것도 보내지 않는다
+    await tester.tap(find.byKey(const ValueKey('assistant-switch')));
+    await tester.pumpAndSettle();
+    expect(findPlain(l.assistantConsentTitle), findsOneWidget);
+    expect(findPlain(l.assistantConsentB1), findsOneWidget);
+    expect(findPlain(l.assistantConsentB2(r'$0.30')), findsOneWidget);
+    expect(findPlain(l.assistantConsentB3), findsOneWidget);
+    await _shot(tester, '03-consent-sheet');
+    await tester.tap(findText(l.assistantConsentCancel));
+    await tester.pumpAndSettle();
+    expect(repo.settings, isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('assistant-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('assistant-consent-agree')));
+    await tester.pumpAndSettle();
+    expect(repo.settings, [
+      {'enabled': true, 'consent': true},
+    ]);
+  });
+
+  testWidgets('켜 둔 채 판이 낮다(consentRequired) — Callout → 다시 동의 {consent}', (
+    tester,
+  ) async {
+    final (repo, _) = await _pump(
+      tester,
+      _Repo(
+        _status(
+          enabled: true,
+          consentAt: '2026-11-01T01:05:00',
+          consentRequired: true,
+        ),
+      ),
+    );
+    expect(
+      find.byKey(const ValueKey('assistant-consent-again')),
+      findsOneWidget,
+    );
+    await _shot(tester, '04-consent-again');
+    await tester.tap(findText(l.assistantConsentReview));
+    await tester.pumpAndSettle();
+    expect(findPlain(l.assistantConsentAgain), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('assistant-consent-agree')));
+    await tester.pumpAndSettle();
+    expect(repo.settings, [
+      {'consent': true},
+    ]);
+  });
+
+  testWidgets('켜짐 · 키 없음 — 키 넣기 단추 · 금액 가리기 안내 · 끄기는 바로', (tester) async {
+    final (repo, _) = await _pump(
+      tester,
+      _Repo(
+        _status(
+          enabled: true,
+          consentAt: '2026-11-30T05:02:00',
+          consentRequired: false,
+        ),
+      ),
+    );
+    expect(findPlain(l.assistantKeyNone), findsOneWidget);
+    expect(find.byKey(const ValueKey('assistant-key-add')), findsOneWidget);
+    expect(findPlain(l.assistantSettingsMaskNote), findsOneWidget);
+    expect(findTextContaining('에 켰어요'), findsOneWidget);
+    await _shot(tester, '05-on-no-key');
+
+    await tester.tap(find.byKey(const ValueKey('assistant-switch')));
+    await tester.pumpAndSettle();
+    expect(findPlain(l.assistantConsentTitle), findsNothing);
+    expect(repo.settings, [
+      {'enabled': false},
+    ]);
+  });
+
+  testWidgets('켜짐 · 키 있음 — 등록 시각만, 바꾸기 · 지우기(확인창)', (tester) async {
+    final (repo, _) = await _pump(
+      tester,
+      _Repo(
+        _status(
+          enabled: true,
+          consentAt: '2026-11-30T05:02:00',
+          consentRequired: false,
+          key: true,
+        ),
+      ),
+    );
+    expect(findTextContaining('등록됨 · '), findsOneWidget);
+    expect(find.byKey(const ValueKey('assistant-key-replace')), findsOneWidget);
+    await _shot(tester, '06-on-key');
+
+    await tester.tap(find.byKey(const ValueKey('assistant-key-delete')));
+    await tester.pumpAndSettle();
+    expect(findPlain(l.assistantKeyDeleteTitle), findsOneWidget);
+    await _shot(tester, '07-key-delete-confirm');
+    await tester.tap(findText(l.assistantKeyDelete).last);
+    await tester.pumpAndSettle();
+    expect(repo.deletes, 1);
+  });
+
+  testWidgets('키 모양 — 보내지 않고 칸 아래 오류 · 값은 남긴다', (tester) async {
+    final (repo, _) = await _pump(tester, _Repo(_status()));
+    await tester.tap(find.byKey(const ValueKey('assistant-key-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(_keyInput, 'sk-proj-abcdefghijk');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-key-submit')));
+    await tester.pumpAndSettle();
+    expect(repo.keys, isEmpty);
+    expect(findPlain(l.assistantKeyInvalidFormat), findsOneWidget);
+    expect(
+      tester.widget<TextField>(_keyInput).controller!.text,
+      'sk-proj-abcdefghijk',
+    );
+
+    await tester.enterText(_keyInput, 'sk-ant-short');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-key-submit')));
+    await tester.pumpAndSettle();
+    expect(repo.keys, isEmpty);
+    expect(findPlain(l.assistantKeyInvalidLength), findsOneWidget);
+  });
+
+  testWidgets('키 거절(ASSIST_006) — 문장 · 보낸 뒤 칸은 비었다', (tester) async {
+    final (repo, _) = await _pump(
+      tester,
+      _Repo(_status(), keyError: 'ASSIST_006'),
+    );
+    await tester.tap(find.byKey(const ValueKey('assistant-key-add')));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(_keyInput);
+    // 가린 칸 · 사전 · 추천 · 자동 고침 · 자동 완성 끔
+    expect(field.obscureText, isTrue);
+    expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
+    expect(field.enableIMEPersonalizedLearning, isFalse);
+    expect(field.autofillHints ?? const <String>[], isEmpty);
+    await tester.enterText(_keyInput, _fakeKey);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-key-submit')));
+    await tester.pumpAndSettle();
+    expect(repo.keys, [_fakeKey]);
+    expect(findPlain(l.assistantErrAssist006), findsOneWidget);
+    expect(tester.widget<TextField>(_keyInput).controller!.text, isEmpty);
+    await _shot(tester, '08-key-rejected');
+  });
+
+  testWidgets('키 등록 성공 — 시트가 닫히고 키는 화면 · 상태 어디에도 없다', (tester) async {
+    final (repo, container) = await _pump(tester, _Repo(_status()));
+    await tester.tap(find.byKey(const ValueKey('assistant-key-add')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '09-key-sheet');
+    await tester.enterText(_keyInput, _fakeKey);
+    await tester.pump();
+    final ctrl = tester.widget<TextField>(_keyInput).controller!;
+    await tester.tap(find.byKey(const ValueKey('assistant-key-submit')));
+    await tester.pumpAndSettle();
+    expect(repo.keys, [_fakeKey]);
+    expect(ctrl.text, isEmpty, reason: '보낸 뒤 컨트롤러를 비운다');
+    expect(find.byKey(const ValueKey('assistant-key-field')), findsNothing);
+    // 화면의 어떤 글에도 키 조각이 없다
+    expect(findTextContaining('sk-ant-TESTONLY'), findsNothing);
+    expect(findTextContaining('0000'), findsNothing);
+    // 상태(provider)에는 키를 담는 칸이 없다 — 받은 값을 글로 펴도 키가 없다
+    final s = container.read(assistantStatusProvider).value!;
+    final dump = [
+      s.available,
+      s.enabled,
+      s.consentAt,
+      s.consentRequired,
+      s.dailyCostLimit,
+      s.dailyCostCustom,
+      s.dailyCostMax,
+      s.keyRegistered,
+      s.keyRegisteredAt,
+    ].join('|');
+    expect(dump.contains('sk-ant'), isFalse);
+  });
+
+  testWidgets('상한 — 범위 밖 · 저장(글자) · 서버 거절(ASSIST_008)', (tester) async {
+    final (repo, _) = await _pump(
+      tester,
+      _Repo(
+        _status(
+          enabled: true,
+          consentAt: '2026-11-30T05:02:00',
+          consentRequired: false,
+          key: true,
+          custom: true,
+          limit: '0.50',
+        ),
+      ),
+    );
+    final input = find.descendant(
+      of: find.byKey(const ValueKey('assistant-limit-field')),
+      matching: find.byType(TextField),
+    );
+    expect(tester.widget<TextField>(input).controller!.text, '0.50');
+    expect(findPlain(r'$0.01~$1.00 · 기본 $0.30'), findsOneWidget);
+    expect(find.byKey(const ValueKey('assistant-limit-reset')), findsOneWidget);
+
+    await tester.enterText(input, '1.5');
+    await tester.pump();
+    expect(
+      findPlain(l.assistantLimitOutOfRange(r'$0.01', r'$1.00')),
+      findsOneWidget,
+    );
+    await _shot(tester, '10-limit-out-of-range');
+    await tester.tap(find.byKey(const ValueKey('assistant-limit-save')));
+    await tester.pump();
+    expect(repo.settings, isEmpty, reason: '범위 밖은 보내지 않는다');
+
+    await tester.enterText(input, '0');
+    await tester.pump();
+    expect(
+      findPlain(l.assistantLimitOutOfRange(r'$0.01', r'$1.00')),
+      findsOneWidget,
+    );
+
+    await tester.enterText(input, '0.4');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-limit-save')));
+    await tester.pumpAndSettle();
+    expect(repo.settings.last, {'dailyCostLimit': '0.40'});
+
+    await tester.enterText(input, '0.99');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-limit-save')));
+    await tester.pumpAndSettle();
+    expect(
+      findPlain(l.assistantErrAssist008(r'$0.01', r'$1.00')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('assistant-limit-reset')));
+    await tester.pumpAndSettle();
+    expect(repo.settings.last, {'resetDailyCostLimit': true});
+  });
+
+  testWidgets('그림 — 다크 · 영어 켜짐/키 있음', (tester) async {
+    await _pump(
+      tester,
+      _Repo(
+        _status(
+          enabled: true,
+          consentAt: '2026-11-30T05:02:00',
+          consentRequired: false,
+          key: true,
+        ),
+      ),
+      brightness: Brightness.dark,
+    );
+    expect(tester.takeException(), isNull);
+    await _shot(tester, '11-on-key-dark');
+  });
+
+  testWidgets('그림 — 영어 켜짐/키 있음 · 넘침 없음', (tester) async {
+    await _pump(
+      tester,
+      _Repo(
+        _status(
+          enabled: true,
+          consentAt: '2026-11-30T05:02:00',
+          consentRequired: false,
+          key: true,
+        ),
+      ),
+      locale: 'en',
+    );
+    expect(tester.takeException(), isNull);
+    await _shot(tester, '12-on-key-en');
+  });
+}

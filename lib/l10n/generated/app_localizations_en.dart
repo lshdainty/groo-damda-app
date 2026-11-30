@@ -9080,4 +9080,226 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expCellHidden => 'amount hidden';
+
+  @override
+  String get assistantName => 'Damda Chatbot';
+
+  @override
+  String get assistantSettingsSection => 'Damda Chatbot';
+
+  @override
+  String get assistantSettingsSwitch => 'Use Damda Chatbot';
+
+  @override
+  String get assistantSettingsSwitchOff =>
+      'Answers your questions from your own records';
+
+  @override
+  String assistantSettingsConsentAt(String time) {
+    return 'Turned on $time';
+  }
+
+  @override
+  String get assistantSettingsOffNote =>
+      'Turning it off keeps your chat history and key';
+
+  @override
+  String get assistantSettingsMaskNote =>
+      'To give exact amounts, answers don\'t hide amounts';
+
+  @override
+  String get assistantSettingsLoadError => 'Couldn\'t load chatbot settings';
+
+  @override
+  String get assistantSettingsTurnedOn => 'Damda Chatbot is on.';
+
+  @override
+  String get assistantSettingsTurnedOff => 'Damda Chatbot is off.';
+
+  @override
+  String get assistantKeyLabel => 'Anthropic key';
+
+  @override
+  String assistantKeyRegistered(String time) {
+    return 'Added · $time';
+  }
+
+  @override
+  String get assistantKeyRegisteredNoTime => 'Added';
+
+  @override
+  String get assistantKeyNone => 'Not added';
+
+  @override
+  String get assistantKeyAdd => 'Add key';
+
+  @override
+  String get assistantKeyReplace => 'Replace';
+
+  @override
+  String get assistantKeyDelete => 'Delete';
+
+  @override
+  String get assistantKeyDialogTitle => 'Add Anthropic key';
+
+  @override
+  String get assistantKeyReplaceTitle => 'Replace Anthropic key';
+
+  @override
+  String get assistantKeyFieldLabel => 'API key';
+
+  @override
+  String get assistantKeyPlaceholder => 'sk-ant-…';
+
+  @override
+  String get assistantKeyHelp => 'Paste a key that starts with sk-ant-.';
+
+  @override
+  String get assistantKeyWhere =>
+      'You can create a key under API Keys in the Anthropic Console. Charges go to this key.';
+
+  @override
+  String get assistantKeyConsoleLink => 'Open Anthropic Console';
+
+  @override
+  String get assistantKeyShow => 'Show key';
+
+  @override
+  String get assistantKeyHide => 'Hide key';
+
+  @override
+  String get assistantKeyPaste => 'Paste';
+
+  @override
+  String get assistantKeySubmit => 'Add';
+
+  @override
+  String get assistantKeyChecking => 'Checking your key';
+
+  @override
+  String get assistantKeyInvalidFormat =>
+      'Enter a key that starts with sk-ant-.';
+
+  @override
+  String get assistantKeyInvalidLength =>
+      'The key length looks wrong. Check that nothing is missing.';
+
+  @override
+  String get assistantKeyPasteFailed =>
+      'Couldn\'t paste. Paste into the field directly.';
+
+  @override
+  String get assistantKeySaved => 'Key added.';
+
+  @override
+  String get assistantKeyDeleteTitle => 'Delete this key?';
+
+  @override
+  String get assistantKeyDeleteDesc =>
+      'You won\'t be able to ask until you add a key again. Your chat history stays.';
+
+  @override
+  String get assistantKeyDeleted => 'Key deleted.';
+
+  @override
+  String get assistantLimitLabel => 'Daily cost limit';
+
+  @override
+  String assistantLimitHelp(String min, String max, String defaultLimit) {
+    return '$min–$max · default $defaultLimit';
+  }
+
+  @override
+  String assistantLimitOutOfRange(String min, String max) {
+    return 'Set it between $min and $max';
+  }
+
+  @override
+  String get assistantLimitBadFormat =>
+      'Enter a number with up to two decimal places';
+
+  @override
+  String get assistantLimitReset => 'Reset';
+
+  @override
+  String get assistantLimitSave => 'Save';
+
+  @override
+  String get assistantLimitSaved => 'Daily cost limit updated.';
+
+  @override
+  String get assistantConsentTitle => 'Before you turn on Damda Chatbot';
+
+  @override
+  String get assistantConsentB1 =>
+      'Your question and the records needed to answer it (ledger and schedule) are sent to Anthropic.';
+
+  @override
+  String assistantConsentB2(String amount) {
+    return 'Charges go to your own Anthropic key. The daily limit is $amount and you can change it in Settings.';
+  }
+
+  @override
+  String get assistantConsentB3 =>
+      'Chats are saved in Damda and deleted 90 days after your last question. You can turn it off and delete them anytime.';
+
+  @override
+  String get assistantConsentAgree => 'Agree and turn on';
+
+  @override
+  String get assistantConsentAgreeAgain => 'Agree';
+
+  @override
+  String get assistantConsentCancel => 'Cancel';
+
+  @override
+  String get assistantConsentAgain =>
+      'The notice has changed. Please read it and agree again.';
+
+  @override
+  String get assistantErrAssist001 =>
+      'Damda Chatbot isn\'t available right now.';
+
+  @override
+  String get assistantErrAssist002 =>
+      'Damda Chatbot isn\'t available for this account.';
+
+  @override
+  String get assistantErrAssist003 =>
+      'Damda Chatbot is off. Turn it on in Settings.';
+
+  @override
+  String get assistantErrAssist004 =>
+      'Please read and agree before turning it on.';
+
+  @override
+  String get assistantErrAssist005 =>
+      'That doesn\'t look like a key. Enter one that starts with sk-ant-.';
+
+  @override
+  String get assistantErrAssist006 =>
+      'Anthropic didn\'t accept this key. Please check it again.';
+
+  @override
+  String get assistantErrAssist007 =>
+      'We couldn\'t check the key right now. Please try again shortly.';
+
+  @override
+  String assistantErrAssist008(String min, String max) {
+    return 'Set it between $min and $max, up to two decimal places.';
+  }
+
+  @override
+  String get assistantErrAssist012 =>
+      'The notice has changed. Please read it and agree again.';
+
+  @override
+  String get assistantErrNetwork => 'You\'re offline.';
+
+  @override
+  String get assistantErrUnknown =>
+      'Something went wrong. Please try again shortly.';
+
+  @override
+  String get assistantConsentReview => 'Review notice';
 }

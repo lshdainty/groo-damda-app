@@ -8535,4 +8535,208 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get expCellHidden => '금액 가림';
+
+  @override
+  String get assistantName => '담다 챗봇';
+
+  @override
+  String get assistantSettingsSection => '담다 챗봇';
+
+  @override
+  String get assistantSettingsSwitch => '담다 챗봇 쓰기';
+
+  @override
+  String get assistantSettingsSwitchOff => '질문과 내 가계부 기록으로 답해요';
+
+  @override
+  String assistantSettingsConsentAt(String time) {
+    return '$time에 켰어요';
+  }
+
+  @override
+  String get assistantSettingsOffNote => '꺼도 대화 이력과 키는 남아요';
+
+  @override
+  String get assistantSettingsMaskNote => '정확한 금액을 드리기 위해 답에서는 금액을 가리지 않아요';
+
+  @override
+  String get assistantSettingsLoadError => '담다 챗봇 설정을 불러오지 못했어요';
+
+  @override
+  String get assistantSettingsTurnedOn => '담다 챗봇을 켰어요.';
+
+  @override
+  String get assistantSettingsTurnedOff => '담다 챗봇을 껐어요.';
+
+  @override
+  String get assistantKeyLabel => 'Anthropic 키';
+
+  @override
+  String assistantKeyRegistered(String time) {
+    return '등록됨 · $time';
+  }
+
+  @override
+  String get assistantKeyRegisteredNoTime => '등록됨';
+
+  @override
+  String get assistantKeyNone => '등록되지 않음';
+
+  @override
+  String get assistantKeyAdd => '키 넣기';
+
+  @override
+  String get assistantKeyReplace => '바꾸기';
+
+  @override
+  String get assistantKeyDelete => '지우기';
+
+  @override
+  String get assistantKeyDialogTitle => 'Anthropic 키 넣기';
+
+  @override
+  String get assistantKeyReplaceTitle => 'Anthropic 키 바꾸기';
+
+  @override
+  String get assistantKeyFieldLabel => 'API 키';
+
+  @override
+  String get assistantKeyPlaceholder => 'sk-ant-…';
+
+  @override
+  String get assistantKeyHelp => 'sk-ant- 로 시작하는 키를 붙여넣어주세요.';
+
+  @override
+  String get assistantKeyWhere =>
+      '키는 Anthropic Console 의 API Keys 에서 만들 수 있어요. 요금은 이 키로 청구돼요.';
+
+  @override
+  String get assistantKeyConsoleLink => 'Anthropic Console 열기';
+
+  @override
+  String get assistantKeyShow => '키 보이기';
+
+  @override
+  String get assistantKeyHide => '키 가리기';
+
+  @override
+  String get assistantKeyPaste => '붙여넣기';
+
+  @override
+  String get assistantKeySubmit => '등록';
+
+  @override
+  String get assistantKeyChecking => '키를 확인하는 중';
+
+  @override
+  String get assistantKeyInvalidFormat => 'sk-ant- 로 시작하는 키를 넣어주세요.';
+
+  @override
+  String get assistantKeyInvalidLength => '키 길이가 맞지 않아요. 빠진 글자가 없는지 확인해주세요.';
+
+  @override
+  String get assistantKeyPasteFailed => '붙여넣지 못했어요. 칸에 직접 붙여넣어주세요.';
+
+  @override
+  String get assistantKeySaved => '키를 등록했어요.';
+
+  @override
+  String get assistantKeyDeleteTitle => '키를 지울까요?';
+
+  @override
+  String get assistantKeyDeleteDesc => '지우면 담다 챗봇에 물을 수 없어요. 대화 이력은 남아요.';
+
+  @override
+  String get assistantKeyDeleted => '키를 지웠어요.';
+
+  @override
+  String get assistantLimitLabel => '하루 요금 상한';
+
+  @override
+  String assistantLimitHelp(String min, String max, String defaultLimit) {
+    return '$min~$max · 기본 $defaultLimit';
+  }
+
+  @override
+  String assistantLimitOutOfRange(String min, String max) {
+    return '$min~$max 사이로 정할 수 있어요';
+  }
+
+  @override
+  String get assistantLimitBadFormat => '소수 둘째 자리까지 숫자로 넣어주세요';
+
+  @override
+  String get assistantLimitReset => '기본으로';
+
+  @override
+  String get assistantLimitSave => '저장';
+
+  @override
+  String get assistantLimitSaved => '하루 요금 상한을 바꿨어요.';
+
+  @override
+  String get assistantConsentTitle => '담다 챗봇을 켜기 전에';
+
+  @override
+  String get assistantConsentB1 =>
+      '질문과, 답에 필요한 내 가계부 · 일정 기록이 Anthropic 으로 보내져요.';
+
+  @override
+  String assistantConsentB2(String amount) {
+    return '요금은 내 Anthropic 키로 청구돼요. 하루 상한은 $amount 이고 설정에서 바꿀 수 있어요.';
+  }
+
+  @override
+  String get assistantConsentB3 =>
+      '대화는 담다에 저장되고, 마지막으로 물은 날부터 90일 뒤 지워져요. 언제든 끄고 지울 수 있어요.';
+
+  @override
+  String get assistantConsentAgree => '동의하고 켜기';
+
+  @override
+  String get assistantConsentAgreeAgain => '동의하기';
+
+  @override
+  String get assistantConsentCancel => '취소';
+
+  @override
+  String get assistantConsentAgain => '안내가 바뀌었어요. 다시 읽고 동의해주세요.';
+
+  @override
+  String get assistantErrAssist001 => '지금은 담다 챗봇을 쓸 수 없어요.';
+
+  @override
+  String get assistantErrAssist002 => '이 계정에서는 담다 챗봇을 쓸 수 없어요.';
+
+  @override
+  String get assistantErrAssist003 => '담다 챗봇이 꺼져 있어요. 설정에서 켜주세요.';
+
+  @override
+  String get assistantErrAssist004 => '켜기 전에 안내를 읽고 동의해주세요.';
+
+  @override
+  String get assistantErrAssist005 => '키 모양이 맞지 않아요. sk-ant- 로 시작하는 키를 넣어주세요.';
+
+  @override
+  String get assistantErrAssist006 => 'Anthropic 이 이 키를 받지 않았어요. 키를 다시 확인해주세요.';
+
+  @override
+  String get assistantErrAssist007 => '지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
+  String assistantErrAssist008(String min, String max) {
+    return '$min~$max 사이로, 소수 둘째 자리까지 정할 수 있어요.';
+  }
+
+  @override
+  String get assistantErrAssist012 => '안내가 바뀌었어요. 다시 읽고 동의해주세요.';
+
+  @override
+  String get assistantErrNetwork => '인터넷에 연결돼 있지 않아요.';
+
+  @override
+  String get assistantErrUnknown => '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
+  String get assistantConsentReview => '안내 보기';
 }
