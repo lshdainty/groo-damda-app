@@ -333,15 +333,13 @@ class _AssistantSettingsSectionState
                 key: const ValueKey('assistant-consent-again'),
                 tone: PCalloutTone.warning,
                 description: l.assistantConsentAgain,
-                actions: [
-                  PButton(
-                    label: l.assistantConsentAgreeAgain,
-                    variant: PButtonVariant.neutralOutline,
-                    size: PButtonSize.small,
-                    loading: _busy == _Busy.consent,
-                    onPressed: _busy != null ? null : () => _agreeAgain(s),
-                  ),
-                ],
+                // 웹과 같은 Callout 링크 "안내 보기" → 알림 한 장([동의하기])
+                link: PCalloutLink(
+                  label: l.assistantConsentReview,
+                  onPressed: () {
+                    if (_busy == null) _agreeAgain(s);
+                  },
+                ),
               ),
             ),
           if (s.enabled)

@@ -222,7 +222,7 @@ void main() {
       findsOneWidget,
     );
     await _shot(tester, '04-consent-again');
-    await tester.tap(findText(l.assistantConsentAgreeAgain));
+    await tester.tap(findText(l.assistantConsentReview));
     await tester.pumpAndSettle();
     expect(findPlain(l.assistantConsentAgain), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('assistant-consent-agree')));
@@ -380,7 +380,7 @@ void main() {
       matching: find.byType(TextField),
     );
     expect(tester.widget<TextField>(input).controller!.text, '0.50');
-    expect(findPlain(r'$0.01 ~ $1.00 · 기본 $0.30'), findsOneWidget);
+    expect(findPlain(r'$0.01~$1.00 · 기본 $0.30'), findsOneWidget);
     expect(find.byKey(const ValueKey('assistant-limit-reset')), findsOneWidget);
 
     await tester.enterText(input, '1.5');

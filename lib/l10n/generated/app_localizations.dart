@@ -15262,13 +15262,13 @@ abstract class AppLocalizations {
   /// No description provided for @assistantSettingsTurnedOn.
   ///
   /// In ko, this message translates to:
-  /// **'담다 챗봇을 켰어요'**
+  /// **'담다 챗봇을 켰어요.'**
   String get assistantSettingsTurnedOn;
 
   /// No description provided for @assistantSettingsTurnedOff.
   ///
   /// In ko, this message translates to:
-  /// **'담다 챗봇을 껐어요'**
+  /// **'담다 챗봇을 껐어요.'**
   String get assistantSettingsTurnedOff;
 
   /// No description provided for @assistantKeyLabel.
@@ -15340,7 +15340,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantKeyHelp.
   ///
   /// In ko, this message translates to:
-  /// **'sk-ant- 로 시작하는 키를 붙여 넣어 주세요.'**
+  /// **'sk-ant- 로 시작하는 키를 붙여넣어주세요.'**
   String get assistantKeyHelp;
 
   /// No description provided for @assistantKeyWhere.
@@ -15388,25 +15388,25 @@ abstract class AppLocalizations {
   /// No description provided for @assistantKeyInvalidFormat.
   ///
   /// In ko, this message translates to:
-  /// **'sk-ant- 로 시작하는 키를 넣어 주세요.'**
+  /// **'sk-ant- 로 시작하는 키를 넣어주세요.'**
   String get assistantKeyInvalidFormat;
 
   /// No description provided for @assistantKeyInvalidLength.
   ///
   /// In ko, this message translates to:
-  /// **'키 길이가 맞지 않아요. 빠진 글자가 없는지 확인해 주세요.'**
+  /// **'키 길이가 맞지 않아요. 빠진 글자가 없는지 확인해주세요.'**
   String get assistantKeyInvalidLength;
 
   /// No description provided for @assistantKeyPasteFailed.
   ///
   /// In ko, this message translates to:
-  /// **'붙여 넣지 못했어요. 칸에 직접 붙여 넣어 주세요.'**
+  /// **'붙여넣지 못했어요. 칸에 직접 붙여넣어주세요.'**
   String get assistantKeyPasteFailed;
 
   /// No description provided for @assistantKeySaved.
   ///
   /// In ko, this message translates to:
-  /// **'키를 등록했어요'**
+  /// **'키를 등록했어요.'**
   String get assistantKeySaved;
 
   /// No description provided for @assistantKeyDeleteTitle.
@@ -15424,7 +15424,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantKeyDeleted.
   ///
   /// In ko, this message translates to:
-  /// **'키를 지웠어요'**
+  /// **'키를 지웠어요.'**
   String get assistantKeyDeleted;
 
   /// No description provided for @assistantLimitLabel.
@@ -15436,19 +15436,19 @@ abstract class AppLocalizations {
   /// 웹 assistant.limit.help 와 같은 글
   ///
   /// In ko, this message translates to:
-  /// **'{min} ~ {max} · 기본 {defaultLimit}'**
+  /// **'{min}~{max} · 기본 {defaultLimit}'**
   String assistantLimitHelp(String min, String max, String defaultLimit);
 
   /// 웹 assistant.limit.outOfRange 와 같은 글
   ///
   /// In ko, this message translates to:
-  /// **'{min} ~ {max} 사이로 정할 수 있어요'**
+  /// **'{min}~{max} 사이로 정할 수 있어요'**
   String assistantLimitOutOfRange(String min, String max);
 
   /// No description provided for @assistantLimitBadFormat.
   ///
   /// In ko, this message translates to:
-  /// **'소수 둘째 자리까지 숫자로 넣어 주세요'**
+  /// **'소수 둘째 자리까지 숫자로 넣어주세요'**
   String get assistantLimitBadFormat;
 
   /// No description provided for @assistantLimitReset.
@@ -15466,7 +15466,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantLimitSaved.
   ///
   /// In ko, this message translates to:
-  /// **'하루 요금 상한을 바꿨어요'**
+  /// **'하루 요금 상한을 바꿨어요.'**
   String get assistantLimitSaved;
 
   /// No description provided for @assistantConsentTitle.
@@ -15514,7 +15514,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantConsentAgain.
   ///
   /// In ko, this message translates to:
-  /// **'안내가 바뀌었어요. 다시 읽고 동의해 주세요.'**
+  /// **'안내가 바뀌었어요. 다시 읽고 동의해주세요.'**
   String get assistantConsentAgain;
 
   /// No description provided for @assistantErrAssist001.
@@ -15532,43 +15532,43 @@ abstract class AppLocalizations {
   /// No description provided for @assistantErrAssist003.
   ///
   /// In ko, this message translates to:
-  /// **'담다 챗봇이 꺼져 있어요. 설정에서 켜 주세요.'**
+  /// **'담다 챗봇이 꺼져 있어요. 설정에서 켜주세요.'**
   String get assistantErrAssist003;
 
   /// No description provided for @assistantErrAssist004.
   ///
   /// In ko, this message translates to:
-  /// **'켜기 전에 안내를 읽고 동의해 주세요.'**
+  /// **'켜기 전에 안내를 읽고 동의해주세요.'**
   String get assistantErrAssist004;
 
   /// No description provided for @assistantErrAssist005.
   ///
   /// In ko, this message translates to:
-  /// **'키 모양이 맞지 않아요. sk-ant- 로 시작하는 키를 넣어 주세요.'**
+  /// **'키 모양이 맞지 않아요. sk-ant- 로 시작하는 키를 넣어주세요.'**
   String get assistantErrAssist005;
 
   /// No description provided for @assistantErrAssist006.
   ///
   /// In ko, this message translates to:
-  /// **'Anthropic 이 이 키를 받지 않았어요. 키를 다시 확인해 주세요.'**
+  /// **'Anthropic 이 이 키를 받지 않았어요. 키를 다시 확인해주세요.'**
   String get assistantErrAssist006;
 
   /// No description provided for @assistantErrAssist007.
   ///
   /// In ko, this message translates to:
-  /// **'지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.'**
+  /// **'지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
   String get assistantErrAssist007;
 
   /// 웹 assistant.error.ASSIST_008 와 같은 글
   ///
   /// In ko, this message translates to:
-  /// **'{min} ~ {max} 사이로, 소수 둘째 자리까지 정할 수 있어요.'**
+  /// **'{min}~{max} 사이로, 소수 둘째 자리까지 정할 수 있어요.'**
   String assistantErrAssist008(String min, String max);
 
   /// No description provided for @assistantErrAssist012.
   ///
   /// In ko, this message translates to:
-  /// **'안내가 바뀌었어요. 다시 읽고 동의해 주세요.'**
+  /// **'안내가 바뀌었어요. 다시 읽고 동의해주세요.'**
   String get assistantErrAssist012;
 
   /// No description provided for @assistantErrNetwork.
@@ -15580,8 +15580,14 @@ abstract class AppLocalizations {
   /// No description provided for @assistantErrUnknown.
   ///
   /// In ko, this message translates to:
-  /// **'문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.'**
+  /// **'문제가 생겼어요. 잠시 뒤 다시 시도해주세요.'**
   String get assistantErrUnknown;
+
+  /// No description provided for @assistantConsentReview.
+  ///
+  /// In ko, this message translates to:
+  /// **'안내 보기'**
+  String get assistantConsentReview;
 }
 
 class _AppLocalizationsDelegate

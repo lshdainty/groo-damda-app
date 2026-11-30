@@ -9111,10 +9111,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantSettingsLoadError => 'Couldn\'t load chatbot settings';
 
   @override
-  String get assistantSettingsTurnedOn => 'Damda Chatbot is on';
+  String get assistantSettingsTurnedOn => 'Damda Chatbot is on.';
 
   @override
-  String get assistantSettingsTurnedOff => 'Damda Chatbot is off';
+  String get assistantSettingsTurnedOff => 'Damda Chatbot is off.';
 
   @override
   String get assistantKeyLabel => 'Anthropic key';
@@ -9189,7 +9189,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t paste. Paste into the field directly.';
 
   @override
-  String get assistantKeySaved => 'Key added';
+  String get assistantKeySaved => 'Key added.';
 
   @override
   String get assistantKeyDeleteTitle => 'Delete this key?';
@@ -9199,14 +9199,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'You won\'t be able to ask until you add a key again. Your chat history stays.';
 
   @override
-  String get assistantKeyDeleted => 'Key deleted';
+  String get assistantKeyDeleted => 'Key deleted.';
 
   @override
   String get assistantLimitLabel => 'Daily cost limit';
 
   @override
   String assistantLimitHelp(String min, String max, String defaultLimit) {
-    return '$min – $max · default $defaultLimit';
+    return '$min–$max · default $defaultLimit';
   }
 
   @override
@@ -9225,7 +9225,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantLimitSave => 'Save';
 
   @override
-  String get assistantLimitSaved => 'Daily cost limit updated';
+  String get assistantLimitSaved => 'Daily cost limit updated.';
 
   @override
   String get assistantConsentTitle => 'Before you turn on Damda Chatbot';
@@ -9299,4 +9299,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantErrUnknown =>
       'Something went wrong. Please try again shortly.';
+
+  @override
+  String get assistantConsentReview => 'Review notice';
 }

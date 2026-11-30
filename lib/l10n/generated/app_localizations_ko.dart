@@ -8563,10 +8563,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantSettingsLoadError => '담다 챗봇 설정을 불러오지 못했어요';
 
   @override
-  String get assistantSettingsTurnedOn => '담다 챗봇을 켰어요';
+  String get assistantSettingsTurnedOn => '담다 챗봇을 켰어요.';
 
   @override
-  String get assistantSettingsTurnedOff => '담다 챗봇을 껐어요';
+  String get assistantSettingsTurnedOff => '담다 챗봇을 껐어요.';
 
   @override
   String get assistantKeyLabel => 'Anthropic 키';
@@ -8604,7 +8604,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantKeyPlaceholder => 'sk-ant-…';
 
   @override
-  String get assistantKeyHelp => 'sk-ant- 로 시작하는 키를 붙여 넣어 주세요.';
+  String get assistantKeyHelp => 'sk-ant- 로 시작하는 키를 붙여넣어주세요.';
 
   @override
   String get assistantKeyWhere =>
@@ -8629,16 +8629,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantKeyChecking => '키를 확인하는 중';
 
   @override
-  String get assistantKeyInvalidFormat => 'sk-ant- 로 시작하는 키를 넣어 주세요.';
+  String get assistantKeyInvalidFormat => 'sk-ant- 로 시작하는 키를 넣어주세요.';
 
   @override
-  String get assistantKeyInvalidLength => '키 길이가 맞지 않아요. 빠진 글자가 없는지 확인해 주세요.';
+  String get assistantKeyInvalidLength => '키 길이가 맞지 않아요. 빠진 글자가 없는지 확인해주세요.';
 
   @override
-  String get assistantKeyPasteFailed => '붙여 넣지 못했어요. 칸에 직접 붙여 넣어 주세요.';
+  String get assistantKeyPasteFailed => '붙여넣지 못했어요. 칸에 직접 붙여넣어주세요.';
 
   @override
-  String get assistantKeySaved => '키를 등록했어요';
+  String get assistantKeySaved => '키를 등록했어요.';
 
   @override
   String get assistantKeyDeleteTitle => '키를 지울까요?';
@@ -8647,23 +8647,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantKeyDeleteDesc => '지우면 담다 챗봇에 물을 수 없어요. 대화 이력은 남아요.';
 
   @override
-  String get assistantKeyDeleted => '키를 지웠어요';
+  String get assistantKeyDeleted => '키를 지웠어요.';
 
   @override
   String get assistantLimitLabel => '하루 요금 상한';
 
   @override
   String assistantLimitHelp(String min, String max, String defaultLimit) {
-    return '$min ~ $max · 기본 $defaultLimit';
+    return '$min~$max · 기본 $defaultLimit';
   }
 
   @override
   String assistantLimitOutOfRange(String min, String max) {
-    return '$min ~ $max 사이로 정할 수 있어요';
+    return '$min~$max 사이로 정할 수 있어요';
   }
 
   @override
-  String get assistantLimitBadFormat => '소수 둘째 자리까지 숫자로 넣어 주세요';
+  String get assistantLimitBadFormat => '소수 둘째 자리까지 숫자로 넣어주세요';
 
   @override
   String get assistantLimitReset => '기본으로';
@@ -8672,7 +8672,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantLimitSave => '저장';
 
   @override
-  String get assistantLimitSaved => '하루 요금 상한을 바꿨어요';
+  String get assistantLimitSaved => '하루 요금 상한을 바꿨어요.';
 
   @override
   String get assistantConsentTitle => '담다 챗봇을 켜기 전에';
@@ -8700,7 +8700,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantConsentCancel => '취소';
 
   @override
-  String get assistantConsentAgain => '안내가 바뀌었어요. 다시 읽고 동의해 주세요.';
+  String get assistantConsentAgain => '안내가 바뀌었어요. 다시 읽고 동의해주세요.';
 
   @override
   String get assistantErrAssist001 => '지금은 담다 챗봇을 쓸 수 없어요.';
@@ -8709,32 +8709,34 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantErrAssist002 => '이 계정에서는 담다 챗봇을 쓸 수 없어요.';
 
   @override
-  String get assistantErrAssist003 => '담다 챗봇이 꺼져 있어요. 설정에서 켜 주세요.';
+  String get assistantErrAssist003 => '담다 챗봇이 꺼져 있어요. 설정에서 켜주세요.';
 
   @override
-  String get assistantErrAssist004 => '켜기 전에 안내를 읽고 동의해 주세요.';
+  String get assistantErrAssist004 => '켜기 전에 안내를 읽고 동의해주세요.';
 
   @override
-  String get assistantErrAssist005 => '키 모양이 맞지 않아요. sk-ant- 로 시작하는 키를 넣어 주세요.';
+  String get assistantErrAssist005 => '키 모양이 맞지 않아요. sk-ant- 로 시작하는 키를 넣어주세요.';
 
   @override
-  String get assistantErrAssist006 =>
-      'Anthropic 이 이 키를 받지 않았어요. 키를 다시 확인해 주세요.';
+  String get assistantErrAssist006 => 'Anthropic 이 이 키를 받지 않았어요. 키를 다시 확인해주세요.';
 
   @override
-  String get assistantErrAssist007 => '지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  String get assistantErrAssist007 => '지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
   String assistantErrAssist008(String min, String max) {
-    return '$min ~ $max 사이로, 소수 둘째 자리까지 정할 수 있어요.';
+    return '$min~$max 사이로, 소수 둘째 자리까지 정할 수 있어요.';
   }
 
   @override
-  String get assistantErrAssist012 => '안내가 바뀌었어요. 다시 읽고 동의해 주세요.';
+  String get assistantErrAssist012 => '안내가 바뀌었어요. 다시 읽고 동의해주세요.';
 
   @override
   String get assistantErrNetwork => '인터넷에 연결돼 있지 않아요.';
 
   @override
-  String get assistantErrUnknown => '문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.';
+  String get assistantErrUnknown => '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
+  String get assistantConsentReview => '안내 보기';
 }
