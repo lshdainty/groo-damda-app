@@ -48,7 +48,9 @@ class AssistantChatRepository {
         data: {'question': question, 'conversation': ?conversation},
         options: Options(
           responseType: ResponseType.stream,
-          headers: {'Accept': 'text/event-stream'},
+          // 시작 전 거절은 JSON 봉투로 온다 — 받을 수 있는 두 형식을 다 알린다.
+          // 흐름만 적으면 서버가 봉투 대신 401(COMMON_411)을 낸다.
+          headers: {'Accept': 'text/event-stream, application/json'},
           // 머리를 기다리는 시간도 멈춤 시계와 같게 — 그 뒤 청크 사이는 [parseAssistantSse] 가 잰다
           receiveTimeout: stall,
           extra: {kSilentErrorToast: true},

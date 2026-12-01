@@ -154,6 +154,15 @@ void main() {
     expect(adapter.requests[0].responseType, ResponseType.stream);
   });
 
+  _quietTest('Accept — 흐름과 JSON 봉투 두 형식을 다 받는다고 알린다', () async {
+    final (repo, adapter, _) = await _repo((_) => _sse(_answered));
+    await _ask(repo);
+    await _ask(repo, conversation: 'ABCDEFGHIJKLMNOPQRSTUVWX');
+    for (final r in adapter.requests) {
+      expect(r.headers['Accept'], 'text/event-stream, application/json');
+    }
+  });
+
   _quietTest('본문은 두 칸만 — 처음엔 conversation 없이, 다음엔 받은 표시 그대로', () async {
     final (repo, adapter, _) = await _repo((_) => _sse(_answered));
     final events = await _ask(repo);
@@ -175,6 +184,10 @@ void main() {
       (409, 'ASSIST_013'),
       (400, 'key_missing'),
       (429, 'daily_cost'),
+      (429, 'daily_calls'),
+      (429, 'too_many'),
+      (429, 'busy'),
+      (409, 'conversation_busy'),
       (502, 'ASSIST_009'),
       (504, 'ASSIST_010'),
       (404, 'unknown_conversation'),
