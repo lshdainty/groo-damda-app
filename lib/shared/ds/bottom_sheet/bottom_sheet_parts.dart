@@ -173,7 +173,12 @@ class PBottomSheetSurface extends StatelessWidget {
                 top: Radius.circular(topRadius),
               ),
             ),
+            // 고정 높이(스냅 높이)면 그 높이를 내용에 그대로 넘긴다 — 느슨하게 넘기면 내용이 제 높이로 줄어
+            // 본문이 남는 자리를 채우지 못하고 바닥이 내용 바로 아래에 붙는다([PBottomSheetContent] 의 "채운다")
             child: Stack(
+              fit: fixedHeight && maxHeight.isFinite
+                  ? StackFit.expand
+                  : StackFit.loose,
               children: [
                 Padding(
                   padding: EdgeInsets.only(

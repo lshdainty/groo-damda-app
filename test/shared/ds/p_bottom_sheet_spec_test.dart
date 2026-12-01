@@ -819,6 +819,46 @@ void main() {
         expect(800 - sheet.top, closeTo(320, 0.5));
       });
 
+      testWidgets('고정 높이 시트는 본문이 남는 자리를 채우고 바닥 줄이 시트 바닥에 선다', (tester) async {
+        await pumpHost(tester);
+        await show<void>(
+          tester,
+          snaps: const [0.9],
+          content: _content(description: false),
+        );
+        final sheet = _rect(tester, _root);
+        expect(sheet.height, closeTo(720, 0.01));
+        final footer = _rect(tester, const ValueKey('p-bottom-sheet-footer'));
+        final body = _rect(tester, const ValueKey('p-bottom-sheet-body'));
+        // 짧은 본문이어도 바닥 줄은 시트 아래 변에, 본문은 머리 아래부터 바닥 줄 위까지
+        expect(footer.bottom, closeTo(sheet.bottom, 0.5));
+        expect(body.bottom, closeTo(footer.top, 0.5));
+        expect(body.height, greaterThan(400));
+
+        // 낮은 스냅 높이에서도 시트(90%)는 그대로 채워져 있다 — 보이는 만큼만 화면에 남는다
+        await tester.tap(find.byKey(const ValueKey('p-bottom-sheet-close')));
+        await tester.pumpAndSettle();
+        await show<void>(
+          tester,
+          snaps: const [0.4, 0.9],
+          content: _content(description: false),
+        );
+        final low = _rect(tester, _root);
+        expect(
+          _rect(tester, const ValueKey('p-bottom-sheet-footer')).bottom,
+          closeTo(low.bottom, 0.5),
+        );
+      });
+
+      testWidgets('고정 높이가 아닌 시트는 내용만큼 — 바닥 줄이 본문 바로 아래에 선다', (tester) async {
+        await pumpHost(tester);
+        await show<void>(tester, content: _content(description: false));
+        final sheet = _rect(tester, _root);
+        final footer = _rect(tester, const ValueKey('p-bottom-sheet-footer'));
+        expect(footer.bottom, closeTo(sheet.bottom, 0.5));
+        expect(sheet.height, lessThan(400));
+      });
+
       testWidgets('손잡이를 누르면 다음 높이로, 가장 높은 높이에서 누르면 닫는다', (tester) async {
         await pumpHost(tester);
         await show<void>(tester, snaps: const [0.4, 0.9]);

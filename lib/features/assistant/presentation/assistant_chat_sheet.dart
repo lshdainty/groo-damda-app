@@ -29,15 +29,13 @@ import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
 /// 담다 챗봇 시트를 띄운다(디자인 "정해진 화면" 폰 — 전체 탭 줄 → Bottom Sheet 높이 90%).
 ///
 /// 높이는 시트 최대(화면의 90%)에 고정한다 — 스냅 높이 하나(손잡이를 누르거나 끌어내리면 닫힌다). 닫으면 흐르던 묻기도
-/// 끊긴다(대화 상태가 버려지면서 취소).
-///
-/// 내용을 그 높이에 꽉 채워(`SizedBox.expand`) 본문이 남는 자리를 차지하게 한다 — 그래야 바닥 줄(입력 줄)이 대화가
-/// 짧아도 시트 바닥에 선다. 시트 표면이 고정 높이를 내용에 느슨하게 넘겨서, 채우지 않으면 바닥 줄이 내용 바로 아래에 붙는다.
+/// 끊긴다(대화 상태가 버려지면서 취소). 고정 높이 시트라 본문이 남는 자리를 채우고, 바닥 줄(입력 줄)은 대화가 짧아도 시트
+/// 바닥에 선다.
 Future<void> showAssistantChatSheet(BuildContext context) =>
     PBottomSheet.show<void>(
       context,
       snapPoints: const [kBottomSheetMaxHeightFactor],
-      builder: (_) => const SizedBox.expand(child: AssistantChatSheet()),
+      builder: (_) => const AssistantChatSheet(),
     );
 
 /// 시트 안 — 본문 맨 위 버튼 줄([대화 목록] [새 대화] [이 대화 지우기] · 목록이면 [새 대화] [전부 지우기]) + 대화 또는 목록.
