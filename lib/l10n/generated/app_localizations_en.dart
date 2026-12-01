@@ -9352,7 +9352,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantChatCopied => 'Answer copied.';
 
   @override
-  String get assistantChatCopyFailed => 'Couldn\'t copy.';
+  String get assistantChatCopyFailed => 'Couldn\'t copy. Try again later.';
 
   @override
   String get assistantChatLoading => 'Loading the chat';
@@ -9514,8 +9514,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantHistoryDeletedAll => 'All chats deleted.';
 
   @override
-  String get assistantHistoryDeleteFailed =>
-      'Couldn\'t delete. Please try again shortly.';
+  String get assistantHistoryDeleteFailed => 'Couldn\'t delete the chat.';
 
   @override
   String assistantHistoryTurns(int count) {

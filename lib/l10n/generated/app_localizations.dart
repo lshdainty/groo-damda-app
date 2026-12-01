@@ -15682,7 +15682,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantChatCopyFailed.
   ///
   /// In ko, this message translates to:
-  /// **'복사하지 못했어요.'**
+  /// **'복사하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
   String get assistantChatCopyFailed;
 
   /// No description provided for @assistantChatLoading.
@@ -15970,7 +15970,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantHistoryDeleteFailed.
   ///
   /// In ko, this message translates to:
-  /// **'지우지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  /// **'대화를 지우지 못했어요.'**
   String get assistantHistoryDeleteFailed;
 
   /// 웹 assistant.history.turns_one · turns_other 와 같은 글
