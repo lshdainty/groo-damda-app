@@ -255,13 +255,21 @@ void main() {
             // ── 본문 · 바닥 ──
             final body = _rect(tester, const ValueKey('body-text'));
             expect(body.left - sheet.left, want['body.paddingX']);
+            // 머리 아래 + 본문 위 안쪽 — 흐림 없으면 12 + 4, 흐림이면 16 + 20
             expect(
               body.top -
                   desc.bottom -
                   (want['header.paddingBottom'] as num) -
-                  (fog ? (want['body.paddingTop'] as num) : 0),
+                  (want['body.paddingTop'] as num),
               0,
             );
+            final scrollBox = tester.getRect(
+              find.descendant(
+                of: find.byType(PBottomSheetContent),
+                matching: find.byType(Scrollable),
+              ),
+            );
+            expect(scrollBox.top - desc.bottom, want['header.paddingBottom']);
             final buttons = find.byType(PButton);
             final first = tester.getRect(buttons.first);
             final second = tester.getRect(buttons.last);

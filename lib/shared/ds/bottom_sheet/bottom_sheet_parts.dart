@@ -250,7 +250,7 @@ class PBottomSheetSurface extends StatelessWidget {
 
 /// 시트의 머리 · 본문 · 바닥. 라우트 안(`PBottomSheet.show` 의 builder)에서 쓴다.
 ///
-/// 머리 — 위 24 · 아래 16 · 좌우 화면 여백 24, 제목 22 / 30 · 700(늘 있다), 설명 16 / 22 · `fg-neutral-muted`(덧붙일 말이
+/// 머리 — 위 24 · 아래 16(끝 흐림 없는 본문이면 머리 12 + 본문 위 안쪽 4) · 좌우 화면 여백 24, 제목 22 / 30 · 700(늘 있다), 설명 16 / 22 · `fg-neutral-muted`(덧붙일 말이
 /// 있을 때만 한 문장), 제목 ↔ 설명 8. 닫기 버튼이 있으면 제목 오른쪽 64 를 비운다. 닫기 버튼은 오른쪽 위 원 28 +
 /// 누르는 영역 44 — 조회 · 고르기 · 시트의 입력 폼에 둔다.
 /// 본문 — 좌우 24, 넘치면 이 안에서 스크롤. [scrollFog] 면 끝 흐림(위 20 · 아래 80, 늘 켜짐)과 본문 안 여백 위 20 ·
@@ -352,13 +352,18 @@ class PBottomSheetContent extends StatelessWidget {
         kBottomSheetBackGap -
         (kBottomSheetBackSize - kBottomSheetBackIcon) / 2;
 
+    // 머리 아래 16 — 끝 흐림 없는 본문이면 머리 12 + 본문 위 안쪽 4 로 나눈다. 첫 줄 컨트롤(높이 36 이상)의 초점 고리
+    // (바깥 4)가 본문 스크롤 칸에 잘리지 않고, 보이는 거리는 그대로 16 이다(bottom-sheet.yaml header.paddingBottom ·
+    // body.paddingTop, DESIGN.md "스크롤 칸 가장자리"). 끝 흐림을 건 본문은 위 20 이 그 자리라 나누지 않는다. 앱의 시트는
+    // 머리 바로 아래가 늘 본문이다(사이 칸을 받는 자리가 없다 — 머리 동작 · 닫기는 머리 안에 겹쳐 선다)
+    final bodyInsetTop = scrollFog ? 0.0 : PSpacing.x1;
     final header = Padding(
       key: const ValueKey('p-bottom-sheet-header'),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         PSpacing.globalGutter,
         PSpacing.x6,
         PSpacing.globalGutter,
-        PSpacing.x4,
+        PSpacing.x4 - bodyInsetTop,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -510,8 +515,9 @@ class PBottomSheetContent extends StatelessWidget {
         : SingleChildScrollView(
             key: const ValueKey('p-bottom-sheet-body'),
             controller: controller?.bodyController,
-            // 바닥이 없어 본문이 맨 끝이면 아래 16(바닥의 아래 여백)
+            // 위 안쪽 4(머리 아래 16 의 나머지 — 위 header 주석). 바닥이 없어 본문이 맨 끝이면 아래 16(바닥의 아래 여백)
             padding: EdgeInsets.only(
+              top: bodyInsetTop,
               bottom: footer.isEmpty && footerRow == null ? PSpacing.x4 : 0,
             ),
             child: padded,
