@@ -32,42 +32,35 @@ String assistantStepText(AppLocalizations l, AssistantStep? step) =>
       AssistantStep.review => l.assistantProgressReview,
     };
 
-/// 대화 본문 — 빈 대화 · 턴들 · 진행 · 실패 · 입력 줄(또는 닫힌 대화의 [이 주제로 새 대화]). 말풍선 없이 흐름대로 쌓는다.
+/// 대화 본문 — 빈 대화 · 턴들 · 진행 · 실패. 말풍선 없이 흐름대로 쌓는다(시트 본문 안에서 스크롤된다).
 ///
 /// 디자인 "정해진 화면" 폰 시트: 질문 t4 · 500, 답 article-note(14 / 22), 턴 사이 Divider, 진행 Progress Circle 24 + t3,
-/// 실패 Callout + 본문 아래 Button neutralOutline small, 입력은 대화 끝(Field 글자 수 + Textarea + Button neutralSolid 아이콘).
+/// 실패 Callout + 본문 아래 Button neutralOutline small. 입력 줄(Field 글자 수 + Textarea + Button neutralSolid 아이콘)은
+/// 2026-12-01 사용자 결정으로 대화 끝이 아니라 시트 바닥에 고정한다 — [AssistantChatFooter].
 class AssistantChatView extends StatelessWidget {
   const AssistantChatView({
     super.key,
     required this.state,
-    required this.input,
-    required this.inputFocus,
     required this.dailyLimit,
     required this.maskNote,
-    required this.onSend,
     required this.onExample,
     required this.onRetry,
     required this.onReKey,
     required this.onSettings,
     required this.onNewChat,
-    required this.onContinueNew,
     required this.onReload,
   });
 
   final AssistantChatState state;
-  final TextEditingController input;
-  final FocusNode inputFocus;
   final String dailyLimit;
 
   /// 금액 가리기가 켜져 있다 — 맨 위에 "답에서는 금액을 가리지 않아요" 한 줄.
   final bool maskNote;
-  final VoidCallback onSend;
   final ValueChanged<String> onExample;
   final VoidCallback onRetry;
   final VoidCallback onReKey;
   final VoidCallback onSettings;
   final VoidCallback onNewChat;
-  final VoidCallback onContinueNew;
   final VoidCallback onReload;
 
   @override
@@ -156,20 +149,10 @@ class AssistantChatView extends StatelessWidget {
         ),
       );
     }
-    children.add(
-      s.closed
-          ? _Closed(turnCount: s.turns.length, onContinueNew: onContinueNew)
-          : _Composer(
-              input: input,
-              focus: inputFocus,
-              busy: pending != null,
-              onSend: onSend,
-            ),
-    );
     return _column(children);
   }
 
-  // 턴 사이 · 입력 줄 위 20(디자인 conv gap)
+  // 턴 사이 20(디자인 conv gap) — 입력 줄은 시트 바닥([AssistantChatFooter])
   Widget _column(List<Widget> children) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: PSpacing.x5,
@@ -478,7 +461,39 @@ class _FailureCallout extends StatelessWidget {
   }
 }
 
-/// 닫힌 대화 — 입력 줄 자리에 안내 한 줄 + [이 주제로 새 대화].
+/// 시트 바닥에 고정하는 줄 — 입력 줄, 닫힌 대화면 그 자리에 안내 한 줄 + [이 주제로 새 대화].
+///
+/// 2026-12-01 사용자 결정(시뮬레이터 실제 화면): 채팅 앱처럼 입력 줄은 바닥에 둔다 — 디자인 판 3 의 "입력은 대화 끝에
+/// 흐름대로" 를 뒤집었다. 시트의 바닥 줄(`PBottomSheetContent.footerRow`)에 놓여 안전 영역 · 키보드 위에 서고, 위의
+/// 대화만 스크롤된다.
+class AssistantChatFooter extends StatelessWidget {
+  const AssistantChatFooter({
+    super.key,
+    required this.state,
+    required this.input,
+    required this.inputFocus,
+    required this.onSend,
+    required this.onContinueNew,
+  });
+
+  final AssistantChatState state;
+  final TextEditingController input;
+  final FocusNode inputFocus;
+  final VoidCallback onSend;
+  final VoidCallback onContinueNew;
+
+  @override
+  Widget build(BuildContext context) => state.closed
+      ? _Closed(turnCount: state.turns.length, onContinueNew: onContinueNew)
+      : _Composer(
+          input: input,
+          focus: inputFocus,
+          busy: state.pending != null,
+          onSend: onSend,
+        );
+}
+
+/// 닫힌 대화 — 입력 줄 자리(시트 바닥)에 안내 한 줄 + [이 주제로 새 대화].
 class _Closed extends StatelessWidget {
   const _Closed({required this.turnCount, required this.onContinueNew});
   final int turnCount;
@@ -509,7 +524,8 @@ class _Closed extends StatelessWidget {
   }
 }
 
-/// 입력 줄 — Field(이름 숨김 · 글자 수 500) + Textarea + 보내기(neutralSolid 아이콘). 답을 기다리는 동안 보내기는 막힌다.
+/// 입력 줄(시트 바닥 고정) — Field(이름 숨김 · 글자 수 500) + Textarea + 보내기(neutralSolid 아이콘). 답을 기다리는 동안
+/// 보내기는 막힌다.
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.input,
@@ -544,6 +560,9 @@ class _Composer extends StatelessWidget {
                   focusNode: focus,
                   placeholder: l.assistantChatPlaceholder,
                   semanticLabel: l.assistantChatInputLabel,
+                  // 높이가 정해진 시트의 바닥 줄 — 그 높이부터 칸 안에서 스크롤(textarea 스펙 "maxHeight 자리마다",
+                  // 시트 안 Textarea 들과 같은 200). 여러 줄로 자라도 대화 영역만 줄고 시트 밖으로 나가지 않는다
+                  maxHeight: 200,
                 ),
               ),
             ),

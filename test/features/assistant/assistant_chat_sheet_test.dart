@@ -12,6 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
@@ -243,6 +244,30 @@ Future<void> _shot(WidgetTester tester, String name) async {
     File('$out/$name.png').writeAsBytesSync(bytes.buffer.asUint8List());
   });
 }
+
+/// 본문(버튼 줄 · 대화)이 넘치게 긴 턴 셋을 쌓는다.
+Future<void> _fillLong(WidgetTester tester, _ChatRepo repo) async {
+  for (var i = 0; i < 3; i++) {
+    await _type(tester, '질문 $i');
+    await _send(tester);
+    repo.answer(
+      List.filled(6, '이번 달 식비는 342,800원이에요. 지난달보다 적어요.').join('\n\n'),
+    );
+    await _pumpFor(tester);
+  }
+}
+
+/// 시트 본문(대화)의 스크롤 위치.
+ScrollPosition _bodyPosition(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('p-bottom-sheet-body')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position;
 
 bool _sendEnabled(WidgetTester tester) =>
     tester
@@ -774,6 +799,197 @@ void main() {
     expect(input.top, greaterThanOrEqualTo(0));
     expect(input.bottom, lessThanOrEqualTo(812 - 300));
     await _shot(tester, '10-keyboard-light');
+  });
+
+  // ── 입력 줄 바닥 고정(2026-12-01 사용자 결정) ─────────────────────────
+  // 짧은 대화에서도 입력 줄은 시트 바닥(안전 영역 위)에 서고, 위의 대화만 스크롤된다.
+
+  testWidgets('입력 줄 바닥 고정 — 짧은 대화에서도 입력 줄 아래 변이 시트 본문 바닥(안전 영역 위)에 붙는다', (
+    tester,
+  ) async {
+    tester.view.viewPadding = const FakeViewPadding(bottom: 34 * 2);
+    tester.view.padding = const FakeViewPadding(bottom: 34 * 2);
+    final h = await _open(tester);
+    final sheet = tester.getRect(
+      find.byKey(const ValueKey('p-bottom-sheet-root')),
+    );
+    final footer = tester.getRect(
+      find.byKey(const ValueKey('p-bottom-sheet-footer')),
+    );
+    final composer = tester.getRect(
+      find.byKey(const ValueKey('assistant-composer')),
+    );
+    // 바닥 줄은 시트 아래 안전 영역(34) 바로 위, 입력 줄은 바닥 줄 아래 여백(16) 위
+    expect(footer.bottom, moreOrLessEquals(sheet.bottom - 34));
+    expect(composer.bottom, moreOrLessEquals(footer.bottom - PSpacing.x4));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('p-bottom-sheet-footer')),
+        matching: find.byKey(const ValueKey('assistant-composer')),
+      ),
+      findsOneWidget,
+    );
+    // 빈 대화(칩) 바로 아래가 아니라 바닥에 — 사이가 비어 있다
+    final empty = tester.getRect(
+      find.byKey(const ValueKey('assistant-chat-empty')),
+    );
+    expect(composer.top - empty.bottom, greaterThan(100));
+
+    // 한 턴이 와도 그대로 바닥
+    await _type(tester, '이번 달 식비는?');
+    await _send(tester);
+    h.chat.answer('이번 달 식비는 342,800원이에요.');
+    await _pumpFor(tester);
+    expect(
+      tester.getRect(find.byKey(const ValueKey('assistant-composer'))).bottom,
+      moreOrLessEquals(composer.bottom),
+    );
+    await _shot(tester, '11-composer-bottom-short-light');
+  });
+
+  testWidgets('입력 줄 바닥 고정 — 긴 대화는 입력 줄이 보이는 채로 대화만 스크롤된다', (tester) async {
+    final h = await _open(tester);
+    await _fillLong(tester, h.chat);
+    final composer = tester.getRect(
+      find.byKey(const ValueKey('assistant-composer')),
+    );
+    expect(composer.bottom, lessThanOrEqualTo(812));
+    final pos = _bodyPosition(tester);
+    expect(pos.maxScrollExtent, greaterThan(0));
+    final lastTurn = tester.getRect(
+      find.byKey(const ValueKey('assistant-turn-2')),
+    );
+
+    await tester.drag(
+      find.byKey(const ValueKey('assistant-turn-2')),
+      const Offset(0, 300),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byKey(const ValueKey('assistant-turn-2'))).top,
+      greaterThan(lastTurn.top),
+    );
+    // 입력 줄은 움직이지 않는다
+    expect(
+      tester.getRect(find.byKey(const ValueKey('assistant-composer'))),
+      composer,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('입력 줄 바닥 고정 — 질문 · 답 · 실패가 오면 대화가 맨 아래로, 지난 대화도 맨 아래에서 시작', (
+    tester,
+  ) async {
+    final repo = _ChatRepo();
+    await _open(tester, chat: repo);
+    await _fillLong(tester, repo);
+    var pos = _bodyPosition(tester);
+    expect(pos.pixels, moreOrLessEquals(pos.maxScrollExtent));
+
+    // 위로 올려 둔 채 질문을 보내면 맨 아래로
+    pos.jumpTo(0);
+    await tester.pump();
+    await _type(tester, '그럼 다음 달은?');
+    await _send(tester);
+    pos = _bodyPosition(tester);
+    expect(pos.pixels, moreOrLessEquals(pos.maxScrollExtent));
+
+    // 위로 올려 둔 채 답이 오면 맨 아래로
+    pos.jumpTo(0);
+    await tester.pump();
+    repo.answer(List.filled(4, '다음 달 예산은 400,000원이에요.').join('\n\n'));
+    await _pumpFor(tester);
+    pos = _bodyPosition(tester);
+    expect(pos.pixels, greaterThan(0));
+    expect(pos.pixels, moreOrLessEquals(pos.maxScrollExtent));
+
+    // 실패도 맨 아래 — 실패 Callout 이 입력 줄 위에 보인다
+    await _type(tester, '하나 더');
+    await _send(tester);
+    pos = _bodyPosition(tester);
+    pos.jumpTo(0);
+    await tester.pump();
+    repo.fail('model_busy');
+    await _pumpFor(tester);
+    pos = _bodyPosition(tester);
+    expect(pos.pixels, moreOrLessEquals(pos.maxScrollExtent));
+    expect(
+      tester
+          .getRect(find.byKey(const ValueKey('assistant-failure-model_busy')))
+          .bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const ValueKey('assistant-composer'))).top,
+      ),
+    );
+
+    // 지난 대화를 열면 가장 최근 턴(맨 아래)에서 시작
+    repo
+      ..items = [
+        const AssistantConversationSummary(
+          id: 'old',
+          title: '지난 대화',
+          turnCount: 5,
+          lastTurnAt: '2026-11-28T03:00:00',
+          closed: false,
+        ),
+      ]
+      ..conversation = AssistantConversation(
+        id: 'old',
+        title: '지난 대화',
+        closed: false,
+        canContinue: true,
+        turns: [
+          for (var i = 0; i < 5; i++)
+            AssistantTurn(
+              question: '지난 질문 $i',
+              answer: List.filled(5, '지난달 식비는 300,000원이에요.').join('\n\n'),
+              outcome: 'answered',
+            ),
+        ],
+      );
+    // [대화 목록] 은 본문 맨 위 버튼 줄에 있다 — 올려서 누른다
+    _bodyPosition(tester).jumpTo(0);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-open-history')));
+    await tester.pumpAndSettle();
+    await tester.tap(findText('지난 대화'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('assistant-turn-4')), findsOneWidget);
+    pos = _bodyPosition(tester);
+    expect(pos.maxScrollExtent, greaterThan(0));
+    expect(pos.pixels, moreOrLessEquals(pos.maxScrollExtent));
+  });
+
+  testWidgets('입력 줄 바닥 고정 — 키보드 · 큰 글자 · 여러 줄 입력에서도 넘치지 않고 키보드 바로 위에 선다', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final h = await _open(tester);
+    await _fillLong(tester, h.chat);
+    await tester.tap(find.byKey(const ValueKey('assistant-input')));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 2);
+    await _pumpFor(tester);
+    await _type(tester, List.filled(8, '여러 줄로 자라는 질문이에요').join('\n'));
+    await _pumpFor(tester);
+    expect(tester.takeException(), isNull);
+    final footer = tester.getRect(
+      find.byKey(const ValueKey('p-bottom-sheet-footer')),
+    );
+    final composer = tester.getRect(
+      find.byKey(const ValueKey('assistant-composer')),
+    );
+    // 키보드(아래 300) 바로 위 — 시트 안에 있고 대화 영역만 줄었다
+    expect(footer.bottom, moreOrLessEquals(812 - 300));
+    expect(composer.top, greaterThan(0));
+    final body = tester.getRect(
+      find.byKey(const ValueKey('p-bottom-sheet-body')),
+    );
+    expect(body.bottom, lessThanOrEqualTo(footer.top + 0.5));
+    expect(body.height, greaterThan(0));
+    final pos = _bodyPosition(tester);
+    expect(pos.pixels, moreOrLessEquals(pos.maxScrollExtent));
+    await _shot(tester, '12-composer-keyboard-large-text-light');
   });
 
   testWidgets('시트를 닫으면 흐르던 묻기를 끊는다', (tester) async {
