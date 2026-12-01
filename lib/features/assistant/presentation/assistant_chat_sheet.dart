@@ -243,6 +243,12 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
           prev?.failure != next.failure) {
         _scrollToEnd();
       }
+      // 하루 상한 거절 — 상한은 다른 기기(웹 · 설정)에서 바뀌었을 수 있다. 상태를 다시 받아 안내의 금액을 서버 값과 맞춘다
+      final code = next.failure?.code;
+      if (prev?.failure != next.failure &&
+          (code == 'daily_cost' || code == 'daily_calls')) {
+        ref.invalidate(assistantStatusProvider);
+      }
     });
     // 키보드가 올라오는 동안 본문이 줄어든다 — 입력 중이면 대화의 맨 아래를 붙여 둔다
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;

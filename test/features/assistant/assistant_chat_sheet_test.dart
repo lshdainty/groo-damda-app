@@ -992,6 +992,30 @@ void main() {
     await _shot(tester, '12-composer-keyboard-large-text-light');
   });
 
+  testWidgets('하루 상한 거절 — 상태를 다시 받아 안내의 금액이 서버 값(다른 기기에서 바꾼 값)과 같다', (
+    tester,
+  ) async {
+    final h = await _open(tester);
+    // 시트가 열린 뒤 다른 기기(웹)에서 상한을 $0.01 로 바꿨다
+    h.settings.status = const AssistantStatus(
+      available: true,
+      enabled: true,
+      consentAt: '2026-11-30T05:02:00',
+      consentRequired: false,
+      dailyCostLimit: '0.01',
+      dailyCostCustom: true,
+      dailyCostMax: '1.00',
+      keyRegistered: true,
+      keyRegisteredAt: '2026-11-30T05:03:00',
+    );
+    await _type(tester, '그럼 남은 예산은?');
+    await _send(tester);
+    h.chat.fail('daily_cost');
+    await _pumpFor(tester);
+    expect(findPlainContaining(r'$0.01'), findsOneWidget);
+    expect(findPlainContaining(r'$0.30'), findsNothing);
+  });
+
   testWidgets('시트를 닫으면 흐르던 묻기를 끊는다', (tester) async {
     final h = await _open(tester);
     await _type(tester, '식비');
