@@ -960,6 +960,42 @@ void main() {
     expect(pos.pixels, moreOrLessEquals(pos.maxScrollExtent));
   });
 
+  testWidgets('스크롤 칸 가장자리 — 끝 줄 [복사](Button small 36)의 초점 고리가 대화 칸 아래 변에 잘리지 않는다', (
+    tester,
+  ) async {
+    // DESIGN.md › 터치 영역 › 스크롤 칸 가장자리: 보이는 36 의 초점 고리는 바깥 4 — 칸 안쪽 아래에 그 이상이 있어야 한다.
+    // 앱은 대화 칸 안 아래 8(바닥 줄 위 12 와 합쳐 20)이 그 자리다. 누르는 영역(PTouchTarget)은 레이아웃을 넓히지 않아
+    // 스크롤 넘침을 만들지 않는다.
+    final h = await _open(tester);
+    await _fillLong(tester, h.chat);
+    final pos = _bodyPosition(tester);
+    pos.jumpTo(pos.maxScrollExtent);
+    await tester.pump();
+    final before = pos.maxScrollExtent;
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    final copy = find.widgetWithText(PButton, l.assistantChatCopy).last;
+    Focus.of(
+      tester.element(
+        find.descendant(of: copy, matching: find.byType(GestureDetector)).first,
+      ),
+    ).requestFocus();
+    await tester.pump();
+    final ring = tester.getRect(find.byKey(const ValueKey('focus-ring')));
+    final view = tester.getRect(
+      find.byKey(const ValueKey('p-bottom-sheet-body')),
+    );
+    expect(ring.bottom, lessThanOrEqualTo(view.bottom));
+    expect(ring.left, greaterThanOrEqualTo(view.left));
+    // 초점이 와도 스크롤 범위는 그대로(넘침 없음)
+    expect(pos.maxScrollExtent, before);
+  });
+
   testWidgets('입력 줄 바닥 고정 — 키보드 · 큰 글자 · 여러 줄 입력에서도 넘치지 않고 키보드 바로 위에 선다', (
     tester,
   ) async {
