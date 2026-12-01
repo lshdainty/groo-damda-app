@@ -4806,7 +4806,7 @@
   "assistantChatExample3": "What's on this week?",
   "assistantChatCopy": "Copy",
   "assistantChatCopied": "Answer copied.",
-  "assistantChatCopyFailed": "Couldn't copy.",
+  "assistantChatCopyFailed": "Couldn't copy. Try again later.",
   "assistantChatLoading": "Loading the chat",
   "assistantChatLoadError": "Couldn't load this chat",
   "assistantChatRetryLoad": "Reload",
@@ -4856,7 +4856,7 @@
   "assistantHistoryDeleteDesc": "Deleted chats can't be restored.",
   "assistantHistoryDeleted": "Chat deleted.",
   "assistantHistoryDeletedAll": "All chats deleted.",
-  "assistantHistoryDeleteFailed": "Couldn't delete. Please try again shortly.",
+  "assistantHistoryDeleteFailed": "Couldn't delete the chat.",
   "assistantHistoryTurns": "{count, plural, =1{{count} question} other{{count} questions}}",
   "@assistantHistoryTurns": {"description": "웹 assistant.history.turns_one · turns_other 와 같은 글", "placeholders": {"count": {"type": "int"}}},
   "assistantChatSources": "Sources"

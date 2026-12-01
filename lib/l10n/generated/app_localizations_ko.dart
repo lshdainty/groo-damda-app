@@ -8789,7 +8789,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantChatCopied => '답을 복사했어요.';
 
   @override
-  String get assistantChatCopyFailed => '복사하지 못했어요.';
+  String get assistantChatCopyFailed => '복사하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
   String get assistantChatLoading => '대화를 불러오는 중';
@@ -8944,7 +8944,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantHistoryDeletedAll => '대화를 전부 지웠어요.';
 
   @override
-  String get assistantHistoryDeleteFailed => '지우지 못했어요. 잠시 뒤 다시 시도해주세요.';
+  String get assistantHistoryDeleteFailed => '대화를 지우지 못했어요.';
 
   @override
   String assistantHistoryTurns(int count) {

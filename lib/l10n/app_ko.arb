@@ -5106,7 +5106,7 @@
   "assistantChatExample3": "이번 주 일정 알려줘",
   "assistantChatCopy": "복사",
   "assistantChatCopied": "답을 복사했어요.",
-  "assistantChatCopyFailed": "복사하지 못했어요.",
+  "assistantChatCopyFailed": "복사하지 못했어요. 잠시 뒤 다시 시도해주세요.",
   "assistantChatLoading": "대화를 불러오는 중",
   "assistantChatLoadError": "대화를 불러오지 못했어요",
   "assistantChatRetryLoad": "다시 불러오기",
@@ -5156,7 +5156,7 @@
   "assistantHistoryDeleteDesc": "지운 대화는 되살릴 수 없어요.",
   "assistantHistoryDeleted": "대화를 지웠어요.",
   "assistantHistoryDeletedAll": "대화를 전부 지웠어요.",
-  "assistantHistoryDeleteFailed": "지우지 못했어요. 잠시 뒤 다시 시도해주세요.",
+  "assistantHistoryDeleteFailed": "대화를 지우지 못했어요.",
   "assistantHistoryTurns": "{count, plural, other{{count}번 물음}}",
   "@assistantHistoryTurns": {"description": "웹 assistant.history.turns_one · turns_other 와 같은 글", "placeholders": {"count": {"type": "int"}}},
   "assistantChatSources": "근거"
