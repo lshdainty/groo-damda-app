@@ -8739,4 +8739,223 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get assistantConsentReview => '안내 보기';
+
+  @override
+  String get assistantEntryMoreDesc => '내 가계부에 대해 묻기';
+
+  @override
+  String get assistantChatHistory => '대화 목록';
+
+  @override
+  String get assistantChatNewChat => '새 대화';
+
+  @override
+  String get assistantChatDeleteThis => '이 대화 지우기';
+
+  @override
+  String get assistantChatInputLabel => '질문';
+
+  @override
+  String get assistantChatPlaceholder => '담다 챗봇에 묻기';
+
+  @override
+  String get assistantChatSend => '보내기';
+
+  @override
+  String assistantChatTooLong(String max) {
+    return '$max자 안으로 줄여주세요';
+  }
+
+  @override
+  String get assistantChatEmptyTitle => '가계부에 대해 물어보세요';
+
+  @override
+  String get assistantChatEmptyDesc =>
+      '지출 · 예산 · 일정을 읽고 답해요. 답은 내 Anthropic 키로 만들어요.';
+
+  @override
+  String get assistantChatExample1 => '이번 달 식비는?';
+
+  @override
+  String get assistantChatExample2 => '예산은 어떻게 정해?';
+
+  @override
+  String get assistantChatExample3 => '이번 주 일정 알려줘';
+
+  @override
+  String get assistantChatCopy => '복사';
+
+  @override
+  String get assistantChatCopied => '답을 복사했어요.';
+
+  @override
+  String get assistantChatCopyFailed => '복사하지 못했어요.';
+
+  @override
+  String get assistantChatLoading => '대화를 불러오는 중';
+
+  @override
+  String get assistantChatLoadError => '대화를 불러오지 못했어요';
+
+  @override
+  String get assistantChatRetryLoad => '다시 불러오기';
+
+  @override
+  String get assistantProgressCheck => '질문 확인하는 중';
+
+  @override
+  String get assistantProgressThink => '생각하는 중';
+
+  @override
+  String get assistantProgressDocs => '문서 찾는 중';
+
+  @override
+  String get assistantProgressMyData => '내 자료 읽는 중';
+
+  @override
+  String get assistantProgressTool => '도구로 더 찾는 중';
+
+  @override
+  String get assistantProgressWrite => '답 쓰는 중';
+
+  @override
+  String get assistantProgressReview => '답 살피는 중';
+
+  @override
+  String get assistantChatClosedTurns =>
+      '한 대화에서 20번까지 물을 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.';
+
+  @override
+  String get assistantChatClosedOther =>
+      '끝난 대화라 보기만 할 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.';
+
+  @override
+  String get assistantChatContinueNew => '이 주제로 새 대화';
+
+  @override
+  String get assistantChatOffTitle => '담다 챗봇이 꺼져 있어요';
+
+  @override
+  String get assistantChatOffDesc =>
+      '켜면 질문과 답에 필요한 내 기록이 내 키로 Anthropic 에 보내져요.';
+
+  @override
+  String get assistantChatOffAction => '켜기';
+
+  @override
+  String get assistantChatNoKeyTitle => 'Anthropic 키를 넣어주세요';
+
+  @override
+  String get assistantChatNoKeyDesc => '요금은 이 키로 청구돼요.';
+
+  @override
+  String get assistantChatErrKeyInvalid => 'Anthropic 이 키를 거절했어요. 키를 다시 넣어주세요.';
+
+  @override
+  String get assistantChatErrKeyLimited =>
+      'Anthropic 쪽 사용 한도나 잔액이 모자라요. Anthropic Console 에서 확인해주세요.';
+
+  @override
+  String assistantChatErrDailyCost(String amount, String time) {
+    return '오늘 정한 요금 상한($amount)에 닿았어요. $time에 다시 물을 수 있어요.';
+  }
+
+  @override
+  String assistantChatErrDailyCalls(String time) {
+    return '오늘 물을 수 있는 횟수를 다 썼어요. $time에 다시 물을 수 있어요.';
+  }
+
+  @override
+  String get assistantChatErrCut => '답을 받지 못했어요. 다시 물으면 요금이 한 번 더 들 수 있어요.';
+
+  @override
+  String get assistantChatErrAssist009 =>
+      '담다 챗봇과 연결하지 못했어요. 다시 물으면 요금이 한 번 더 들 수 있어요.';
+
+  @override
+  String get assistantChatErrAssist011 => '지금은 열린 대화가 많아요. 잠시 뒤 다시 물어봐주세요.';
+
+  @override
+  String get assistantChatErrTooMany => '너무 빨리 물었어요. 잠시 뒤 다시 물어봐주세요.';
+
+  @override
+  String get assistantChatErrBusy => '지금 담다 챗봇이 바빠요. 잠시 뒤 다시 물어봐주세요.';
+
+  @override
+  String get assistantChatErrConversationBusy =>
+      '이 대화의 앞 답을 아직 만드는 중이에요. 답이 온 뒤 다시 물어봐주세요.';
+
+  @override
+  String get assistantChatErrUnknownConversation =>
+      '이 대화를 찾지 못했어요. 지웠거나 90일이 지났어요.';
+
+  @override
+  String get assistantChatErrRequest => '질문을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
+  String get assistantChatRetry => '다시 묻기';
+
+  @override
+  String get assistantChatReKey => '키 다시 넣기';
+
+  @override
+  String get assistantChatGoSettings => '설정으로';
+
+  @override
+  String get assistantHistoryDeleteAll => '전부 지우기';
+
+  @override
+  String get assistantHistoryToday => '오늘';
+
+  @override
+  String get assistantHistoryClosed => '보기만';
+
+  @override
+  String get assistantHistoryEmpty => '아직 대화가 없어요';
+
+  @override
+  String get assistantHistoryRetention => '대화는 마지막으로 물은 날부터 90일 뒤 지워져요';
+
+  @override
+  String get assistantHistoryLoadError => '대화 목록을 불러오지 못했어요';
+
+  @override
+  String get assistantHistoryMore => '더 보기';
+
+  @override
+  String get assistantHistoryDelete => '지우기';
+
+  @override
+  String get assistantHistoryCancel => '취소';
+
+  @override
+  String get assistantHistoryDeleteTitle => '이 대화를 지울까요?';
+
+  @override
+  String get assistantHistoryDeleteAllTitle => '대화를 전부 지울까요?';
+
+  @override
+  String get assistantHistoryDeleteDesc => '지운 대화는 되살릴 수 없어요.';
+
+  @override
+  String get assistantHistoryDeleted => '대화를 지웠어요.';
+
+  @override
+  String get assistantHistoryDeletedAll => '대화를 전부 지웠어요.';
+
+  @override
+  String get assistantHistoryDeleteFailed => '지우지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
+  String assistantHistoryTurns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count번 물음',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantChatSources => '근거';
 }

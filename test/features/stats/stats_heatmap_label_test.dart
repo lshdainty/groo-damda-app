@@ -28,7 +28,9 @@ Future<void> _pumpHeatmap(WidgetTester tester, int cellAmount) async {
           (ref, range) async => RangeSummary(
             startDate: range.startDate,
             endDate: range.endDate,
-            totalExpense: cellAmount,
+            // 칸 값과 겹치지 않는 합계 — 같게 두면 달의 첫날에 일 평균(합계 ÷ 1일)이 칸 값과 같은 글이 되어
+            // 툴팁 글이 둘로 잡힌다(2026-12-01 CI 에서 발견)
+            totalExpense: 1000003,
           ),
         ),
         merchantSummaryProvider.overrideWith(

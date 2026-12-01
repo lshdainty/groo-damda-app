@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/features/assistant/application/assistant_providers.dart';
+import 'package:groo_damda_app/features/assistant/presentation/assistant_chat_sheet.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/features/sms/data/sms_android.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
@@ -36,7 +38,11 @@ class _NavGroup {
   final List<_NavItem> items;
 }
 
-List<_NavGroup> _buildGroups(BuildContext ctx, {required bool hasSecurities}) {
+List<_NavGroup> _buildGroups(
+  BuildContext ctx, {
+  required bool hasSecurities,
+  required bool hasAssistant,
+}) {
   final l = AppLocalizations.of(ctx);
   return [
     _NavGroup(
@@ -126,6 +132,13 @@ List<_NavGroup> _buildGroups(BuildContext ctx, {required bool hasSecurities}) {
           desc: l.moreDescCardBenefits,
           onTap: (c) => c.push('/card-benefits'),
         ),
+        // 담다 챗봇 — 쓸 수 있는 사람(available)에게만. 누르면 시트(폰 전용 대화 화면은 없다)
+        if (hasAssistant)
+          _NavItem(
+            label: l.assistantName,
+            desc: l.assistantEntryMoreDesc,
+            onTap: (c) => showAssistantChatSheet(c),
+          ),
       ],
     ),
     _NavGroup(
@@ -203,7 +216,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final hasSecurities = ref.watch(hasSecuritiesProvider);
-    final groups = _buildGroups(context, hasSecurities: hasSecurities);
+    final hasAssistant =
+        ref.watch(assistantStatusProvider).value?.available ?? false;
+    final groups = _buildGroups(
+      context,
+      hasSecurities: hasSecurities,
+      hasAssistant: hasAssistant,
+    );
     final q = _query.trim().toLowerCase();
     final isSearching = q.isNotEmpty;
     // design: 검색은 그룹 구조를 유지한 채 라벨/설명 매칭 항목만 남긴다.
