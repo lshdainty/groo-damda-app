@@ -30,15 +30,21 @@ import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
 ///
 /// 높이는 시트 최대(화면의 90%)에 고정한다 — 스냅 높이 하나(손잡이를 누르거나 끌어내리면 닫힌다). 닫으면 흐르던 묻기도
 /// 끊긴다(대화 상태가 버려지면서 취소).
+///
+/// 내용을 그 높이에 꽉 채워(`SizedBox.expand`) 본문이 남는 자리를 차지하게 한다 — 그래야 바닥 줄(입력 줄)이 대화가
+/// 짧아도 시트 바닥에 선다. 시트 표면이 고정 높이를 내용에 느슨하게 넘겨서, 채우지 않으면 바닥 줄이 내용 바로 아래에 붙는다.
 Future<void> showAssistantChatSheet(BuildContext context) =>
     PBottomSheet.show<void>(
       context,
       snapPoints: const [kBottomSheetMaxHeightFactor],
-      builder: (_) => const AssistantChatSheet(),
+      builder: (_) => const SizedBox.expand(child: AssistantChatSheet()),
     );
 
 /// 시트 안 — 본문 맨 위 버튼 줄([대화 목록] [새 대화] [이 대화 지우기] · 목록이면 [새 대화] [전부 지우기]) + 대화 또는 목록.
 /// 목록 ↔ 대화는 줄 누르기 · [대화 목록] 으로 오간다(← 없음).
+///
+/// 입력 줄은 시트 바닥에 고정한다(2026-12-01 사용자 결정 — 채팅 앱처럼). 시트의 바닥 줄(`footerRow`)에 두어 안전 영역 ·
+/// 키보드 위에 서고, 버튼 줄 · 대화만 본문 안에서 스크롤된다. 새 질문 · 진행 · 답 · 실패 · 지난 대화 열기 때 본문을 맨 아래로.
 class AssistantChatSheet extends ConsumerStatefulWidget {
   const AssistantChatSheet({super.key});
 
@@ -51,6 +57,12 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
   final _inputFocus = FocusNode(debugLabel: 'assistant-input');
   bool _history = false;
   bool _working = false;
+
+  /// 지난 프레임의 키보드 높이 — 올라오는 동안 본문을 맨 아래에 붙여 둔다.
+  double _keyboard = 0;
+
+  /// 본문(대화) 스크롤의 마지막 모양 — 바닥 줄이 자라 본문이 줄 때 맨 아래에 있었는지 본다.
+  ScrollMetrics? _bodyMetrics;
 
   static const _gutter = EdgeInsets.symmetric(
     horizontal: PSpacing.globalGutter,
@@ -74,14 +86,15 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
 
   AssistantChatController get _chat => ref.read(assistantChatProvider.notifier);
 
-  /// 새 답 · 진행이 생기면 입력까지 보이게 본문을 끝으로 내린다.
-  void _scrollToEnd() {
+  /// 새 질문 · 진행 · 답 · 실패가 생기면 방금 것이 보이게 본문(대화)을 맨 아래로 내린다. 입력 줄은 바닥에 고정이라
+  /// 늘 보인다. [jump] 면 움직임 없이 — 지난 대화를 열 때 · 키보드가 올라올 때.
+  void _scrollToEnd({bool jump = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final c = PBottomSheet.maybeOf(context)?.bodyController;
       if (c == null || !c.hasClients) return;
       final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-      if (reduce) {
+      if (jump || reduce) {
         c.jumpTo(c.position.maxScrollExtent);
       } else {
         c.animateTo(
@@ -91,6 +104,29 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
         );
       }
     });
+  }
+
+  /// 본문 스크롤의 알림만 고른다 — 입력 칸(Textarea) 안의 스크롤도 같은 길로 올라온다.
+  bool _isBody(BuildContext? from) {
+    final c = PBottomSheet.maybeOf(context)?.bodyController;
+    if (c == null || !c.hasClients || from == null) return false;
+    return c.positions.any((p) => p.context.notificationContext == from);
+  }
+
+  /// 입력 칸이 여러 줄로 자라거나 키보드가 올라와 본문이 줄면 — 맨 아래를 보고 있었으면 그대로 맨 아래에 둔다.
+  bool _onBodyNotification(Notification n) {
+    if (n is ScrollNotification && _isBody(n.context)) {
+      _bodyMetrics = n.metrics;
+    } else if (n is ScrollMetricsNotification && _isBody(n.context)) {
+      final prev = _bodyMetrics;
+      _bodyMetrics = n.metrics;
+      if (prev != null &&
+          n.metrics.viewportDimension < prev.viewportDimension &&
+          prev.extentAfter < 1) {
+        _scrollToEnd(jump: true);
+      }
+    }
+    return false;
   }
 
   /// 묻기 전 거절(요금 없음) — 질문을 칸으로 되돌리고 알맞은 길로 보낸다.
@@ -199,12 +235,29 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
     final l = AppLocalizations.of(context);
     final chat = ref.watch(assistantChatProvider);
     ref.listen(assistantChatProvider, (prev, next) {
-      if (prev?.turns.length != next.turns.length ||
+      // 지난 대화를 다 받았으면 가장 최근 턴(맨 아래)에서 시작한다
+      if (prev?.loading == true && !next.loading) {
+        _scrollToEnd(jump: true);
+      } else if (prev?.turns.length != next.turns.length ||
           prev?.pending != next.pending ||
           prev?.failure != next.failure) {
         _scrollToEnd();
       }
+      // 하루 상한 거절 — 상한은 다른 기기(웹 · 설정)에서 바뀌었을 수 있다. 상태를 다시 받아 안내의 금액을 서버 값과 맞춘다
+      final code = next.failure?.code;
+      if (prev?.failure != next.failure &&
+          (code == 'daily_cost' || code == 'daily_calls')) {
+        ref.invalidate(assistantStatusProvider);
+      }
     });
+    // 키보드가 올라오는 동안 본문이 줄어든다 — 입력 중이면 대화의 맨 아래를 붙여 둔다
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    if (keyboard != _keyboard) {
+      if (keyboard > _keyboard && _inputFocus.hasFocus) {
+        _scrollToEnd(jump: true);
+      }
+      _keyboard = keyboard;
+    }
     final status = ref.watch(assistantStatusProvider);
     final historyItems = _history
         ? ref.watch(assistantHistoryProvider).value?.items
@@ -263,19 +316,48 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
       content = Padding(padding: _gutter, child: _chatContent(l, chat, status));
     }
 
-    return PBottomSheetContent(
+    final footer = _history ? null : _footer(chat, status.value);
+
+    final sheet = PBottomSheetContent(
       title: l.assistantName,
       closeLabel: l.actionClose,
       flushBody: true,
-      body: Column(
-        key: const ValueKey('assistant-sheet-body'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: PSpacing.x5,
-        children: [
-          Padding(padding: _gutter, child: top),
-          content,
-        ],
+      body: Padding(
+        // 바닥 줄의 위 12 와 합쳐 대화 ↔ 입력 줄 20(턴 사이와 같은 conv gap)
+        padding: EdgeInsets.only(
+          bottom: footer == null ? 0 : PSpacing.x5 - PSpacing.x3,
+        ),
+        child: Column(
+          key: const ValueKey('assistant-sheet-body'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: PSpacing.x5,
+          children: [
+            Padding(padding: _gutter, child: top),
+            content,
+          ],
+        ),
       ),
+      footerRow: footer,
+    );
+    return NotificationListener<Notification>(
+      onNotification: _onBodyNotification,
+      child: sheet,
+    );
+  }
+
+  /// 시트 바닥 줄 — 대화를 쓸 수 있을 때만(꺼짐 · 키 없음 · 불러오는 중 · 불러오기 실패면 없다).
+  Widget? _footer(AssistantChatState chat, AssistantStatus? s) {
+    if (s == null || !s.available || !s.enabled || !s.keyRegistered) {
+      return null;
+    }
+    if (chat.loading || chat.loadError != null) return null;
+    return AssistantChatFooter(
+      key: const ValueKey('assistant-footer'),
+      state: chat,
+      input: _input,
+      inputFocus: _inputFocus,
+      onSend: () => _send(s),
+      onContinueNew: () => _chat.continueInNew(),
     );
   }
 
@@ -353,11 +435,8 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
     }
     return AssistantChatView(
       state: chat,
-      input: _input,
-      inputFocus: _inputFocus,
       dailyLimit: s.dailyCostLimit,
       maskNote: ref.watch(anyHiddenProvider),
-      onSend: () => _send(s),
       onExample: (text) {
         _input.text = text;
         _inputFocus.requestFocus();
@@ -366,7 +445,6 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
       onReKey: () => _openKey(replace: true),
       onSettings: _openSettings,
       onNewChat: _newChat,
-      onContinueNew: () => _chat.continueInNew(),
       onReload: () {
         final id = chat.conversation;
         if (id != null) unawaited(_chat.open(id));
