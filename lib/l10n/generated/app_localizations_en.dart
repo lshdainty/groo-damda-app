@@ -9302,4 +9302,229 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantConsentReview => 'Review notice';
+
+  @override
+  String get assistantEntryMoreDesc => 'Ask about your records';
+
+  @override
+  String get assistantChatHistory => 'Chats';
+
+  @override
+  String get assistantChatNewChat => 'New chat';
+
+  @override
+  String get assistantChatDeleteThis => 'Delete this chat';
+
+  @override
+  String get assistantChatInputLabel => 'Question';
+
+  @override
+  String get assistantChatPlaceholder => 'Ask Damda Chatbot';
+
+  @override
+  String get assistantChatSend => 'Send';
+
+  @override
+  String assistantChatTooLong(String max) {
+    return 'Keep it under $max characters';
+  }
+
+  @override
+  String get assistantChatEmptyTitle => 'Ask about your budget';
+
+  @override
+  String get assistantChatEmptyDesc =>
+      'I read your spending, budgets and schedule to answer. Answers are made with your own Anthropic key.';
+
+  @override
+  String get assistantChatExample1 => 'How much on food this month?';
+
+  @override
+  String get assistantChatExample2 => 'How do I set a budget?';
+
+  @override
+  String get assistantChatExample3 => 'What\'s on this week?';
+
+  @override
+  String get assistantChatCopy => 'Copy';
+
+  @override
+  String get assistantChatCopied => 'Answer copied.';
+
+  @override
+  String get assistantChatCopyFailed => 'Couldn\'t copy.';
+
+  @override
+  String get assistantChatLoading => 'Loading the chat';
+
+  @override
+  String get assistantChatLoadError => 'Couldn\'t load this chat';
+
+  @override
+  String get assistantChatRetryLoad => 'Reload';
+
+  @override
+  String get assistantProgressCheck => 'Checking your question';
+
+  @override
+  String get assistantProgressThink => 'Thinking';
+
+  @override
+  String get assistantProgressDocs => 'Searching the guides';
+
+  @override
+  String get assistantProgressMyData => 'Reading your records';
+
+  @override
+  String get assistantProgressTool => 'Looking up more';
+
+  @override
+  String get assistantProgressWrite => 'Writing the answer';
+
+  @override
+  String get assistantProgressReview => 'Reviewing the answer';
+
+  @override
+  String get assistantChatClosedTurns =>
+      'You can ask up to 20 questions in one chat. A new chat won\'t know what was said here.';
+
+  @override
+  String get assistantChatClosedOther =>
+      'This chat has ended, so you can only view it. A new chat won\'t know what was said here.';
+
+  @override
+  String get assistantChatContinueNew => 'New chat on this topic';
+
+  @override
+  String get assistantChatOffTitle => 'Damda Chatbot is off';
+
+  @override
+  String get assistantChatOffDesc =>
+      'When it\'s on, your question and the records needed to answer it are sent to Anthropic with your key.';
+
+  @override
+  String get assistantChatOffAction => 'Turn on';
+
+  @override
+  String get assistantChatNoKeyTitle => 'Add your Anthropic key';
+
+  @override
+  String get assistantChatNoKeyDesc => 'Charges go to this key.';
+
+  @override
+  String get assistantChatErrKeyInvalid =>
+      'Anthropic rejected your key. Please add it again.';
+
+  @override
+  String get assistantChatErrKeyLimited =>
+      'Your Anthropic usage limit or balance has run out. Please check the Anthropic Console.';
+
+  @override
+  String assistantChatErrDailyCost(String amount, String time) {
+    return 'You\'ve reached today\'s limit ($amount). You can ask again at $time.';
+  }
+
+  @override
+  String assistantChatErrDailyCalls(String time) {
+    return 'You\'ve used today\'s questions. You can ask again at $time.';
+  }
+
+  @override
+  String get assistantChatErrCut =>
+      'We didn\'t get an answer. Asking again may cost you once more.';
+
+  @override
+  String get assistantChatErrAssist009 =>
+      'We couldn\'t reach Damda Chatbot. Asking again may cost you once more.';
+
+  @override
+  String get assistantChatErrAssist011 =>
+      'There are too many open chats right now. Please try again shortly.';
+
+  @override
+  String get assistantChatErrTooMany =>
+      'You\'re asking too quickly. Please try again shortly.';
+
+  @override
+  String get assistantChatErrBusy =>
+      'Damda Chatbot is busy right now. Please try again shortly.';
+
+  @override
+  String get assistantChatErrConversationBusy =>
+      'The previous answer in this chat is still on its way. Ask again once it arrives.';
+
+  @override
+  String get assistantChatErrUnknownConversation =>
+      'We couldn\'t find this chat. It was deleted or is more than 90 days old.';
+
+  @override
+  String get assistantChatErrRequest =>
+      'We couldn\'t send your question. Please try again shortly.';
+
+  @override
+  String get assistantChatRetry => 'Ask again';
+
+  @override
+  String get assistantChatReKey => 'Add key again';
+
+  @override
+  String get assistantChatGoSettings => 'Go to settings';
+
+  @override
+  String get assistantHistoryDeleteAll => 'Delete all';
+
+  @override
+  String get assistantHistoryToday => 'Today';
+
+  @override
+  String get assistantHistoryClosed => 'View only';
+
+  @override
+  String get assistantHistoryEmpty => 'No chats yet';
+
+  @override
+  String get assistantHistoryRetention =>
+      'Chats are deleted 90 days after your last question';
+
+  @override
+  String get assistantHistoryLoadError => 'Couldn\'t load your chats';
+
+  @override
+  String get assistantHistoryMore => 'Show more';
+
+  @override
+  String get assistantHistoryDelete => 'Delete';
+
+  @override
+  String get assistantHistoryCancel => 'Cancel';
+
+  @override
+  String get assistantHistoryDeleteTitle => 'Delete this chat?';
+
+  @override
+  String get assistantHistoryDeleteAllTitle => 'Delete all chats?';
+
+  @override
+  String get assistantHistoryDeleteDesc => 'Deleted chats can\'t be restored.';
+
+  @override
+  String get assistantHistoryDeleted => 'Chat deleted.';
+
+  @override
+  String get assistantHistoryDeletedAll => 'All chats deleted.';
+
+  @override
+  String get assistantHistoryDeleteFailed =>
+      'Couldn\'t delete. Please try again shortly.';
+
+  @override
+  String assistantHistoryTurns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '$count question',
+    );
+    return '$_temp0';
+  }
 }

@@ -15588,6 +15588,396 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'안내 보기'**
   String get assistantConsentReview;
+
+  /// No description provided for @assistantEntryMoreDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 가계부에 대해 묻기'**
+  String get assistantEntryMoreDesc;
+
+  /// No description provided for @assistantChatHistory.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화 목록'**
+  String get assistantChatHistory;
+
+  /// No description provided for @assistantChatNewChat.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 대화'**
+  String get assistantChatNewChat;
+
+  /// No description provided for @assistantChatDeleteThis.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 대화 지우기'**
+  String get assistantChatDeleteThis;
+
+  /// No description provided for @assistantChatInputLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문'**
+  String get assistantChatInputLabel;
+
+  /// No description provided for @assistantChatPlaceholder.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇에 묻기'**
+  String get assistantChatPlaceholder;
+
+  /// No description provided for @assistantChatSend.
+  ///
+  /// In ko, this message translates to:
+  /// **'보내기'**
+  String get assistantChatSend;
+
+  /// 웹 assistant.chat.tooLong 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'{max}자 안으로 줄여주세요'**
+  String assistantChatTooLong(String max);
+
+  /// No description provided for @assistantChatEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'가계부에 대해 물어보세요'**
+  String get assistantChatEmptyTitle;
+
+  /// No description provided for @assistantChatEmptyDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출 · 예산 · 일정을 읽고 답해요. 답은 내 Anthropic 키로 만들어요.'**
+  String get assistantChatEmptyDesc;
+
+  /// No description provided for @assistantChatExample1.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 식비는?'**
+  String get assistantChatExample1;
+
+  /// No description provided for @assistantChatExample2.
+  ///
+  /// In ko, this message translates to:
+  /// **'예산은 어떻게 정해?'**
+  String get assistantChatExample2;
+
+  /// No description provided for @assistantChatExample3.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 주 일정 알려줘'**
+  String get assistantChatExample3;
+
+  /// No description provided for @assistantChatCopy.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사'**
+  String get assistantChatCopy;
+
+  /// No description provided for @assistantChatCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'답을 복사했어요.'**
+  String get assistantChatCopied;
+
+  /// No description provided for @assistantChatCopyFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사하지 못했어요.'**
+  String get assistantChatCopyFailed;
+
+  /// No description provided for @assistantChatLoading.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 불러오는 중'**
+  String get assistantChatLoading;
+
+  /// No description provided for @assistantChatLoadError.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 불러오지 못했어요'**
+  String get assistantChatLoadError;
+
+  /// No description provided for @assistantChatRetryLoad.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 불러오기'**
+  String get assistantChatRetryLoad;
+
+  /// No description provided for @assistantProgressCheck.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 확인하는 중'**
+  String get assistantProgressCheck;
+
+  /// No description provided for @assistantProgressThink.
+  ///
+  /// In ko, this message translates to:
+  /// **'생각하는 중'**
+  String get assistantProgressThink;
+
+  /// No description provided for @assistantProgressDocs.
+  ///
+  /// In ko, this message translates to:
+  /// **'문서 찾는 중'**
+  String get assistantProgressDocs;
+
+  /// No description provided for @assistantProgressMyData.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 자료 읽는 중'**
+  String get assistantProgressMyData;
+
+  /// No description provided for @assistantProgressTool.
+  ///
+  /// In ko, this message translates to:
+  /// **'도구로 더 찾는 중'**
+  String get assistantProgressTool;
+
+  /// No description provided for @assistantProgressWrite.
+  ///
+  /// In ko, this message translates to:
+  /// **'답 쓰는 중'**
+  String get assistantProgressWrite;
+
+  /// No description provided for @assistantProgressReview.
+  ///
+  /// In ko, this message translates to:
+  /// **'답 살피는 중'**
+  String get assistantProgressReview;
+
+  /// No description provided for @assistantChatClosedTurns.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 대화에서 20번까지 물을 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.'**
+  String get assistantChatClosedTurns;
+
+  /// No description provided for @assistantChatClosedOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝난 대화라 보기만 할 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.'**
+  String get assistantChatClosedOther;
+
+  /// No description provided for @assistantChatContinueNew.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 주제로 새 대화'**
+  String get assistantChatContinueNew;
+
+  /// No description provided for @assistantChatOffTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇이 꺼져 있어요'**
+  String get assistantChatOffTitle;
+
+  /// No description provided for @assistantChatOffDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜면 질문과 답에 필요한 내 기록이 내 키로 Anthropic 에 보내져요.'**
+  String get assistantChatOffDesc;
+
+  /// No description provided for @assistantChatOffAction.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜기'**
+  String get assistantChatOffAction;
+
+  /// No description provided for @assistantChatNoKeyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 키를 넣어주세요'**
+  String get assistantChatNoKeyTitle;
+
+  /// No description provided for @assistantChatNoKeyDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'요금은 이 키로 청구돼요.'**
+  String get assistantChatNoKeyDesc;
+
+  /// No description provided for @assistantChatErrKeyInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 이 키를 거절했어요. 키를 다시 넣어주세요.'**
+  String get assistantChatErrKeyInvalid;
+
+  /// No description provided for @assistantChatErrKeyLimited.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 쪽 사용 한도나 잔액이 모자라요. Anthropic Console 에서 확인해주세요.'**
+  String get assistantChatErrKeyLimited;
+
+  /// 웹 assistant.chat.error.daily_cost 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 정한 요금 상한({amount})에 닿았어요. {time}에 다시 물을 수 있어요.'**
+  String assistantChatErrDailyCost(String amount, String time);
+
+  /// 웹 assistant.chat.error.daily_calls 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 물을 수 있는 횟수를 다 썼어요. {time}에 다시 물을 수 있어요.'**
+  String assistantChatErrDailyCalls(String time);
+
+  /// No description provided for @assistantChatErrCut.
+  ///
+  /// In ko, this message translates to:
+  /// **'답을 받지 못했어요. 다시 물으면 요금이 한 번 더 들 수 있어요.'**
+  String get assistantChatErrCut;
+
+  /// No description provided for @assistantChatErrAssist009.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇과 연결하지 못했어요. 다시 물으면 요금이 한 번 더 들 수 있어요.'**
+  String get assistantChatErrAssist009;
+
+  /// No description provided for @assistantChatErrAssist011.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금은 열린 대화가 많아요. 잠시 뒤 다시 물어봐주세요.'**
+  String get assistantChatErrAssist011;
+
+  /// No description provided for @assistantChatErrTooMany.
+  ///
+  /// In ko, this message translates to:
+  /// **'너무 빨리 물었어요. 잠시 뒤 다시 물어봐주세요.'**
+  String get assistantChatErrTooMany;
+
+  /// No description provided for @assistantChatErrBusy.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 담다 챗봇이 바빠요. 잠시 뒤 다시 물어봐주세요.'**
+  String get assistantChatErrBusy;
+
+  /// No description provided for @assistantChatErrConversationBusy.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 대화의 앞 답을 아직 만드는 중이에요. 답이 온 뒤 다시 물어봐주세요.'**
+  String get assistantChatErrConversationBusy;
+
+  /// No description provided for @assistantChatErrUnknownConversation.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 대화를 찾지 못했어요. 지웠거나 90일이 지났어요.'**
+  String get assistantChatErrUnknownConversation;
+
+  /// No description provided for @assistantChatErrRequest.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get assistantChatErrRequest;
+
+  /// No description provided for @assistantChatRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 묻기'**
+  String get assistantChatRetry;
+
+  /// No description provided for @assistantChatReKey.
+  ///
+  /// In ko, this message translates to:
+  /// **'키 다시 넣기'**
+  String get assistantChatReKey;
+
+  /// No description provided for @assistantChatGoSettings.
+  ///
+  /// In ko, this message translates to:
+  /// **'설정으로'**
+  String get assistantChatGoSettings;
+
+  /// No description provided for @assistantHistoryDeleteAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'전부 지우기'**
+  String get assistantHistoryDeleteAll;
+
+  /// No description provided for @assistantHistoryToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘'**
+  String get assistantHistoryToday;
+
+  /// No description provided for @assistantHistoryClosed.
+  ///
+  /// In ko, this message translates to:
+  /// **'보기만'**
+  String get assistantHistoryClosed;
+
+  /// No description provided for @assistantHistoryEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 대화가 없어요'**
+  String get assistantHistoryEmpty;
+
+  /// No description provided for @assistantHistoryRetention.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화는 마지막으로 물은 날부터 90일 뒤 지워져요'**
+  String get assistantHistoryRetention;
+
+  /// No description provided for @assistantHistoryLoadError.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화 목록을 불러오지 못했어요'**
+  String get assistantHistoryLoadError;
+
+  /// No description provided for @assistantHistoryMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'더 보기'**
+  String get assistantHistoryMore;
+
+  /// No description provided for @assistantHistoryDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get assistantHistoryDelete;
+
+  /// No description provided for @assistantHistoryCancel.
+  ///
+  /// In ko, this message translates to:
+  /// **'취소'**
+  String get assistantHistoryCancel;
+
+  /// No description provided for @assistantHistoryDeleteTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 대화를 지울까요?'**
+  String get assistantHistoryDeleteTitle;
+
+  /// No description provided for @assistantHistoryDeleteAllTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 전부 지울까요?'**
+  String get assistantHistoryDeleteAllTitle;
+
+  /// No description provided for @assistantHistoryDeleteDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'지운 대화는 되살릴 수 없어요.'**
+  String get assistantHistoryDeleteDesc;
+
+  /// No description provided for @assistantHistoryDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 지웠어요.'**
+  String get assistantHistoryDeleted;
+
+  /// No description provided for @assistantHistoryDeletedAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 전부 지웠어요.'**
+  String get assistantHistoryDeletedAll;
+
+  /// No description provided for @assistantHistoryDeleteFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get assistantHistoryDeleteFailed;
+
+  /// 웹 assistant.history.turns_one · turns_other 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'{count, plural, other{{count}번 물음}}'**
+  String assistantHistoryTurns(int count);
 }
 
 class _AppLocalizationsDelegate
