@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/budget/application/budget_providers.dart';
 import 'package:groo_damda_app/features/budget/data/budget_repository.dart';
@@ -106,8 +107,8 @@ void main() {
     expect(r0.left, 0);
     expect(r0.right, 360);
     expect(r2.right, 360);
-    // T1 머리 아래 16 은 머리 상자 안(첫 칸 라벨이 머리 바로 아래)
-    expect(f0.top - header.bottom, 0);
+    // T1 머리 아래 16 = 머리 상자 안 12 + 본문 위 안쪽 4(bottom-sheet.yaml) — 첫 칸 라벨은 그 바로 아래
+    expect(f0.top - header.bottom, PSpacing.x1);
     // T5 칸 ↔ 칸 24
     expect(f1.top - f0.bottom, 24);
     expect(f2.top - f1.bottom, 24);

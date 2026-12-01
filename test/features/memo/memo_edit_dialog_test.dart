@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/patch.dart';
 import 'package:groo_damda_app/features/memo/application/memo_providers.dart';
@@ -183,9 +184,10 @@ void main() {
       final header = tester.getRect(
         find.byKey(const ValueKey('p-bottom-sheet-header')),
       );
+      // 머리 상자 아래 → 본문 위 안쪽 4(머리 아래 16 = 머리 12 + 본문 4, bottom-sheet.yaml) → 제목 칸 위 12
       expect(
         tester.getRect(find.byType(PInput)).top - header.bottom,
-        closeTo(12, 1.5),
+        closeTo(PSpacing.x1 + 12, 1.5),
       );
       expect(
         tester.getRect(_button('저장')).top -

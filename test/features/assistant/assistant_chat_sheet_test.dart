@@ -996,6 +996,47 @@ void main() {
     expect(pos.maxScrollExtent, before);
   });
 
+  testWidgets('스크롤 칸 가장자리 — 맨 위 버튼 줄(Button small 36)의 초점 고리가 본문 칸 위 변에 잘리지 않는다', (
+    tester,
+  ) async {
+    // 버튼 줄은 시트 본문(p-bottom-sheet-body, 하나뿐인 스크롤 칸) 맨 위에 있다. 부품이 머리 아래 16 을 머리 12 + 본문 위
+    // 안쪽 4 로 나눠(bottom-sheet.yaml) 고리 바깥 4 가 칸 안에 든다. 머리 글 끝 → 버튼 줄 위 거리는 그대로 16
+    final h = await _open(tester);
+    await _fillLong(tester, h.chat);
+    final pos = _bodyPosition(tester);
+    pos.jumpTo(0);
+    await tester.pump();
+
+    final title = tester.getRect(
+      find.byKey(const ValueKey('p-bottom-sheet-title')),
+    );
+    final row = tester.getRect(find.byKey(const ValueKey('assistant-top-row')));
+    final view = tester.getRect(
+      find.byKey(const ValueKey('p-bottom-sheet-body')),
+    );
+    expect(row.top - title.bottom, PSpacing.x4);
+    expect(view.top - title.bottom, PSpacing.x3);
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    final history = find.byKey(const ValueKey('assistant-open-history'));
+    Focus.of(
+      tester.element(
+        find
+            .descendant(of: history, matching: find.byType(GestureDetector))
+            .first,
+      ),
+    ).requestFocus();
+    await tester.pump();
+    final ring = tester.getRect(find.byKey(const ValueKey('focus-ring')));
+    expect(ring.top, greaterThanOrEqualTo(view.top));
+    expect(ring.top - view.top, 0);
+  });
+
   testWidgets('입력 줄 바닥 고정 — 키보드 · 큰 글자 · 여러 줄 입력에서도 넘치지 않고 키보드 바로 위에 선다', (
     tester,
   ) async {
