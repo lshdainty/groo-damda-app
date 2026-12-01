@@ -4858,5 +4858,6 @@
   "assistantHistoryDeletedAll": "All chats deleted.",
   "assistantHistoryDeleteFailed": "Couldn't delete. Please try again shortly.",
   "assistantHistoryTurns": "{count, plural, =1{{count} question} other{{count} questions}}",
-  "@assistantHistoryTurns": {"description": "웹 assistant.history.turns_one · turns_other 와 같은 글", "placeholders": {"count": {"type": "int"}}}
+  "@assistantHistoryTurns": {"description": "웹 assistant.history.turns_one · turns_other 와 같은 글", "placeholders": {"count": {"type": "int"}}},
+  "assistantChatSources": "Sources"
 }

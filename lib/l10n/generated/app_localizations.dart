@@ -15978,6 +15978,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{count, plural, other{{count}번 물음}}'**
   String assistantHistoryTurns(int count);
+
+  /// No description provided for @assistantChatSources.
+  ///
+  /// In ko, this message translates to:
+  /// **'근거'**
+  String get assistantChatSources;
 }
 
 class _AppLocalizationsDelegate

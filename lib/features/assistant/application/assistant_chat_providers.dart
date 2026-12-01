@@ -182,6 +182,7 @@ class AssistantChatController extends Notifier<AssistantChatState> {
                       question: q,
                       answer: answer.answer,
                       outcome: answer.outcome,
+                      sources: answer.sources,
                     ),
                   ],
                 );

@@ -120,11 +120,21 @@ class _ChatRepo extends AssistantChatRepository {
     items = [];
   }
 
-  void answer(String text, {String outcome = 'answered', String conv = 'C1'}) {
+  void answer(
+    String text, {
+    String outcome = 'answered',
+    String conv = 'C1',
+    List<AssistantSource> sources = const [],
+  }) {
     flow!
       ..add(
         AssistantAnswerEvent(
-          AssistantAnswer(answer: text, outcome: outcome, conversation: conv),
+          AssistantAnswer(
+            answer: text,
+            outcome: outcome,
+            conversation: conv,
+            sources: sources,
+          ),
         ),
       )
       ..add(const AssistantDoneEvent());
@@ -239,6 +249,35 @@ bool _sendEnabled(WidgetTester tester) =>
         .onPressed !=
     null;
 
+const _sources = [
+  AssistantSource(n: 1, title: '예산 설정', from: '담다 사용 안내'),
+  AssistantSource(n: 2, title: '예산 설정 > 총 예산 생성 · 수정', from: '담다 사용 안내'),
+  AssistantSource(n: 3, title: '예산'),
+];
+
+/// 근거 줄은 글뿐이다 — 누르는 것 · 링크 · 버튼 의미가 없다.
+void _expectNotTappable(WidgetTester tester) {
+  final box = find.byKey(const ValueKey('assistant-sources'));
+  for (final type in [GestureDetector, InkWell, PButton]) {
+    expect(
+      find.descendant(of: box, matching: find.byType(type)),
+      findsNothing,
+      reason: '$type',
+    );
+  }
+  final texts = tester.widgetList<RichText>(
+    find.descendant(of: box, matching: find.byType(RichText)),
+  );
+  for (final t in texts) {
+    t.text.visitChildren((span) {
+      expect(span is TextSpan ? span.recognizer : null, isNull);
+      return true;
+    });
+    final root = t.text;
+    expect(root is TextSpan ? root.recognizer : null, isNull);
+  }
+}
+
 void main() {
   late AppLocalizations l;
   setUpAll(() async {
@@ -288,8 +327,9 @@ void main() {
     await _shot(tester, '02-progress-light');
 
     h.chat.answer(
-      '11월 1일부터 오늘까지 식비는 **342,800원**이에요.\n\n- 외식 214,500원\n- 장보기 128,300원\n\n자세히는 https://example.com 을 보세요 [1]',
+      '11월 1일부터 오늘까지 식비는 **342,800원**이에요.\n\n- 외식 214,500원\n- 장보기 128,300원\n\n식비 예산은 예산 화면에서 정할 수 있어요 [1][2]. 자세히는 https://example.com 을 보세요 [3]',
       conv: 'ABCDEFGHIJKLMNOPQRSTUVWX',
+      sources: _sources,
     );
     await _pumpFor(tester);
     expect(find.byKey(const ValueKey('assistant-progress')), findsNothing);
@@ -299,6 +339,24 @@ void main() {
     // 주소는 글 그대로 — 누를 수 있는 링크가 없다
     expect(findPlainContaining('https://example.com'), findsOneWidget);
     expect(find.byKey(const ValueKey('assistant-delete-this')), findsOneWidget);
+    // 근거 줄 — 답 글 아래 · 복사 위, "[n] 제목 · 출처"(출처가 비면 "[n] 제목")
+    expect(findPlain(l.assistantChatSources), findsOneWidget);
+    expect(findPlain('[1] 예산 설정 · 담다 사용 안내'), findsOneWidget);
+    expect(findPlain('[3] 예산'), findsOneWidget);
+    final sourcesBox = tester.getRect(
+      find.byKey(const ValueKey('assistant-sources')),
+    );
+    expect(
+      sourcesBox.top,
+      greaterThan(
+        tester.getRect(find.byKey(const ValueKey('assistant-answer'))).bottom,
+      ),
+    );
+    expect(
+      sourcesBox.bottom,
+      lessThan(tester.getRect(findText(l.assistantChatCopy)).top),
+    );
+    _expectNotTappable(tester);
     await _shot(tester, '03-answered-light');
 
     expect(_sendEnabled(tester), isTrue);
@@ -315,9 +373,49 @@ void main() {
     );
     await _type(tester, '이번 달 식비는?');
     await _send(tester);
-    h.chat.answer('식비는 **342,800원**이에요.\n\n- 외식 214,500원\n- 장보기 128,300원');
+    h.chat.answer(
+      '식비는 **342,800원**이에요 [1].\n\n- 외식 214,500원\n- 장보기 128,300원\n\n예산은 설정에서 정해요 [2][3].',
+      sources: _sources,
+    );
     await _pumpFor(tester);
+    expect(find.byKey(const ValueKey('assistant-sources')), findsOneWidget);
     await _shot(tester, '03-answered-dark');
+  });
+
+  testWidgets('근거가 빈 답은 근거 줄이 없다', (tester) async {
+    final h = await _open(tester);
+    await _type(tester, '안녕');
+    await _send(tester);
+    h.chat.answer('안녕하세요.');
+    await _pumpFor(tester);
+    expect(find.byKey(const ValueKey('assistant-sources')), findsNothing);
+    expect(findPlain(l.assistantChatSources), findsNothing);
+  });
+
+  testWidgets('흐린 글 — refused 는 흐리게 + [새 대화], limit 은 보통 글 · 버튼 없음', (
+    tester,
+  ) async {
+    final h = await _open(tester);
+    await _type(tester, '거절될 질문');
+    await _send(tester);
+    h.chat.answer('그 질문에는 답할 수 없어요.', outcome: 'refused');
+    await _pumpFor(tester);
+    expect(
+      find.byKey(const ValueKey('assistant-blocked-new-chat')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('assistant-new-chat')));
+    await _pumpFor(tester);
+    await _type(tester, '긴 질문');
+    await _send(tester);
+    h.chat.answer('여기까지 찾았어요.', outcome: 'limit');
+    await _pumpFor(tester);
+    expect(
+      find.byKey(const ValueKey('assistant-blocked-new-chat')),
+      findsNothing,
+    );
+    expect(findText(l.assistantChatCopy), findsOneWidget);
   });
 
   testWidgets('금액 가리기가 꺼져 있으면 안내가 없다', (tester) async {
@@ -443,8 +541,11 @@ void main() {
           turns: [
             AssistantTurn(
               question: '카드 실적 다 채웠는지 알려줘',
-              answer: '모아카드 11월 실적은 287,000원이에요.',
+              answer: '모아카드 11월 실적은 287,000원이에요 [1].',
               outcome: 'answered',
+              sources: [
+                AssistantSource(n: 1, title: '카드 실적', from: '담다 사용 안내'),
+              ],
             ),
           ],
         );

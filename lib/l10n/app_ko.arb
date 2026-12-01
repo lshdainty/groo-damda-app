@@ -5158,5 +5158,6 @@
   "assistantHistoryDeletedAll": "대화를 전부 지웠어요.",
   "assistantHistoryDeleteFailed": "지우지 못했어요. 잠시 뒤 다시 시도해주세요.",
   "assistantHistoryTurns": "{count, plural, other{{count}번 물음}}",
-  "@assistantHistoryTurns": {"description": "웹 assistant.history.turns_one · turns_other 와 같은 글", "placeholders": {"count": {"type": "int"}}}
+  "@assistantHistoryTurns": {"description": "웹 assistant.history.turns_one · turns_other 와 같은 글", "placeholders": {"count": {"type": "int"}}},
+  "assistantChatSources": "근거"
 }

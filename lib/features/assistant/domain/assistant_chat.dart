@@ -25,12 +25,59 @@ enum AssistantStep {
   }
 }
 
+/// 근거 한 줄(§3 `sources`) — 답 글의 `[n]` 이 가리키는 글. 글로만 그린다(누를 수 없다 · 링크 없음).
+class AssistantSource {
+  const AssistantSource({required this.n, required this.title, this.from = ''});
+
+  /// 1 ~ 99 — 답 글의 `[n]`.
+  final int n;
+
+  /// 1 ~ 80자.
+  final String title;
+
+  /// 출처 이름 — 0 ~ 40자, 빈 글일 수 있다.
+  final String from;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AssistantSource &&
+      other.n == n &&
+      other.title == title &&
+      other.from == from;
+
+  @override
+  int get hashCode => Object.hash(n, title, from);
+}
+
+/// 근거 목록의 최대 줄 수(§3).
+const int kAssistantMaxSources = 10;
+
+/// 받은 `sources` 를 다시 본다 — 배열이 아니면 빈 목록. 줄마다 `n` 이 1 ~ 99 정수 · `title` 이 비지 않은 글 ·
+/// `from` 이 글(없으면 빈 글)일 때만 받고, 낯선 칸은 버린다. 10줄까지. 칸이 없는 옛 응답도 빈 목록이다.
+List<AssistantSource> parseAssistantSources(Object? raw) {
+  if (raw is! List) return const [];
+  final out = <AssistantSource>[];
+  for (final e in raw) {
+    if (out.length >= kAssistantMaxSources) break;
+    if (e is! Map) continue;
+    final n = e['n'];
+    final title = e['title'];
+    final from = e['from'];
+    if (n is! int || n < 1 || n > 99) continue;
+    if (title is! String || title.trim().isEmpty) continue;
+    if (from != null && from is! String) continue;
+    out.add(AssistantSource(n: n, title: title, from: (from as String?) ?? ''));
+  }
+  return List.unmodifiable(out);
+}
+
 /// 답 — 판정 뒤의 글 그대로(§4 `answer`).
 class AssistantAnswer {
   const AssistantAnswer({
     required this.answer,
     required this.outcome,
     required this.conversation,
+    this.sources = const [],
   });
 
   final String answer;
@@ -41,10 +88,14 @@ class AssistantAnswer {
   /// 다음 턴에 그대로 보낼 대화 표시. 없으면 null(다음 턴은 새 대화).
   final String? conversation;
 
+  /// 근거 목록 — answered 가 아니면 빈 목록.
+  final List<AssistantSource> sources;
+
   factory AssistantAnswer.fromJson(Map<String, dynamic> j) => AssistantAnswer(
     answer: (j['answer'] as String?) ?? '',
     outcome: (j['outcome'] as String?) ?? 'answered',
     conversation: j['conversation'] as String?,
+    sources: parseAssistantSources(j['sources']),
   );
 }
 
@@ -79,19 +130,22 @@ class AssistantTurn {
     required this.question,
     required this.answer,
     required this.outcome,
+    this.sources = const [],
   });
 
   final String question;
   final String answer;
   final String outcome;
+  final List<AssistantSource> sources;
 
-  /// 판정이 막은 답(정해 둔 거절 문장) — 흐린 글로 그린다.
-  bool get blocked => outcome != 'answered' && outcome != 'empty';
+  /// 판정이 막은 답(정해 둔 거절 문장) — `blocked` · `refused` 만 흐린 글로 그린다. 그 밖(limit · error · cancelled …)은 보통 글.
+  bool get blocked => outcome == 'blocked' || outcome == 'refused';
 
   factory AssistantTurn.fromJson(Map<String, dynamic> j) => AssistantTurn(
     question: (j['question'] as String?) ?? '',
     answer: (j['answer'] as String?) ?? '',
     outcome: (j['outcome'] as String?) ?? 'answered',
+    sources: parseAssistantSources(j['sources']),
   );
 }
 

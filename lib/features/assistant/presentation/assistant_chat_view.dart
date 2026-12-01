@@ -263,6 +263,7 @@ class _TurnBlock extends StatelessWidget {
       children: [
         _Question(turn.question),
         AssistantAnswerText(turn.answer, muted: turn.blocked),
+        if (turn.sources.isNotEmpty) AssistantSourcesText(turn.sources),
         Row(
           spacing: PSpacing.x2,
           children: [
@@ -350,6 +351,42 @@ class AssistantAnswerText extends StatelessWidget {
               ],
             ),
           },
+      ],
+    );
+  }
+}
+
+/// 근거 줄 — 이름 "근거"(t2 · 500 · subtle) 아래 줄마다 `[n] 제목 · 출처`(출처가 비면 `[n] 제목`). **글로만 그린다** — 누를 수
+/// 없고 링크를 만들지 않는다. 길면 줄을 바꾼다(자르지 않는다 — 이미 80 / 40자로 묶여 온다).
+class AssistantSourcesText extends StatelessWidget {
+  const AssistantSourcesText(this.sources, {super.key});
+  final List<AssistantSource> sources;
+
+  static String lineOf(AssistantSource s) => s.from.isEmpty
+      ? '[${s.n}] ${s.title}'
+      : '[${s.n}] ${s.title} · ${s.from}';
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    return Column(
+      key: const ValueKey('assistant-sources'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: PSpacing.x1,
+      children: [
+        PText(
+          l.assistantChatSources,
+          style: PTypography.t2.copyWith(
+            color: c.fgNeutralSubtle,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        for (final s in sources)
+          PText(
+            lineOf(s),
+            style: PTypography.t3.copyWith(color: c.fgNeutralMuted),
+          ),
       ],
     );
   }
