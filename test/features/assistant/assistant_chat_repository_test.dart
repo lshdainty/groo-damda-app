@@ -129,10 +129,19 @@ Future<String> _codeOf(Future<Object?> f) async {
   return 'NO_ERROR';
 }
 
+/// 로그 인터셉터의 줄(색 글자 ESC 가 섞인다)을 검사 출력에 흘리지 않는다 — CI 의 JUnit XML 이 ESC(27)를 받지 못한다.
+void _quietTest(String name, Future<void> Function() body) => test(
+  name,
+  () => runZoned(
+    body,
+    zoneSpecification: ZoneSpecification(print: (_, _, _, _) {}),
+  ),
+);
+
 void main() {
   tearDown(() => UserLocale.current = null);
 
-  test('언어 — LangInterceptor 가 흐름 요청에도 Accept-Language 를 싣는다', () async {
+  _quietTest('언어 — LangInterceptor 가 흐름 요청에도 Accept-Language 를 싣는다', () async {
     final (repo, adapter, _) = await _repo((_) => _sse(_answered));
     UserLocale.current = const Locale('en');
     await _ask(repo);
@@ -145,7 +154,7 @@ void main() {
     expect(adapter.requests[0].responseType, ResponseType.stream);
   });
 
-  test('본문은 두 칸만 — 처음엔 conversation 없이, 다음엔 받은 표시 그대로', () async {
+  _quietTest('본문은 두 칸만 — 처음엔 conversation 없이, 다음엔 받은 표시 그대로', () async {
     final (repo, adapter, _) = await _repo((_) => _sse(_answered));
     final events = await _ask(repo);
     expect(
@@ -160,7 +169,7 @@ void main() {
     });
   });
 
-  test('200 아닌 상태 — 흐름으로 온 JSON 봉투를 다 읽어 code 를 꺼낸다', () async {
+  _quietTest('200 아닌 상태 — 흐름으로 온 JSON 봉투를 다 읽어 code 를 꺼낸다', () async {
     for (final (status, code) in [
       (403, 'ASSIST_012'),
       (409, 'ASSIST_013'),
@@ -175,12 +184,12 @@ void main() {
     }
   });
 
-  test('200 인데 흐름이 아니면 봉투의 code', () async {
+  _quietTest('200 인데 흐름이 아니면 봉투의 code', () async {
     final (repo, _, _) = await _repo((_) => _fail(200, 'ASSIST_011'));
     expect(await _codeOf(_ask(repo)), 'ASSIST_011');
   });
 
-  test('JSON 이 아닌 게이트웨이 502 · 504 는 끊김(cut) — 서버가 물었을 수 있다', () async {
+  _quietTest('JSON 이 아닌 게이트웨이 502 · 504 는 끊김(cut) — 서버가 물었을 수 있다', () async {
     for (final status in [502, 504]) {
       final (repo, _, _) = await _repo(
         (_) => ResponseBody(_bytes('<html>bad gateway</html>'), status),
@@ -189,7 +198,7 @@ void main() {
     }
   });
 
-  test('자동으로 다시 묻지 않는다 — 5xx · 끊김이어도 요청은 한 번', () async {
+  _quietTest('자동으로 다시 묻지 않는다 — 5xx · 끊김이어도 요청은 한 번', () async {
     for (final reply in <_Reply>[
       (_) => _fail(503, 'model_busy'),
       (_) => _fail(500, 'server_error'),
@@ -205,7 +214,7 @@ void main() {
     }
   });
 
-  test('답 없이 끝난 흐름 · error 이벤트', () async {
+  _quietTest('답 없이 끝난 흐름 · error 이벤트', () async {
     final (repo, _, _) = await _repo(
       (_) => _sse('event: progress\ndata: {"step":"think"}\n\n'),
     );
@@ -218,7 +227,7 @@ void main() {
     expect((events.single as AssistantErrorEvent).code, 'key_invalid');
   });
 
-  test('취소 — 흐름 중에 끊으면 AssistantAskCancelled(화면에 말하지 않는다)', () async {
+  _quietTest('취소 — 흐름 중에 끊으면 AssistantAskCancelled(화면에 말하지 않는다)', () async {
     final body = StreamController<Uint8List>();
     final (repo, _, _) = await _repo(
       (_) => ResponseBody(
@@ -263,7 +272,7 @@ void main() {
     await body.close();
   });
 
-  test('본문 로그 없음 — 질문 · 답 글이 로그 · 오류에 실리지 않는다', () async {
+  _quietTest('본문 로그 없음 — 질문 · 답 글이 로그 · 오류에 실리지 않는다', () async {
     final printed = <String>[];
     final origDebugPrint = debugPrint;
     debugPrint = (String? m, {int? wrapWidth}) => printed.add(m ?? '');
@@ -290,7 +299,7 @@ void main() {
     expect(printed.join('\n'), isNot(contains('"answer"')));
   });
 
-  test('이력 — 목록 · 하나 · 지우기 · 전부 지우기 문', () async {
+  _quietTest('이력 — 목록 · 하나 · 지우기 · 전부 지우기 문', () async {
     final (repo, adapter, _) = await _repo((o) {
       if (o.method == 'GET' && o.path == '/assistant/conversations') {
         return _json(200, {
