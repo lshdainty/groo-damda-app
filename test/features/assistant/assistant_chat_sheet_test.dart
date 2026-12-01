@@ -25,6 +25,7 @@ import 'package:groo_damda_app/features/assistant/presentation/assistant_chat_sh
 import 'package:groo_damda_app/features/assistant/presentation/assistant_history_view.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 
 import '../../support/plain_text.dart';
 import '../../support/real_fonts.dart';
@@ -258,7 +259,7 @@ const _sources = [
 /// 근거 줄은 글뿐이다 — 누르는 것 · 링크 · 버튼 의미가 없다.
 void _expectNotTappable(WidgetTester tester) {
   final box = find.byKey(const ValueKey('assistant-sources'));
-  for (final type in [GestureDetector, InkWell, PButton]) {
+  for (final type in [GestureDetector, InkWell, PButton, PListButtonItem]) {
     expect(
       find.descendant(of: box, matching: find.byType(type)),
       findsNothing,
@@ -275,6 +276,22 @@ void _expectNotTappable(WidgetTester tester) {
     });
     final root = t.text;
     expect(root is TextSpan ? root.recognizer : null, isNull);
+  }
+}
+
+/// 근거 줄의 의미 — 버튼이 아니고 누르는 동작이 없다.
+void _expectNoButtonSemantics(WidgetTester tester) {
+  for (final n in [1, 2, 3]) {
+    final node = tester.getSemantics(
+      find.byKey(ValueKey('assistant-source-$n')),
+    );
+    final data = node.getSemanticsData();
+    expect(data.flagsCollection.isButton, isFalse, reason: 'source $n');
+    expect(
+      data.hasAction(ui.SemanticsAction.tap),
+      isFalse,
+      reason: 'source $n',
+    );
   }
 }
 
@@ -341,8 +358,31 @@ void main() {
     expect(find.byKey(const ValueKey('assistant-delete-this')), findsOneWidget);
     // 근거 줄 — 답 글 아래 · 복사 위, "[n] 제목 · 출처"(출처가 비면 "[n] 제목")
     expect(findPlain(l.assistantChatSources), findsOneWidget);
-    expect(findPlain('[1] 예산 설정 · 담다 사용 안내'), findsOneWidget);
-    expect(findPlain('[3] 예산'), findsOneWidget);
+    // 디자인 .srcs — 제목 "[n] 제목" · 설명 from(비면 설명 없음)
+    expect(findText('[1] 예산 설정'), findsOneWidget);
+    expect(findText('[2] 예산 설정 > 총 예산 생성 · 수정'), findsOneWidget);
+    expect(findText('[3] 예산'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('assistant-source-1')),
+        matching: findText('담다 사용 안내'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('assistant-source-3')),
+        matching: findTextContaining('담다'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('assistant-sources')),
+        matching: find.byType(PListItem),
+      ),
+      findsNWidgets(3),
+    );
     final sourcesBox = tester.getRect(
       find.byKey(const ValueKey('assistant-sources')),
     );
@@ -357,6 +397,7 @@ void main() {
       lessThan(tester.getRect(findText(l.assistantChatCopy)).top),
     );
     _expectNotTappable(tester);
+    _expectNoButtonSemantics(tester);
     await _shot(tester, '03-answered-light');
 
     expect(_sendEnabled(tester), isTrue);

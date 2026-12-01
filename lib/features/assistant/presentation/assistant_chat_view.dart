@@ -13,6 +13,7 @@ import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/divider/p_divider.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
+import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
@@ -356,15 +357,14 @@ class AssistantAnswerText extends StatelessWidget {
   }
 }
 
-/// 근거 줄 — 이름 "근거"(t2 · 500 · subtle) 아래 줄마다 `[n] 제목 · 출처`(출처가 비면 `[n] 제목`). **글로만 그린다** — 누를 수
-/// 없고 링크를 만들지 않는다. 길면 줄을 바꾼다(자르지 않는다 — 이미 80 / 40자로 묶여 온다).
+/// 근거 줄(디자인 판 3 "정해진 화면" `.srcs`) — 이름 "근거"(t2 · 500 · subtle) 아래 보기만 하는 List 줄: 문서 아이콘 22 +
+/// 제목 "[n] 제목" + 설명 `from`(비면 설명 없이). 줄 위아래 10 · 좌우 0(본문 여백 24 안), 이름 · 줄 사이 4.
+/// **누를 수 없다** — 보기만 하는 줄([PListItem] — 눌림 · 포커스 · 버튼 의미가 없다). 링크를 만들지 않는다.
 class AssistantSourcesText extends StatelessWidget {
   const AssistantSourcesText(this.sources, {super.key});
   final List<AssistantSource> sources;
 
-  static String lineOf(AssistantSource s) => s.from.isEmpty
-      ? '[${s.n}] ${s.title}'
-      : '[${s.n}] ${s.title} · ${s.from}';
+  static String titleOf(AssistantSource s) => '[${s.n}] ${s.title}';
 
   @override
   Widget build(BuildContext context) {
@@ -383,9 +383,13 @@ class AssistantSourcesText extends StatelessWidget {
           ),
         ),
         for (final s in sources)
-          PText(
-            lineOf(s),
-            style: PTypography.t3.copyWith(color: c.fgNeutralMuted),
+          PListItem(
+            key: ValueKey('assistant-source-${s.n}'),
+            prefix: const Icon(LucideIcons.fileText),
+            title: titleOf(s),
+            detail: s.from.isEmpty ? null : s.from,
+            gutter: 0,
+            verticalPadding: PSpacing.x2_5,
           ),
       ],
     );
