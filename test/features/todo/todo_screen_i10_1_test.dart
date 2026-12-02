@@ -1,15 +1,18 @@
 // 할 일 폰 원장(I-10 10-1 앱 몫) — 화면을 실제로 띄워 값을 잰다. 부품만 검사해 통과시키지 않는다.
 //
 // 날짜는 오늘 기준 상대로 만든다(고정한 오늘 + 벽시계 = 시한폭탄). 가장 나쁜 값(긴 제목 · 12자 태그 · 하루 다섯 건 · 지난 마감 · 끝낸 줄)
-// 은 200% · 다크에서도 넘침 오류가 없는지 본다.
+// 은 200% · 다크에서도 넘침 오류가 없는지 본다. 결과가 오늘이 며칠인지에 갈리는 시험은 [_pinned] 로 시계와 데이터를 같은 고정 날에
+// 묶는다 — 상대 날짜만으로는 "오늘 = 그 날" 이 겹치는 날 깨지거나(11 고른 날) 조용히 건너뛴다(★ · 지난 마감).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/expense/presentation/widgets/ledger_header.dart';
@@ -50,6 +53,15 @@ String get _other => ymd(otherDayOf(_now));
 /// 같은 달 안이다: 8 일 이후면 7 일 전, 7 일 이전이면 7 일 뒤 = 최대 14 일). 시험이 날짜에 기대는 자리는 이 함수 하나다.
 DateTime otherDayOf(DateTime now) =>
     DateTime(now.year, now.month, now.day > 7 ? now.day - 7 : now.day + 7);
+
+/// 화면 시계(clockProvider)를 [now] 에 고정한다 — 데이터도 같은 [now] 기준으로 만들어 넘긴다.
+List<Override> _pinned(DateTime now, List<Override> overrides) => [
+  ...overrides,
+  clockProvider.overrideWithValue(() => now),
+];
+
+/// [now] 가 든 달의 [day] 일.
+String _dayOf(DateTime now, int day) => ymd(DateTime(now.year, now.month, day));
 
 Finder _row(String title) =>
     find.ancestor(of: findPlain(title), matching: find.byType(PListButtonItem));
@@ -371,57 +383,79 @@ void main() {
   }
 
   group('11 원장 머리 숨기기(Scroll Auto Hide) · 18 달 이동', () {
-    List<Todo> many() => [
+    // 시계를 고정한다. 1 ~ 20 일 24 건을 500 내리면 고른 날은 늘 그 달 3 일 묶음에 닿는다 — 벽시계로 돌리면 매달 3 일에
+    // "고른 날 = 오늘" 이 되어 "바뀐다" 를 잴 수 없었다(2026-12-03 CI 실패). 오늘은 그 날과 겹치지 않는 날로 고른다.
+    final fixed = DateTime(2026, 12, 25, 12);
+
+    List<Todo> many(DateTime now) => [
       for (var i = 0; i < 24; i++)
-        todo(100 + i, '많은 할 일 ${i + 1}번', due: thisMonth(1 + i % 20)),
+        todo(100 + i, '많은 할 일 ${i + 1}번', due: _dayOf(now, 1 + i % 20)),
     ];
 
-    testWidgets('내리면 오늘 할 일 줄만 숨고 달 줄 · 주 달력 · 꺾쇠는 남는다 · 고른 날이 목록을 따라간다', (
-      tester,
-    ) async {
-      await pumpApp(
-        tester,
-        const TodoScreen(),
-        overrides: todoOverrides(todos: many()),
+    for (final (name, now) in [
+      ('월초 · 해 바뀜', DateTime(2027, 1, 1, 12)),
+      ('데이터 밖 날', fixed),
+      ('31 일 월말', DateTime(2026, 12, 31, 12)),
+      ('짧은 달 말일', DateTime(2027, 2, 28, 12)),
+    ]) {
+      testWidgets(
+        '내리면 오늘 할 일 줄만 숨고 달 줄 · 주 달력 · 꺾쇠는 남는다 · 고른 날이 목록을 따라간다 — 오늘 $name ${ymd(now)}',
+        (tester) async {
+          await pumpApp(
+            tester,
+            const TodoScreen(),
+            overrides: _pinned(now, todoOverrides(todos: many(now))),
+          );
+          final nav = find.byType(LedgerMonthNav);
+          final grid = find.byType(LedgerCalendarGrid);
+          final total = find.byType(LedgerTotalRow);
+          final before = tester.getTopLeft(nav).dy;
+          final totalBefore = tester.getTopLeft(total).dy;
+          final selBefore = tester.widget<LedgerCalendarGrid>(grid).selected;
+          await tester.drag(
+            find.byType(Scrollable).last,
+            const Offset(0, -500),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.getTopLeft(nav).dy, before, reason: '달 줄은 그 자리');
+          expect(tester.getTopLeft(total).dy, lessThan(totalBefore - 20));
+          expect(
+            tester.getTopLeft(grid).dy,
+            moreOrLessEquals(tester.getBottomLeft(nav).dy, epsilon: 0.5),
+            reason: '주 달력이 달 줄 바로 아래에 남는다',
+          );
+          final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+          expect(tester.getBottomLeft(grid).dy, lessThan(size.height));
+          // 고른 날 = 남는 머리 아래 선을 지난 맨 아래 날짜 묶음
+          final line = tester
+              .getBottomLeft(find.byType(LedgerHeaderDivider))
+              .dy;
+          String? best;
+          var bestTop = double.negativeInfinity;
+          for (final e in find.byType(TodoDayGroup).evaluate()) {
+            final top = tester.getTopLeft(find.byWidget(e.widget)).dy;
+            if (top <= line + 28 && top > bestTop) {
+              bestTop = top;
+              best = (e.widget as TodoDayGroup).ymd;
+            }
+          }
+          final selAfter = tester.widget<LedgerCalendarGrid>(grid).selected;
+          expect(selBefore, ymd(now), reason: '처음 고른 날 = 고정한 오늘');
+          expect(selAfter, best);
+          expect(
+            selAfter,
+            isNot(selBefore),
+            reason: '고정한 오늘이 내린 뒤 닿는 날과 겹치면 "따라간다" 를 잴 수 없다 — 시험 날을 바꿀 것',
+          );
+        },
       );
-      final nav = find.byType(LedgerMonthNav);
-      final grid = find.byType(LedgerCalendarGrid);
-      final total = find.byType(LedgerTotalRow);
-      final before = tester.getTopLeft(nav).dy;
-      final totalBefore = tester.getTopLeft(total).dy;
-      final selBefore = tester.widget<LedgerCalendarGrid>(grid).selected;
-      await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(nav).dy, before, reason: '달 줄은 그 자리');
-      expect(tester.getTopLeft(total).dy, lessThan(totalBefore - 20));
-      expect(
-        tester.getTopLeft(grid).dy,
-        moreOrLessEquals(tester.getBottomLeft(nav).dy, epsilon: 0.5),
-        reason: '주 달력이 달 줄 바로 아래에 남는다',
-      );
-      final size = tester.view.physicalSize / tester.view.devicePixelRatio;
-      expect(tester.getBottomLeft(grid).dy, lessThan(size.height));
-      // 고른 날 = 남는 머리 아래 선을 지난 맨 아래 날짜 묶음
-      final line = tester.getBottomLeft(find.byType(LedgerHeaderDivider)).dy;
-      String? best;
-      var bestTop = double.negativeInfinity;
-      for (final e in find.byType(TodoDayGroup).evaluate()) {
-        final top = tester.getTopLeft(find.byWidget(e.widget)).dy;
-        if (top <= line + 28 && top > bestTop) {
-          bestTop = top;
-          best = (e.widget as TodoDayGroup).ymd;
-        }
-      }
-      final selAfter = tester.widget<LedgerCalendarGrid>(grid).selected;
-      expect(selAfter, best);
-      expect(selAfter, isNot(selBefore));
-    });
+    }
 
     testWidgets('펼친 월 달력은 내리면 접히고(튀지 않음), 맨 위 · 20 미만에서는 그대로', (tester) async {
       await pumpApp(
         tester,
         const TodoScreen(),
-        overrides: todoOverrides(todos: many()),
+        overrides: _pinned(fixed, todoOverrides(todos: many(fixed))),
       );
       final grid = find.byType(LedgerCalendarGrid);
       await tester.tap(find.bySemanticsLabel('월 달력'));
@@ -462,7 +496,7 @@ void main() {
       await pumpApp(
         tester,
         const TodoScreen(),
-        overrides: todoOverrides(todos: many()),
+        overrides: _pinned(fixed, todoOverrides(todos: many(fixed))),
         disableAnimations: true,
       );
       final nav = find.byType(LedgerTotalRow);
@@ -593,10 +627,10 @@ void main() {
   testWidgets('★ 표시 — 수집한 날 · 키운 별자리는 채운 별(PFilledStar) 10 · 별자리 색', (
     tester,
   ) async {
-    final n = DateTime.now();
-    if (n.day < 3) return;
+    // 시계 고정 — 벽시계면 매달 1 · 2 일에 지난 날이 이 달에 없어 시험이 조용히 건너뛰었다
+    final n = DateTime(2026, 12, 25, 12);
     final grown = SkyDay(
-      date: thisMonth(n.day - 1),
+      date: _dayOf(n, n.day - 1),
       status: 'GROWN',
       constellationKey: 'lyra',
       colorKey: 'violet',
@@ -606,7 +640,13 @@ void main() {
     await pumpApp(
       tester,
       const TodoScreen(),
-      overrides: todoOverrides(todos: _basic(), skyDays: [grown]),
+      overrides: _pinned(
+        n,
+        todoOverrides(
+          todos: [todo(1, '오늘 일', due: ymd(n))],
+          skyDays: [grown],
+        ),
+      ),
     );
     // 월 달력을 펼쳐 지난 날을 본다
     await tester.tap(find.byIcon(LucideIcons.chevronDown).last);
@@ -643,16 +683,19 @@ void main() {
     testWidgets('체크 이름은 "{제목} 완료" · 지난 마감이면 ", 마감 지남"(칸 테두리만 critical)', (
       tester,
     ) async {
-      final past = _now.day > 1 ? thisMonth(_now.day - 1) : null;
-      if (past == null) return; // 이달 1 일이면 지난 날이 이 달에 없다
+      // 시계 고정 — 벽시계면 매달 1 일에 지난 날이 이 달에 없어 시험이 조용히 건너뛰었다
+      final now = DateTime(2026, 12, 25, 12);
       await pumpApp(
         tester,
         const TodoScreen(),
-        overrides: todoOverrides(
-          todos: [
-            todo(1, '밀린 일', due: past),
-            todo(2, '오늘 일', due: today()),
-          ],
+        overrides: _pinned(
+          now,
+          todoOverrides(
+            todos: [
+              todo(1, '밀린 일', due: _dayOf(now, now.day - 1)),
+              todo(2, '오늘 일', due: ymd(now)),
+            ],
+          ),
         ),
       );
       final handle = tester.ensureSemantics();
