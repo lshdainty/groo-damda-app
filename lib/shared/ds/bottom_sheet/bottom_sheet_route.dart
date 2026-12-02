@@ -180,7 +180,7 @@ class _SheetHostState extends State<_SheetHost>
   PBottomSheetRoute<dynamic> get _route => widget.route;
 
   @override
-  final ScrollController bodyController = ScrollController();
+  final ScrollController bodyController = PBottomSheetBodyScrollController();
 
   late final CurvedAnimation _slide;
   late final CurvedAnimation _dim;
