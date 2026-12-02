@@ -6,10 +6,13 @@
 // 끝 흐림 본문 · 바닥 없는 시트는 나누지 않는다(바닥 위 12 · 본문 아래 80 / 본문 아래 16 그대로).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
 import 'package:groo_damda_app/features/todo/domain/todo_ledger.dart';
+import 'package:groo_damda_app/features/todo/domain/todo_tag.dart';
 import 'package:groo_damda_app/features/todo/presentation/widgets/todo_filter_sheet.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
@@ -18,12 +21,22 @@ import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 
 final _tags = [for (var i = 0; i < 24; i++) '태그 이름 $i'];
 
-Widget _app(Widget home) => MaterialApp(
-  theme: GrooTheme.light(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  locale: const Locale('ko'),
-  home: home,
+Widget _app(Widget home) => ProviderScope(
+  overrides: [
+    todoTagListProvider.overrideWith(
+      (ref) async => [
+        for (var i = 0; i < _tags.length; i++)
+          TodoTag(rowId: i + 1, tagName: _tags[i]),
+      ],
+    ),
+  ],
+  child: MaterialApp(
+    theme: GrooTheme.light(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('ko'),
+    home: home,
+  ),
 );
 
 void _setUp(WidgetTester tester, {Size size = const Size(390, 640)}) {
@@ -42,23 +55,31 @@ void _setUp(WidgetTester tester, {Size size = const Size(390, 640)}) {
 Future<void> _openFilter(WidgetTester tester) async {
   await tester.pumpWidget(
     _app(
-      Scaffold(
-        body: Builder(
-          builder: (context) => Center(
-            child: TextButton(
-              onPressed: () => showTodoFilterSheet(
-                context,
-                initial: TodoFilterState.empty,
-                allTags: _tags,
-                onApply: (_) {},
+      // 태그 목록은 할 일 화면처럼 미리 받아 둔다 — 시트가 처음부터 칩을 그려 초점 노드가 트리 차례로 붙는다
+      Consumer(
+        builder: (context, ref, child) {
+          ref.watch(todoTagListProvider);
+          return child!;
+        },
+        child: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () => showTodoFilterSheet(
+                  context,
+                  initial: TodoFilterState.empty,
+                  todos: const [],
+                  onApply: (_) {},
+                ),
+                child: const Text('열기'),
               ),
-              child: const Text('열기'),
             ),
           ),
         ),
       ),
     ),
   );
+  await tester.pump();
   await tester.tap(find.text('열기'));
   await tester.pumpAndSettle();
 }
