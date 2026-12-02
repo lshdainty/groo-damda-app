@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/field/p_field.dart' show PFieldBox;
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
@@ -82,6 +83,9 @@ const double kBottomSheetBackGap = 4;
 /// 으로 바닥 단추 → 본문 마지막 칸), 그때 칸은 반대쪽에 숨어 있어 기본 셈으로는 본문이 움직이지 않고 초점 칸이 칸 밖 · 바닥 단추 뒤에 남는다. 그래서 두
 /// 방침은 "가는 방향 쪽을 먼저, 반대쪽에 숨었으면 그쪽으로" 가장 가까운 자리까지만 옮긴다(웹 초점 이동의 `block: nearest` 와 같다).
 /// 이미 보이는 칸은 그대로 · 가는 방향 쪽 셈도 그대로라 넘기지 않는 이동은 전과 같다.
+///
+/// 초점 요소가 Field 안이면 Field 한 벌([PFieldBox] — 라벨 · 필수 표시 · 보조 액션 → 입력 → 설명 · 오류 · 글자 수)을 드러낸다 —
+/// 위로 옮겨도 칸 이름표가 칸 위에 가려지지 않는다(DESIGN.md 화면 키보드). Field 가 칸보다 크면 입력 기준이다.
 ///
 /// 여유를 초점 정책([FocusTraversalPolicy.requestFocusCallback])이 아니라 스크롤 위치에 둔 까닭 — 칸을 옮기는 정책은 초점을
 /// **떠나는** 노드의 묶음 것이라, 본문을 묶음 하나로 감싸도 줄 안 꺾쇠 묶음(`OrderedTraversalPolicy`)이나 바닥 버튼에서 옮기면
@@ -226,11 +230,17 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
         targetRenderObject: targetRenderObject,
       );
     }
-    var rect = object.paintBounds;
-    if (targetRenderObject != null && targetRenderObject != object) {
+    // Field 안의 초점 요소는 Field 한 벌(라벨 · 필수 표시 · 보조 액션 → 입력 → 설명 · 오류 · 글자 수)을 드러낸다 — 칸 이름표가
+    // 칸 위 · 바닥 단추 뒤에 가려지지 않게(DESIGN.md 화면 키보드 "초점 칸 전체가 … 보입니다"). 넘김 · 일반 Tab / Shift+Tab ·
+    // 키보드가 닫힌 뒤 다시 드러내기가 모두 여기를 지난다. Field 가 칸보다 크면(긴 여러 줄 입력) 입력 기준 그대로다
+    final field = _fieldBox(object, viewport);
+    final revealed = field ?? object;
+    final target = field == null ? targetRenderObject : null;
+    var rect = revealed.paintBounds;
+    if (target != null && target != revealed) {
       rect = MatrixUtils.transformRect(
-        targetRenderObject.getTransformTo(object),
-        object.paintBounds.intersect(targetRenderObject.paintBounds),
+        target.getTransformTo(revealed),
+        revealed.paintBounds.intersect(target.paintBounds),
       );
     }
     if (insetTop > 0 || insetBottom > 0) {
@@ -242,7 +252,7 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
       );
     }
     double reveal(double a) => clampDouble(
-      viewport.getOffsetToReveal(object, a, rect: rect, axis: axis).offset,
+      viewport.getOffsetToReveal(revealed, a, rect: rect, axis: axis).offset,
       minScrollExtent,
       maxScrollExtent,
     );
@@ -257,19 +267,37 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
       return t < pixels ? t : null;
     }
 
-    final target = switch (alignmentPolicy) {
+    final to = switch (alignmentPolicy) {
       ScrollPositionAlignmentPolicy.explicit => reveal(alignment),
       ScrollPositionAlignmentPolicy.keepVisibleAtEnd =>
         toEnd() ?? toStart() ?? pixels,
       ScrollPositionAlignmentPolicy.keepVisibleAtStart =>
         toStart() ?? toEnd() ?? pixels,
     };
-    if (target == pixels) return Future<void>.value();
+    if (to == pixels) return Future<void>.value();
     if (duration == Duration.zero) {
-      jumpTo(target);
+      jumpTo(to);
       return Future<void>.value();
     }
-    return animateTo(target, duration: duration, curve: curve);
+    return animateTo(to, duration: duration, curve: curve);
+  }
+
+  // [object] 를 감싼 가장 가까운 Field 상자 — 본문 뷰포트 안에서만 찾고, 칸보다 크면 없는 셈이다(입력 기준)
+  RenderBox? _fieldBox(RenderObject object, RenderAbstractViewport viewport) {
+    for (
+      RenderObject? node = object;
+      node != null && !identical(node, viewport);
+      node = node.parent
+    ) {
+      if (node is PFieldBox) {
+        return node.hasSize &&
+                hasViewportDimension &&
+                node.size.height <= viewportDimension
+            ? node
+            : null;
+      }
+    }
+    return null;
   }
 }
 

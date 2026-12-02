@@ -750,8 +750,14 @@ typedef _FieldGeometry = ({
   Offset? footer,
 });
 
+/// Field 한 벌(머리 · 입력 · 꼬리)의 상자 — 키보드 초점으로 칸을 드러낼 때의 단위다. 초점 요소가 이 상자 안이면 시트 본문은 이
+/// 상자 전체를 드러내 칸 이름표(라벨 · 필수 표시 · 보조 액션)와 설명 · 오류 · 글자 수가 함께 보인다(DESIGN.md 화면 키보드 —
+/// "초점 칸 전체가 … 보입니다"). 스크롤 칸보다 크면 입력 기준이다 — 읽는 쪽은 `PBottomSheetBodyScrollController`.
+abstract interface class PFieldBox implements RenderBox {}
+
 class _RenderFieldLayout extends RenderBox
-    with SlottedContainerRenderObjectMixin<_FieldSlot, RenderBox> {
+    with SlottedContainerRenderObjectMixin<_FieldSlot, RenderBox>
+    implements PFieldBox {
   _RenderFieldLayout({
     required TextDirection textDirection,
     required bool actionIsButton,
