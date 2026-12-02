@@ -69,9 +69,16 @@ const double kBottomSheetBackSize = 40;
 const double kBottomSheetBackIcon = 24;
 const double kBottomSheetBackGap = 4;
 
-/// 시트 본문 스크롤 — 초점 · 드러내기(`Scrollable.ensureVisible`)로 칸을 옮길 때 위 여유(scroll-padding-top)를 둔다.
+/// 시트 본문 스크롤 — 초점 · 드러내기(`Scrollable.ensureVisible`)로 칸을 옮길 때 위 여유(scroll-padding-top)를 두고, 키보드
+/// 순회로 옮긴 칸은 어느 쪽에 숨어 있든 드러낸다.
 /// 여유 값은 본문이 정한다(끝 흐림 없는 본문 4 — bottom-sheet.yaml body 비고, groo-design #276). 여유를 받지 않는 본문(끝 흐림
-/// · Menu Sheet)에서는 기본 [ScrollController] 와 같다.
+/// · Menu Sheet)은 여유 0 이다.
+///
+/// 키보드 순회(Tab · Shift+Tab)는 Flutter 가 가는 방향 쪽으로만 드러내라고 부른다 — Tab 은 `keepVisibleAtEnd`(아래로만),
+/// Shift+Tab 은 `keepVisibleAtStart`(위로만). 시트는 모달이라 초점이 끝 ↔ 처음을 돌아가는데(바닥 단추 → 본문 첫 칸, 본문 첫 칸 →
+/// 마지막 칸), 그때 칸은 반대쪽에 숨어 있어 기본 셈으로는 본문이 움직이지 않고 초점 칸이 칸 밖 · 바닥 단추 뒤에 남는다. 그래서 두
+/// 방침은 "가는 방향 쪽을 먼저, 반대쪽에 숨었으면 그쪽으로" 가장 가까운 자리까지만 옮긴다(웹 초점 이동의 `block: nearest` 와 같다).
+/// 이미 보이는 칸은 그대로 · 가는 방향 쪽 셈도 그대로라 넘기지 않는 이동은 전과 같다.
 ///
 /// 여유를 초점 정책([FocusTraversalPolicy.requestFocusCallback])이 아니라 스크롤 위치에 둔 까닭 — 칸을 옮기는 정책은 초점을
 /// **떠나는** 노드의 묶음 것이라, 본문을 묶음 하나로 감싸도 줄 안 꺾쇠 묶음(`OrderedTraversalPolicy`)이나 바닥 버튼에서 옮기면
@@ -84,7 +91,7 @@ class PBottomSheetBodyScrollController extends ScrollController {
     ScrollPhysics physics,
     ScrollContext context,
     ScrollPosition? oldPosition,
-  ) => _RevealInsetScrollPosition(
+  ) => _SheetBodyScrollPosition(
     physics: physics,
     context: context,
     initialPixels: initialScrollOffset,
@@ -104,8 +111,8 @@ class _BodyRevealInset extends InheritedWidget {
   bool updateShouldNotify(_BodyRevealInset oldWidget) => top != oldWidget.top;
 }
 
-class _RevealInsetScrollPosition extends ScrollPositionWithSingleContext {
-  _RevealInsetScrollPosition({
+class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
+  _SheetBodyScrollPosition({
     required super.physics,
     required super.context,
     super.initialPixels,
@@ -120,8 +127,9 @@ class _RevealInsetScrollPosition extends ScrollPositionWithSingleContext {
           ?.top ??
       0;
 
-  // 드러낼 상자의 위를 여유만큼 늘려 잰다 — 위에 맞출 때(Shift+Tab · 위로 옮기기 · alignment 0)는 여유만큼 더 올려 멈추고, 아래에
-  // 맞출 때(Tab)는 아랫변이 그대로라 기존과 같다. 오프셋은 0 아래로 내려가지 않는다(맨 위는 본문 위 안쪽 4 가 고리 자리).
+  // 드러낼 상자의 위를 여유만큼 늘려 잰다 — 위에 맞출 때(Shift+Tab · 위로 옮기기 · 끝에서 처음으로 넘김 · alignment 0)는 여유만큼
+  // 더 올려 멈추고, 아래에 맞출 때(Tab · 처음에서 끝으로 넘김)는 아랫변이 그대로라 기존과 같다. 오프셋은 0 아래로 내려가지 않는다(맨
+  // 위는 본문 위 안쪽 4 가 고리 자리). 순회 방침(keepVisibleAt*)은 반대쪽에 숨은 칸도 드러낸다(위 [PBottomSheetBodyScrollController]).
   // 그 밖은 [ScrollPosition.ensureVisible] 과 같은 셈이다
   @override
   Future<void> ensureVisible(
@@ -135,7 +143,7 @@ class _RevealInsetScrollPosition extends ScrollPositionWithSingleContext {
   }) {
     final inset = _insetTop;
     final viewport = RenderAbstractViewport.maybeOf(object);
-    if (inset <= 0 || viewport == null || axisDirection != AxisDirection.down) {
+    if (viewport == null || axisDirection != AxisDirection.down) {
       return super.ensureVisible(
         object,
         alignment: alignment,
@@ -152,22 +160,36 @@ class _RevealInsetScrollPosition extends ScrollPositionWithSingleContext {
         object.paintBounds.intersect(targetRenderObject.paintBounds),
       );
     }
-    rect = Rect.fromLTRB(rect.left, rect.top - inset, rect.right, rect.bottom);
+    if (inset > 0) {
+      rect = Rect.fromLTRB(
+        rect.left,
+        rect.top - inset,
+        rect.right,
+        rect.bottom,
+      );
+    }
     double reveal(double a) => clampDouble(
       viewport.getOffsetToReveal(object, a, rect: rect, axis: axis).offset,
       minScrollExtent,
       maxScrollExtent,
     );
+    // 아랫변이 칸 아래로 나갔으면 아랫변을 칸 아래에(Tab 쪽), 윗변이 칸 위로 나갔으면 윗변을 칸 위에(Shift+Tab 쪽) 맞춘다
+    double? toEnd() {
+      final t = reveal(1);
+      return t > pixels ? t : null;
+    }
+
+    double? toStart() {
+      final t = reveal(0);
+      return t < pixels ? t : null;
+    }
+
     final target = switch (alignmentPolicy) {
       ScrollPositionAlignmentPolicy.explicit => reveal(alignment),
-      ScrollPositionAlignmentPolicy.keepVisibleAtEnd => math.max(
-        reveal(1),
-        pixels,
-      ),
-      ScrollPositionAlignmentPolicy.keepVisibleAtStart => math.min(
-        reveal(0),
-        pixels,
-      ),
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd =>
+        toEnd() ?? toStart() ?? pixels,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart =>
+        toStart() ?? toEnd() ?? pixels,
     };
     if (target == pixels) return Future<void>.value();
     if (duration == Duration.zero) {
