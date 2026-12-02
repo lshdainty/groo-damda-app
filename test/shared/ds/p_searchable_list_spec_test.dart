@@ -1,7 +1,8 @@
 // Searchable List 가 스펙 값(test/fixtures/design_spec/searchable-list.json)대로인지 — 놓인 자리 × 앞 붙이개 × 고름 × 상태 ×
 // 라이트 · 다크를 모두 돈다. 웹은 같은 JSON 을 크로미움에서 잰다(desk-front `npm run ds:check`).
 //
-// 앱은 늘 large(검색칸 40)다 — medium(1280 이상 데스크톱 웹)은 재지 않는다. 강조는 실제로 ↓ 키로 짚고, 누름은 손가락을 대고
+// 앱은 늘 large(검색칸 40)다 — medium(1280 이상 데스크톱 웹)은 재지 않는다. 바깥 칸(anchored — 머리 검색칸에 붙은 Popover)도
+// 1280 이상 웹만이라 재지 않는다(searchable-list.yaml placement, groo-design #274). 강조는 실제로 ↓ 키로 짚고, 누름은 손가락을 대고
 // 있는 채로 잰다. 동작 테스트(키보드 · 서버 검색 · 알림 · 가장 나쁜 값)는 아래 별도 group.
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -367,7 +368,11 @@ void main() {
     testWidgets('조합 × 상태 × 라이트 · 다크가 스펙과 같다', (tester) async {
       expect(_spec.states, ['enabled', 'highlighted', 'pressed']);
       final failures = <String>[];
-      final combos = _spec.combos(['placement', 'prefix', 'selected']);
+      // 바깥 칸(anchored)은 1280 이상 웹만 — 앱에는 그 자리가 없다(Popover 는 웹 1280 이상 전용)
+      final combos = _spec
+          .combos(['placement', 'prefix', 'selected'])
+          .where((c) => c['placement'] != 'anchored')
+          .toList();
       expect(combos, hasLength(16));
       for (final mode in [Brightness.light, Brightness.dark]) {
         for (final combo in combos) {
