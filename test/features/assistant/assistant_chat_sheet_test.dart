@@ -964,7 +964,8 @@ void main() {
     tester,
   ) async {
     // DESIGN.md › 터치 영역 › 스크롤 칸 가장자리: 보이는 36 의 초점 고리는 바깥 4 — 칸 안쪽 아래에 그 이상이 있어야 한다.
-    // 앱은 대화 칸 안 아래 8(바닥 줄 위 12 와 합쳐 20)이 그 자리다. 누르는 영역(PTouchTarget)은 레이아웃을 넓히지 않아
+    // 시트 본문 아래 안쪽 4(bottom-sheet.yaml body.paddingBottomAboveFooter)가 그 자리이고, 대화 아래 8 · 바닥 줄 위 8 과 합쳐
+    // 대화 ↔ 입력 줄 20 이다. 누르는 영역(PTouchTarget)은 레이아웃을 넓히지 않아
     // 스크롤 넘침을 만들지 않는다.
     final h = await _open(tester);
     await _fillLong(tester, h.chat);

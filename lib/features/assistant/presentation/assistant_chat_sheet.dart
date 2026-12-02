@@ -321,7 +321,8 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
       closeLabel: l.actionClose,
       flushBody: true,
       body: Padding(
-        // 바닥 줄의 위 12 와 합쳐 대화 ↔ 입력 줄 20(턴 사이와 같은 conv gap)
+        // 바닥 위 12(시트 본문 아래 안쪽 4 + 바닥 줄 위 8 — bottom-sheet.yaml body.paddingBottomAboveFooter · footer.paddingTop)와
+        // 합쳐 대화 ↔ 입력 줄 20(턴 사이와 같은 conv gap). 끝 줄 초점 고리 자리는 시트 본문 아래 안쪽 4 가 맡는다
         padding: EdgeInsets.only(
           bottom: footer == null ? 0 : PSpacing.x5 - PSpacing.x3,
         ),
