@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/todo/domain/todo.dart';
@@ -22,6 +23,7 @@ Future<FakeTodoRepo> _open(
   Todo t, {
   double scale = 1,
   Brightness brightness = Brightness.light,
+  DateTime? now,
 }) async {
   final repo = FakeTodoRepo();
   await pumpApp(
@@ -34,7 +36,10 @@ Future<FakeTodoRepo> _open(
         ),
       ),
     ),
-    overrides: todoOverrides(repo: repo),
+    overrides: [
+      ...todoOverrides(repo: repo),
+      if (now != null) clockProvider.overrideWithValue(() => now),
+    ],
     textScale: scale,
     brightness: brightness,
   );
@@ -111,9 +116,9 @@ void main() {
   });
 
   testWidgets('지난 마감 — 값 글자 fg-critical + ", 마감 지남"', (tester) async {
-    final n = DateTime.now();
-    if (n.day == 1) return;
-    await _open(tester, todo(1, '밀린 일', due: thisMonth(n.day - 1)));
+    // 시계 고정 — 벽시계면 매달 1 일에 지난 날이 이 달에 없어 시험이 조용히 건너뛰었다
+    final n = DateTime(2026, 12, 1, 12);
+    await _open(tester, todo(1, '밀린 일', due: '2026-11-30'), now: n);
     final c = tester
         .element(find.byKey(const ValueKey('todo-detail-title')))
         .colors;
