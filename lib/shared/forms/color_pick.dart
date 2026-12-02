@@ -52,7 +52,8 @@ Future<String?> showColorPickSheet(
         title: title,
         closeLabel: l.actionClose,
         body: Padding(
-          // 위 4 — 고른 고리가 칸 바깥 4 까지 나오므로 머리 아래에 닿지 않게(웹 `ColorPickerRow` 의 pt-x1). 아래는 바닥 없는 시트의
+          // 위 4 — Color Swatch 초점 고리 바깥 8 − 시트 본문 위 4(내장) = 4. 스크롤 칸이 고리를 자르지 않게
+          // (DESIGN.md 스크롤 칸 가장자리, groo-design#278 · 웹 `ColorPickerRow` 의 pt-x1). 아래는 바닥 없는 시트의
           // 본문 아래 16 뿐이다 — 여기서 더 두면 웹보다 16 낮아진다
           padding: const EdgeInsets.only(top: PSpacing.x1),
           child: PColorSwatchGroup(
