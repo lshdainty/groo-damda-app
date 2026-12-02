@@ -346,14 +346,22 @@ void main() {
       expect(_ring(tester).bottom, lessThanOrEqualTo(box.bottom));
     });
 
-    testWidgets('처음에서 Shift+Tab — 끝 칸이 칸 안 · 바닥 단추에 가리지 않는다', (tester) async {
+    testWidgets('처음에서 Shift+Tab — 바닥 단추, 한 번 더 — 끝 칸이 칸 안 · 바닥 단추에 가리지 않는다', (
+      tester,
+    ) async {
       _setUp(tester);
       await _openSheet(tester);
       _focusIn(const ValueKey('b0'));
       await tester.pump();
       expect(_offset(tester), 0);
 
-      // 처음 → 끝: 본문 마지막 버튼. 전에는 오프셋 0 그대로라 바닥 단추 뒤 · 칸 아래(860)에 남았다
+      // 처음 → 끝: 보이는 차례(머리 → 본문 → 바닥)의 끝인 바닥 단추 — 본문은 그대로다. 전에는 읽는 차례가 화면 위치라
+      // 바닥 단추 아래(칸 밖)에 숨은 본문 끝 칸이 바닥 단추보다 뒤에 섰다(본문을 초점 묶음 하나로 둔 뒤 바뀜)
+      await _tab(tester, back: true);
+      expect(FocusManager.instance.primaryFocus!.rect, _footer(tester));
+      expect(_offset(tester), 0);
+
+      // 바닥 → 본문 끝: 본문 마지막 버튼. 전에는 오프셋 0 그대로라 바닥 단추 뒤 · 칸 아래(860)에 남았다
       await _tab(tester, back: true);
       expect(_focusUnder(ValueKey('b${_count - 1}')), isTrue);
       final box = _scrollBox(tester);

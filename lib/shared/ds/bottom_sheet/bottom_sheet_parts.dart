@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, SemanticsRole;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -75,8 +77,8 @@ const double kBottomSheetBackGap = 4;
 /// 여유를 받지 않는 본문(끝 흐림 · Menu Sheet)은 여유 0 이다.
 ///
 /// 키보드 순회(Tab · Shift+Tab)는 Flutter 가 가는 방향 쪽으로만 드러내라고 부른다 — Tab 은 `keepVisibleAtEnd`(아래로만),
-/// Shift+Tab 은 `keepVisibleAtStart`(위로만). 시트는 모달이라 초점이 끝 ↔ 처음을 돌아가는데(바닥 단추 → 본문 첫 칸, 본문 첫 칸 →
-/// 마지막 칸), 그때 칸은 반대쪽에 숨어 있어 기본 셈으로는 본문이 움직이지 않고 초점 칸이 칸 밖 · 바닥 단추 뒤에 남는다. 그래서 두
+/// Shift+Tab 은 `keepVisibleAtStart`(위로만). 시트는 모달이라 초점이 끝 ↔ 처음을 돌아가는데(바닥 단추 → 본문 첫 칸, Shift+Tab
+/// 으로 바닥 단추 → 본문 마지막 칸), 그때 칸은 반대쪽에 숨어 있어 기본 셈으로는 본문이 움직이지 않고 초점 칸이 칸 밖 · 바닥 단추 뒤에 남는다. 그래서 두
 /// 방침은 "가는 방향 쪽을 먼저, 반대쪽에 숨었으면 그쪽으로" 가장 가까운 자리까지만 옮긴다(웹 초점 이동의 `block: nearest` 와 같다).
 /// 이미 보이는 칸은 그대로 · 가는 방향 쪽 셈도 그대로라 넘기지 않는 이동은 전과 같다.
 ///
@@ -130,6 +132,69 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
   _BodyRevealInset? get _inset =>
       context.storageContext.getInheritedWidgetOfExactType<_BodyRevealInset>();
 
+  // 마지막으로 드러낸 칸 — 칸 높이가 바뀐 뒤 그 칸에 아직 초점이 있으면 한 번 더 드러낸다(아래 applyViewportDimension).
+  // 사용자가 직접 끌거나 굴리면 잊는다(손으로 옮긴 자리를 되돌리지 않는다)
+  RenderObject? _revealed;
+  bool _revealScheduled = false;
+  bool _disposed = false;
+
+  // 칸 높이가 바뀌면(키보드가 닫히며 시트가 다시 놓이는 동안) 드러낸 칸을 레이아웃 뒤 한 번 더 드러낸다. 키보드가 닫히는
+  // 마지막 구간에 시트가 최대 높이(화면 90%)에 닿으면 아래 안전 영역(홈 표시줄)만큼 칸이 다시 줄어드는데([PBottomSheetSurface]
+  // safeBottom = viewPadding − viewInsets), 스크롤 위치는 칸이 커질 때만 끝 너머로 깎이고 줄어들 때는 그대로다 — 키보드가
+  // 떠 있던 자리에서 끝 칸을 드러낸 넘김(Shift+Tab, 이름 칸 → 끝 줄)이 그만큼 모자라 끝 줄이 바닥 단추 뒤에 남았다
+  @override
+  bool applyViewportDimension(double viewportDimension) {
+    final changed =
+        hasViewportDimension && viewportDimension != this.viewportDimension;
+    final result = super.applyViewportDimension(viewportDimension);
+    if (changed) _scheduleRevealAgain();
+    return result;
+  }
+
+  void _scheduleRevealAgain() {
+    if (_revealed == null || _revealScheduled) return;
+    _revealScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _revealScheduled = false;
+      final object = _revealed;
+      if (_disposed || object == null || !object.attached || !hasPixels) {
+        return;
+      }
+      // 초점이 다른 칸으로 갔으면 잊는다. 글 입력 칸은 제 커서를 스스로 드러낸다(EditableText) — 겹쳐 옮기지 않는다
+      final focus = FocusManager.instance.primaryFocus?.context;
+      if (focus == null ||
+          focus.findRenderObject() != object ||
+          focus.findAncestorStateOfType<EditableTextState>() != null) {
+        _revealed = null;
+        return;
+      }
+      // 가까운 쪽으로만 — 이미 보이면 그대로다
+      ensureVisible(
+        object,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
+  @override
+  Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
+    _revealed = null;
+    return super.drag(details, dragCancelCallback);
+  }
+
+  @override
+  void pointerScroll(double delta) {
+    _revealed = null;
+    super.pointerScroll(delta);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _revealed = null;
+    super.dispose();
+  }
+
   // 드러낼 상자를 위 · 아래 여유만큼 늘려 잰다 — 위에 맞출 때(Shift+Tab · 위로 옮기기 · 끝에서 처음으로 넘김 · alignment 0)는
   // 여유만큼 더 올려 멈추고, 아래에 맞출 때(Tab · 처음에서 끝으로 넘김)는 여유만큼 더 내려 멈춘다 — 컨트롤 아랫변이 칸 아랫변에서
   // 4 위라 바깥 4 고리가 칸 안에 든다. 오프셋은 0 아래 · 끝 너머로 가지 않는다(맨 위 · 맨 아래는 본문 위 · 아래 안쪽 4 가 고리
@@ -145,6 +210,7 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
         ScrollPositionAlignmentPolicy.explicit,
     RenderObject? targetRenderObject,
   }) {
+    _revealed = object;
     final inset = _inset;
     final insetTop = inset?.top ?? 0;
     final insetBottom = inset?.bottom ?? 0;
@@ -722,11 +788,17 @@ class PBottomSheetContent extends StatelessWidget {
             scrollPaddingBottom: PSpacing.x1,
             child: padded,
           );
-    final bodyBox = ScrollConfiguration(
-      behavior: ScrollConfiguration.of(
-        context,
-      ).copyWith(physics: const ClampingScrollPhysics(), scrollbars: false),
-      child: scroll,
+    // 본문은 초점 묶음 하나다 — 순회(읽는 차례)는 화면 위치로 줄을 세우는데, 키보드로 칸이 작아져 본문 아래쪽 칸이 바닥 단추
+    // 아래로 밀려나 있으면 바닥 단추가 그 칸들보다 앞에 선다(목표 금액에서 Tab → 저축액 · 목표일 · 아이콘 · 색을 건너뛰고
+    // [추가]). 묶으면 바깥에서는 본문이 보이는 칸 자리 하나로 줄을 서고(머리 → 본문 → 바닥), 안에서는 본문 칸끼리 같이
+    // 움직이므로 보이는 차례 그대로다
+    final bodyBox = FocusTraversalGroup(
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(
+          context,
+        ).copyWith(physics: const ClampingScrollPhysics(), scrollbars: false),
+        child: scroll,
+      ),
     );
 
     return Semantics(
