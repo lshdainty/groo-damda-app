@@ -103,6 +103,14 @@ Future<void> _tab(WidgetTester tester, {bool back = false}) async {
   await tester.pump();
 }
 
+/// 머리 닫기 단추에 초점이 있나.
+bool _closeFocused(WidgetTester tester) {
+  final c = FocusManager.instance.primaryFocus?.context;
+  if (c == null) return false;
+  final target = find.byKey(const ValueKey('p-bottom-sheet-close')).evaluate();
+  return target.isNotEmpty && _isUnder(c, target.single);
+}
+
 /// 바닥 단추.
 Rect _footer(WidgetTester tester) =>
     tester.getRect(find.widgetWithText(PButton, '적용'));
@@ -333,7 +341,12 @@ void main() {
       expect(FocusManager.instance.primaryFocus!.rect, _footer(tester));
       expect(_offset(tester), bottom);
 
-      // 끝 → 처음: 본문 첫 버튼. 전에는 오프셋이 그대로라 칸 위(−132)에 숨었다
+      // 끝 → 처음: 머리 닫기(머리 → 본문 → 바닥 차례의 처음) — 본문은 아직 그대로
+      await _tab(tester);
+      expect(_closeFocused(tester), isTrue);
+      expect(_offset(tester), bottom);
+
+      // 머리 → 본문 첫 버튼. 전에는 오프셋이 그대로라 칸 위(−132)에 숨었다
       await _tab(tester);
       expect(
         FocusManager.instance.primaryFocus,
@@ -346,14 +359,26 @@ void main() {
       expect(_ring(tester).bottom, lessThanOrEqualTo(box.bottom));
     });
 
-    testWidgets('처음에서 Shift+Tab — 끝 칸이 칸 안 · 바닥 단추에 가리지 않는다', (tester) async {
+    testWidgets('처음에서 Shift+Tab — 머리 닫기 → 바닥 단추 → 끝 칸이 칸 안 · 바닥 단추에 가리지 않는다', (
+      tester,
+    ) async {
       _setUp(tester);
       await _openSheet(tester);
       _focusIn(const ValueKey('b0'));
       await tester.pump();
       expect(_offset(tester), 0);
 
-      // 처음 → 끝: 본문 마지막 버튼. 전에는 오프셋 0 그대로라 바닥 단추 뒤 · 칸 아래(860)에 남았다
+      // 본문 첫 칸 → 머리 닫기(보이는 차례 머리 → 본문 → 바닥을 거꾸로)
+      await _tab(tester, back: true);
+      expect(_closeFocused(tester), isTrue);
+      expect(_offset(tester), 0);
+
+      // 머리 처음 → 끝: 바닥 단추 — 본문은 그대로다
+      await _tab(tester, back: true);
+      expect(FocusManager.instance.primaryFocus!.rect, _footer(tester));
+      expect(_offset(tester), 0);
+
+      // 바닥 → 본문 끝: 본문 마지막 버튼. 전에는 오프셋 0 그대로라 바닥 단추 뒤 · 칸 아래(860)에 남았다
       await _tab(tester, back: true);
       expect(_focusUnder(ValueKey('b${_count - 1}')), isTrue);
       final box = _scrollBox(tester);
