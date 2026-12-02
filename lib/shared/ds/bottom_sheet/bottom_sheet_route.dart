@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -230,6 +231,13 @@ class _SheetHostState extends State<_SheetHost>
   double _moveTo = 0;
   Curve _moveCurve = PEasing.exit;
 
+  // 화면 키보드 — 초점이 글 입력 칸이 아닌데 키보드가 (다시) 차오르면 내린다(_dismissStrayKeyboard)
+  final FocusNode _sheetFocus = FocusNode(debugLabel: 'PBottomSheet');
+  FocusNode? _lastPrimary;
+  bool _lastTyped = false;
+  double _keyboard = 0;
+  bool _keyboardGrowing = false;
+
   List<double> get _snaps =>
       _route.form ? const [] : (_route.snapPoints ?? const []);
   bool get _hasSnaps => _snaps.isNotEmpty;
@@ -260,6 +268,9 @@ class _SheetHostState extends State<_SheetHost>
       });
     }
     _layoutSignal = Listenable.merge([_slide, _repaint]);
+    _lastPrimary = FocusManager.instance.primaryFocus;
+    _lastTyped = _typesText(_lastPrimary);
+    FocusManager.instance.addListener(_onPrimaryFocus);
     pBottomSheetOpenCount.value += 1;
     // 열린 뒤 0.5초는 끌리지 않는다
     _readyTimer = Timer(kSheetDragDelay, () => _dragReady = true);
@@ -267,6 +278,8 @@ class _SheetHostState extends State<_SheetHost>
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_onPrimaryFocus);
+    _sheetFocus.dispose();
     pBottomSheetOpenCount.value -= 1;
     _readyTimer?.cancel();
     _move.dispose();
@@ -275,6 +288,52 @@ class _SheetHostState extends State<_SheetHost>
     _repaint.dispose();
     bodyController.dispose();
     super.dispose();
+  }
+
+  // ── 화면 키보드 ───────────────────────────────────────────────
+  /// 초점이 글 입력 칸을 떠나면 키보드를 내린다(DESIGN.md 화면 키보드). 글 입력 칸 → 다른 칸은 Flutter 가 입력 연결을 닫으며
+  /// 내리지만, 안드로이드에서는 키보드가 내려가는 동안(약 0.3초) 누른 하드웨어 키가 입력기(IME)를 먼저 지난다 — 엔진은 키보드가
+  /// 보이는 동안 입력기를 다시 시작하지 않아(TextInputPlugin.clearTextInputClient) 입력기는 아직 편집 중이라 여기고 그 키에
+  /// 스스로 다시 뜬다(ImeTracker `SHOW_SOFT_INPUT_FROM_IME`). 그 키가 옮기는 초점은 글 입력 칸이 아닌 칸끼리라 Flutter 는 더
+  /// 보낼 것이 없고, 입력기가 키를 삼키면 초점조차 옮겨지지 않는다 — 키보드가 그대로 남았다(QA 2026-12-02, 저축 목표 이름 칸에서
+  /// Shift+Tab 두 번 0.3초 → 초점은 [추가]인데 키보드가 남음).
+  /// 그래서 시트 안 초점이 글 입력 칸이 아닌데 키보드가 (다시) 차오르면 한 번 더 내린다 — 초점이 옮겨질 때 키보드가 남아 있거나,
+  /// 키보드가 커지기 시작할 때. 글 입력 칸에 초점이 있으면 건드리지 않는다(글 입력 칸끼리 옮겨도 키보드가 깜빡이지 않는다).
+  /// 글 입력 칸을 떠나는 이동은 Flutter 가 이미 내리고, 키보드가 다 내려간 뒤의 이동은 보낼 것이 없다.
+  void _onPrimaryFocus() {
+    final primary = FocusManager.instance.primaryFocus;
+    if (identical(primary, _lastPrimary)) return; // 강조 방식만 바뀌었다
+    final wasTyped = _lastTyped;
+    _lastPrimary = primary;
+    _lastTyped = _typesText(primary);
+    if (!wasTyped && _keyboard > 0) _dismissStrayKeyboard();
+  }
+
+  /// 키보드 높이가 바뀌었다(그리기마다) — 커지기 시작한 첫 프레임 뒤에 한 번 살핀다.
+  void _onKeyboardInset(double keyboard) {
+    final growing = keyboard > _keyboard;
+    _keyboard = keyboard;
+    if (growing && !_keyboardGrowing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _dismissStrayKeyboard();
+      });
+    }
+    _keyboardGrowing = growing;
+  }
+
+  /// 시트 안 초점이 글 입력 칸이 아닌데 키보드가 자리를 차지하고 있으면 내린다.
+  void _dismissStrayKeyboard() {
+    if (_keyboard <= 0 || !_sheetFocus.hasFocus) return;
+    if (_typesText(FocusManager.instance.primaryFocus)) return;
+    SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+  }
+
+  /// 글을 받는 칸인가 — 편집할 수 있는 EditableText 안의 초점.
+  static bool _typesText(FocusNode? node) {
+    final context = node?.context;
+    if (context == null || !context.mounted) return false;
+    final editable = context.findAncestorStateOfType<EditableTextState>();
+    return editable != null && !editable.widget.readOnly;
   }
 
   // ── 위치 ─────────────────────────────────────────────────────
@@ -491,6 +550,7 @@ class _SheetHostState extends State<_SheetHost>
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    _onKeyboardInset(keyboard);
     // viewPadding 은 키보드가 먹지 않는 기기 고유 위 여백이다
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final side = MediaQuery.paddingOf(context);
@@ -548,8 +608,8 @@ class _SheetHostState extends State<_SheetHost>
     );
     // 처음 초점은 시트(컨테이너) — 내용이 첫 초점 노드를 넘겼으면 그리로(initState)
     out = Focus(
+      focusNode: _sheetFocus,
       autofocus: _route.initialFocus == null,
-      debugLabel: 'PBottomSheet',
       skipTraversal: true,
       child: out,
     );
