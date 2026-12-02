@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -788,10 +789,10 @@ class PBottomSheetContent extends StatelessWidget {
             scrollPaddingBottom: PSpacing.x1,
             child: padded,
           );
-    // 본문은 초점 묶음 하나다 — 순회(읽는 차례)는 화면 위치로 줄을 세우는데, 키보드로 칸이 작아져 본문 아래쪽 칸이 바닥 단추
-    // 아래로 밀려나 있으면 바닥 단추가 그 칸들보다 앞에 선다(목표 금액에서 Tab → 저축액 · 목표일 · 아이콘 · 색을 건너뛰고
-    // [추가]). 묶으면 바깥에서는 본문이 보이는 칸 자리 하나로 줄을 서고(머리 → 본문 → 바닥), 안에서는 본문 칸끼리 같이
-    // 움직이므로 보이는 차례 그대로다
+    // 초점 차례는 보이는 차례 머리 → 본문 → 바닥이고 거꾸로도 같다(WCAG 2.4.3 — 웹은 DOM 차례). 셋을 각각 초점 묶음으로 두고
+    // 바깥이 그 차례를 못 박는다(아래 [_SheetPart]). 읽는 차례(화면 위치)로 한 줄에 세우면 키보드로 칸이 작아져 본문 아래쪽
+    // 칸이 바닥 단추 아래로 밀려났을 때 바닥 단추가 그 칸들보다 앞에 섰다(목표 금액에서 Tab → 저축액 · 목표일 · 아이콘 ·
+    // 색을 건너뛰고 [추가]). 본문 안은 칸끼리 같이 움직이므로 읽는 차례가 보이는 차례 그대로다
     final bodyBox = FocusTraversalGroup(
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(
@@ -814,50 +815,76 @@ class PBottomSheetContent extends StatelessWidget {
           final fills =
               constraints.hasBoundedHeight &&
               constraints.minHeight >= constraints.maxHeight;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              headerBox,
-              Flexible(
-                fit: fills ? FlexFit.tight : FlexFit.loose,
-                child: bodyBox,
-              ),
-              if (hasFooter)
-                Padding(
-                  key: const ValueKey('p-bottom-sheet-footer'),
-                  // 위 — 끝 흐림 없는 본문이면 8(본문 아래 안쪽 4 와 합쳐 12), 끝 흐림 본문이면 12
-                  padding: EdgeInsets.fromLTRB(
-                    PSpacing.globalGutter,
-                    scrollFog ? PSpacing.x3 : PSpacing.x2,
-                    PSpacing.globalGutter,
-                    PSpacing.x4,
-                  ),
-                  // 둘이면 짝 버튼 — 라벨이 반 폭을 넘으면 세로로 쌓는다(주 버튼이 위, 03A-013)
-                  // 바닥 버튼은 스낵바가 피할 자리다(snackbar.md — 바닥 버튼 위 8). 여백이 아니라 버튼 줄을 감싸 띠가 [삭제] ·
-                  // [수정] 을 덮지 않고 버튼 윗변 위 8 에 선다
-                  child: PSnackbarAvoidOverlap(
-                    child: footerRow != null
-                        ? footerRow!
-                        : footer.length == 2
-                        ? PResponsivePair(
-                            secondary: footer.first,
-                            primary: footer.last,
-                          )
-                        : Row(
-                            spacing: PSpacing.x2,
-                            children: [
-                              for (final b in footer) Expanded(child: b),
-                            ],
-                          ),
-                  ),
+          return FocusTraversalGroup(
+            policy: OrderedTraversalPolicy(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 머리 안은 트리 차례 ← → 동작 → 닫기(bottom-sheet.yaml focusOrder)
+                _SheetPart(
+                  order: 0,
+                  policy: WidgetOrderTraversalPolicy(),
+                  child: headerBox,
                 ),
-            ],
+                Flexible(
+                  fit: fills ? FlexFit.tight : FlexFit.loose,
+                  child: _SheetPart(order: 1, child: bodyBox),
+                ),
+                if (hasFooter)
+                  _SheetPart(
+                    order: 2,
+                    child: Padding(
+                      key: const ValueKey('p-bottom-sheet-footer'),
+                      // 위 — 끝 흐림 없는 본문이면 8(본문 아래 안쪽 4 와 합쳐 12), 끝 흐림 본문이면 12
+                      padding: EdgeInsets.fromLTRB(
+                        PSpacing.globalGutter,
+                        scrollFog ? PSpacing.x3 : PSpacing.x2,
+                        PSpacing.globalGutter,
+                        PSpacing.x4,
+                      ),
+                      // 둘이면 짝 버튼 — 라벨이 반 폭을 넘으면 세로로 쌓는다(주 버튼이 위, 03A-013)
+                      // 바닥 버튼은 스낵바가 피할 자리다(snackbar.md — 바닥 버튼 위 8). 여백이 아니라 버튼 줄을 감싸 띠가 [삭제] ·
+                      // [수정] 을 덮지 않고 버튼 윗변 위 8 에 선다
+                      child: PSnackbarAvoidOverlap(
+                        child: footerRow != null
+                            ? footerRow!
+                            : footer.length == 2
+                            ? PResponsivePair(
+                                secondary: footer.first,
+                                primary: footer.last,
+                              )
+                            : Row(
+                                spacing: PSpacing.x2,
+                                children: [
+                                  for (final b in footer) Expanded(child: b),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           );
         },
       ),
     );
   }
+}
+
+/// 시트의 한 부분(머리 · 본문 · 바닥) — 초점 묶음 하나로, 바깥([OrderedTraversalPolicy]) 차례 [order] 에 선다.
+class _SheetPart extends StatelessWidget {
+  const _SheetPart({required this.order, this.policy, required this.child});
+
+  final double order;
+  final FocusTraversalPolicy? policy;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FocusTraversalOrder(
+    order: NumericFocusOrder(order),
+    child: FocusTraversalGroup(policy: policy, child: child),
+  );
 }
 
 /// 닫기 버튼 — 원 28 · 아이콘 14, 누르는 영역 44 × 44. 누르면 원 바탕이 눌림 색이 되고 2px 거리 줄어든다(기준 28 →
@@ -879,9 +906,14 @@ class _CloseButton extends StatefulWidget {
 
 class _CloseButtonState extends State<_CloseButton> {
   bool _down = false;
+  bool _ring = false;
 
   void _set(bool v) {
     if (_down != v) setState(() => _down = v);
+  }
+
+  void _showRing(bool v) {
+    if (_ring != v) setState(() => _ring = v);
   }
 
   @override
@@ -902,37 +934,46 @@ class _CloseButtonState extends State<_CloseButton> {
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
         onTap: widget.onTap,
-        child: SizedBox(
-          width: PTouch.min,
-          height: PTouch.min,
-          child: Center(
-            child: AnimatedScale(
-              scale: pressed && !reduceMotion
-                  ? (_closeCircle - 2) / _closeCircle
-                  : 1,
-              duration: PDuration.pressedScale,
-              curve: PEasing.pressedScale,
-              child: TweenAnimationBuilder<Color?>(
-                tween: ColorTween(
-                  end: pressed ? c.bgNeutralWeakPressed : c.bgNeutralWeak,
-                ),
-                duration: PDuration.colorTransition,
-                curve: PEasing.easing,
-                builder: (context, color, child) => DecoratedBox(
-                  key: const ValueKey('p-bottom-sheet-close-circle'),
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
-                  child: child,
-                ),
-                child: SizedBox(
-                  width: _closeCircle,
-                  height: _closeCircle,
-                  child: Icon(
-                    LucideIcons.x,
-                    size: _closeIcon,
-                    color: c.fgNeutral,
+        child: _HeaderButtonFocus(
+          onActivate: widget.onTap,
+          onShowRing: _showRing,
+          child: SizedBox(
+            width: PTouch.min,
+            height: PTouch.min,
+            child: Center(
+              // 키보드 초점 — 원 둘레에 링 2 · 띄움 2(bottom-sheet.yaml focused)
+              child: PFocusRing(
+                visible: _ring,
+                style: const PFocusRingStyle(circle: true),
+                child: AnimatedScale(
+                  scale: pressed && !reduceMotion
+                      ? (_closeCircle - 2) / _closeCircle
+                      : 1,
+                  duration: PDuration.pressedScale,
+                  curve: PEasing.pressedScale,
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(
+                      end: pressed ? c.bgNeutralWeakPressed : c.bgNeutralWeak,
+                    ),
+                    duration: PDuration.colorTransition,
+                    curve: PEasing.easing,
+                    builder: (context, color, child) => DecoratedBox(
+                      key: const ValueKey('p-bottom-sheet-close-circle'),
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
+                      child: child,
+                    ),
+                    child: SizedBox(
+                      width: _closeCircle,
+                      height: _closeCircle,
+                      child: Icon(
+                        LucideIcons.x,
+                        size: _closeIcon,
+                        color: c.fgNeutral,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -942,6 +983,35 @@ class _CloseButtonState extends State<_CloseButton> {
       ),
     );
   }
+}
+
+/// 머리 단추(닫기 · ←)의 키보드 초점 — Tab 으로 닿고 Enter · Space 로 누른다(WCAG 2.1.1). 링은 키보드로 온 초점에만
+/// 그린다([onShowRing]). 읽는 이름 · 누름은 바깥 Semantics 가 맡는다.
+class _HeaderButtonFocus extends StatelessWidget {
+  const _HeaderButtonFocus({
+    required this.onActivate,
+    required this.onShowRing,
+    required this.child,
+  });
+
+  final VoidCallback onActivate;
+  final ValueChanged<bool> onShowRing;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FocusableActionDetector(
+    includeFocusSemantics: false,
+    onShowFocusHighlight: onShowRing,
+    actions: {
+      ActivateIntent: CallbackAction<ActivateIntent>(
+        onInvoke: (_) {
+          onActivate();
+          return null;
+        },
+      ),
+    },
+    child: child,
+  );
 }
 
 /// 뒤로 가기 버튼 — 원 40 · 아이콘 24, 누르는 영역은 놓인 상자 44 × 44. 눌린 동안 원 바탕이 눌림 색이 된다(닫기 원과 같은 색).
@@ -957,9 +1027,14 @@ class _BackButton extends StatefulWidget {
 
 class _BackButtonState extends State<_BackButton> {
   bool _down = false;
+  bool _ring = false;
 
   void _set(bool v) {
     if (_down != v) setState(() => _down = v);
+  }
+
+  void _showRing(bool v) {
+    if (_ring != v) setState(() => _ring = v);
   }
 
   @override
@@ -978,26 +1053,38 @@ class _BackButtonState extends State<_BackButton> {
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
         onTap: widget.onTap,
-        child: Center(
-          child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(
-              end: _down ? c.bgNeutralWeakPressed : const Color(0x00000000),
-            ),
-            duration: PDuration.colorTransition,
-            curve: PEasing.easing,
-            builder: (context, color, child) => DecoratedBox(
-              key: const ValueKey('p-bottom-sheet-back-circle'),
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              child: child,
-            ),
-            child: SizedBox(
-              width: kBottomSheetBackSize,
-              height: kBottomSheetBackSize,
-              child: Center(
-                child: Icon(
-                  LucideIcons.chevronLeft,
-                  size: kBottomSheetBackIcon,
-                  color: c.fgNeutral,
+        child: _HeaderButtonFocus(
+          onActivate: widget.onTap,
+          onShowRing: _showRing,
+          child: Center(
+            // 키보드 초점 — 원 둘레에 링 2 · 띄움 2(bottom-sheet.yaml focused)
+            child: PFocusRing(
+              visible: _ring,
+              style: const PFocusRingStyle(circle: true),
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(
+                  end: _down ? c.bgNeutralWeakPressed : const Color(0x00000000),
+                ),
+                duration: PDuration.colorTransition,
+                curve: PEasing.easing,
+                builder: (context, color, child) => DecoratedBox(
+                  key: const ValueKey('p-bottom-sheet-back-circle'),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: child,
+                ),
+                child: SizedBox(
+                  width: kBottomSheetBackSize,
+                  height: kBottomSheetBackSize,
+                  child: Center(
+                    child: Icon(
+                      LucideIcons.chevronLeft,
+                      size: kBottomSheetBackIcon,
+                      color: c.fgNeutral,
+                    ),
+                  ),
                 ),
               ),
             ),

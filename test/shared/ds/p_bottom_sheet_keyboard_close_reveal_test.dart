@@ -198,7 +198,7 @@ void main() {
     _expectLastRevealed(tester);
   });
 
-  testWidgets('A — 키보드 뜬 첫 칸에서 Shift+Tab 넘김 → 바닥 단추, 한 번 더 → 끝 줄이 칸 안', (
+  testWidgets('A — 키보드 뜬 첫 칸에서 Shift+Tab → 머리 닫기 → 바닥 단추 → 끝 줄이 칸 안', (
     tester,
   ) async {
     final (name, _) = await _open(tester);
@@ -208,10 +208,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(_position(tester).pixels, 0);
 
-    // 처음 → 끝: 보이는 차례(머리 → 본문 → 바닥)의 끝은 바닥 단추다
+    // 본문 첫 칸 → 머리 닫기(보이는 차례를 거꾸로) — 글 칸을 떠나 키보드가 닫힌다
+    await _tab(tester, back: true);
+    expect(_focusIn(const ValueKey('p-bottom-sheet-close')), isTrue);
+    expect(await _closeKeyboard(tester, 300), isTrue);
+    // 머리 처음 → 끝: 바닥 단추, 한 번 더 → 본문 끝 줄
     await _tab(tester, back: true);
     expect(_focused(), _footer(tester));
-    expect(await _closeKeyboard(tester, 300), isTrue);
     await _tab(tester, back: true);
     await tester.pumpAndSettle();
     _expectLastRevealed(tester);
@@ -220,7 +223,7 @@ void main() {
   testWidgets('A — 손으로 끈 뒤에는 칸 높이가 바뀌어도 되돌리지 않는다', (tester) async {
     await _open(tester);
     // 끝 줄까지 Tab(키보드 없음) — 끝까지 내려간다
-    for (var i = 0; i < 5 + _count; i++) {
+    for (var i = 0; i < 8 + _count; i++) {
       await _tab(tester);
       if (_focusIn(const ValueKey('last'))) break;
     }

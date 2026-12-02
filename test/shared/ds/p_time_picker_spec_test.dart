@@ -755,9 +755,9 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('open')));
       await tester.pumpAndSettle();
-      await _tab(tester, 3);
+      await _tab(tester, 4); // 머리 닫기 → 오전·오후 → 시 → 분
       await _key(tester, LogicalKeyboardKey.arrowDown); // 55 → 00
-      await _tab(tester, 3); // 오전·오후 → 시 로 돌아와서
+      await _tab(tester, 3); // 분 → [완료] → 머리 닫기 → 오전·오후(값은 그대로)
       await tester.tap(findWidgetWithText(PButton, '완료'));
       await tester.pumpAndSettle();
       expect(result, const PTimeValue(11, 0));
@@ -765,7 +765,7 @@ void main() {
       result = const PTimeValue(1, 1);
       await tester.tap(find.byKey(const ValueKey('open')));
       await tester.pumpAndSettle();
-      await _tab(tester, 3);
+      await _tab(tester, 4);
       await _key(tester, LogicalKeyboardKey.arrowDown);
       await tester.tapAt(const Offset(180, 20));
       await tester.pumpAndSettle();

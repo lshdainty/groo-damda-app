@@ -103,6 +103,14 @@ Future<void> _tab(WidgetTester tester, {bool back = false}) async {
   await tester.pump();
 }
 
+/// 머리 닫기 단추에 초점이 있나.
+bool _closeFocused(WidgetTester tester) {
+  final c = FocusManager.instance.primaryFocus?.context;
+  if (c == null) return false;
+  final target = find.byKey(const ValueKey('p-bottom-sheet-close')).evaluate();
+  return target.isNotEmpty && _isUnder(c, target.single);
+}
+
 /// 바닥 단추.
 Rect _footer(WidgetTester tester) =>
     tester.getRect(find.widgetWithText(PButton, '적용'));
@@ -333,7 +341,12 @@ void main() {
       expect(FocusManager.instance.primaryFocus!.rect, _footer(tester));
       expect(_offset(tester), bottom);
 
-      // 끝 → 처음: 본문 첫 버튼. 전에는 오프셋이 그대로라 칸 위(−132)에 숨었다
+      // 끝 → 처음: 머리 닫기(머리 → 본문 → 바닥 차례의 처음) — 본문은 아직 그대로
+      await _tab(tester);
+      expect(_closeFocused(tester), isTrue);
+      expect(_offset(tester), bottom);
+
+      // 머리 → 본문 첫 버튼. 전에는 오프셋이 그대로라 칸 위(−132)에 숨었다
       await _tab(tester);
       expect(
         FocusManager.instance.primaryFocus,
@@ -346,7 +359,7 @@ void main() {
       expect(_ring(tester).bottom, lessThanOrEqualTo(box.bottom));
     });
 
-    testWidgets('처음에서 Shift+Tab — 바닥 단추, 한 번 더 — 끝 칸이 칸 안 · 바닥 단추에 가리지 않는다', (
+    testWidgets('처음에서 Shift+Tab — 머리 닫기 → 바닥 단추 → 끝 칸이 칸 안 · 바닥 단추에 가리지 않는다', (
       tester,
     ) async {
       _setUp(tester);
@@ -355,8 +368,12 @@ void main() {
       await tester.pump();
       expect(_offset(tester), 0);
 
-      // 처음 → 끝: 보이는 차례(머리 → 본문 → 바닥)의 끝인 바닥 단추 — 본문은 그대로다. 전에는 읽는 차례가 화면 위치라
-      // 바닥 단추 아래(칸 밖)에 숨은 본문 끝 칸이 바닥 단추보다 뒤에 섰다(본문을 초점 묶음 하나로 둔 뒤 바뀜)
+      // 본문 첫 칸 → 머리 닫기(보이는 차례 머리 → 본문 → 바닥을 거꾸로)
+      await _tab(tester, back: true);
+      expect(_closeFocused(tester), isTrue);
+      expect(_offset(tester), 0);
+
+      // 머리 처음 → 끝: 바닥 단추 — 본문은 그대로다
       await _tab(tester, back: true);
       expect(FocusManager.instance.primaryFocus!.rect, _footer(tester));
       expect(_offset(tester), 0);
