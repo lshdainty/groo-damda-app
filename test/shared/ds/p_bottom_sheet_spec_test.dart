@@ -312,6 +312,18 @@ void main() {
                 findsWidgets,
               );
             } else {
+              // 바닥 바로 위 — 본문 아래 안쪽 4 + 바닥 8 = 12(groo-design #279). 스크롤 여유는 위 4 · 아래 4
+              expect(
+                bodyBox.bottom - body.bottom,
+                want['body.paddingBottomAboveFooter'],
+              );
+              expect(
+                bodyBox.bottom -
+                    body.bottom +
+                    (want['footer.paddingTop'] as num),
+                PSpacing.x3,
+              );
+              expect(want['body.scrollPadding'], '위 4px · 아래 4px');
               expect(
                 find.descendant(
                   of: find.byType(PBottomSheetContent),

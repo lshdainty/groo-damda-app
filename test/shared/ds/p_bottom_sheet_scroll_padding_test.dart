@@ -1,7 +1,8 @@
-// Bottom Sheet 본문 스크롤 여유(scroll-padding-top) 4 — groo-design #276(bottom-sheet.yaml body 비고). 끝 흐림 없는 본문은
-// 위 안쪽 4 를 두어 맨 위(오프셋 0)에서 첫 줄 컨트롤의 초점 고리(바깥 4)가 칸 안에 든다. 본문을 내린 뒤 키보드로 위 컨트롤에
-// 돌아오면(Shift+Tab) 기본 `ensureVisible` 은 칸을 컨트롤 윗변에 맞춰 고리 윗변이 칸 위로 4 잘린다 — 그래서 초점 · 드러내기로
-// 칸을 옮길 때는 4 더 올려 멈춘다. 아래로 갈 때(Tab)는 컨트롤 아랫변을 칸 아랫변에 맞추는 기존 동작 그대로다.
+// Bottom Sheet 본문 스크롤 여유(scroll-padding) 위 4 · 아래 4 — groo-design #276 · #279(bottom-sheet.yaml body.scrollPadding).
+// 끝 흐림 없는 본문은 위 안쪽 4 를 두어 맨 위(오프셋 0)에서 첫 줄 컨트롤의 초점 고리(바깥 4)가 칸 안에 든다. 본문을 내린 뒤
+// 키보드로 위 컨트롤에 돌아오면(Shift+Tab) 기본 `ensureVisible` 은 칸을 컨트롤 윗변에 맞춰 고리 윗변이 칸 위로 4 잘린다 —
+// 그래서 초점 · 드러내기로 칸을 옮길 때는 4 더 올려 멈춘다. 아래로 갈 때(Tab)도 같다 — 기본 셈은 컨트롤 아랫변을 칸 아랫변에
+// 맞춰 고리 아랫변이 칸 아래로 4 잘리므로 4 더 내려 멈춘다(바닥 바로 위 본문 아래 안쪽 4 가 맨 끝의 고리 자리).
 //
 // 여유는 시트 부품(본문 스크롤 위치) 한 곳에 있다 — 초점을 옮긴 정책이 어느 묶음(본문 · 줄 안 꺾쇠 묶음 · 바닥)에 있어도 같다.
 //
@@ -216,7 +217,9 @@ void main() {
       expect(_ring(tester).top - _scrollBox(tester).top, 0);
     });
 
-    testWidgets('Tab 으로 내려갈 때는 그대로 — 컨트롤 아랫변이 칸 아랫변에 붙는다', (tester) async {
+    testWidgets('Tab 으로 내려갈 때는 4 더 내려 멈춘다 — 고리 아랫변이 칸 아랫변에 붙는다', (
+      tester,
+    ) async {
       _setUp(tester);
       await tester.pumpWidget(
         _app(Scaffold(body: PBottomSheetView(content: _content(_buttons())))),
@@ -233,10 +236,16 @@ void main() {
         await _tab(tester);
         if (_offset(tester) != before) {
           moved++;
-          expect(_focused().bottom, _scrollBox(tester).bottom);
+          // 고리 아랫변 − 칸 아랫변 = 0(잘리지 않는다), 컨트롤 아랫변은 칸 아랫변 4 위
+          expect(_ring(tester).bottom - _scrollBox(tester).bottom, 0);
+          expect(_scrollBox(tester).bottom - _focused().bottom, PSpacing.x1);
         }
       }
       expect(moved, greaterThan(3));
+      // 맨 아래 버튼 — 끝까지 내려가고(본문 아래 안쪽 4 가 고리 자리) 고리가 칸 안에 든다
+      final pos = tester.state<ScrollableState>(_scrollable).position;
+      expect(_offset(tester), pos.maxScrollExtent);
+      expect(_ring(tester).bottom - _scrollBox(tester).bottom, 0);
     });
 
     testWidgets('라우트로 띄운 시트도 같다(본문 스크롤 컨트롤러)', (tester) async {
@@ -349,8 +358,9 @@ void main() {
       expect(_focusUnder(ValueKey('b${_count - 1}')), isTrue);
       final box = _scrollBox(tester);
       expect(_offset(tester), greaterThan(100));
-      // 아래로 갈 때(Tab)와 같은 자리 — 컨트롤 아랫변이 칸 아랫변에 붙는다(고리 아래 4 는 본문 아래 안쪽 결정 몫)
-      expect(_focused().bottom, box.bottom);
+      // 아래로 갈 때(Tab)와 같은 자리 — 고리 아랫변이 칸 아랫변에 붙는다(컨트롤 아랫변은 4 위, 본문 아래 안쪽 4 · 스크롤 여유 4)
+      expect(_ring(tester).bottom - box.bottom, 0);
+      expect(box.bottom - _focused().bottom, PSpacing.x1);
       expect(_ring(tester).top, greaterThanOrEqualTo(box.top));
       expect(_focused().bottom, lessThanOrEqualTo(_footer(tester).top));
     });

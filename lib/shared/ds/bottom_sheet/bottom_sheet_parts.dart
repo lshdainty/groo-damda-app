@@ -69,10 +69,10 @@ const double kBottomSheetBackSize = 40;
 const double kBottomSheetBackIcon = 24;
 const double kBottomSheetBackGap = 4;
 
-/// 시트 본문 스크롤 — 초점 · 드러내기(`Scrollable.ensureVisible`)로 칸을 옮길 때 위 여유(scroll-padding-top)를 두고, 키보드
+/// 시트 본문 스크롤 — 초점 · 드러내기(`Scrollable.ensureVisible`)로 칸을 옮길 때 위 · 아래 여유(scroll-padding)를 두고, 키보드
 /// 순회로 옮긴 칸은 어느 쪽에 숨어 있든 드러낸다.
-/// 여유 값은 본문이 정한다(끝 흐림 없는 본문 4 — bottom-sheet.yaml body 비고, groo-design #276). 여유를 받지 않는 본문(끝 흐림
-/// · Menu Sheet)은 여유 0 이다.
+/// 여유 값은 본문이 정한다(끝 흐림 없는 본문 위 4 · 아래 4 — bottom-sheet.yaml body.scrollPadding, groo-design #276 · #279).
+/// 여유를 받지 않는 본문(끝 흐림 · Menu Sheet)은 여유 0 이다.
 ///
 /// 키보드 순회(Tab · Shift+Tab)는 Flutter 가 가는 방향 쪽으로만 드러내라고 부른다 — Tab 은 `keepVisibleAtEnd`(아래로만),
 /// Shift+Tab 은 `keepVisibleAtStart`(위로만). 시트는 모달이라 초점이 끝 ↔ 처음을 돌아가는데(바닥 단추 → 본문 첫 칸, 본문 첫 칸 →
@@ -101,14 +101,20 @@ class PBottomSheetBodyScrollController extends ScrollController {
   );
 }
 
-/// 본문 스크롤 칸의 위 여유 — [PBottomSheetBodyScrollController] 의 위치가 드러낼 때 읽는다.
+/// 본문 스크롤 칸의 위 · 아래 여유 — [PBottomSheetBodyScrollController] 의 위치가 드러낼 때 읽는다.
 class _BodyRevealInset extends InheritedWidget {
-  const _BodyRevealInset({required this.top, required super.child});
+  const _BodyRevealInset({
+    required this.top,
+    required this.bottom,
+    required super.child,
+  });
 
   final double top;
+  final double bottom;
 
   @override
-  bool updateShouldNotify(_BodyRevealInset oldWidget) => top != oldWidget.top;
+  bool updateShouldNotify(_BodyRevealInset oldWidget) =>
+      top != oldWidget.top || bottom != oldWidget.bottom;
 }
 
 class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
@@ -121,15 +127,13 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
     super.debugLabel,
   });
 
-  double get _insetTop =>
-      context.storageContext
-          .getInheritedWidgetOfExactType<_BodyRevealInset>()
-          ?.top ??
-      0;
+  _BodyRevealInset? get _inset =>
+      context.storageContext.getInheritedWidgetOfExactType<_BodyRevealInset>();
 
-  // 드러낼 상자의 위를 여유만큼 늘려 잰다 — 위에 맞출 때(Shift+Tab · 위로 옮기기 · 끝에서 처음으로 넘김 · alignment 0)는 여유만큼
-  // 더 올려 멈추고, 아래에 맞출 때(Tab · 처음에서 끝으로 넘김)는 아랫변이 그대로라 기존과 같다. 오프셋은 0 아래로 내려가지 않는다(맨
-  // 위는 본문 위 안쪽 4 가 고리 자리). 순회 방침(keepVisibleAt*)은 반대쪽에 숨은 칸도 드러낸다(위 [PBottomSheetBodyScrollController]).
+  // 드러낼 상자를 위 · 아래 여유만큼 늘려 잰다 — 위에 맞출 때(Shift+Tab · 위로 옮기기 · 끝에서 처음으로 넘김 · alignment 0)는
+  // 여유만큼 더 올려 멈추고, 아래에 맞출 때(Tab · 처음에서 끝으로 넘김)는 여유만큼 더 내려 멈춘다 — 컨트롤 아랫변이 칸 아랫변에서
+  // 4 위라 바깥 4 고리가 칸 안에 든다. 오프셋은 0 아래 · 끝 너머로 가지 않는다(맨 위 · 맨 아래는 본문 위 · 아래 안쪽 4 가 고리
+  // 자리). 순회 방침(keepVisibleAt*)은 반대쪽에 숨은 칸도 드러낸다(위 [PBottomSheetBodyScrollController]).
   // 그 밖은 [ScrollPosition.ensureVisible] 과 같은 셈이다
   @override
   Future<void> ensureVisible(
@@ -141,7 +145,9 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
         ScrollPositionAlignmentPolicy.explicit,
     RenderObject? targetRenderObject,
   }) {
-    final inset = _insetTop;
+    final inset = _inset;
+    final insetTop = inset?.top ?? 0;
+    final insetBottom = inset?.bottom ?? 0;
     final viewport = RenderAbstractViewport.maybeOf(object);
     if (viewport == null || axisDirection != AxisDirection.down) {
       return super.ensureVisible(
@@ -160,12 +166,12 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
         object.paintBounds.intersect(targetRenderObject.paintBounds),
       );
     }
-    if (inset > 0) {
+    if (insetTop > 0 || insetBottom > 0) {
       rect = Rect.fromLTRB(
         rect.left,
-        rect.top - inset,
+        rect.top - insetTop,
         rect.right,
-        rect.bottom,
+        rect.bottom + insetBottom,
       );
     }
     double reveal(double a) => clampDouble(
@@ -205,11 +211,15 @@ class _PlainBodyScroll extends StatefulWidget {
   const _PlainBodyScroll({
     required this.controller,
     required this.padding,
+    required this.scrollPaddingBottom,
     required this.child,
   });
 
   final ScrollController? controller;
   final EdgeInsets padding;
+
+  /// 아래 스크롤 여유 — 바닥이 있든 없든 4(bottom-sheet.yaml body.scrollPadding).
+  final double scrollPaddingBottom;
   final Widget child;
 
   @override
@@ -227,9 +237,11 @@ class _PlainBodyScrollState extends State<_PlainBodyScroll> {
 
   @override
   Widget build(BuildContext context) {
-    // 스크롤 여유 = 본문 위 안쪽(4) — 맨 위에서 첫 줄 고리가 드는 자리와 같은 값으로, 내려간 칸에서 초점이 돌아와도 고리가 든다
+    // 위 스크롤 여유 = 본문 위 안쪽(4) — 맨 위에서 첫 줄 고리가 드는 자리와 같은 값으로, 내려간 칸에서 초점이 돌아와도 고리가
+    // 든다. 아래 여유 4 는 바닥 바로 위 안쪽 4 와 같은 값 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다
     return _BodyRevealInset(
       top: widget.padding.top,
+      bottom: widget.scrollPaddingBottom,
       child: SingleChildScrollView(
         key: const ValueKey('p-bottom-sheet-body'),
         controller:
@@ -430,7 +442,8 @@ class PBottomSheetSurface extends StatelessWidget {
 /// 본문 — 좌우 24, 넘치면 이 안에서 스크롤. [scrollFog] 면 끝 흐림(위 20 · 아래 80, 늘 켜짐)과 본문 안 여백 위 20 ·
 /// 아래 80 을 둔다 — 넘칠 수 있는 본문(목록 · 긴 폼)에만. 바닥이 없으면 본문 아래 16. 목록([PList])을 바로 두면
 /// 줄이 제 좌우 여백(24)을 가지므로 [flushBody] 로 본문 좌우를 뺀다.
-/// 바닥 — 위 12 · 좌우 24 · 아래 16, 버튼 하나면 폭 전체 · 둘이면 반씩(사이 8). Button large 48 만 둔다.
+/// 바닥 — 위 12(끝 흐림 없는 본문이면 본문 아래 안쪽 4 + 바닥 8) · 좌우 24 · 아래 16, 버튼 하나면 폭 전체 · 둘이면 반씩(사이 8).
+/// Button large 48 만 둔다.
 class PBottomSheetContent extends StatelessWidget {
   PBottomSheetContent({
     super.key,
@@ -490,8 +503,9 @@ class PBottomSheetContent extends StatelessWidget {
   /// 바닥 버튼 — 입력 폼은 저장 하나, 고르기는 초기화(왼쪽) + 적용(오른쪽).
   final List<PButton> footer;
 
-  /// 바닥 줄을 직접 그린다 — 스펙의 바닥(버튼 하나 · 둘)에 없는 짜임(수정 폼 왼쪽 [삭제] + [저장], I-10 태그)에만. [footer] 와 같은
-  /// 여백(위 12 · 좌우 24 · 아래 16) 안에 놓인다.
+  /// 바닥 줄을 직접 그린다 — 스펙의 바닥(버튼 하나 · 둘)에 없는 짜임(수정 폼 왼쪽 [삭제] + [저장], I-10 태그 · 챗봇 입력 줄)에만.
+  /// [footer] 와 같은 여백(위 12 · 좌우 24 · 아래 16 — 끝 흐림 없는 본문 바로 아래면 위 12 를 본문 아래 안쪽 4 + 8 로 나눈다)
+  /// 안에 놓인다.
   final Widget? footerRow;
 
   /// 끝 흐림 — 넘칠 수 있는 본문에만.
@@ -531,6 +545,17 @@ class PBottomSheetContent extends StatelessWidget {
     // body.paddingTop, DESIGN.md "스크롤 칸 가장자리"). 끝 흐림을 건 본문은 위 20 이 그 자리라 나누지 않는다. 앱의 시트는
     // 머리 바로 아래가 늘 본문이다(사이 칸을 받는 자리가 없다 — 머리 동작 · 닫기는 머리 안에 겹쳐 선다)
     final bodyInsetTop = scrollFog ? 0.0 : PSpacing.x1;
+
+    // 바닥 위 12 — 끝 흐림 없는 본문이면 본문 아래 안쪽 4 + 바닥 8 로 나눈다. 마지막 줄 컨트롤(높이 36 이상)의 초점 고리(바깥
+    // 4)가 본문 스크롤 칸에 잘리지 않고, 가만히 있을 때 보이는 거리는 그대로 12 다(bottom-sheet.yaml body.paddingBottomAboveFooter
+    // · footer.paddingTop, groo-design #279). 바닥을 직접 짜는 자리([footerRow])도 같다. 끝 흐림을 건 본문은 아래 80 이 그
+    // 자리라 나누지 않는다. 바닥이 없으면 본문 아래 16(바닥의 아래 여백)
+    final hasFooter = footer.isNotEmpty || footerRow != null;
+    final bodyInsetBottom = scrollFog
+        ? 0.0
+        : hasFooter
+        ? PSpacing.x1
+        : PSpacing.x4;
     final header = Padding(
       key: const ValueKey('p-bottom-sheet-header'),
       padding: EdgeInsets.fromLTRB(
@@ -689,11 +714,12 @@ class PBottomSheetContent extends StatelessWidget {
         : _PlainBodyScroll(
             controller: controller?.bodyController,
             // 위 안쪽 4(머리 아래 16 의 나머지 — 위 header 주석)는 스크롤 여유(scroll-padding-top)도 된다 — 초점으로 드러낼 때 4 더
-            // 올려 멈춘다([PBottomSheetBodyScrollController]). 바닥이 없어 본문이 맨 끝이면 아래 16(바닥의 아래 여백)
+            // 올려 멈춘다([PBottomSheetBodyScrollController]). 아래 스크롤 여유는 바닥이 있든 없든 4 — 드러낼 때 4 더 내려 멈춘다
             padding: EdgeInsets.only(
               top: bodyInsetTop,
-              bottom: footer.isEmpty && footerRow == null ? PSpacing.x4 : 0,
+              bottom: bodyInsetBottom,
             ),
+            scrollPaddingBottom: PSpacing.x1,
             child: padded,
           );
     final bodyBox = ScrollConfiguration(
@@ -725,12 +751,13 @@ class PBottomSheetContent extends StatelessWidget {
                 fit: fills ? FlexFit.tight : FlexFit.loose,
                 child: bodyBox,
               ),
-              if (footer.isNotEmpty || footerRow != null)
+              if (hasFooter)
                 Padding(
                   key: const ValueKey('p-bottom-sheet-footer'),
-                  padding: const EdgeInsets.fromLTRB(
+                  // 위 — 끝 흐림 없는 본문이면 8(본문 아래 안쪽 4 와 합쳐 12), 끝 흐림 본문이면 12
+                  padding: EdgeInsets.fromLTRB(
                     PSpacing.globalGutter,
-                    PSpacing.x3,
+                    scrollFog ? PSpacing.x3 : PSpacing.x2,
                     PSpacing.globalGutter,
                     PSpacing.x4,
                   ),

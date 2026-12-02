@@ -116,8 +116,9 @@ void main() {
     expect(r0.top - f2.bottom, 12);
     // T7 줄 ↔ 줄 0
     expect(_r(tester, rows, 1).top - r0.bottom, 0);
-    // T8 마지막 줄 ↔ 바닥 : 8 + 바닥 위 12 는 바닥 상자 안
-    expect(footer.top - r2.bottom, 8);
+    // T8 마지막 줄 ↔ 바닥 : 8 + 본문 아래 안쪽 4(바닥 바로 위 — bottom-sheet.yaml body.paddingBottomAboveFooter,
+    // groo-design #279). 바닥 위 8 은 바닥 상자 안 — 보이는 거리 8 + 12 는 그대로
+    expect(footer.top - r2.bottom, 8 + PSpacing.x1);
     // 시트 높이 < 화면 90%
     final sheet = _r(tester, find.byKey(const ValueKey('p-bottom-sheet-root')));
     expect(sheet.height, lessThanOrEqualTo(760 * 0.9));
@@ -149,8 +150,8 @@ void main() {
     expect(field.top - row.bottom, 12);
     // T3 칸 ↔ 칩 12
     expect(chipTop - field.bottom, 12);
-    // T4 칩 아래 24(+ 바닥 위 12 는 바닥 상자 안)
-    expect(footer.top - chipBottom, 24);
+    // T4 칩 아래 24 + 본문 아래 안쪽 4(바닥 바로 위, groo-design #279) — 바닥 위 8 은 바닥 상자 안
+    expect(footer.top - chipBottom, 24 + PSpacing.x1);
     // 칩 높이 36
     expect(tester.getRect(chips.first).height, 36);
   });
