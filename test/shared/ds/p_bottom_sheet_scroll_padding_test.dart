@@ -4,6 +4,9 @@
 // 칸을 옮길 때는 4 더 올려 멈춘다. 아래로 갈 때(Tab)는 컨트롤 아랫변을 칸 아랫변에 맞추는 기존 동작 그대로다.
 //
 // 여유는 시트 부품(본문 스크롤 위치) 한 곳에 있다 — 초점을 옮긴 정책이 어느 묶음(본문 · 줄 안 꺾쇠 묶음 · 바닥)에 있어도 같다.
+//
+// 시트는 모달이라 초점이 끝 ↔ 처음을 돌아간다. Flutter 순회는 가는 방향 쪽으로만 드러내라고 부르는데(Tab = keepVisibleAtEnd,
+// Shift+Tab = keepVisibleAtStart), 넘어간 칸은 반대쪽에 숨어 있다 — 같은 본문 스크롤 위치가 반대쪽에 숨은 칸도 드러낸다.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,6 +100,33 @@ Future<void> _tab(WidgetTester tester, {bool back = false}) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.tab);
   if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
   await tester.pump();
+}
+
+/// 바닥 단추.
+Rect _footer(WidgetTester tester) =>
+    tester.getRect(find.widgetWithText(PButton, '적용'));
+
+/// 시트를 라우트로 띄운다.
+Future<void> _openSheet(WidgetTester tester) async {
+  await tester.pumpWidget(
+    _app(
+      Scaffold(
+        body: Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => PBottomSheet.show<void>(
+                context,
+                builder: (_) => _content(_buttons()),
+              ),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('열기'));
+  await tester.pumpAndSettle();
 }
 
 bool _isUnder(BuildContext context, Element target) {
@@ -272,5 +302,57 @@ void main() {
     );
     expect(moved, greaterThan(3));
     expect(_offset(tester), 0);
+  });
+
+  group('끝 ↔ 처음 넘김 — 넘어간 칸도 드러낸다', () {
+    testWidgets('끝에서 Tab — 바닥 단추에서는 본문이 그대로, 처음 칸으로 넘어오면 고리까지 칸 안', (
+      tester,
+    ) async {
+      _setUp(tester);
+      await _openSheet(tester);
+      // 본문 맨 아래 버튼 — 본문이 끝까지 내려간다
+      _focusIn(ValueKey('b${_count - 1}'));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(ValueKey('b${_count - 1}')));
+      await tester.pump();
+      final bottom = _offset(tester);
+      expect(bottom, greaterThan(100));
+
+      // 바닥 단추(본문 밖) — 본문을 움직이지 않는다
+      await _tab(tester);
+      expect(_focusUnder(const ValueKey('b0')), isFalse);
+      expect(FocusManager.instance.primaryFocus!.rect, _footer(tester));
+      expect(_offset(tester), bottom);
+
+      // 끝 → 처음: 본문 첫 버튼. 전에는 오프셋이 그대로라 칸 위(−132)에 숨었다
+      await _tab(tester);
+      expect(
+        FocusManager.instance.primaryFocus,
+        _nodesIn(const ValueKey('b0')).first,
+      );
+      final box = _scrollBox(tester);
+      expect(_offset(tester), 0);
+      expect(_ring(tester).top - box.top, 0);
+      expect(_focused().top - box.top, PSpacing.x1);
+      expect(_ring(tester).bottom, lessThanOrEqualTo(box.bottom));
+    });
+
+    testWidgets('처음에서 Shift+Tab — 끝 칸이 칸 안 · 바닥 단추에 가리지 않는다', (tester) async {
+      _setUp(tester);
+      await _openSheet(tester);
+      _focusIn(const ValueKey('b0'));
+      await tester.pump();
+      expect(_offset(tester), 0);
+
+      // 처음 → 끝: 본문 마지막 버튼. 전에는 오프셋 0 그대로라 바닥 단추 뒤 · 칸 아래(860)에 남았다
+      await _tab(tester, back: true);
+      expect(_focusUnder(ValueKey('b${_count - 1}')), isTrue);
+      final box = _scrollBox(tester);
+      expect(_offset(tester), greaterThan(100));
+      // 아래로 갈 때(Tab)와 같은 자리 — 컨트롤 아랫변이 칸 아랫변에 붙는다(고리 아래 4 는 본문 아래 안쪽 결정 몫)
+      expect(_focused().bottom, box.bottom);
+      expect(_ring(tester).top, greaterThanOrEqualTo(box.top));
+      expect(_focused().bottom, lessThanOrEqualTo(_footer(tester).top));
+    });
   });
 }
