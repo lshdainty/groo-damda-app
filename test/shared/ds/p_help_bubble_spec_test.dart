@@ -214,9 +214,11 @@ const _webOnly = {
   'closeButton.radius',
 };
 
-/// 동작 · 자리 테스트가 보는 값 — 쌓임(오버레이가 늘 위) · 화면 가장자리 간격 · 화살표와 모서리 간격 · 누르는 영역 44.
+/// 동작 · 자리 테스트가 보는 값 — 쌓임(오버레이가 늘 위) · 화면 가장자리 간격 · 화살표와 모서리 간격 · 누르는 영역 44 · 최대
+/// 높이(고른 쪽의 남은 높이 — 아래 "화면 안에 든다" group 이 큰 글자에서 잰다, groo-design #273).
 const _behavior = {
   'root.zIndex',
+  'root.maxHeight',
   'root.margin',
   'root.marginMin',
   'root.announce',
