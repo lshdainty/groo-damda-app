@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show SemanticsRole;
+import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/rendering.dart'
+    show RenderAbstractViewport, SemanticsRole;
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -66,6 +68,156 @@ const double _handleHeight = 4;
 const double kBottomSheetBackSize = 40;
 const double kBottomSheetBackIcon = 24;
 const double kBottomSheetBackGap = 4;
+
+/// 시트 본문 스크롤 — 초점 · 드러내기(`Scrollable.ensureVisible`)로 칸을 옮길 때 위 여유(scroll-padding-top)를 둔다.
+/// 여유 값은 본문이 정한다(끝 흐림 없는 본문 4 — bottom-sheet.yaml body 비고, groo-design #276). 여유를 받지 않는 본문(끝 흐림
+/// · Menu Sheet)에서는 기본 [ScrollController] 와 같다.
+///
+/// 여유를 초점 정책([FocusTraversalPolicy.requestFocusCallback])이 아니라 스크롤 위치에 둔 까닭 — 칸을 옮기는 정책은 초점을
+/// **떠나는** 노드의 묶음 것이라, 본문을 묶음 하나로 감싸도 줄 안 꺾쇠 묶음(`OrderedTraversalPolicy`)이나 바닥 버튼에서 옮기면
+/// 기본 콜백이 돈다. 칸 쪽에 두면 누가 옮기든 한 자리에서 같다(웹 `scroll-padding-top` 이 스크롤 칸의 성질인 것과 같다).
+class PBottomSheetBodyScrollController extends ScrollController {
+  PBottomSheetBodyScrollController({super.debugLabel});
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _RevealInsetScrollPosition(
+    physics: physics,
+    context: context,
+    initialPixels: initialScrollOffset,
+    keepScrollOffset: keepScrollOffset,
+    oldPosition: oldPosition,
+    debugLabel: debugLabel,
+  );
+}
+
+/// 본문 스크롤 칸의 위 여유 — [PBottomSheetBodyScrollController] 의 위치가 드러낼 때 읽는다.
+class _BodyRevealInset extends InheritedWidget {
+  const _BodyRevealInset({required this.top, required super.child});
+
+  final double top;
+
+  @override
+  bool updateShouldNotify(_BodyRevealInset oldWidget) => top != oldWidget.top;
+}
+
+class _RevealInsetScrollPosition extends ScrollPositionWithSingleContext {
+  _RevealInsetScrollPosition({
+    required super.physics,
+    required super.context,
+    super.initialPixels,
+    super.keepScrollOffset,
+    super.oldPosition,
+    super.debugLabel,
+  });
+
+  double get _insetTop =>
+      context.storageContext
+          .getInheritedWidgetOfExactType<_BodyRevealInset>()
+          ?.top ??
+      0;
+
+  // 드러낼 상자의 위를 여유만큼 늘려 잰다 — 위에 맞출 때(Shift+Tab · 위로 옮기기 · alignment 0)는 여유만큼 더 올려 멈추고, 아래에
+  // 맞출 때(Tab)는 아랫변이 그대로라 기존과 같다. 오프셋은 0 아래로 내려가지 않는다(맨 위는 본문 위 안쪽 4 가 고리 자리).
+  // 그 밖은 [ScrollPosition.ensureVisible] 과 같은 셈이다
+  @override
+  Future<void> ensureVisible(
+    RenderObject object, {
+    double alignment = 0.0,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+    ScrollPositionAlignmentPolicy alignmentPolicy =
+        ScrollPositionAlignmentPolicy.explicit,
+    RenderObject? targetRenderObject,
+  }) {
+    final inset = _insetTop;
+    final viewport = RenderAbstractViewport.maybeOf(object);
+    if (inset <= 0 || viewport == null || axisDirection != AxisDirection.down) {
+      return super.ensureVisible(
+        object,
+        alignment: alignment,
+        duration: duration,
+        curve: curve,
+        alignmentPolicy: alignmentPolicy,
+        targetRenderObject: targetRenderObject,
+      );
+    }
+    var rect = object.paintBounds;
+    if (targetRenderObject != null && targetRenderObject != object) {
+      rect = MatrixUtils.transformRect(
+        targetRenderObject.getTransformTo(object),
+        object.paintBounds.intersect(targetRenderObject.paintBounds),
+      );
+    }
+    rect = Rect.fromLTRB(rect.left, rect.top - inset, rect.right, rect.bottom);
+    double reveal(double a) => clampDouble(
+      viewport.getOffsetToReveal(object, a, rect: rect, axis: axis).offset,
+      minScrollExtent,
+      maxScrollExtent,
+    );
+    final target = switch (alignmentPolicy) {
+      ScrollPositionAlignmentPolicy.explicit => reveal(alignment),
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd => math.max(
+        reveal(1),
+        pixels,
+      ),
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart => math.min(
+        reveal(0),
+        pixels,
+      ),
+    };
+    if (target == pixels) return Future<void>.value();
+    if (duration == Duration.zero) {
+      jumpTo(target);
+      return Future<void>.value();
+    }
+    return animateTo(target, duration: duration, curve: curve);
+  }
+}
+
+/// 끝 흐림 없는 본문 — 시트 라우트의 본문 컨트롤러를 쓰고, 라우트 밖(카탈로그 · 테스트의 [PBottomSheetView])에서는 제 것을 둔다.
+class _PlainBodyScroll extends StatefulWidget {
+  const _PlainBodyScroll({
+    required this.controller,
+    required this.padding,
+    required this.child,
+  });
+
+  final ScrollController? controller;
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  State<_PlainBodyScroll> createState() => _PlainBodyScrollState();
+}
+
+class _PlainBodyScrollState extends State<_PlainBodyScroll> {
+  PBottomSheetBodyScrollController? _own;
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 스크롤 여유 = 본문 위 안쪽(4) — 맨 위에서 첫 줄 고리가 드는 자리와 같은 값으로, 내려간 칸에서 초점이 돌아와도 고리가 든다
+    return _BodyRevealInset(
+      top: widget.padding.top,
+      child: SingleChildScrollView(
+        key: const ValueKey('p-bottom-sheet-body'),
+        controller:
+            widget.controller ?? (_own ??= PBottomSheetBodyScrollController()),
+        padding: widget.padding,
+        child: widget.child,
+      ),
+    );
+  }
+}
 
 /// 시트 안에서 시트를 닫는 길 — 바닥 버튼 · 닫기 버튼이 부른다(`PBottomSheet.of(context)`).
 abstract interface class PBottomSheetController {
@@ -512,10 +664,10 @@ class PBottomSheetContent extends StatelessWidget {
             controller: controller?.bodyController,
             child: padded,
           )
-        : SingleChildScrollView(
-            key: const ValueKey('p-bottom-sheet-body'),
+        : _PlainBodyScroll(
             controller: controller?.bodyController,
-            // 위 안쪽 4(머리 아래 16 의 나머지 — 위 header 주석). 바닥이 없어 본문이 맨 끝이면 아래 16(바닥의 아래 여백)
+            // 위 안쪽 4(머리 아래 16 의 나머지 — 위 header 주석)는 스크롤 여유(scroll-padding-top)도 된다 — 초점으로 드러낼 때 4 더
+            // 올려 멈춘다([PBottomSheetBodyScrollController]). 바닥이 없어 본문이 맨 끝이면 아래 16(바닥의 아래 여백)
             padding: EdgeInsets.only(
               top: bodyInsetTop,
               bottom: footer.isEmpty && footerRow == null ? PSpacing.x4 : 0,
