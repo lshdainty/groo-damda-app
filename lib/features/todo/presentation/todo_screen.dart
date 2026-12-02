@@ -18,7 +18,6 @@ import 'package:groo_damda_app/features/expense/presentation/widgets/ledger_head
 import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
 import 'package:groo_damda_app/features/todo/domain/todo.dart';
 import 'package:groo_damda_app/features/todo/domain/todo_ledger.dart';
-import 'package:groo_damda_app/features/todo/domain/todo_meta.dart';
 import 'package:groo_damda_app/features/todo/presentation/todo_detail_dialog.dart';
 import 'package:groo_damda_app/features/todo/presentation/todo_edit_dialog.dart';
 import 'package:groo_damda_app/features/todo/presentation/widgets/todo_filter_sheet.dart';
@@ -102,6 +101,8 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
   void initState() {
     super.initState();
     _selected = todoYmd(ref.read(clockProvider)());
+    // 거르기 시트의 태그 칩 — 미리 받아 둔다(keepAlive). 시트는 늦게 온 응답도 지켜보며 그린다
+    ref.read(todoTagListProvider);
     _scrollCtrl.addListener(_onScroll);
     _hold.addListener(_onHoldChanged);
   }
@@ -296,26 +297,10 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
     }
   }
 
-  /// 거르기 시트의 태그 칩 — 설정 태그 차례 → 할 일에만 남은 이름 → "태그 없음"(그런 할 일이 있을 때만, 맨 뒤).
-  List<String> _tagChoices(List<Todo> all) {
-    final server = ref.read(todoTagListProvider).value ?? const [];
-    final names = <String>[for (final t in server) t.tagName];
-    var hasNone = false;
-    for (final x in all) {
-      final key = todoTagOf(x);
-      if (key == kTodoNoTagKey) {
-        hasNone = true;
-      } else if (!names.contains(key)) {
-        names.add(key);
-      }
-    }
-    return [...names, if (hasNone) kTodoNoTagKey];
-  }
-
   Future<void> _openFilter(List<Todo> all) => showTodoFilterSheet(
     context,
     initial: _filter,
-    allTags: _tagChoices(all),
+    todos: all,
     onApply: (f) => setState(() => _filter = f),
   );
 
