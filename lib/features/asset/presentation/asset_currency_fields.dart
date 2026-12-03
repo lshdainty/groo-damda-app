@@ -113,6 +113,9 @@ String assetSaveFailedText(AppLocalizations l, String? code) => switch (code) {
   kApiParseErrorCode || kApiNoResponseCode => l.saveUnconfirmed,
   'AST_037' => l.assetSaveCardForeign,
   'AST_036' => l.assetSaveRateRequired,
+  // 외화 예수금(2-C) — 외화 계좌로 바꾸며 달러 예수금을 남겼다 · 줄 환율이 0 이하
+  'AST_038' => l.assetSaveFxNotAllowed,
+  'AST_040' => l.assetSaveFxRateInvalid,
   _ => l.assetSaveFailed,
 };
 

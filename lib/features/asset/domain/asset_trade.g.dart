@@ -22,6 +22,10 @@ _AssetTrade _$AssetTradeFromJson(Map<String, dynamic> json) => _AssetTrade(
   tradeDate: json['tradeDate'] as String?,
   description: json['description'] as String?,
   settlementAssetRowId: (json['settlementAssetRowId'] as num?)?.toInt(),
+  settlementCurrency: json['settlementCurrency'] as String?,
+  fxAmount: decimalStringFromJson(json['fxAmount']),
+  fxFee: decimalStringFromJson(json['fxFee']),
+  fxRate: decimalStringFromJson(json['fxRate']),
 );
 
 Map<String, dynamic> _$AssetTradeToJson(_AssetTrade instance) =>
@@ -41,6 +45,10 @@ Map<String, dynamic> _$AssetTradeToJson(_AssetTrade instance) =>
       'tradeDate': instance.tradeDate,
       'description': instance.description,
       'settlementAssetRowId': instance.settlementAssetRowId,
+      'settlementCurrency': instance.settlementCurrency,
+      'fxAmount': instance.fxAmount,
+      'fxFee': instance.fxFee,
+      'fxRate': instance.fxRate,
     };
 
 _AssetTradePreview _$AssetTradePreviewFromJson(Map<String, dynamic> json) =>
@@ -52,6 +60,13 @@ _AssetTradePreview _$AssetTradePreviewFromJson(Map<String, dynamic> json) =>
       fundingAmount: (json['fundingAmount'] as num?)?.toInt() ?? 0,
       cashCurrency: json['cashCurrency'] as String?,
       fundingCurrency: json['fundingCurrency'] as String?,
+      fxCurrency: json['fxCurrency'] as String?,
+      fxBefore: decimalStringFromJson(json['fxBefore']),
+      fxDelta: decimalStringFromJson(json['fxDelta']),
+      fxAfter: decimalStringFromJson(json['fxAfter']),
+      amountKrw: (json['amountKrw'] as num?)?.toInt(),
+      feeKrw: (json['feeKrw'] as num?)?.toInt(),
+      fxLineCreated: json['fxLineCreated'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$AssetTradePreviewToJson(_AssetTradePreview instance) =>
@@ -63,4 +78,11 @@ Map<String, dynamic> _$AssetTradePreviewToJson(_AssetTradePreview instance) =>
       'fundingAmount': instance.fundingAmount,
       'cashCurrency': instance.cashCurrency,
       'fundingCurrency': instance.fundingCurrency,
+      'fxCurrency': instance.fxCurrency,
+      'fxBefore': instance.fxBefore,
+      'fxDelta': instance.fxDelta,
+      'fxAfter': instance.fxAfter,
+      'amountKrw': instance.amountKrw,
+      'feeKrw': instance.feeKrw,
+      'fxLineCreated': instance.fxLineCreated,
     };

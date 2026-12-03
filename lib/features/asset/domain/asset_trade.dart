@@ -42,6 +42,14 @@ abstract class AssetTrade with _$AssetTrade {
 
     /// 결제 계좌 — 지정하면 증권계좌 예수금 대신 이 계좌에서 오간다.
     int? settlementAssetRowId,
+
+    /// 외화 예수금 결제 통화(2-C) — 원화 결제면 null. 외화 결제면 [amount] · [fee] 는 서버가 환율로 정한 원화다.
+    String? settlementCurrency,
+
+    /// 외화 체결 금액(수수료 제외) · 외화 수수료 · 적용 환율 — 서버 BigDecimal 이라 문자열. 원화 결제면 null.
+    @JsonKey(fromJson: decimalStringFromJson) String? fxAmount,
+    @JsonKey(fromJson: decimalStringFromJson) String? fxFee,
+    @JsonKey(fromJson: decimalStringFromJson) String? fxRate,
   }) = _AssetTrade;
 
   factory AssetTrade.fromJson(Map<String, dynamic> json) =>
@@ -75,8 +83,55 @@ abstract class AssetTradePreview with _$AssetTradePreview {
 
     /// [fundingAmount] 의 통화(결제 계좌 통화). 결제 계좌가 없거나 옛 서버면 없다.
     String? fundingCurrency,
+
+    /// 외화 결제 통화(2-C) — 원화 결제면 null(아래 외화 칸도 전부 null). 외화 결제면 [cashDelta] 는 0 이다.
+    String? fxCurrency,
+
+    /// 외화 예수금 줄의 거래 전 · 증감 · 거래 후 금액(통화 단위, 문자열). 줄이 없으면 전은 0.
+    @JsonKey(fromJson: decimalStringFromJson) String? fxBefore,
+    @JsonKey(fromJson: decimalStringFromJson) String? fxDelta,
+    @JsonKey(fromJson: decimalStringFromJson) String? fxAfter,
+
+    /// 서버가 정할 원화 거래대금(수수료 제외) · 수수료. 폼이 덜 찼거나 환율을 모르면 null.
+    int? amountKrw,
+    int? feeKrw,
+
+    /// 저장하면 외화 예수금 줄이 새로 생긴다.
+    @Default(false) bool fxLineCreated,
   }) = _AssetTradePreview;
 
   factory AssetTradePreview.fromJson(Map<String, dynamic> json) =>
       _$AssetTradePreviewFromJson(json);
+}
+
+/// 매매를 외화 예수금으로 결제한다(2-C) — 매수 · 매도 요청 본문의 외화 칸. 금액 · 환율은 **문자열**로 보낸다(서버 BigDecimal).
+///
+/// 이 값이 있으면 원화 `amount` · `fee` 는 싣지 않는다 — 서버가 [amount] · [fee] × [rate] 로 원화를 1회 반올림해 정한다.
+/// 결제 계좌(`settlementAssetRowId`)와 함께 오면 서버가 400(AST_044)이다.
+class TradeFxSettlement {
+  const TradeFxSettlement({
+    required this.currency,
+    required this.amount,
+    this.fee,
+    this.rate,
+  });
+
+  /// 결제 통화 — 지금은 'USD' 만.
+  final String currency;
+
+  /// 외화 체결 금액(수수료 제외, 0 초과, 소수는 통화 자릿수까지).
+  final String amount;
+
+  /// 외화 수수료(0 이상). null 이면 키를 빼고 서버가 0 으로 본다.
+  final String? fee;
+
+  /// 적용 환율(통화 1단위당 원화). null 이면 키를 빼고 서버가 그 통화 줄의 환율을 쓴다 — 줄도 없으면 400.
+  final String? rate;
+
+  Map<String, Object> toBody() => {
+    'settlementCurrency': currency,
+    'fxAmount': amount,
+    'fxFee': ?fee,
+    'fxRate': ?rate,
+  };
 }

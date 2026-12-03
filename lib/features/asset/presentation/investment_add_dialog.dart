@@ -52,6 +52,9 @@ List<BankEntry> get _investBrands => [
 /// 이름 인라인 수정·행 삭제에도 입력 State 가 엉키지 않게 한다 (front `EditHolding.key` 미러).
 typedef _EditRow = ({String key, AssetHolding holding});
 
+/// 편집 중 외화 예수금 1줄(2-C) — 보유 줄과 같은 까닭으로 위젯 key 를 따로 든다.
+typedef _FxEditRow = ({String key, FxCashLine line});
+
 int _editRowSeq = 0;
 String _nextRowKey() => 'eh-${++_editRowSeq}';
 
@@ -107,6 +110,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
   late bool _includeInTotal;
   late bool _hideAmount;
   late List<_EditRow> _rows;
+
+  /// 외화 예수금 줄(2-C) — 보유와 따로 저장한다(`fxCash`). 이 화면이 그 칸의 주인이라 수정 때 늘 싣는다.
+  late List<_FxEditRow> _fxRows;
   bool _submitting = false;
   bool _failed = false;
 
@@ -186,6 +192,10 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
             ),
           ]
         : [];
+    _fxRows = [
+      for (final f in e?.fxCash ?? const <FxCashLine>[])
+        (key: _nextRowKey(), line: f),
+    ];
     _initialSignature = _signature();
     _dirtyProbe = () => _signature() != _initialSignature;
     widget.probe.dirty = _dirtyProbe;
@@ -211,6 +221,12 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
         h.quantity ?? '',
         h.holdingValue ?? '',
         h.totalCost ?? '',
+      ].join('|'),
+    for (final f in _fxRows)
+      [
+        f.line.currency,
+        f.line.amount ?? '',
+        f.line.exchangeRate ?? '',
       ].join('|'),
   ].join('\u0001');
 
@@ -364,6 +380,45 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     });
   }
 
+  /// 달러 예수금 추가 — 원화 투자 자산이고 그 통화 줄이 아직 없을 때만 단추가 보인다(통화당 한 줄, 서버 AST_042).
+  bool get _canAddFx =>
+      !isForeignCurrency(_currency) &&
+      kFxCashCurrencies.any((c) => _fxRows.every((r) => r.line.currency != c));
+
+  void _addFx() {
+    final currency = kFxCashCurrencies.firstWhere(
+      (c) => _fxRows.every((r) => r.line.currency != c),
+    );
+    setState(() {
+      _fxRows = [
+        ..._fxRows,
+        (key: _nextRowKey(), line: FxCashLine(currency: currency)),
+      ];
+    });
+  }
+
+  void _updateFx(String key, FxCashLine next) {
+    setState(() {
+      _fxRows = [
+        for (final r in _fxRows)
+          if (r.key == key) (key: r.key, line: next) else r,
+      ];
+    });
+  }
+
+  void _removeFx(String key) {
+    setState(() {
+      _fxRows = [
+        for (final r in _fxRows)
+          if (r.key != key) r,
+      ];
+    });
+  }
+
+  /// 외화 예수금 줄 중 환율이 비었거나 0 이하인 줄이 있나 — 저장을 막는다(서버 AST_040 과 같은 규칙).
+  bool get _fxRateMissing =>
+      _fxRows.any((r) => !decimalPositive(r.line.exchangeRate));
+
   void _updateRow(String key, AssetHolding next) {
     setState(() {
       _rows = [
@@ -449,7 +504,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     }
     final nameMissing = _nameCtrl.text.trim().isEmpty;
     // 외화면 환율이 필수다(서버 AST_036, I-13) — 비우면 칸 오류로 막는다.
-    if (nameMissing || exchangeRateMissing(_currency, _fxRateCtrl)) {
+    if (nameMissing ||
+        exchangeRateMissing(_currency, _fxRateCtrl) ||
+        _fxRateMissing) {
       setState(() => _showErrors = true);
       if (nameMissing) _nameFocus.requestFocus();
       return;
@@ -494,6 +551,16 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
         holdings.isNotEmpty && (!_isEdit || _cashCtrl.text != _initialCashText)
         ? cash
         : null;
+    // 외화 예수금 줄 — 금액 · 환율은 문자열 그대로(double 을 거치지 않는다). 금액을 비웠으면 0 이다(음수 허용).
+    final fxCash = [
+      for (final r in _fxRows)
+        FxCashLine(
+          rowId: r.line.rowId,
+          currency: r.line.currency,
+          amount: r.line.amount ?? '0',
+          exchangeRate: r.line.exchangeRate,
+        ),
+    ];
     // 환율은 외화일 때만 보낸다 — 원화로 되돌리면 명시적 null 로 지운다.
     final fxRate = isForeignCurrency(_currency)
         ? double.tryParse(_fxRateCtrl.text.replaceAll(',', ''))
@@ -528,6 +595,8 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
           isIncludedInTotal: _includeInTotal ? 'Y' : 'N',
           isAmountHidden: _hideAmount ? 'Y' : 'N',
           holdings: holdings,
+          // 이 화면이 외화 예수금 칸의 주인이다 — 늘 지금 목록을 싣는다(빈 목록 = 전부 지움)
+          fxCash: Patch.set(fxCash),
           silent: true,
         );
       } else {
@@ -545,6 +614,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
           isIncludedInTotal: _includeInTotal ? 'Y' : 'N',
           isAmountHidden: _hideAmount ? 'Y' : 'N',
           holdings: holdings,
+          fxCash: fxCash.isEmpty ? null : fxCash,
           silent: true,
         );
       }
@@ -656,6 +726,12 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
           onAddTyped: _addTyped,
           onChanged: _updateRow,
           onRemove: _removeRow,
+          fxRows: _fxRows,
+          showFxAdd: _canAddFx,
+          onAddFx: _addFx,
+          onFxChanged: _updateFx,
+          onFxRemove: _removeFx,
+          showErrors: _showErrors,
           // 보유 평가 · 매수원가는 외화 계좌에서도 원화다(I-13 길 A) — 칸은 "원" 그대로, 외화 계좌에만 칸 아래 안내
           krwHint: isForeignCurrency(_currency)
               ? l.assetHoldingKrwInputHint
@@ -720,9 +796,27 @@ class _HoldingsEditor extends StatelessWidget {
     required this.onRemove,
     this.krwHint,
     this.pricesFailure,
+    this.fxRows = const [],
+    this.showFxAdd = false,
+    this.onAddFx,
+    this.onFxChanged,
+    this.onFxRemove,
+    this.showErrors = false,
   });
 
   final List<_EditRow> rows;
+
+  /// 외화 예수금 줄(2-C) — 금 · 코인처럼 제 섹션으로 보유 묶음 아래에 둔다.
+  final List<_FxEditRow> fxRows;
+
+  /// [달러 예수금 추가] 단추를 보이나 — 원화 투자 자산이고 그 통화 줄이 없을 때만.
+  final bool showFxAdd;
+  final VoidCallback? onAddFx;
+  final void Function(String key, FxCashLine next)? onFxChanged;
+  final ValueChanged<String>? onFxRemove;
+
+  /// [저장] 을 한 번이라도 눌렀나 — 외화 줄 환율 칸 오류를 이때부터 보인다.
+  final bool showErrors;
 
   /// 연동 시세를 처음부터 못 받았을 때 보유 줄 위에 두는 실패 자리(없으면 null).
   final Widget? pricesFailure;
@@ -767,7 +861,7 @@ class _HoldingsEditor extends StatelessWidget {
         children: [
           // 종목 추가 — 주식은 검색 시트, 금 · 코인은 검색 대상이 아니라 직접 추가로만 담는다(토스 · 마스터 모두 미제공).
           // 기관이 유형을 정하므로 증권사면 금 · 코인 단추가 없다.
-          if (allowStock || manualAddTypes.isNotEmpty)
+          if (allowStock || manualAddTypes.isNotEmpty || showFxAdd)
             Wrap(
               spacing: PSpacing.x2,
               runSpacing: PSpacing.x2,
@@ -789,6 +883,15 @@ class _HoldingsEditor extends StatelessWidget {
                     size: PButtonSize.small,
                     prefixIcon: LucideIcons.plus,
                     onPressed: () => onAddTyped(type),
+                  ),
+                // 달러 예수금(2-C) — 금 · 코인 단추와 같은 모양. 종목이 아니라 예수금이라 기관 유형과 무관하다.
+                if (showFxAdd)
+                  PButton(
+                    label: l.assetFxCashAddUsd,
+                    variant: PButtonVariant.neutralOutline,
+                    size: PButtonSize.small,
+                    prefixIcon: LucideIcons.plus,
+                    onPressed: onAddFx,
                   ),
               ],
             ),
@@ -833,6 +936,168 @@ class _HoldingsEditor extends StatelessWidget {
                         ),
                   ],
                 ),
+          // 외화 예수금 섹션(2-C) — 금 · 코인 섹션과 같은 머리(PListHeader h3 · inset 0) + 줄. 보유가 없어도 줄이 있으면 보인다.
+          if (fxRows.isNotEmpty)
+            Column(
+              key: const ValueKey('fx-cash-section'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PListHeader(
+                  title: fxCashLabel(l, fxRows.first.line.currency),
+                  headingLevel: 3,
+                  inset: 0,
+                ),
+                for (final r in fxRows)
+                  _FxCashEditRow(
+                    key: ValueKey(r.key),
+                    line: r.line,
+                    showErrors: showErrors,
+                    onChanged: (next) => onFxChanged?.call(r.key, next),
+                    onRemove: () => onFxRemove?.call(r.key),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 외화 예수금 편집 1줄(2-C) — 머리(통화 "$ USD" + 지우기) · 금액(통화 단위, 음수 허용, 아래 "약 …원") · 환율.
+/// 보유 줄([_HoldingEditRow])과 같은 간격 · 같은 칸(Field + Input)이다. 평가손익 · 매수원가는 없다 — 돈이 그 줄에 있을 뿐이다.
+class _FxCashEditRow extends StatefulWidget {
+  const _FxCashEditRow({
+    super.key,
+    required this.line,
+    required this.onChanged,
+    required this.onRemove,
+    this.showErrors = false,
+  });
+  final FxCashLine line;
+  final ValueChanged<FxCashLine> onChanged;
+  final VoidCallback onRemove;
+  final bool showErrors;
+
+  @override
+  State<_FxCashEditRow> createState() => _FxCashEditRowState();
+}
+
+class _FxCashEditRowState extends State<_FxCashEditRow> {
+  late final TextEditingController _amountCtrl;
+  late final TextEditingController _rateCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    // 서버 값은 이미 뒤 0 을 뗀 문자열이다(decimalStringFromJson) — 그대로 띄운다
+    _amountCtrl = TextEditingController(text: widget.line.amount ?? '');
+    _rateCtrl = TextEditingController(text: widget.line.exchangeRate ?? '');
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _rateCtrl.dispose();
+    super.dispose();
+  }
+
+  int get _digits => fxCurrencyDigits(widget.line.currency);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final l = AppLocalizations.of(context);
+    final line = widget.line;
+    final unit = currencySymbol(line.currency);
+    final label = fxCashLabel(l, line.currency);
+    final krw = fxKrwEstimate(line.amount, line.exchangeRate);
+    final rateInvalid =
+        widget.showErrors && !decimalPositive(line.exchangeRate);
+
+    final amountField = PField(
+      label: l.assetFxCashAmount(unit),
+      // 원화 어림 — 서버와 같은 식 round(금액 × 환율) HALF_UP(정수 십진 셈). 저장된 값은 서버 krwValue 다
+      description: krw == null
+          ? null
+          : l.fxApproxKrw(krwSigned(krw, false, unit: true)),
+      child: PInput(
+        controller: _amountCtrl,
+        // 음수가 정상이다 — 빼기 키가 있는 자판(iOS 숫자 자판엔 빼기가 없다)
+        keyboardType: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: true,
+        ),
+        inputFormatters: [SignedDecimalInputFormatter(maxDecimals: _digits)],
+        placeholder: '0',
+        tabularFigures: true,
+        onChanged: (v) => widget.onChanged(
+          line.copyWith(amount: signedDecimalText(v, maxDecimals: _digits)),
+        ),
+      ),
+    );
+    final rateField = PField(
+      label: l.assetExchangeRate,
+      invalid: rateInvalid,
+      errorMessage: rateInvalid ? l.assetExchangeRateRequired : null,
+      child: PInput(
+        controller: _rateCtrl,
+        invalid: rateInvalid,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: const [
+          SignedDecimalInputFormatter(maxDecimals: 6, signed: false),
+        ],
+        placeholder: l.assetExchangeRateHint(line.currency),
+        tabularFigures: true,
+        onChanged: (v) => widget.onChanged(
+          line.copyWith(exchangeRate: signedDecimalText(v, maxDecimals: 6)),
+        ),
+      ),
+    );
+    // 글자가 커지면 두 칸을 아래 위로 쌓는다(보유 줄과 같다)
+    final wide = MediaQuery.textScalerOf(context).scale(16) <= 24;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: PSpacing.x3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: PSpacing.x3,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            spacing: PSpacing.x2,
+            children: [
+              Expanded(
+                child: Text(
+                  '$unit ${line.currency}',
+                  style: PTypography.t5.copyWith(
+                    color: c.fgNeutral,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              PButton.icon(
+                icon: LucideIcons.trash2,
+                semanticLabel: l.assetHoldingRemoveOf(label),
+                variant: PButtonVariant.ghost,
+                ghostColor: PButtonGhostColor.neutralSubtle,
+                size: PButtonSize.small,
+                onPressed: widget.onRemove,
+              ),
+            ],
+          ),
+          if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: PSpacing.x3,
+              children: [
+                Expanded(flex: 3, child: amountField),
+                Expanded(flex: 2, child: rateField),
+              ],
+            )
+          else ...[
+            amountField,
+            rateField,
+          ],
         ],
       ),
     );

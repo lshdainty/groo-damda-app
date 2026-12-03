@@ -1014,6 +1014,103 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetHoldingAddCrypto => 'Add crypto';
 
   @override
+  String get assetFxCashUsd => 'USD cash';
+
+  @override
+  String get assetFxCashAddUsd => 'Add USD cash';
+
+  @override
+  String assetFxCashAmount(String unit) {
+    return 'Amount ($unit)';
+  }
+
+  @override
+  String assetFxCashRateInline(String rate) {
+    return 'Rate $rate';
+  }
+
+  @override
+  String get assetSaveFxNotAllowed =>
+      'USD cash can only be kept in a KRW investment account. Keep the currency as KRW or remove the USD cash.';
+
+  @override
+  String get assetSaveFxRateInvalid =>
+      'Enter a USD cash exchange rate greater than 0.';
+
+  @override
+  String get tradeReceiveTo => 'Receive to';
+
+  @override
+  String get tradeSettlementFxHelp =>
+      'Paid from USD cash. KRW cash stays the same. If it runs short, USD cash goes negative.';
+
+  @override
+  String get tradeReceiveCashHelp => 'Sale proceeds go to brokerage cash.';
+
+  @override
+  String get tradeReceiveFxHelp =>
+      'Sale proceeds go to USD cash. KRW cash stays the same.';
+
+  @override
+  String tradeFxAmount(String unit) {
+    return 'Trade amount ($unit)';
+  }
+
+  @override
+  String tradeFxFee(String unit) {
+    return 'Fees & tax ($unit)';
+  }
+
+  @override
+  String get tradeFxRate => 'Exchange rate applied';
+
+  @override
+  String get tradeFxRateHelp =>
+      'The KRW amount is calculated by the server at this rate.';
+
+  @override
+  String tradeFxAfter(String name) {
+    return '$name after trade';
+  }
+
+  @override
+  String tradeFxBefore(String amount) {
+    return 'Before $amount';
+  }
+
+  @override
+  String get tradeFxKrw => 'In KRW';
+
+  @override
+  String tradeFxFeeKrw(String amount) {
+    return 'Incl. $amount fees';
+  }
+
+  @override
+  String tradeFxFeeKrwSell(String amount) {
+    return 'After $amount fees';
+  }
+
+  @override
+  String tradeFxLineCreated(String name) {
+    return 'Saving adds a new $name line.';
+  }
+
+  @override
+  String tradeFxNegative(String name) {
+    return '$name will go negative. It is recorded as is.';
+  }
+
+  @override
+  String get tradeFxAmountLabel => 'Foreign trade amount';
+
+  @override
+  String get tradeFxFeeLabel => 'Foreign fees';
+
+  @override
+  String get tradeSaveFxRate => 'Enter an exchange rate greater than 0.';
+
+  @override
   String get assetHoldingUnitGram => 'g';
 
   @override

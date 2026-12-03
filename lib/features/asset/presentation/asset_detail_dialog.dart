@@ -854,6 +854,9 @@ Widget _tradeRow(
   final desc = [
     ?holdingCode,
     tradeRowDate(tr),
+    // 달러 예수금으로 결제한 거래(2-C) — 외화 거래대금을 함께 보인다
+    if (tr.settlementCurrency != null)
+      masked ? kHideMask : formatFxAmount(tr.fxAmount, tr.settlementCurrency!),
     if (tr.tradeType == 'SELL' && pl != null && pl != 0)
       '${l.tradeRealizedPreview} ${masked ? kHideMask : tradeSignedKrw(pl)}',
   ].join(' · ');
@@ -1123,6 +1126,7 @@ class TradeDetailBody extends StatelessWidget {
         : null;
     String money(int v) => masked ? kHideMask : '${krw(v)}${wonUnit()}';
     final pl = tr.realizedPl;
+    final fxCode = tr.settlementCurrency;
     return PBottomSheetContent(
       title: l.tradeDetailTitle,
       closeLabel: l.actionClose,
@@ -1146,6 +1150,22 @@ class TradeDetailBody extends StatelessWidget {
             label: l.tradeFeeLabel,
             value: (tr.fee ?? 0) > 0 ? money(tr.fee!) : null,
           ),
+          // 달러 예수금 결제(2-C) — 외화 거래대금(아래 적용 환율) · 외화 수수료. 원화 칸은 서버가 이 값 × 환율로 정했다
+          if (fxCode != null) ...[
+            KvRow(
+              label: l.tradeFxAmountLabel,
+              value: masked ? kHideMask : formatFxAmount(tr.fxAmount, fxCode),
+              sub: masked
+                  ? null
+                  : l.assetFxCashRateInline(formatFxRate(tr.fxRate)),
+            ),
+            KvRow(
+              label: l.tradeFxFeeLabel,
+              value: decimalPositive(tr.fxFee)
+                  ? (masked ? kHideMask : formatFxAmount(tr.fxFee, fxCode))
+                  : null,
+            ),
+          ],
           KvRow(
             label: l.tradeRealizedPreview,
             value: sell && pl != null && pl != 0
@@ -1437,9 +1457,10 @@ class _HeroCard extends StatelessWidget {
                 ),
               ),
             ),
-          // 예수금 · 평가금액 — 키-값 줄 둘(예수금이 있을 때만). 외화 예수금은 자산 통화 "$100" + 아래 작게 "약 130,000원".
+          // 예수금 · (달러 예수금) · 평가금액 — 키-값 줄(예수금이나 달러 예수금이 있을 때만). 외화 계좌의 예수금은 자산 통화
+          // "$100" + 아래 작게 "약 130,000원".
           if (asset.assetType == 'INVESTMENT' &&
-              (asset.cashBalance ?? 0) != 0) ...[
+              ((asset.cashBalance ?? 0) != 0 || asset.fxCash.isNotEmpty)) ...[
             const SizedBox(height: PSpacing.x2),
             KvRow(
               inset: 0,
@@ -1454,12 +1475,32 @@ class _HeroCard extends StatelessWidget {
                   ? l.fxApproxKrw(krwSigned(cashKrw, false, unit: true))
                   : null,
             ),
+            // 달러 예수금(2-C) — 보유 종목과 따로 한 줄: 통화 금액 + 아래 작게 "약 …원 · 환율 …". 평가손익 · 매수 · 매도는 없다
+            for (final f in asset.fxCash)
+              KvRow(
+                key: ValueKey('fx-cash-${f.currency}'),
+                inset: 0,
+                label: fxCashLabel(l, f.currency),
+                value: masked
+                    ? kHideMask
+                    : formatFxAmount(f.amount, f.currency),
+                sub: masked
+                    ? null
+                    : [
+                        if (f.krwValue != null)
+                          l.fxApproxKrw(
+                            krwSigned(f.krwValue!, false, unit: true),
+                          ),
+                        l.assetFxCashRateInline(formatFxRate(f.exchangeRate)),
+                      ].join(' · '),
+              ),
+            // 평가금액은 주식 · 금 · 코인 몫만 — 서버 보유 평가에 든 달러 예수금 몫을 뺀다(위 줄과 두 번 세지 않게)
             KvRow(
               inset: 0,
               label: l.assetHoldingBalance,
               value: masked
                   ? kHideMask
-                  : '${krw(asset.holdingBalance ?? 0)}${wonUnit()}',
+                  : '${krw(securitiesValueOf(asset))}${wonUnit()}',
             ),
           ],
         ],

@@ -963,6 +963,100 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetHoldingAddCrypto => '코인 추가';
 
   @override
+  String get assetFxCashUsd => '달러 예수금';
+
+  @override
+  String get assetFxCashAddUsd => '달러 예수금 추가';
+
+  @override
+  String assetFxCashAmount(String unit) {
+    return '금액 ($unit)';
+  }
+
+  @override
+  String assetFxCashRateInline(String rate) {
+    return '환율 $rate';
+  }
+
+  @override
+  String get assetSaveFxNotAllowed =>
+      '달러 예수금은 원화 투자 계좌에만 둘 수 있어요. 통화를 원화로 두거나 달러 예수금을 지워 주세요.';
+
+  @override
+  String get assetSaveFxRateInvalid => '달러 예수금 환율을 0보다 크게 적어 주세요.';
+
+  @override
+  String get tradeReceiveTo => '받을 곳';
+
+  @override
+  String get tradeSettlementFxHelp =>
+      '달러 예수금에서 결제해요. 원화 예수금은 그대로예요. 모자라면 달러 예수금이 마이너스로 남아요.';
+
+  @override
+  String get tradeReceiveCashHelp => '판 대금이 증권계좌 예수금으로 들어와요.';
+
+  @override
+  String get tradeReceiveFxHelp => '판 대금이 달러 예수금으로 들어와요. 원화 예수금은 그대로예요.';
+
+  @override
+  String tradeFxAmount(String unit) {
+    return '거래대금 ($unit)';
+  }
+
+  @override
+  String tradeFxFee(String unit) {
+    return '수수료 · 세금 ($unit)';
+  }
+
+  @override
+  String get tradeFxRate => '적용 환율';
+
+  @override
+  String get tradeFxRateHelp => '원화 금액은 이 환율로 서버가 계산해요.';
+
+  @override
+  String tradeFxAfter(String name) {
+    return '거래 후 $name';
+  }
+
+  @override
+  String tradeFxBefore(String amount) {
+    return '거래 전 $amount';
+  }
+
+  @override
+  String get tradeFxKrw => '원화 환산';
+
+  @override
+  String tradeFxFeeKrw(String amount) {
+    return '수수료 $amount 포함';
+  }
+
+  @override
+  String tradeFxFeeKrwSell(String amount) {
+    return '수수료 $amount 뺌';
+  }
+
+  @override
+  String tradeFxLineCreated(String name) {
+    return '저장하면 $name 줄이 새로 생겨요.';
+  }
+
+  @override
+  String tradeFxNegative(String name) {
+    return '$name이 마이너스가 돼요. 그대로 기록돼요.';
+  }
+
+  @override
+  String get tradeFxAmountLabel => '외화 거래대금';
+
+  @override
+  String get tradeFxFeeLabel => '외화 수수료';
+
+  @override
+  String get tradeSaveFxRate => '적용 환율을 0보다 크게 적어 주세요.';
+
+  @override
   String get assetHoldingUnitGram => 'g';
 
   @override

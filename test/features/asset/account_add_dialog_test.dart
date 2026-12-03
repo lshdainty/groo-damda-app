@@ -90,6 +90,7 @@ class _CapturingRepo extends AssetRepository {
     bool? isOverdraft,
     List<AssetHolding>? holdings,
     int? dueCarryoverAmount,
+    List<FxCashLine>? fxCash,
     bool silent = false,
   }) async {
     captured = {
@@ -126,6 +127,7 @@ class _CapturingRepo extends AssetRepository {
     List<AssetHolding>? holdings,
     int? carryoverAmount,
     int? dueCarryoverAmount,
+    Patch<List<FxCashLine>> fxCash = const Patch.keep(),
     bool silent = false,
   }) async {
     captured = {

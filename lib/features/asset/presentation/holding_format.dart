@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'package:groo_damda_app/core/format/currency.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
@@ -114,4 +115,177 @@ class HoldingQtyInputFormatter extends TextInputFormatter {
       selection: TextSelection.collapsed(offset: offset),
     );
   }
+}
+
+// ── 외화 예수금(2-C) 금액 · 환율 ─────────────────────────────────────────
+//
+// 외화 금액 · 환율은 서버 BigDecimal 이라 **문자열 그대로** 다듬는다. double 을 거치면 1234.56 같은 값의 끝자리가
+// 흔들린다 — 계산(원화 어림)도 정수(BigInt) 십진 셈으로 한다.
+
+/// 외화 예수금 줄 이름 — 지금 연 통화는 USD 하나라 "달러 예수금". 다른 통화를 열 때 여기에 갈래를 더한다.
+String fxCashLabel(AppLocalizations l, String currency) => switch (currency) {
+  _ => l.assetFxCashUsd,
+};
+
+/// 통화 기본 소수 자릿수 — USD 2(센트), 원 · 엔 · 동 0. 서버 `FxCashRules` 의 자릿수 검사(AST_041)와 같다.
+int fxCurrencyDigits(String? code) => switch (code) {
+  'KRW' || 'JPY' || 'VND' => 0,
+  _ => 2,
+};
+
+/// 부호 허용 십진 입력 정규화 — 맨 앞 빼기 하나 · 숫자 · 소수점 하나만 남기고, 소수는 [maxDecimals] 자리에서 자른다.
+/// 입력 중 '-' · '3.' 같은 중간 상태는 지우지 않는다(지우면 부호 · 소수점을 못 찍는다). [signed] 가 false 면 빼기를 버린다.
+/// 쉼표는 버린다(붙여 넣은 "1,234.56").
+String sanitizeSignedDecimal(
+  String raw, {
+  required int maxDecimals,
+  bool signed = true,
+}) {
+  final t = raw.trim();
+  final neg = signed && (t.startsWith('-') || t.startsWith(kMinus));
+  var body = t.replaceAll(RegExp(r'[^\d.]'), '');
+  final dot = body.indexOf('.');
+  if (dot >= 0) {
+    var frac = body.substring(dot + 1).replaceAll('.', '');
+    if (frac.length > maxDecimals) frac = frac.substring(0, maxDecimals);
+    body = maxDecimals == 0
+        ? body.substring(0, dot)
+        : '${body.substring(0, dot)}.$frac';
+  }
+  return '${neg ? '-' : ''}$body';
+}
+
+/// 입력 → 요청에 싣는 십진 문자열(서버 BigDecimal 이 그대로 읽는 표기). 비었거나 숫자가 없으면 null.
+/// '3.' → '3', '.5' → '0.5', '-.5' → '-0.5', '-0' → '0'. double 을 거치지 않는다.
+String? signedDecimalText(String raw, {int maxDecimals = 8}) {
+  var s = sanitizeSignedDecimal(raw, maxDecimals: maxDecimals);
+  final neg = s.startsWith('-');
+  if (neg) s = s.substring(1);
+  if (s.isEmpty || s == '.') return null;
+  if (s.endsWith('.')) s = s.substring(0, s.length - 1);
+  if (s.startsWith('.')) s = '0$s';
+  s = s.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+  if (s.isEmpty) return null;
+  final zero = !s.contains(RegExp(r'[1-9]'));
+  return neg && !zero ? '-$s' : s;
+}
+
+/// 외화 금액 · 환율 입력 formatter — [sanitizeSignedDecimal] 을 키 입력마다 적용한다.
+class SignedDecimalInputFormatter extends TextInputFormatter {
+  const SignedDecimalInputFormatter({
+    required this.maxDecimals,
+    this.signed = true,
+  });
+
+  /// 소수 자릿수 상한 — 외화 금액은 통화 자릿수([fxCurrencyDigits]), 환율은 6.
+  final int maxDecimals;
+
+  /// 빼기를 받나 — 외화 예수금 금액은 음수가 정상이고, 매매 금액 · 수수료 · 환율은 양수만이다.
+  final bool signed;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final cleaned = sanitizeSignedDecimal(
+      newValue.text,
+      maxDecimals: maxDecimals,
+      signed: signed,
+    );
+    if (cleaned == newValue.text) return newValue;
+    final removed = newValue.text.length - cleaned.length;
+    final offset = (newValue.selection.baseOffset - removed).clamp(
+      0,
+      cleaned.length,
+    );
+    return TextEditingValue(
+      text: cleaned,
+      selection: TextSelection.collapsed(offset: offset),
+    );
+  }
+}
+
+/// 십진 문자열 → (정수 값, 소수 자릿수). 못 읽으면 null. 'U+2212' 빼기도 읽는다.
+({BigInt units, int scale})? _parseDecimal(String? raw) {
+  final s = (raw ?? '').trim().replaceAll(',', '').replaceAll(kMinus, '-');
+  final m = RegExp(r'^(-?)(\d*)(?:\.(\d*))?$').firstMatch(s);
+  if (m == null) return null;
+  final intPart = m.group(2) ?? '';
+  final frac = m.group(3) ?? '';
+  if (intPart.isEmpty && frac.isEmpty) return null;
+  final v = BigInt.parse('${intPart.isEmpty ? '0' : intPart}$frac');
+  return (units: m.group(1) == '-' ? -v : v, scale: frac.length);
+}
+
+/// [units] / 10^[drop] 을 HALF_UP(0.5 는 0 에서 먼 쪽 — 서버 BigDecimal HALF_UP)으로 반올림한다.
+BigInt _roundHalfUp(BigInt units, int drop) {
+  if (drop <= 0) return units * BigInt.from(10).pow(-drop);
+  final div = BigInt.from(10).pow(drop);
+  final q = units.abs() ~/ div;
+  final r = units.abs() % div;
+  final up = r * BigInt.two >= div ? q + BigInt.one : q;
+  return units.isNegative ? -up : up;
+}
+
+/// 외화 금액 × 환율의 원화 어림 — 서버 `round(amount × exchangeRate)` HALF_UP 1회와 같은 값(정수 십진 셈).
+/// 둘 중 하나라도 비었거나 못 읽으면 null. 편집 중 "약 …원" 에 쓴다 — 저장된 줄은 서버 `krwValue` 를 읽는다.
+int? fxKrwEstimate(String? amount, String? rate) {
+  final a = _parseDecimal(amount);
+  final r = _parseDecimal(rate);
+  if (a == null || r == null) return null;
+  return _roundHalfUp(a.units * r.units, a.scale + r.scale).toInt();
+}
+
+/// 외화 금액 표기 — 통화 기호 + 천단위 쉼표 + **통화 자릿수만큼 늘** 소수(USD "$1,234.56" · "$10.00"), 음수는 기호 앞
+/// U+2212("−$10.50"). [plus] 면 양수에 '+'(증감 표시 "+$12.00"). 자릿수를 넘는 값(서버 8자리 꼴)은 HALF_UP 으로 맞춘다.
+/// 못 읽으면 '—'. 문자열을 그대로 다듬는다 — double 을 거치지 않는다.
+String formatFxAmount(String? amount, String currency, {bool plus = false}) {
+  final d = _parseDecimal(amount);
+  if (d == null) return '—';
+  final digits = fxCurrencyDigits(currency);
+  final v = _roundHalfUp(d.units, d.scale - digits);
+  final abs = v.abs().toString().padLeft(digits + 1, '0');
+  final intPart = abs.substring(0, abs.length - digits);
+  final frac = abs.substring(abs.length - digits);
+  final grouped = intPart.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  final body =
+      '${currencySymbol(currency)}$grouped${digits > 0 ? '.$frac' : ''}';
+  if (v.isNegative) return '$kMinus$body';
+  return plus && v > BigInt.zero ? '+$body' : body;
+}
+
+/// 환율 표기 — 천단위 쉼표, 소수는 뒤 0 을 뗀 그대로(서버 6자리 꼴 "1385.500000" → "1,385.5"). 못 읽으면 '—'.
+String formatFxRate(String? rate) {
+  final s = decimalTrim(rate);
+  if (s == null) return '—';
+  final dot = s.indexOf('.');
+  final intPart = dot < 0 ? s : s.substring(0, dot);
+  final grouped = intPart.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return dot < 0 ? grouped : '$grouped${s.substring(dot)}';
+}
+
+/// 십진 문자열의 의미 없는 0 을 뗀다("1385.500000" → "1385.5", "10.00" → "10"). 편집 칸을 채울 때 쓴다. 못 읽으면 null.
+String? decimalTrim(String? raw) {
+  final d = _parseDecimal(raw);
+  if (d == null) return null;
+  var s = d.units.abs().toString().padLeft(d.scale + 1, '0');
+  if (d.scale > 0) {
+    s = '${s.substring(0, s.length - d.scale)}.${s.substring(s.length - d.scale)}'
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+  return d.units.isNegative ? '-$s' : s;
+}
+
+/// 십진 문자열이 0 보다 큰가 — 매매 외화 금액 · 환율 검사(서버와 같은 규칙: 금액 0 초과 · 환율 0 초과).
+bool decimalPositive(String? raw) {
+  final d = _parseDecimal(raw);
+  return d != null && d.units > BigInt.zero;
 }

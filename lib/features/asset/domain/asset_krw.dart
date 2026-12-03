@@ -37,11 +37,20 @@ int assetKrw(Asset a) =>
 
 /// 라이브 원화 평가를 보유 평가 자리에만 얹는다 — 통화 · 환율은 그대로, 원화 합계는 round(예수금 × 환율) + 라이브.
 /// `balance` 는 서버의 옛 뜻(예수금 + 보유)을 따라 맞춰 둘 뿐 원화 셈에는 쓰지 않는다.
-Asset withLiveHolding(Asset a, int liveKrw) => a.copyWith(
-  holdingBalance: liveKrw,
-  balance: (a.cashBalance ?? 0) + liveKrw,
-  balanceInKrw: cashInKrw(a) + liveKrw,
-);
+///
+/// 라이브 평가는 주식 · 금 · 코인 줄만의 합이다. 서버 보유 평가(`holdingBalance`)에는 외화 예수금 원화 평가
+/// (`fxCashBalance`, 2-C)도 들어 있으므로 그 몫을 다시 더한다 — 안 그러면 시세가 켜지는 순간 달러 예수금이 합계에서 빠진다.
+Asset withLiveHolding(Asset a, int liveKrw) {
+  final holding = liveKrw + a.fxCashBalance;
+  return a.copyWith(
+    holdingBalance: holding,
+    balance: (a.cashBalance ?? 0) + holding,
+    balanceInKrw: cashInKrw(a) + holding,
+  );
+}
+
+/// 주식 · 금 · 코인 평가(원) — 서버 보유 평가에서 외화 예수금 몫을 뺀 값(2-C). 상세의 "평가금액" 줄이 읽는다.
+int securitiesValueOf(Asset a) => (a.holdingBalance ?? 0) - a.fxCashBalance;
 
 /// 이체 받는 금액 — 두 계좌 통화가 다를 때만 `round(금액 × 보내는 환율 ÷ 받는 환율)` HALF_UP(반올림은 마지막 한 번, 서버
 /// `AssetTransfer.resolveToAmount` 와 같다). 같은 통화 · 어느 쪽을 모르면 null.
