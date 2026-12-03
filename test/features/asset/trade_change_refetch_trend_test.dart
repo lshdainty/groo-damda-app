@@ -7,6 +7,9 @@
 //
 // 세 길을 잠근다 — 매매 시트의 [저장], 거래 기록 상세의 [거래 취소], 자산 추가 · 편집 저장(잔액 · 평가를 고치면
 // 그 시각에 앵커가 찍혀 추이 끝값이 바뀐다).
+//
+// 매매 뒤 비우는 범위는 웹과 같다 — 웹은 매매를 "ledger" 로 보고 가계부 · 홈 · 통계까지 비운다. 매도의 실현손익이
+// 가계부 거래로 잡히므로, 홈 · 가계부가 읽는 월 거래 목록(`monthExpensesProvider`)에 바로 보여야 한다.
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +24,8 @@ import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_detail_dialog.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
+import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
+import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 
@@ -115,10 +120,28 @@ class _TrendEnd extends ConsumerWidget {
   }
 }
 
+/// 홈 · 가계부가 읽는 이번 달 거래 목록 — 내용을 글로 그린다.
+MonthKey _thisMonth() {
+  final n = DateTime.now();
+  return (year: n.year, month: n.month);
+}
+
+class _MonthList extends ConsumerWidget {
+  const _MonthList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(monthExpensesProvider(_thisMonth())).value;
+    if (list == null) return const SizedBox.shrink();
+    return Text('month=${list.map((e) => e.description).join(',')}');
+  }
+}
+
 Widget _host({
   required AssetRepository repo,
   required int Function() serverEnd,
   required void Function(BuildContext) open,
+  List<Expense> Function()? serverMonth,
 }) => ProviderScope(
   retry: (_, _) => null,
   overrides: [
@@ -133,6 +156,8 @@ Widget _host({
         ),
       ],
     ),
+    if (serverMonth != null)
+      monthExpensesProvider.overrideWith((ref, key) async => serverMonth()),
   ],
   child: MaterialApp(
     theme: GrooTheme.light(),
@@ -144,6 +169,7 @@ Widget _host({
         builder: (ctx) => Column(
           children: [
             const _TrendEnd(),
+            if (serverMonth != null) const _MonthList(),
             TextButton(onPressed: () => open(ctx), child: const Text('open')),
           ],
         ),
@@ -258,6 +284,65 @@ void main() {
       findText('end=800000'),
       findsOneWidget,
       reason: '자산 변경 묶음에 assetBalanceTrendProvider 가 없다 — 머리 금액만 새 값이다',
+    );
+  });
+
+  testWidgets('매도 뒤 실현손익 거래가 홈 · 가계부 월 목록에 바로 보인다(웹 ledger 범위)', (
+    tester,
+  ) async {
+    final l = await AppLocalizations.delegate.load(const Locale('ko'));
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // 서버의 이번 달 거래 — 매도가 저장되면 실현손익 수입이 한 줄 생긴다.
+    var month = <Expense>[
+      const Expense(
+        rowId: 1,
+        expenseType: 'EXPENSE',
+        amount: 12000,
+        description: 'lunch',
+      ),
+    ];
+    await tester.pumpWidget(
+      _host(
+        repo: _Repo(
+          () => month = [
+            ...month,
+            const Expense(
+              rowId: 2,
+              assetRowId: 313,
+              expenseType: 'INCOME',
+              amount: 200000,
+              description: 'realized',
+            ),
+          ],
+        ),
+        serverEnd: () => 0,
+        serverMonth: () => month,
+        open: (ctx) =>
+            showAssetTradeSheet(ctx, asset: _invest, holding: _holding),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(findText('month=lunch'), findsOneWidget);
+
+    await tester.tap(findText('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), '1');
+    await tester.enterText(find.byType(TextField).at(1), '1000');
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    await tester.tap(
+      find
+          .ancestor(of: findText(l.actionSave), matching: find.byType(PButton))
+          .last,
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      findText('month=lunch,realized'),
+      findsOneWidget,
+      reason: '매매 뒤 monthExpensesProvider 를 비우지 않았다 — 실현손익이 홈 · 가계부에 안 보인다',
     );
   });
 }
