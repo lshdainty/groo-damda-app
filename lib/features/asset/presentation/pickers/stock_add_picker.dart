@@ -60,13 +60,16 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
   /// 마지막으로 받은 응답 — 다음 검색어를 받는 동안 1초까지 둔다(searchable-list.md 「서버 검색은 300ms 기다립니다」).
   List<StockMasterItem> _last = const [];
 
+  /// 10초 실패 뒤 다시 시도한 횟수 — 기다리는 시계를 처음부터 다시 잰다.
+  int _attempt = 0;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final query = _typed.trim();
     final async = ref.watch(stockSearchProvider(_sent));
-    // 친 글자가 아직 안 나갔으면(마지막 입력 뒤 300ms · 한글을 조합하며 글자가 바뀌는 동안) 받는 중이다 — 지금 보이는
-    // 응답은 옛 검색어의 것이라 "없음" 이 아니다
+    // 친 글자가 아직 안 나갔으면(마지막 입력 뒤 300ms — 한글 조합으로 글자가 바뀌는 것도 입력이다) 받는 중이다 — 지금
+    // 보이는 응답은 옛 검색어의 것이라 "없음" 이 아니다. 입력이 멈추면 조합 중인 글자 그대로 보내고 받은 결과를 보인다
     final waiting = query != _sent.trim();
     final fresh = waiting ? null : async.value;
     if (fresh != null) _last = fresh;
@@ -105,13 +108,24 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
       ],
     );
     final previous = visible(_last);
-    // 받는 동안 — 이전 결과가 있으면 1초까지 그대로, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤(0건 안내는 응답이 0건일 때만)
+    // 받는 동안 — 이전 결과가 있으면 1초까지만, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤 · 5초 글 · 10초 실패(0건 안내는 응답이
+    // 0건일 때만)
     final List<Widget> body = query.isEmpty
         ? const []
         : loading
         ? [
             PSearchableListSkeleton(
+              // 보낸 검색어마다 시계를 새로 잰다(1초 · 5초 · 10초)
+              key: ValueKey('wait:$_sent#$_attempt'),
               previous: previous.isEmpty ? null : list(previous),
+              failure: PSearchableListError(
+                title: l.assetSearchFailed,
+                retryLabel: l.actionRetry,
+                onRetry: () {
+                  ref.invalidate(stockSearchProvider(_sent));
+                  setState(() => _attempt++);
+                },
+              ),
             ),
           ]
         : [

@@ -909,14 +909,16 @@ class _StatusPlace extends StatelessWidget {
 ///
 /// 기다리는 영역([PLoadingRegion] — skeleton.md 시간표: 1초까지 그리지 않고 높이만 지킨다 · 알림)은 이 위젯이 줄 안쪽에 스스로
 /// 둔다. 쓰는 쪽은 `loadingRegion(...)` 으로 감싸지 않고 결과 자리에 바로 놓는다 — 묶음은 바로 아래 아이가 결과 자리(본문)인지로
-/// 남는 높이를 주므로, 감싸면 본문으로 알아보지 못해 큰 글자에서 넘친다. 높이가 정해진 자리에서 줄이 남는 높이보다 길면 잘린다
-/// (스크롤하지 않는다 — 보조 기술에도 숨은 자리다).
+/// 남는 높이를 주므로, 감싸면 본문으로 알아보지 못해 큰 글자에서 넘친다. 높이가 정해진 자리에서는 남는 높이 안에서 스크롤한다
+/// (5초 글 · 10초 실패 안내가 큰 글자에서 잘리지 않게).
 ///
-/// 받는 동안은 이 위젯 하나다(searchable-list.md 「서버 검색은 300ms 기다립니다」) — 마지막 입력 뒤 기다리는 300ms ·
-/// 한글을 조합하며 글자가 바뀌는 동안도 받는 중이다(아직 보낸 검색어의 응답이 아니다 — 0건 안내를 두지 않는다). 이전
-/// 결과가 있으면 [previous] 로 넘긴다 — 1초까지 그것을 그대로 두고(강조는 검색칸이 글자마다 지운다), 1초가 넘으면 줄
-/// 스켈레톤으로 바꾼다. 없으면 1초까지 빈 자리(높이만 지킨다), 그 뒤 줄 스켈레톤이다. 받는 동안 이 위젯을 같은 자리에
-/// 두면 시간은 처음 기다리기 시작한 때부터 잰다.
+/// 받는 동안은 이 위젯 하나다(searchable-list.md 「서버 검색은 300ms 기다립니다」). 받는 중은 마지막 입력 뒤 기다리는
+/// 300ms 와 보낸 검색어의 응답을 기다리는 동안 둘뿐이다 — 한글을 조합하며 글자가 바뀌는 것은 입력으로만 센다(300ms 를 다시
+/// 시작한다). 받는 중에는 0건 안내를 두지 않는다. 검색어를 바꿔 다시 받을 때 이전 결과가 있으면 [previous] 로 넘긴다 —
+/// 1초까지만 그것을 두고(강조는 검색칸이 글자마다 지운다) 1초가 넘으면 줄 스켈레톤으로 바꾼다. 처음 받는 것이면 1초까지 빈
+/// 자리(높이만 지킨다), 그 뒤 줄 스켈레톤이다. 5초에 오래 걸림 글을 더하고, 10초가 지나도 오지 않으면 [failure](실패 +
+/// 다시 시도)로 바꾼다(skeleton.md 시간표). 받는 동안 이 위젯을 같은 자리에 두면 시간은 처음 기다리기 시작한 때부터 잰다 —
+/// 다시 시도로 처음부터 다시 재려면 쓰는 쪽이 key 를 바꾼다.
 class PSearchableListSkeleton extends StatelessWidget
     implements _PSearchableListBody {
   const PSearchableListSkeleton({
@@ -924,6 +926,7 @@ class PSearchableListSkeleton extends StatelessWidget
     this.rows = _skeletonRows,
     this.prefix = PSearchableListSkeletonPrefix.none,
     this.previous,
+    this.failure,
   });
 
   final int rows;
@@ -931,6 +934,9 @@ class PSearchableListSkeleton extends StatelessWidget
 
   /// 받는 동안 1초까지 둘 이전 결과([PSearchableListResults]) — 없으면 빈 자리다.
   final Widget? previous;
+
+  /// 10초가 지나도 응답이 없을 때 둘 실패 안내([PSearchableListError] — 다시 시도). 없으면 계속 기다린다.
+  final Widget? failure;
 
   Widget _prefix() => switch (prefix) {
     PSearchableListSkeletonPrefix.none => const SizedBox.shrink(),
@@ -993,24 +999,20 @@ class PSearchableListSkeleton extends StatelessWidget
           ),
       ],
     );
-    final skeleton = ExcludeSemantics(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final region = PLoadingRegion(
-            pending: true,
-            showSlowText: false,
-            fallback: list,
-            child: const SizedBox.shrink(),
-          );
-          // 높이가 정해진 자리 — 남는 높이 안에서 자른다(결과 목록처럼 그 안에 선다)
-          return constraints.hasBoundedHeight
-              ? SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: region,
-                )
-              : region;
-        },
-      ),
+    final skeleton = LayoutBuilder(
+      builder: (context, constraints) {
+        final region = PLoadingRegion(
+          pending: true,
+          // 줄 모양은 보조 기술에 숨기고, 5초 글 · 10초 실패는 읽힌다
+          fallback: ExcludeSemantics(child: list),
+          failure: failure,
+          child: const SizedBox.shrink(),
+        );
+        // 높이가 정해진 자리 — 남는 높이 안에 선다(결과 목록처럼). 넘치면 그 안에서 스크롤한다
+        return constraints.hasBoundedHeight
+            ? SingleChildScrollView(child: region)
+            : region;
+      },
     );
     final previous = this.previous;
     if (previous == null) return skeleton;
@@ -1018,8 +1020,8 @@ class PSearchableListSkeleton extends StatelessWidget
   }
 }
 
-/// 이전 결과를 1초까지 두고 그 뒤 줄 스켈레톤 — 스켈레톤(기다리는 영역)은 처음부터 보이지 않게 들고 있어 그 시계(1 · 5초 ·
-/// 알림)가 같은 때에 시작한다. 바뀔 때 1초를 다시 기다리지 않는다.
+/// 이전 결과를 1초까지 두고 그 뒤 줄 스켈레톤 — 스켈레톤(기다리는 영역)은 처음부터 보이지 않게 들고 있어 그 시계(1 · 5 ·
+/// 10초 · 알림)가 같은 때에 시작한다. 바뀔 때 1초를 다시 기다리지 않는다.
 class _PreviousThenSkeleton extends StatefulWidget {
   const _PreviousThenSkeleton({required this.previous, required this.skeleton});
 

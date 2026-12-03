@@ -471,16 +471,19 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
   String _typed = '';
   String _sent = '';
 
-  /// 마지막으로 받은 결과 — 새 검색어를 받는 동안 1초까지 둔다(첫 글자 뒤 "결과 없음" 깜빡임 방지, M2 ·
+  /// 마지막으로 받은 결과 — 새 검색어를 받는 동안 1초까지만 둔다(첫 글자 뒤 "결과 없음" 깜빡임 방지, M2 ·
   /// searchable-list.md 「서버 검색은 300ms 기다립니다」).
   List<StockMasterItem> _prev = const [];
+
+  /// 10초 실패 뒤 다시 시도한 횟수 — 기다리는 시계를 처음부터 다시 잰다.
+  int _attempt = 0;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final query = _typed.trim();
-    // 친 글자와 서버로 보낸 글자가 다르면(마지막 입력 뒤 300ms · 한글을 조합하며 글자가 바뀌는 동안) 받는 중이다 — 질의가
-    // 아직 안 나갔으니 "없음" 이 아니다.
+    // 친 글자와 서버로 보낸 글자가 다르면(마지막 입력 뒤 300ms — 한글 조합으로 글자가 바뀌는 것도 입력이다) 받는 중이다 —
+    // 질의가 아직 안 나갔으니 "없음" 이 아니다.
     final pending = query != _sent.trim();
     final async = ref.watch(stockSearchResultProvider(_sent));
     final fresh = pending ? null : async.value;
@@ -551,10 +554,20 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
                 retrying: async.isLoading,
                 onRetry: () => ref.invalidate(stockSearchResultProvider(_sent)),
               )
-            // 받는 동안 — 이전 결과가 있으면 1초까지 그대로, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤
+            // 받는 동안 — 이전 결과가 있으면 1초까지만, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤 · 5초 글 · 10초 실패.
+            // 보낸 검색어마다 시계를 새로 잰다
             else if (fresh == null)
               PSearchableListSkeleton(
+                key: ValueKey('wait:$_sent#$_attempt'),
                 previous: _prev.isEmpty ? null : list(_prev),
+                failure: PSearchableListError(
+                  title: l.stocksFailSearch,
+                  retryLabel: l.actionRetry,
+                  onRetry: () {
+                    ref.invalidate(stockSearchResultProvider(_sent));
+                    setState(() => _attempt++);
+                  },
+                ),
               )
             // 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만
             else if (fresh.isEmpty)

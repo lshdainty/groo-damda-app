@@ -205,8 +205,8 @@ void main() {
     }
   }
 
-  // searchable-list.md 「서버 검색은 300ms 기다립니다」 — 받는 동안 이전 결과를 1초 두고 그 뒤 줄 스켈레톤이다. 스켈레톤으로
-  // 바뀔 때 1초를 다시 기다리지 않는다(이전 결과 1초 → 빈 자리 1초 → 스켈레톤이던 것)
+  // searchable-list.md 「서버 검색은 300ms 기다립니다」 — 받는 동안 이전 결과를 1초까지만 두고 그 뒤 줄 스켈레톤이다(1초는
+  // 보낸 때부터). 스켈레톤으로 바뀔 때 1초를 다시 기다리지 않는다(이전 결과 1초 → 빈 자리 1초 → 스켈레톤이던 것)
   testWidgets('받는 동안 — 이전 결과 1초, 그 뒤 바로 줄 스켈레톤 · 0건 안내 없음', (t) async {
     t.view.physicalSize = const Size(360, 760);
     t.view.devicePixelRatio = 1;
@@ -230,16 +230,17 @@ void main() {
     await t.tap(find.byKey(const ValueKey('stocks-search-entry')));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), '가');
-    await t.pump(const Duration(milliseconds: 400));
+    await _advance(t, 400);
     await t.pumpAndSettle();
     expect(findPlain('가나 전자'), findsOneWidget);
 
     await t.enterText(find.byType(TextField), '가나');
     await t.pump(); // 친 프레임 — 여기서부터 잰다
-    await t.pump(const Duration(milliseconds: 900));
+    await _advance(t, 900);
     expect(findPlain('가나 전자'), findsOneWidget);
     expect(_skeletonShown(t), isFalse);
-    await t.pump(const Duration(milliseconds: 200));
+    // 1초는 보낸 때(마지막 입력 뒤 300ms)부터 — 1.3초
+    await _advance(t, 500);
     expect(findPlain('가나 전자'), findsNothing);
     expect(_skeletonShown(t), isTrue, reason: '1초가 넘으면 바로 줄 스켈레톤');
     expect(find.byIcon(LucideIcons.searchX), findsNothing);
@@ -258,11 +259,11 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), '삼성');
     await t.pump(); // 친 프레임 — 여기서부터 잰다
-    await t.pump(const Duration(milliseconds: 900));
+    await _advance(t, 900);
     expect(find.byType(PSearchableListSkeleton), findsOneWidget);
     expect(_skeletonShown(t), isFalse);
     expect(find.byIcon(LucideIcons.searchX), findsNothing);
-    await t.pump(const Duration(milliseconds: 200));
+    await _advance(t, 500);
     expect(_skeletonShown(t), isTrue);
     gate.complete(const []);
     await t.pumpAndSettle();
@@ -283,4 +284,12 @@ bool _skeletonShown(WidgetTester t) {
       )
       .evaluate()
       .isEmpty;
+}
+
+/// 시간을 50ms 씩 흘린다 — 실제 앱처럼 타이머(300ms 기다림 · 1초)가 울린 프레임을 바로 그린다. 한 번에 길게 흘리면 그 사이 울린
+/// 타이머의 화면이 끝에 가서야 그려져 시계가 늦게 시작한다.
+Future<void> _advance(WidgetTester t, int ms) async {
+  for (var left = ms; left > 0; left -= 50) {
+    await t.pump(Duration(milliseconds: left < 50 ? left : 50));
+  }
 }

@@ -61,6 +61,9 @@ class _CardProductSheetState extends ConsumerState<CardProductSheet> {
   /// 마지막으로 받은 응답 — 다음 응답을 받는 동안 1초까지 둔다(searchable-list.md 「서버 검색은 300ms 기다립니다」).
   List<CardCatalogSummary> _last = const [];
 
+  /// 10초 실패 뒤 다시 시도한 횟수 — 기다리는 시계를 처음부터 다시 잰다.
+  int _attempt = 0;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -72,8 +75,8 @@ class _CardProductSheetState extends ConsumerState<CardProductSheet> {
       size: 40,
     );
     final async = ref.watch(cardCatalogPageProvider(key));
-    // 친 글자가 아직 안 나갔으면(마지막 입력 뒤 300ms · 한글을 조합하며 글자가 바뀌는 동안) 받는 중이다 — 지금 보이는
-    // 응답은 옛 검색어의 것이라 "없음" 이 아니다
+    // 친 글자가 아직 안 나갔으면(마지막 입력 뒤 300ms — 한글 조합으로 글자가 바뀌는 것도 입력이다) 받는 중이다 — 지금
+    // 보이는 응답은 옛 검색어의 것이라 "없음" 이 아니다
     final waiting = _typed.trim() != _sent.trim();
     final fresh = waiting ? null : async.value?.content;
     if (fresh != null) _last = fresh;
@@ -110,10 +113,20 @@ class _CardProductSheetState extends ConsumerState<CardProductSheet> {
         onRetry: () => ref.invalidate(cardCatalogPageProvider(key)),
       );
     } else if (fresh == null) {
-      // 받는 동안 — 이전 결과가 있으면 1초까지 그대로, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤
+      // 받는 동안 — 이전 결과가 있으면 1초까지만, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤 · 5초 글 · 10초 실패.
+      // 보낸 질의(검색어 · 단종 포함)마다 시계를 새로 잰다
       result = PSearchableListSkeleton(
+        key: ValueKey('wait:$key#$_attempt'),
         prefix: PSearchableListSkeletonPrefix.cardArt,
         previous: _last.isEmpty ? null : list(_last),
+        failure: PSearchableListError(
+          title: l.assetSearchFailed,
+          retryLabel: l.actionRetry,
+          onRetry: () {
+            ref.invalidate(cardCatalogPageProvider(key));
+            setState(() => _attempt++);
+          },
+        ),
       );
     } else if (fresh.isEmpty) {
       // 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만

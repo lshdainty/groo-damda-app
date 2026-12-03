@@ -875,9 +875,9 @@ void main() {
     }
   });
 
-  // searchable-list.md 「서버 검색은 300ms 기다립니다」 — 받는 동안은 이전 결과를 남기고 1초가 넘으면 줄 스켈레톤이다. 처음
-  // 받는 것이면 1초까지 빈 자리(높이만)다. 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만 — 마지막 입력 뒤 300ms(한글을
-  // 조합하며 글자가 바뀌는 동안도)는 아직 보낸 검색어가 아니다
+  // searchable-list.md 「서버 검색은 300ms 기다립니다」 — 받는 중은 마지막 입력 뒤 300ms 와 응답을 기다리는 동안 둘뿐이다.
+  // 검색어를 바꿔 다시 받으면 이전 결과는 1초까지만 두고 그 뒤 줄 스켈레톤, 처음 받는 것이면 1초까지 빈 자리(높이만)다.
+  // 1초는 보낸 때(마지막 입력 뒤 300ms)부터 잰다. 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만이다
   group('받는 동안 0건 안내가 없다', () {
     testWidgets('종목 추가 — 이전 결과를 1초 두고 줄 스켈레톤, 응답이 0건이면 그때 안내', (tester) async {
       final gate = Completer<List<StockMasterItem>>();
@@ -895,14 +895,14 @@ void main() {
         ],
       );
       await tester.enterText(find.byType(TextField), '가');
-      await tester.pump(const Duration(milliseconds: 400));
+      await _advance(tester, 400);
       await tester.pumpAndSettle();
       expect(findPlain('가나 전자'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '가나');
       // 100ms(300ms 를 기다리는 중) · 400ms(보냈다) · 900ms
       for (final (step, at) in [(100, 100), (300, 400), (500, 900)]) {
-        await tester.pump(Duration(milliseconds: step));
+        await _advance(tester, step);
         expect(
           findPlain(l.assetSearchEmpty('가나')),
           findsNothing,
@@ -911,7 +911,7 @@ void main() {
         expect(findPlain('가나 전자'), findsOneWidget, reason: '$at ms — 이전 결과');
         expect(_skeletonShown(tester), isFalse, reason: '$at ms');
       }
-      await tester.pump(const Duration(milliseconds: 200));
+      await _advance(tester, 500);
       expect(_skeletonShown(tester), isTrue, reason: '1초가 넘으면 줄 스켈레톤');
       expect(findPlain('가나 전자'), findsNothing);
       expect(findPlain(l.assetSearchEmpty('가나')), findsNothing);
@@ -934,15 +934,15 @@ void main() {
         ],
       );
       await tester.enterText(find.byType(TextField), '삼성');
-      await tester.pump(const Duration(milliseconds: 100));
+      await _advance(tester, 100);
       // 300ms 를 기다리는 중 — 옛 검색어('')의 0건 응답을 안내로 보이지 않는다
       expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
       expect(find.byType(PSearchableListSkeleton), findsOneWidget);
       expect(_skeletonShown(tester), isFalse, reason: '1초까지는 빈 자리');
-      await tester.pump(const Duration(milliseconds: 600));
+      await _advance(tester, 600);
       expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
       expect(_skeletonShown(tester), isFalse);
-      await tester.pump(const Duration(milliseconds: 400));
+      await _advance(tester, 700);
       expect(_skeletonShown(tester), isTrue);
       gate.complete(_stocks);
       await tester.pumpAndSettle();
@@ -969,12 +969,12 @@ void main() {
       // 열 때의 응답이 실제로 0건 — 안내
       expect(findPlain(l.assetCardEmptyHint), findsOneWidget);
       await tester.enterText(find.byType(TextField), '삼성');
-      await tester.pump(const Duration(milliseconds: 100));
+      await _advance(tester, 100);
       expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
       expect(_skeletonShown(tester), isFalse, reason: '1초까지는 빈 자리');
-      await tester.pump(const Duration(milliseconds: 600));
+      await _advance(tester, 600);
       expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
-      await tester.pump(const Duration(milliseconds: 400));
+      await _advance(tester, 700);
       expect(_skeletonShown(tester), isTrue);
       gate.complete(_page(const []));
       await tester.pumpAndSettle();
@@ -1010,14 +1010,92 @@ void main() {
       );
       await tester.enterText(find.byType(TextField), '삼성');
       await tester.pump(); // 친 프레임 — 여기서부터 잰다
-      await tester.pump(const Duration(milliseconds: 900));
+      await _advance(tester, 900);
       expect(findPlain('예시 카드'), findsOneWidget);
       expect(_skeletonShown(tester), isFalse);
-      await tester.pump(const Duration(milliseconds: 200));
+      await _advance(tester, 500);
       expect(findPlain('예시 카드'), findsNothing);
       expect(_skeletonShown(tester), isTrue);
       gate.complete(_page(const []));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('종목 추가 — 한글을 조합한 채 멈추면 그 글자로 보내고 0건이면 안내', (tester) async {
+      final asked = <String>[];
+      await _pump(
+        tester,
+        (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+        overrides: [
+          stockSearchProvider.overrideWith((ref, q) async {
+            asked.add(q);
+            return const [];
+          }),
+        ],
+      );
+      // 조합 중 글자가 바뀌는 것도 입력이다 — 300ms 를 다시 시작한다
+      for (final (text, start) in [('ㅋ', 0), ('ㅋㅋ', 1), ('ㅋㅋㅋ', 2)]) {
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+            composing: TextRange(start: start, end: text.length),
+          ),
+        );
+        await _advance(tester, 200);
+        expect(findPlain(l.assetSearchEmpty(text)), findsNothing);
+      }
+      expect(
+        asked.where((q) => q.isNotEmpty),
+        isEmpty,
+        reason: '치는 동안은 보내지 않는다',
+      );
+      // 멈춘다 — 조합 중인 글자 그대로 보내고, 받은 0건을 안내한다
+      await _advance(tester, 200);
+      await tester.pumpAndSettle();
+      expect(asked.last, 'ㅋㅋㅋ');
+      expect(findPlain(l.assetSearchEmpty('ㅋㅋㅋ')), findsOneWidget);
+    });
+
+    testWidgets('종목 추가 — 5초에 오래 걸림 글, 10초에 실패 + 다시 시도', (tester) async {
+      var gate = Completer<List<StockMasterItem>>();
+      await _pump(
+        tester,
+        (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+        overrides: [
+          stockSearchProvider.overrideWith(
+            (ref, q) =>
+                q.isEmpty ? Future.value(<StockMasterItem>[]) : gate.future,
+          ),
+        ],
+      );
+      await tester.enterText(find.byType(TextField), '삼성');
+      await tester.pump();
+      await _advance(tester, 300); // 보냈다
+      await _advance(tester, 4900);
+      expect(findPlain(l.dsLoadingSlow), findsNothing);
+      await _advance(tester, 200);
+      expect(
+        findPlain(l.dsLoadingSlow),
+        findsOneWidget,
+        reason: '5초 — 오래 걸림 글',
+      );
+      expect(_skeletonShown(tester), isTrue);
+      await _advance(tester, 5000);
+      expect(
+        findPlain(l.assetSearchFailed),
+        findsOneWidget,
+        reason: '10초 — 실패',
+      );
+      expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
+      // 다시 시도 — 시계를 처음부터 다시 잰다(1초까지 빈 자리)
+      gate = Completer<List<StockMasterItem>>();
+      await tester.tap(findPlain(l.actionRetry));
+      await tester.pump();
+      expect(findPlain(l.assetSearchFailed), findsNothing);
+      expect(_skeletonShown(tester), isFalse);
+      gate.complete(_stocks);
+      await tester.pumpAndSettle();
+      expect(findPlain('가나 전자'), findsOneWidget);
     });
   });
 }
@@ -1036,4 +1114,12 @@ bool _skeletonShown(WidgetTester tester) {
       )
       .evaluate()
       .isEmpty;
+}
+
+/// 시간을 50ms 씩 흘린다 — 실제 앱처럼 타이머(300ms 기다림 · 1초)가 울린 프레임을 바로 그린다. 한 번에 길게 흘리면 그 사이 울린
+/// 타이머의 화면이 끝에 가서야 그려져 시계가 늦게 시작한다.
+Future<void> _advance(WidgetTester tester, int ms) async {
+  for (var left = ms; left > 0; left -= 50) {
+    await tester.pump(Duration(milliseconds: left < 50 ? left : 50));
+  }
 }
