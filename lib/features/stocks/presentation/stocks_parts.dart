@@ -436,9 +436,12 @@ String stocksQty(double q) {
 
 // ---- 색 헬퍼 ---------------------------------------------------------------
 
-/// 상승/하락 색 — 국내 증권 통념: 상승=빨강, 하락=파랑. (호가 · 체결 표가 쓴다)
-Color stocksRoleTrend(BuildContext context, double pct) =>
-    pct >= 0 ? context.colors.fgCritical : context.colors.fgInformative;
+/// 상승/하락 색 — 국내 증권 통념: 상승=빨강, 하락=파랑, 0(보합)=fg-neutral. (호가 · 체결 표가 쓴다)
+Color stocksRoleTrend(BuildContext context, double pct) => pct > 0
+    ? context.colors.fgCritical
+    : pct < 0
+    ? context.colors.fgInformative
+    : context.colors.fgNeutral;
 
 // ---- 매수 유의사항 라벨 (토스 warningType → 한글) ----------------------------
 

@@ -263,19 +263,30 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
   ///
   /// [leadingTargetKey] 는 앞 붙이개 자리의 단추(부호 단추)다 — 그 단추의 보이는 상자 둘레 44(상자 밖은 자른다)를 누르면 입력보다
   /// 먼저 그 단추가 받는다. 넓힌 자리가 입력 글의 왼쪽 끝을 덮어도 캐럿을 옮기지 않고 단추를 누른다(input.md 음수를 받는 금액).
+  ///
+  /// [clipX] 는 상자가 단추(부호 · 지우기)의 넓힌 자리를 좌우로도 자르나다 — 상자형은 사방을 자르고, 밑줄형은 위아래만 자른다
+  /// (input.md Clear Button "밑줄형은 상자가 위아래만 자르므로 … 누르는 영역이 좌우로 상자 밖까지 나갈 수 있습니다"). 여기서는
+  /// 보조 기술의 자리만 정한다 — 상자 밖 누름은 상자가 받지 못하니 부르는 쪽이 따로 받는다(PInput).
   @protected
   Widget editableHitArea({
     required bool extendStart,
     required bool extendEnd,
     GlobalKey? leadingTargetKey,
+    bool clipX = true,
     required Widget child,
   }) => _EditableHitArea(
     editableKey: _editableKey,
     extendStart: extendStart,
     extendEnd: extendEnd,
     leadingTargetKey: leadingTargetKey,
+    clipX: clipX,
     child: child,
   );
+
+  /// 칸 밖 누름이지만 이 칸의 단추가 받는 자리인가 — 밑줄형의 넓힌 자리가 상자 밖으로 나간 몫(PInput). 그 자리를 눌러도
+  /// 칸 밖 탭으로 보지 않는다(초점 · 키보드를 놓지 않는다 — 상자 안 단추를 누를 때와 같다).
+  @protected
+  bool ownsPointerOutside(Offset globalPosition) => false;
 
   /// 커서를 드러낼 때 위 · 아래 여유 — 시트 본문 안이면 그 본문의 스크롤 여유(끝 흐림 없음 4 · 4, 끝 흐림 20 · 80 —
   /// [PBottomSheetBodyScrollPadding]), 밖이면 사방 20(Flutter 기본, 그대로). 키보드 위 여유는 더하지 않는다 — 시트가 키보드 위로
@@ -316,6 +327,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
   void _handleTapOutside(PointerDownEvent down) {
     _stopTrackingOutside();
     if (!focusNode.hasFocus) return;
+    if (ownsPointerOutside(down.position)) return;
     final result = HitTestResult();
     WidgetsBinding.instance.hitTestInView(result, down.position, down.viewId);
     if (result.path.any((e) => e.target is RenderEditable)) return;
@@ -535,6 +547,7 @@ class _EditableHitArea extends SingleChildRenderObjectWidget {
     required this.extendStart,
     required this.extendEnd,
     this.leadingTargetKey,
+    required this.clipX,
     required super.child,
   });
 
@@ -542,6 +555,7 @@ class _EditableHitArea extends SingleChildRenderObjectWidget {
   final bool extendStart;
   final bool extendEnd;
   final GlobalKey? leadingTargetKey;
+  final bool clipX;
 
   @override
   _RenderEditableHitArea createRenderObject(BuildContext context) =>
@@ -550,6 +564,7 @@ class _EditableHitArea extends SingleChildRenderObjectWidget {
         extendStart: extendStart,
         extendEnd: extendEnd,
         leadingTargetKey: leadingTargetKey,
+        clipX: clipX,
         textDirection: Directionality.of(context),
       );
 
@@ -563,6 +578,7 @@ class _EditableHitArea extends SingleChildRenderObjectWidget {
       ..extendStart = extendStart
       ..extendEnd = extendEnd
       ..leadingTargetKey = leadingTargetKey
+      ..clipX = clipX
       ..textDirection = Directionality.of(context);
   }
 }
@@ -573,14 +589,23 @@ class _RenderEditableHitArea extends RenderProxyBox {
     required this.extendStart,
     required this.extendEnd,
     required this.leadingTargetKey,
+    required bool clipX,
     required this.textDirection,
-  });
+  }) : _clipX = clipX;
 
   GlobalKey editableKey;
   bool extendStart;
   bool extendEnd;
   GlobalKey? leadingTargetKey;
   TextDirection textDirection;
+
+  bool get clipX => _clipX;
+  bool _clipX;
+  set clipX(bool value) {
+    if (value == _clipX) return;
+    _clipX = value;
+    markNeedsSemanticsUpdate();
+  }
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
@@ -622,8 +647,16 @@ class _RenderEditableHitArea extends RenderProxyBox {
   }
 
   /// 칸 상자 안의 의미 노드는 상자 안까지만 — 단추(부호 · 지우기)가 넓힌 읽는 자리(44)도 누르는 영역처럼 상자 밖은 자른다.
+  /// 밑줄형([clipX] false)은 위아래만 자른다 — 좌우는 넓힌 자리(보이는 단추 둘레 44 의 절반 이하)가 상자 밖까지 나간다.
   @override
-  Rect? describeSemanticsClip(RenderObject? child) => Offset.zero & size;
+  Rect? describeSemanticsClip(RenderObject? child) => clipX
+      ? Offset.zero & size
+      : Rect.fromLTRB(
+          -PTouch.min / 2,
+          0,
+          size.width + PTouch.min / 2,
+          size.height,
+        );
 
   bool _hitLeadingTarget(BoxHitTestResult result, Offset position) {
     final target = leadingTargetKey?.currentContext?.findRenderObject();

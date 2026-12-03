@@ -70,8 +70,13 @@ String krwMasked(int n, bool masked, {bool sign = false, bool abs = false}) {
 ///
 /// web `MaskAmount`(부호를 마스크 안에 포함) + `HideUnit`(원) 정합 —
 /// 금액을 숨겼을 때 `+`/`-`·`원` 이 같이 사라지고 점만 남도록.
+///
+/// **0 은 부호를 붙이지 않는다** — [sign] 을 줘도 `0원` · `₩0`(content-placeholder.md "정말 0 이면 '0원'",
+/// DESIGN.desk.md 금액 색 — "+" 는 수입의 fg-brand 와 짝이라 0 에는 없다). 수입 · 지출 · 증감 어디서 불러도
+/// `+0원` · `−0원` 이 나오지 않게 여기 한 곳에서 막는다. 색은 `amountColor`(amount_color.dart)가 같은 규칙으로 고른다.
 String krwSigned(int n, bool masked, {String sign = '', bool unit = false}) {
   if (masked) return kHideMask;
+  if (n == 0) sign = '';
   // 통화 단위: ko '원' 접미 / en '₩' 접두 (부호는 항상 최선두). unit=false 면 숫자만.
   // 음수면 U+2212 도 ₩ 앞에 온다 — `−₩1,000` (웹 money() en 과 같다).
   if (unit && localeIsEn()) {
@@ -170,5 +175,6 @@ String formatChartAxis(double v) {
   ).format(tenths ~/ 10);
   final frac = tenths % 10;
   final body = '$head${frac == 0 ? '' : '.$frac'}${units[unit]}';
-  return v < 0 ? '$kMinus$body' : body;
+  // 줄여 0 이 된 음수(−0.04)는 부호 없이 "0" 이다
+  return v < 0 && tenths != 0 ? '$kMinus$body' : body;
 }

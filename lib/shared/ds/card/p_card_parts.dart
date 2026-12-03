@@ -298,6 +298,14 @@ class PCardContent extends StatelessWidget {
 /// 없이 "변화 없음".
 enum PDeltaDirection { up, down, flat }
 
+/// 증감 값의 방향 — 늘면 up · 줄면 down · **0 이면 flat**(화살표 없이 "변화 없음", fg-neutral-subtle). 0 을 up 으로 두면
+/// "▲ +0원" 처럼 빨강 · 부호가 붙는다(content-placeholder.md "정말 0 이면 '0원'"). 증감을 그리는 자리는 이 함수로 고른다.
+PDeltaDirection deltaDirection(num d) => d > 0
+    ? PDeltaDirection.up
+    : d < 0
+    ? PDeltaDirection.down
+    : PDeltaDirection.flat;
+
 /// 값 앞의 부호(+ − ± 와 공백)를 뗀다 — "+12%" · "−12%" · "+-12.5%" 를 화살표와 겹쳐 쓰지 않는다.
 @visibleForTesting
 String unsignedDelta(String value) =>

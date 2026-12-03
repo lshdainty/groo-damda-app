@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/amount_color.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -30,11 +31,12 @@ String? presetAmountText(ExpenseTemplate p, {bool masked = false}) {
   return krwSigned(p.amount!.abs(), masked, sign: sign, unit: true);
 }
 
-/// 금액 글 색 — 수입만 `fg-brand`, 지출 · 이체는 `fg-neutral`(list.md Suffix).
-Color presetAmountColor(BuildContext context, ExpenseTemplate p) =>
-    p.expenseType == 'INCOME'
-    ? context.colors.fgBrand
-    : context.colors.fgNeutral;
+/// 금액 글 색 — 수입만 `fg-brand`, 지출 · 이체 · 0 은 `fg-neutral`(list.md Suffix, DESIGN.desk.md 금액 색).
+Color presetAmountColor(BuildContext context, ExpenseTemplate p) => amountColor(
+  context.colors,
+  income: p.expenseType == 'INCOME',
+  amount: p.amount ?? 0,
+);
 
 /// 줄 앞 타일(40) — 카테고리 색 옅은 바탕 + 아이콘. 이체는 회색 `arrow-right-left`(list.md "이체 줄은 회색"), 카테고리가 지워져
 /// 없으면 회색 `tag`. 상세 머리 · 폼 미리보기는 [size] · [radius] 로 키운다(크기를 바꾸면 모서리도 함께).

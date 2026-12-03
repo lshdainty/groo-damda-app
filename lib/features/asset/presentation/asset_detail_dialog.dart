@@ -32,7 +32,7 @@ import 'package:groo_damda_app/features/asset/presentation/asset_form_sheet.dart
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart'
-    show PDelta, PDeltaDirection;
+    show PDelta, deltaDirection;
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart'
     show PLeaveConfirmCopy;
@@ -645,17 +645,17 @@ class _InvChangeLine extends ConsumerWidget {
     if (v == null || chg == null) return const SizedBox.shrink();
     final base = v.value - chg;
     final pct = base == 0 ? 0.0 : chg / base * 100;
-    final up = chg >= 0;
     // 등락 = ds Delta(R14) — "▲ N% · 오늘 ±M원", 방향 색(▲ critical · ▼ informative). 가리면 글만 가린다.
     return Padding(
       padding: const EdgeInsets.only(top: PSpacing.x1),
       child: Align(
         alignment: Alignment.centerLeft,
         child: PDelta(
-          direction: up ? PDeltaDirection.up : PDeltaDirection.down,
+          // 0 은 flat — "변화 없음"(▲ +0원 이 아니다)
+          direction: deltaDirection(chg),
           value: masked
               ? kHideMask
-              : '${formatChangeRateAbs(pct)} · ${l.assetTodayChange(krwSigned(chg.abs(), false, sign: up ? '+' : '−', unit: true))}',
+              : '${formatChangeRateAbs(pct)} · ${l.assetTodayChange(krwSigned(chg.abs(), false, sign: chg > 0 ? '+' : kMinus, unit: true))}',
         ),
       ),
     );
@@ -949,7 +949,7 @@ String tradeQtyText(AppLocalizations l, AssetTrade tr) {
   return '${formatHoldingQty(tr.quantity, type)}${holdingUnitLabel(l, type)}';
 }
 
-/// 실현손익 — 부호를 늘 붙인 원화(ko "+1,000원" · en "+₩1,000"). 단위 자리는 공용 [krwSigned] 가 정한다.
+/// 실현손익 — 부호를 붙인 원화(ko "+1,000원" · en "+₩1,000", 0 은 부호 없이 "0원"). 단위 · 0 은 공용 [krwSigned] 가 정한다.
 String tradeSignedKrw(int v) =>
     krwSigned(v.abs(), false, sign: v > 0 ? '+' : kMinus, unit: true);
 
@@ -1284,7 +1284,7 @@ class _HoldingRow extends ConsumerWidget {
             ),
             if (pct != null)
               PDelta(
-                direction: pct >= 0 ? PDeltaDirection.up : PDeltaDirection.down,
+                direction: deltaDirection(pct),
                 value: masked ? kHideMask : formatChangeRateAbs(pct),
               ),
             // 매수·매도는 상세를 어디서 열었든 가능해야 한다 — 편집 진입 여부에 묶으면 자산 화면에서 연 상세만 매매가 막힌다.

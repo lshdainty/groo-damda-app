@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/amount_color.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
@@ -652,8 +653,11 @@ class _TotalSection extends StatelessWidget {
           BudgetKv(l.budgetAllocated, won(categoryLimitSum)),
           BudgetKv(
             l.budgetAllocatable,
-            won(remaining.abs(), sign: remaining >= 0 ? '+' : '−'),
-            color: remaining < 0 ? c.fgCritical : c.fgBrand,
+            won(remaining.abs(), sign: remaining > 0 ? '+' : '−'),
+            // 0 은 "0원" · fg-neutral(부호 · 수입 색 없음)
+            color: remaining < 0
+                ? c.fgCritical
+                : amountColor(c, income: true, amount: remaining),
           ),
         ]),
         if (has && remaining < 0) ...[

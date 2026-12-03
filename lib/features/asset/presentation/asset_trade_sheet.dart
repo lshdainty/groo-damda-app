@@ -884,7 +884,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                     krwSigned(
                       realized.abs(),
                       false,
-                      sign: realized >= 0 ? '+' : kMinus,
+                      sign: realized > 0 ? '+' : kMinus,
                       unit: true,
                     ),
                     textAlign: TextAlign.end,

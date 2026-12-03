@@ -26,12 +26,6 @@ import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 // 통계 · 비교 탭 구역(I-08 37) — 요약(큰 숫자 + 증감 + 견줌 막대) · 지표 셋 · 카테고리별 증감 · 요일별 지출 비교(ds 막대 두 계열).
 // 증감은 ds Delta(▲ fg-critical · ▼ fg-informative), "좋은지 나쁜지" 는 글이 말한다(색 강조를 걷는다).
 
-PDeltaDirection deltaDirection(num d) => d > 0
-    ? PDeltaDirection.up
-    : d < 0
-    ? PDeltaDirection.down
-    : PDeltaDirection.flat;
-
 /// 견줌 막대 한 줄 — 기간 이름 44 · 막대 8 · 금액(한 줄 · 제 폭 · 오른쪽 끝). 금액이 길면 막대가 양보하고(최소 64), 그래도
 /// 모자라면 막대를 아래 줄로 내린다 — 위 줄은 이름(Expanded · 줄바꿈 가능) + 사이 8 + 금액(자르지 않는다).
 class _CompareBar extends StatelessWidget {

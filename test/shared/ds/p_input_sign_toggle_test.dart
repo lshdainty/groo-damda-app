@@ -486,7 +486,7 @@ void main() {
     });
 
     testWidgets(
-      '보조 기술의 초점 영역 = 누르는 영역 44 — 보이는 글 상자를 가운데 두고 넓히고, 칸 상자 밖은 자른다(iOS · Android 같은 트리)',
+      '보조 기술의 초점 영역 = 누르는 영역 44 — 보이는 글 상자를 가운데 두고 넓히고, 칸 상자 밖은 자른다(밑줄형은 위아래만, iOS · Android 같은 트리)',
       (tester) async {
         final semantics = tester.ensureSemantics();
         for (final variant in PInputVariant.values) {
@@ -498,14 +498,26 @@ void main() {
             );
             final glyph = tester.getRect(_sign);
             final frame = tester.getRect(find.byType(PTextFrame));
-            // 누르는 영역과 같은 셈 — 보이는 상자를 44 까지 넓히고 칸 상자 안까지만
+            // 누르는 영역과 같은 셈 — 보이는 상자를 44 까지 넓히고 칸 상자 안까지만. 밑줄형은 상자가 위아래만 자른다 —
+            // 왼쪽은 상자 밖까지 나간다(input.md Clear Button, 좌우 여백 0)
+            final clip = variant == PInputVariant.underline
+                ? Rect.fromLTRB(
+                    double.negativeInfinity,
+                    frame.top,
+                    double.infinity,
+                    frame.bottom,
+                  )
+                : frame;
             final want = Rect.fromCenter(
               center: glyph.center,
               width: math.max(PTouch.min, glyph.width),
               height: math.max(PTouch.min, glyph.height),
-            ).intersect(frame);
+            ).intersect(clip);
             final node = tester.getSemantics(_sign);
             final got = _globalRect(tester, node);
+            if (variant == PInputVariant.underline) {
+              expect(got.left, lessThan(frame.left), reason: where);
+            }
             expect(got.left, moreOrLessEquals(want.left), reason: where);
             expect(got.top, moreOrLessEquals(want.top), reason: where);
             expect(got.right, moreOrLessEquals(want.right), reason: where);

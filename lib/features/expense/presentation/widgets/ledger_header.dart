@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/amount_color.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -434,7 +435,15 @@ class LedgerSummaryList extends StatelessWidget {
                 sign: '+',
                 unit: true,
               ),
-              style: value(c.fgBrand),
+              // 0 은 "0원" · fg-neutral(부호 · 수입 색 없음)
+              style: value(
+                amountColor(
+                  c,
+                  income: true,
+                  amount: income,
+                  masked: flags.of(MaskKind.income),
+                ),
+              ),
             ),
           ),
           PListItem(
@@ -457,7 +466,7 @@ class LedgerSummaryList extends StatelessWidget {
               krwSigned(
                 net.abs(),
                 flags.of(MaskKind.net),
-                sign: net >= 0 ? '+' : '−',
+                sign: net > 0 ? '+' : '−',
                 unit: true,
               ),
               style: value(c.fgNeutral),

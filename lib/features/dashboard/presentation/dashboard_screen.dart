@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:groo_damda_app/core/format/amount_color.dart';
 import 'package:groo_damda_app/core/format/change_rate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -534,11 +535,7 @@ class _NetWorthBand extends StatelessWidget {
               body: PCardBody.content,
               child: PCardHeroDetail(
                 child: PDelta(
-                  direction: changePct > 0
-                      ? PDeltaDirection.up
-                      : (changePct < 0
-                            ? PDeltaDirection.down
-                            : PDeltaDirection.flat),
+                  direction: deltaDirection(changePct),
                   value: formatChangeRateAbs(changePct),
                   text: l.dashVsLastMonth,
                 ),
@@ -838,8 +835,14 @@ class _MonthSection extends StatelessWidget {
                     flags.of(MaskKind.income),
                     sign: flags.of(MaskKind.income) ? '' : '+',
                   ),
+                  // 0 은 부호 없이 "0원" · fg-neutral — "+" 와 fg-brand 는 짝이다(DESIGN.desk.md 금액 색)
                   style: TextStyle(
-                    color: c.fgBrand,
+                    color: amountColor(
+                      c,
+                      income: true,
+                      amount: income,
+                      masked: flags.of(MaskKind.income),
+                    ),
                     fontWeight: FontWeight.w700,
                     fontFeatures: _tabular,
                   ),
