@@ -174,7 +174,7 @@ void main() {
   });
 
   // groo-design #282 "초점 칸 전체 보이기는 손가락 탭이든 Tab 이든 같다" — 키보드가 이미 떠 있으면 키보드 높이 · 칸 높이가
-  // 그대로라 키보드가 오를 때 드러내기를 지나지 않는다. 글 입력 칸이 제 커서만 드러내면(scrollPadding 20) 라벨은 가린 채 남았다
+  // 그대로라 키보드가 오를 때 드러내기를 지나지 않는다. 글 입력 칸이 제 커서만 드러내면(본문 scrollPadding 4) 라벨은 가린 채 남았다
   testWidgets('키보드가 떠 있는 채 라벨 가린 다른 칸을 탭 — 라벨 윗변 ≥ 칸 윗변 + 4', (tester) async {
     await _open(tester);
     await tester.tap(_input('f0'));
@@ -199,7 +199,7 @@ void main() {
     await tester.tap(_input('f0'));
     await tester.pump();
     await _moveKeyboard(tester, 0, _keyboardHeight);
-    // f1 을 칸 안 넉넉한 자리에 — 라벨 윗변을 칸 윗변 + 8 에. 글 입력 칸이 제 커서를 드러내는 여유(아래 20)도 칸 안이다
+    // f1 을 칸 안 넉넉한 자리에 — 라벨 윗변을 칸 윗변 + 8 에. 글 입력 칸이 제 커서를 드러내는 여유(본문 scrollPadding 아래 4)도 칸 안이다
     final pos = _position(tester);
     pos.jumpTo(pos.pixels + _field(tester, 'f1').top - _box(tester).top - 8);
     await tester.pumpAndSettle();
@@ -253,7 +253,7 @@ void main() {
     expect(_position(tester).pixels, 0);
   });
 
-  // 글 입력 칸이 제 커서를 드러내는 몫(scrollPadding 20)만 움직이고 Field 한 벌까지 끌어올리지 않는다
+  // 글 입력 칸이 제 커서를 드러내는 몫(본문 scrollPadding 4)만 움직이고 Field 한 벌까지 끌어올리지 않는다
   testWidgets('마우스로 라벨 가린 칸을 누르면(키보드 없음) Field 기준으로 드러내지 않는다', (tester) async {
     await _open(tester);
     await _hideLabel(tester, 'f2');

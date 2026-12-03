@@ -13,9 +13,6 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_parts.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
-/// 시트 본문 아래 끝 흐림 깊이(scroll-fog.yaml 시트 본문 fogEnd 80)
-const double _sheetFogEnd = 80;
-
 /// 입력(PInput) · 여러 줄 입력(PTextarea)이 함께 받는 값 — 상태는 [PTextControlState].
 ///
 /// [PField] 안이면 이름 · 설명 · 오류 · 필수 · 막힘 · 최대 글자 수를 Field 에서 받는다 — 여기 직접 준 값이 이긴다.
@@ -215,6 +212,33 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
     child: child,
   );
 
+  /// 커서를 드러낼 때 위 · 아래 여유 — 시트 본문 안이면 그 본문의 스크롤 여유(끝 흐림 없음 4 · 4, 끝 흐림 20 · 80 —
+  /// [PBottomSheetBodyScrollPadding]), 밖이면 사방 20(Flutter 기본, 그대로). 키보드 위 여유는 더하지 않는다 — 시트가 키보드 위로
+  /// 올라간다.
+  ///
+  /// 본문의 여유는 웹 scroll-padding 처럼 보이는 입력칸 상자 끝에서 잰다 — Flutter 는 커서 둘레에 여유를 두므로, 글 줄과 상자 끝
+  /// 사이(상자 안쪽 여백 · 선)를 더한다. 그래야 끝 흐림 없는 본문에서 상자 바깥 4 고리가 칸 안에 들고, 끝 흐림 본문에서 상자가
+  /// 흐림 아래 멈추지 않는다. 사이는 지난 배치에서 잰다(첫 배치 전이면 0 — 여백은 크기 · 줄 수가 바뀌어도 그대로다)
+  EdgeInsets _scrollPadding(BuildContext context) {
+    final body = PBottomSheetBodyScrollPadding.maybeOf(context);
+    if (body == null) return const EdgeInsets.all(20);
+    var above = 0.0;
+    var below = 0.0;
+    final line = _editableKey.currentContext?.findRenderObject();
+    if (line is RenderBox && line.attached && line.hasSize) {
+      RenderObject? frame = line.parent;
+      while (frame != null && frame is! _RenderTextFrameBox) {
+        frame = frame.parent;
+      }
+      if (frame is _RenderTextFrameBox && frame.hasSize) {
+        final top = line.localToGlobal(Offset.zero, ancestor: frame).dy;
+        above = math.max(0, top);
+        below = math.max(0, frame.size.height - top - line.size.height);
+      }
+    }
+    return EdgeInsets.fromLTRB(20, body.top + above, 20, body.bottom + below);
+  }
+
   // 칸 밖 누름 하나 — 누른 손가락 · 자리 · 끌었는지. 뗄 때 끌지 않았으면 탭이다([_handleTapUpOutside])
   int? _outsidePointer;
   Offset _outsideDown = Offset.zero;
@@ -375,10 +399,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
           onSubmitted: onSubmitted,
           onTapOutside: _handleTapOutside,
           onTapUpOutside: _handleTapUpOutside,
-          // 키보드가 올라와 초점 칸을 보이게 스크롤할 때, 시트 본문 아래 끝 흐림(80) 위로 올라오게 한다(시험 2026-11-11 7)
-          scrollPadding: PBottomSheetScope.maybeOf(context) == null
-              ? const EdgeInsets.all(20)
-              : const EdgeInsets.fromLTRB(20, 20, 20, 20 + _sheetFogEnd),
+          scrollPadding: _scrollPadding(context),
           autofillHints: autofillHints,
           mouseCursor: disabled
               ? SystemMouseCursors.forbidden
@@ -537,34 +558,47 @@ class PTextFrame extends StatelessWidget {
           )
         : Border.all(color: color, width: width);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(color: background, borderRadius: shape),
-      child: TweenAnimationBuilder<Color>(
-        tween: _PremultipliedColorTween(
-          end: emphasis ?? const Color(0x00000000),
-        ),
-        duration: reduceMotion ? Duration.zero : PDuration.d2,
-        curve: PEasing.easing,
-        builder: (context, color, child) => DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            border: line(2, color),
-            borderRadius: shape,
+    return _TextFrameBox(
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: background, borderRadius: shape),
+        child: TweenAnimationBuilder<Color>(
+          tween: _PremultipliedColorTween(
+            end: emphasis ?? const Color(0x00000000),
           ),
-          child: child,
-        ),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            border: line(1, context.colors.strokeNeutralWeak),
-            borderRadius: shape,
+          duration: reduceMotion ? Duration.zero : PDuration.d2,
+          curve: PEasing.easing,
+          builder: (context, color, child) => DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: line(2, color),
+              borderRadius: shape,
+            ),
+            child: child,
           ),
-          child: child,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: line(1, context.colors.strokeNeutralWeak),
+              borderRadius: shape,
+            ),
+            child: child,
+          ),
         ),
       ),
     );
   }
 }
+
+/// 입력칸 상자([PTextFrame])의 렌더 상자 — 글 입력 칸이 커서를 드러낼 때 여유를 이 상자 끝에서 잰다([PTextControlState]).
+class _TextFrameBox extends SingleChildRenderObjectWidget {
+  const _TextFrameBox({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTextFrameBox();
+}
+
+class _RenderTextFrameBox extends RenderProxyBox {}
 
 /// 색 사이 — 투명에서 나타날 때 그 색 그대로 진해진다(CSS 처럼 미리 곱한 알파로 섞는다 — 투명한 검정을 거치지 않는다).
 class _PremultipliedColorTween extends Tween<Color> {
