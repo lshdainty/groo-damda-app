@@ -17,6 +17,7 @@ import 'package:groo_damda_app/core/settings/hide_amounts_unlock_step.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
+import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_currency_fields.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_form_parts.dart';
 import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
@@ -190,7 +191,10 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     _rows = e == null
         ? []
         : e.holdings.isNotEmpty
-        ? [for (final h in e.holdings) (key: _nextRowKey(), holding: h)]
+        ? [
+            for (final h in e.holdings)
+              (key: _nextRowKey(), holding: _withBookValue(h)),
+          ]
         : (e.tossSymbol?.isNotEmpty ?? false) && e.tossQuantity != null
         ? [
             (
@@ -212,6 +216,15 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     _dirtyProbe = () => _signature() != _initialSignature;
     widget.probe.dirty = _dirtyProbe;
   }
+
+  /// 수동 줄의 평가 칸을 서버 평가와 같은 장부 값([manualHoldingKrw] — holdingValue ?? totalCost)으로 채운다.
+  ///
+  /// 되살린 줄 · 매매로 생긴 수동 줄은 holdingValue 가 비어 온다. 비운 채 두면 저장이 0 을 실어(서버는 수동 줄에 값을
+  /// 반드시 요구한다) 편집만 해도 평가에서 원가만큼 빠졌다. 연 때 채워 두므로 첫 서명에도 들어가 "고쳤음" 으로 잡히지 않는다.
+  static AssetHolding _withBookValue(AssetHolding h) =>
+      h.linked || h.holdingValue != null
+      ? h
+      : h.copyWith(holdingValue: manualHoldingKrw(h));
 
   /// 쓴 값 — 닫기 · 뒤로 가기 전에 "작성한 내용이 사라져요" 를 묻는다. 보유 줄의 위젯 key 는 뺀다.
   String _signature() => [
@@ -529,7 +542,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
         final unit = unitMap[h.tossSymbol];
         if (unit != null) total += unit * h.quantityValue;
       } else {
-        total += (h.holdingValue ?? 0).toDouble();
+        total += manualHoldingKrw(h).toDouble();
       }
     }
     return total.round();
@@ -541,9 +554,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     if (_submitting) return;
     // 예수금 · 직접 입력한 보유 평가액이 1,000억 위(상한 전에 저장된 옛 값)면 저장하지 않는다 — 칸 아래 오류가 보인다(웹과 같다)
     if (amountTextExceeds(_cashCtrl.text, kBalanceMax) ||
-        _holdings.any(
-          (h) => !h.linked && (h.holdingValue ?? 0) > kBalanceMax,
-        )) {
+        _holdings.any((h) => !h.linked && manualHoldingKrw(h) > kBalanceMax)) {
       return;
     }
     final nameMissing = _nameCtrl.text.trim().isEmpty;
@@ -1261,7 +1272,7 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
       text: _aliasMode ? h.displayName : (h.holdingName ?? ''),
     );
     _valueCtrl = TextEditingController(
-      text: initialAmountText(h.holdingValue ?? 0),
+      text: initialAmountText(manualHoldingKrw(h)),
     );
     // 매수원가 — 비어 있으면 안 보내고 서버가 기존 값을 잇는다.
     _costCtrl = TextEditingController(

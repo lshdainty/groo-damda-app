@@ -75,6 +75,9 @@ Future<void> showAssetTradeSheet(
   );
 }
 
+/// 매매 시각이 자산을 만든 시각(INIT)보다 이르다 — 서버 400. 미리보기의 [AssetTradePreview.earliestTradeAt] 가 그 하한이다.
+const String kTradeBeforeInitCode = 'AST_046';
+
 /// 결제 · 받을 곳 고르기의 값 — 원화 예수금 · 달러 예수금. 그 밖의 값은 결제 계좌의 rowId 다.
 const int _kPickCash = -1;
 const int _kPickFx = -2;
@@ -130,6 +133,10 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   bool _submitting = false;
   bool _failed = false;
   String? _failCode;
+
+  /// 실패한 저장의 서버 글 — AST_046(자산을 만든 시각보다 이른 매매)만 쓴다. 그 글에 자산을 만든 시각이 들어 있고
+  /// 요청 Locale 을 따른다(그 밖의 코드는 우리 글로 가른다).
+  String? _failMessage;
   final _errorKey = GlobalKey();
   bool _tried = false;
 
@@ -340,6 +347,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
     setState(() {
       _failed = false;
       _failCode = null;
+      _failMessage = null;
       _submitting = true;
     });
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
@@ -386,6 +394,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
       setState(() {
         _failed = true;
         _failCode = e.code;
+        _failMessage = e.message;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = _errorKey.currentContext;
@@ -554,6 +563,11 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                     // 달러 결제의 적용 환율이 0 이하 · 비었고 줄도 없다(2-C)
                     : _failCode == 'AST_040'
                     ? l.tradeSaveFxRate
+                    // 자산을 만든 시각보다 이른 매매 — 서버 글(만든 시각 · 고를 수 있는 시각이 들어 있다)을 그대로.
+                    // 이 시트엔 날짜 칸이 없어 칸 옆 대신 맨 위 Callout 이 말한다
+                    : _failCode == kTradeBeforeInitCode &&
+                          (_failMessage?.trim().isNotEmpty ?? false)
+                    ? _failMessage!
                     : _failCode == kApiParseErrorCode ||
                           _failCode == kApiNoResponseCode
                     ? l.saveUnconfirmed
@@ -598,7 +612,8 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                 detail: withStockCode(
                   _h.codeSub,
                   l.tradeHeldSummary(
-                    _h.quantity?.toString() ?? '0',
+                    // 목록 · 상세와 같은 수량 표기(천 단위 쉼표 · 유형별 소수) — 1234.5 가 아니라 1,234.5
+                    formatHoldingQty(_h.quantity, _h.holdingType),
                     _h.avgPrice != null
                         ? krwSigned(
                             double.tryParse(_h.avgPrice!)?.round() ?? 0,

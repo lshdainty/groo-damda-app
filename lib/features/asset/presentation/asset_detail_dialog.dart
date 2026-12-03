@@ -1259,12 +1259,13 @@ class _HoldingRow extends ConsumerWidget {
           : l.assetHoldingManualDetail;
     }
 
-    // 평가액 — linked: 라이브(가격×수량), 폴백 서버 스냅샷(holdingValue) / manual: holdingValue.
+    // 평가액 — 서버와 같은 식. linked: 라이브(가격×수량), 시세가 없으면 장부(holdingValue ?? totalCost) /
+    // manual: 장부, 둘 다 없으면 0(되살린 줄 · 매매로 생긴 줄은 holdingValue 가 비어 원가로 잡힌다).
     final int? value = h.linked
         ? (unitKrw != null
               ? (unitKrw! * h.quantityValue).round()
-              : h.holdingValue)
-        : (h.holdingValue ?? 0);
+              : holdingBookKrw(h))
+        : manualHoldingKrw(h);
 
     // 등락% — 연동 + 전일종가 확보 시. 원화 환산가끼리 비교해도 비율은 같다.
     double? pct;

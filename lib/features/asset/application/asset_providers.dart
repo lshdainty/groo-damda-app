@@ -6,6 +6,7 @@ import 'package:groo_damda_app/core/network/dio_provider.dart';
 import 'package:groo_damda_app/core/sync/query_freshness.dart';
 import 'package:groo_damda_app/features/asset/data/asset_repository.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
+import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_summary.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
@@ -100,7 +101,7 @@ typedef InvestmentValuation = ({int value, int? changeAmt});
 
 /// 투자 자산 라이브 평가 맵 (assetRowId → 평가액·등락액).
 ///
-/// - holdings 가 있는 자산(신규 모델): 평가액 = Σ 직접입력(holdingValue)
+/// - holdings 가 있는 자산(신규 모델): 평가액 = Σ 직접입력([manualHoldingKrw] — holdingValue ?? totalCost)
 ///   + Σ 연동(현재가 × 수량, 해외 종목은 환율로 KRW 환산).
 ///   시세·환율은 **증권사 무관 경로**(/securities/**)로 받는다 — 서버가 사용자가 고른 기본
 ///   소스로 대신 조회하므로 앱이 증권사를 알 필요가 없다. 예전에는 토스 경로를 직접 불러
@@ -172,7 +173,7 @@ final investmentValuationMapProvider =
                 hasChange = true;
               }
             } else {
-              total += (h.holdingValue ?? 0).toDouble();
+              total += manualHoldingKrw(h).toDouble();
             }
           }
           if (!priceable) continue;

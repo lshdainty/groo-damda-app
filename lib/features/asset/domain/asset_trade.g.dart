@@ -73,6 +73,7 @@ _AssetTradePreview _$AssetTradePreviewFromJson(Map<String, dynamic> json) =>
       amountKrw: (json['amountKrw'] as num?)?.toInt(),
       feeKrw: (json['feeKrw'] as num?)?.toInt(),
       fxLineCreated: json['fxLineCreated'] as bool? ?? false,
+      earliestTradeAt: json['earliestTradeAt'] as String?,
     );
 
 Map<String, dynamic> _$AssetTradePreviewToJson(_AssetTradePreview instance) =>
@@ -91,4 +92,5 @@ Map<String, dynamic> _$AssetTradePreviewToJson(_AssetTradePreview instance) =>
       'amountKrw': instance.amountKrw,
       'feeKrw': instance.feeKrw,
       'fxLineCreated': instance.fxLineCreated,
+      'earliestTradeAt': instance.earliestTradeAt,
     };

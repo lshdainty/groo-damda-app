@@ -4,6 +4,7 @@ import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/patch.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
+import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_summary.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
@@ -288,7 +289,8 @@ class AssetRepository {
       'quantity': h.quantity ?? '0',
     } else ...{
       'holdingName': h.holdingName,
-      'holdingValue': h.holdingValue ?? 0,
+      // 서버가 수동 줄에 값을 반드시 요구한다 — 비었으면 서버 평가와 같은 장부 값(원가)을 실어 0 으로 덮이지 않게 한다.
+      'holdingValue': manualHoldingKrw(h),
       'quantity': ?h.quantity,
       // 검색으로 고른 수동 줄의 종목 코드(주식만) — 시세 연동은 아니고 이름 · 코드 표시용이다. 서버 Patch: 없으면 유지.
       // 금 · 코인에 코드가 가면 서버가 400 이라 주식 줄만 싣는다.
