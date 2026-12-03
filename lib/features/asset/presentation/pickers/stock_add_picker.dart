@@ -108,7 +108,9 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
       flushBody: true,
       // 내용만큼 서고 시트가 낼 수 있는 높이에서 멈춘다(bottom-sheet.md — 높이는 내용이 정한다). 결과가 길면 목록이 스크롤한다
       body: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: pickerBodyHeight(context)),
+        constraints: BoxConstraints(
+          maxHeight: pickerBodyHeight(context, title: l.assetAddStock),
+        ),
         child: PSearchableList(
           // 누르면 바로 더하는 목록 — 라디오 없음(17-1b Q4 = B)
           selectionMark: PSearchableListSelectionMark.off,
