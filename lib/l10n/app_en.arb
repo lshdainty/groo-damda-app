@@ -4122,6 +4122,8 @@
     }
   },
   "assetBalanceAutoHelp": "Calculated from holdings. Linked items reflect live prices when available.",
+  "assetHoldingsTotalLabel": "Total holdings value",
+  "assetCashBalanceSeparateHelp": "Counted separately from your holdings. Changes when you buy or sell.",
   "assetHoldingQuantity": "Quantity",
   "assetHoldingValueLabel": "Value",
   "assetHoldingItemName": "Item name",

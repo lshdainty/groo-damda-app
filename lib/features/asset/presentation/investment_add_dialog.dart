@@ -8,6 +8,7 @@ import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
 import 'package:groo_damda_app/core/format/amount_limits.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/patch.dart';
 import 'package:groo_damda_app/core/settings/hide_amounts_unlock_dialog.dart';
@@ -55,7 +56,7 @@ int _editRowSeq = 0;
 String _nextRowKey() => 'eh-${++_editRowSeq}';
 
 /// 투자 추가/수정 폼의 몸 — design `AssetEditDialog`(group='invest', tossapi5) 미러. 표면(시트 · 단계)은 `asset_form_sheet.dart` 가 쥔다.
-/// 칸 차례: 증권사 · 거래소 → 별칭 → 보유 종목 → 예수금(보유 없을 때) / 평가액 합계(보유 있을 때 · 읽기 전용) → 통화(+ 환율) → 메모 →
+/// 칸 차례: 증권사 · 거래소 → 별칭 → 보유 종목 → 예수금(늘) → 평가금액 합계(보유 있을 때 · 읽기 전용) → 통화(+ 환율) → 메모 →
 /// 체크 줄 둘. 보유 종목은 연동(종목 검색 → 현재가 × 수량) · 직접(이름 + 평가액). 저장하면 보유 전체를 교체한다.
 ///
 /// 저장 본문(payload) · 요청 · 무효화는 이 폼이 처음부터 해 온 그대로다.
@@ -79,6 +80,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _memoCtrl;
   late final TextEditingController _cashCtrl;
+
+  /// 예수금 칸을 연 때의 글 — 보유가 있는 자산은 칸을 고쳤을 때만 `cashBalance` 를 싣는다(아래 [_save]).
+  late final String _initialCashText;
   late final TextEditingController _fxRateCtrl;
 
   /// 사용자가 고른 통화. `null` 이면 아직 아무것도 안 골랐다.
@@ -143,10 +147,21 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     // "금 현물" 같은 이름이 "NH투자" 로 사라진다(웹 AssetEditDialog 미러).
     _nameCtrl = TextEditingController(text: e?.assetName ?? '');
     _memoCtrl = TextEditingController(text: e?.memo ?? '');
-    // 예수금 — 보유가 없을 때만 쓰인다(전량 매도 대금 등). 새 자산은 빈 칸이다.
+    // 예수금 — 보유가 있어도 칸을 보인다(2026-12-03 사용자 결정). 서버가 예수금을 따로 내린다(`cashBalance`).
+    // 옛 서버라 없으면, 보유 없는 자산만 balance(= 예수금)로 채운다 — 보유가 있으면 balance 는 평가액을 더한 총액이다.
+    // 새 자산은 빈 칸이다.
     _cashCtrl = TextEditingController(
-      text: e == null ? '' : initialAmountText(e.cashBalance ?? e.balance ?? 0),
+      text: e == null
+          ? ''
+          : initialAmountText(
+              e.cashBalance ??
+                  (e.holdings.isEmpty && (e.tossSymbol?.isEmpty ?? true)
+                      ? e.balance
+                      : null) ??
+                  0,
+            ),
     );
+    _initialCashText = _cashCtrl.text;
     _fxRateCtrl = TextEditingController(
       text: e?.exchangeRate != null ? trimExchangeRate(e!.exchangeRate!) : '',
     );
@@ -241,7 +256,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     // 시세 게이트 OFF(비구독·토스 미연결)면 연동해도 평가액을 못 구하므로 수동 항목으로 추가
     // — 사용자가 평가액을 직접 입력해 합계에 반영(사용자 결정).
     if (!_liveEnabled) {
-      _addManual(s.nameKr);
+      _addManual(
+        pickStockName(nameKr: s.nameKr, nameEn: s.nameEn, symbol: s.symbol),
+      );
       return;
     }
     setState(() {
@@ -256,7 +273,10 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
             marketCode: s.marketCode,
             tossSymbol: s.symbol,
             quantity: '1',
-            holdingName: s.nameKr, // 표시용 — 직렬화 시 linked 는 심볼·수량만 전송.
+            // 표시용 마스터 이름 — 서버 응답과 같은 칸이라 저장 전에도 같은 함수(displayName)로 읽는다.
+            // 직렬화 시 linked 는 심볼·수량만 전송.
+            nameKr: s.nameKr,
+            nameEn: s.nameEn,
             sortOrder: _rows.length,
           ),
         ),
@@ -421,8 +441,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
   Future<void> _submit() async {
     if (_submitting) return;
     // 예수금 · 직접 입력한 보유 평가액이 1,000억 위(상한 전에 저장된 옛 값)면 저장하지 않는다 — 칸 아래 오류가 보인다(웹과 같다)
-    // 예수금 칸은 보유가 없을 때만 보인다 — 보유가 생겨 사라졌으면 옛 예수금은 보지 않는다(요청에도 balance 가 null 이다)
-    if ((_rows.isEmpty && amountTextExceeds(_cashCtrl.text, kBalanceMax)) ||
+    if (amountTextExceeds(_cashCtrl.text, kBalanceMax) ||
         _holdings.any(
           (h) => !h.linked && (h.holdingValue ?? 0) > kBalanceMax,
         )) {
@@ -465,9 +484,15 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
         if (h.linked || (h.holdingName?.trim().isNotEmpty ?? false)) h,
     ];
     // 평가액은 **서버가** 시세×수량을 BigDecimal 로 산정한다 — 클라이언트 계산값은 보내지 않는다.
-    // 보유가 없으면 남는 건 예수금뿐이라 입력값을 보낸다 — 0 으로 밀면 전량 매도 대금이 사라진다.
-    final int? balance = holdings.isEmpty
-        ? (parseAmountField(_cashCtrl) ?? 0)
+    // 예수금은 둘 중 한 키로만 싣는다 — 같은 돈을 두 번 세지 않게(2026-12-03 계약).
+    // - 보유가 없으면 `balance`(옛 뜻 총액 = 예수금) — 0 으로 밀면 전량 매도 대금이 사라진다.
+    // - 보유가 있으면 `cashBalance`(예수금 기준값). 수정은 칸을 고쳤을 때만 싣는다 — 폼을 연 뒤 매수 · 매도로
+    //   움직인 예수금을 연 때의 값으로 되돌리지 않게.
+    final cash = parseAmountField(_cashCtrl) ?? 0;
+    final int? balance = holdings.isEmpty ? cash : null;
+    final int? cashBalance =
+        holdings.isNotEmpty && (!_isEdit || _cashCtrl.text != _initialCashText)
+        ? cash
         : null;
     // 환율은 외화일 때만 보낸다 — 원화로 되돌리면 명시적 null 로 지운다.
     final fxRate = isForeignCurrency(_currency)
@@ -495,6 +520,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
           assetName: resolvedName,
           assetType: 'INVESTMENT',
           balance: balance,
+          cashBalance: cashBalance,
           currency: _currency,
           exchangeRate: Patch.set(fxRate),
           institution: institution,
@@ -511,6 +537,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
           assetName: resolvedName,
           assetType: 'INVESTMENT',
           balance: balance,
+          cashBalance: cashBalance,
           currency: _currency,
           exchangeRate: fxRate,
           institution: institution,
@@ -634,18 +661,19 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
               ? l.assetHoldingKrwInputHint
               : null,
         ),
-        // 예수금 — 보유가 없을 때만 노출한다. 보유가 있으면 평가금액은 서버가 시세로 산정하고 예수금은 입금·매도로만 움직여야 해서,
-        // 여기서 총액을 적으면 이중 계상된다. 보유가 있으면 합계를 읽기 전용으로 보인다(연동 합계는 원화로 환산한 값이라 단위가 원이다).
-        if (_rows.isEmpty)
-          AssetAmountField(
-            label: l.assetCashBalance,
-            controller: _cashCtrl,
-            unit: unit,
-            onChanged: (_) => setState(() {}),
-          )
-        else
+        // 예수금 — 보유가 있어도 늘 보인다(2026-12-03 사용자 결정). 이 칸은 예수금만이다 — 평가금액은 서버가 시세로 따로 셈한다.
+        // 보유가 있으면 그 아래 평가금액 합계를 읽기 전용으로 둔다(연동 합계는 원화로 환산한 값이라 단위가 원이다).
+        AssetAmountField(
+          label: l.assetCashBalance,
+          controller: _cashCtrl,
+          unit: unit,
+          inputKey: const ValueKey('investment-cash'),
+          description: _rows.isEmpty ? null : l.assetCashBalanceSeparateHelp,
+          onChanged: (_) => setState(() {}),
+        ),
+        if (_rows.isNotEmpty)
           PField(
-            label: l.assetHoldingValueLabel,
+            label: l.assetHoldingsTotalLabel,
             description: l.assetBalanceAutoHelp,
             child: PInput(
               // 모름 ↔ 앎이 바뀌면 칸을 새로 그린다(initialValue)
@@ -912,9 +940,7 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
     final c = context.colors;
     final l = AppLocalizations.of(context);
     final h = widget.holding;
-    final name = (h.holdingName?.isNotEmpty ?? false)
-        ? h.holdingName!
-        : (h.tossSymbol ?? '');
+    final name = h.displayName;
     final value = widget.unitKrw != null
         ? (widget.unitKrw! * h.quantityValue).round()
         : null;
@@ -1001,17 +1027,21 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
                               ),
                             ],
                           ),
+                          // 보조 줄 — 이름이 코드와 다르면 "코드 · " 를 앞에
                           Text(
                             keepAll(
-                              widget.unitKrw != null
-                                  ? l.assetHoldingLinkedSub(
-                                      krwSigned(
-                                        widget.unitKrw!.round(),
-                                        false,
-                                        unit: true,
-                                      ),
-                                    )
-                                  : l.assetHoldingLinkedBadge,
+                              withStockCode(
+                                h.codeSub,
+                                widget.unitKrw != null
+                                    ? l.assetHoldingLinkedSub(
+                                        krwSigned(
+                                          widget.unitKrw!.round(),
+                                          false,
+                                          unit: true,
+                                        ),
+                                      )
+                                    : l.assetHoldingLinkedBadge,
+                              ),
                             ),
                             style: PTypography.t3.copyWith(
                               color: c.fgNeutralSubtle,

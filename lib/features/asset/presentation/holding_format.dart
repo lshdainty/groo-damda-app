@@ -1,11 +1,26 @@
 import 'package:flutter/services.dart';
 
 import 'package:groo_damda_app/core/format/krw.dart';
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
 /// 보유 종목 유형·수량 표기 공용 헬퍼 — 편집(투자 다이얼로그)·읽기(자산 상세) 양쪽에서 쓴다.
 /// front `HOLDING_UNIT_KEY` / `HOLDING_TYPES` / `sanitizeQty` / `qtyNumber` 미러.
+
+/// 보유 종목의 이름 · 보조 줄 코드 — 자산 줄 · 상세 · 편집 · 매수 · 매도 · 거래 기록이 모두 이것으로 읽는다([pickStockName]).
+extension AssetHoldingName on AssetHolding {
+  /// 앱 언어 순서로 고른 이름(마스터 한글 · 영문 → 직접 적은 이름 → 종목 코드).
+  String get displayName => pickStockName(
+    nameKr: nameKr,
+    nameEn: nameEn,
+    holdingName: holdingName,
+    symbol: tossSymbol,
+  );
+
+  /// 보조 줄의 종목 코드 — 이름이 코드와 다를 때만.
+  String? get codeSub => stockCodeSub(displayName, tossSymbol);
+}
 
 /// 유형 섹션 제목 — 주식 / 금 / 코인.
 String holdingTypeLabel(AppLocalizations l, AssetHoldingType type) =>

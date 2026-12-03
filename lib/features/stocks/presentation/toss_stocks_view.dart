@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/lifecycle/screen_visibility.dart';
 import 'package:groo_damda_app/core/format/date.dart';
@@ -950,7 +951,11 @@ class _WatchLine extends ConsumerWidget {
         ? null
         : ref.watch(prevCloseProvider(item.symbol)).value;
     return StocksLine(
-      name: item.nameKr.isNotEmpty ? item.nameKr : item.symbol,
+      name: pickStockName(
+        nameKr: item.nameKr,
+        nameEn: item.nameEn,
+        symbol: item.symbol,
+      ),
       detail: '${item.symbol} · ${stockMarketLabel(l, item.marketCode)}',
       amount: last == null ? null : fmtByCurrency(last!, item.currency),
       pct: changePctOf(last, prevClose),
@@ -1165,11 +1170,12 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
         ref.watch(tossWarningsProvider(symbol)).value ??
         const <TossStockWarning>[];
 
-    final name = master?.nameKr.isNotEmpty == true
-        ? master!.nameKr
-        : (info?.name.isNotEmpty == true
-              ? info!.name
-              : (holding?.name.isNotEmpty == true ? holding!.name : symbol));
+    final name = pickStockName(
+      nameKr: master?.nameKr,
+      nameEn: master?.nameEn,
+      holdingName: info?.name.isNotEmpty == true ? info!.name : holding?.name,
+      symbol: symbol,
+    );
     // 통화를 모르면 KRW 로 지어내지 않는다 — 응답이 오기 전 미국 종목이 "190원" 으로 보이던 것(M10). 시세 응답의 통화도 쓴다
     final priceCurrency = ref
         .watch(tossPricesProvider(symbol))

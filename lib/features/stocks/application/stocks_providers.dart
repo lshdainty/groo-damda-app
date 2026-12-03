@@ -3,6 +3,7 @@
 /// 보조 값(전일 종가 · 마스터 검색 등)만 에러를 삼키고 null/빈 값으로 폴백한다.
 library;
 
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/core/clock/clock.dart';
 import 'dart:async';
 
@@ -258,7 +259,7 @@ final stockSearchResultProvider =
       return repo.searchStocks(q);
     });
 
-/// 심볼 → 한글 종목명 (연결된 종목 표시용). 심볼 정확 일치만 취하고 없으면 null.
+/// 심볼 → 종목명(앱 언어 순서 — [pickStockName]) (연결된 종목 표시용). 심볼 정확 일치만 취하고 없으면 null.
 /// 국내 005930 과 상해 600519 처럼 시장 간 심볼이 겹칠 수 있어 토스 시세 대상(KR/US)을 우선한다.
 final stockSymbolNameProvider = FutureProvider.family<String?, String>((
   ref,
@@ -273,10 +274,15 @@ final stockSymbolNameProvider = FutureProvider.family<String?, String>((
         .where((s) => s.symbol.toUpperCase() == sym.toUpperCase())
         .toList();
     if (exact.isEmpty) return null;
-    for (final s in exact) {
-      if (s.countryCode == 'KR' || s.countryCode == 'US') return s.nameKr;
-    }
-    return exact.first.nameKr;
+    final pick = exact.firstWhere(
+      (s) => s.countryCode == 'KR' || s.countryCode == 'US',
+      orElse: () => exact.first,
+    );
+    return pickStockName(
+      nameKr: pick.nameKr,
+      nameEn: pick.nameEn,
+      symbol: pick.symbol,
+    );
   } catch (_) {
     return null;
   }

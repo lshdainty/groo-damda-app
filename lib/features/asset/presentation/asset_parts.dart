@@ -16,6 +16,7 @@ import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_type_meta.dart';
+import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_edit_dialog.dart';
 import 'package:groo_damda_app/features/asset/presentation/widgets/asset_logo.dart';
 import 'package:groo_damda_app/features/asset/presentation/widgets/net_worth_chart.dart';
@@ -343,10 +344,7 @@ class AssetSummarySkeleton extends StatelessWidget {
 /// 투자 보유 요약 서브라인 — "대표종목 외 N종목" / 단일 이름 / 빈 목록 문구.
 String holdingsRep(AppLocalizations l, List<AssetHolding> holdings) {
   if (holdings.isEmpty) return l.assetNoHoldings;
-  String nameOf(AssetHolding h) => (h.holdingName?.isNotEmpty ?? false)
-      ? h.holdingName!
-      : (h.tossSymbol ?? '');
-  final first = nameOf(holdings.first);
+  final first = holdings.first.displayName;
   if (holdings.length == 1) return first;
   return l.assetHoldingRep(first, holdings.length - 1);
 }

@@ -22,6 +22,11 @@ abstract class AssetTrade with _$AssetTrade {
     required String holdingKey,
     @Default(false) bool linked,
 
+    /// 종목 마스터의 한글 · 영문 이름 — 서버가 연동 거래에 채운다(미연동 · 못 찾으면 null). 다 판 종목처럼 보유 목록에
+    /// 없을 때 거래 기록 이름을 여기서 고른다(`tradeHoldingName`).
+    String? nameKr,
+    String? nameEn,
+
     /// 소수 허용이라 문자열로 주고받는다(AssetHolding.quantity 와 같은 이유).
     /// 서버 계약이 BigDecimal 이라 JSON 숫자로 온다 — 컨버터 없이 캐스트하면 터진다.
     @JsonKey(fromJson: decimalStringFromJson) String? quantity,

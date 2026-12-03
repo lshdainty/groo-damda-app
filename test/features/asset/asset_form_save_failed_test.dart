@@ -71,6 +71,7 @@ class _FailingRepo extends AssetRepository {
     required String assetName,
     required String assetType,
     int? balance,
+    int? cashBalance,
     String? currency,
     Patch<double> exchangeRate = const Patch.keep(),
     String? color,

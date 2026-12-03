@@ -13297,6 +13297,18 @@ abstract class AppLocalizations {
   /// **'보유 종목 합계로 자동 계산돼요. 연동 종목은 시세 확보 시 반영돼요.'**
   String get assetBalanceAutoHelp;
 
+  /// No description provided for @assetHoldingsTotalLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'평가금액 합계'**
+  String get assetHoldingsTotalLabel;
+
+  /// No description provided for @assetCashBalanceSeparateHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'보유 종목 평가금액과 따로 세요. 매수 · 매도하면 바뀌어요.'**
+  String get assetCashBalanceSeparateHelp;
+
   /// No description provided for @assetHoldingQuantity.
   ///
   /// In ko, this message translates to:

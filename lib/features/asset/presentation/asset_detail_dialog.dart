@@ -77,6 +77,7 @@ import 'package:groo_damda_app/features/asset/presentation/asset_parts.dart'
     show AssetPriceFailure;
 import 'package:groo_damda_app/features/asset/presentation/asset_actions.dart';
 import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/features/asset/presentation/widgets/asset_logo.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
 import 'package:groo_damda_app/features/expense/presentation/transfer_detail_sheet.dart';
@@ -819,11 +820,13 @@ class _TradeHistory extends ConsumerWidget {
                 context,
                 trade: tr,
                 holdingName: tradeHoldingName(tr, holdings),
+                holdingCode: tradeHoldingCode(tr, holdings),
                 masked: masked,
                 onTap: () => showTradeDetailSheet(
                   context,
                   trade: tr,
                   holdingName: tradeHoldingName(tr, holdings),
+                  holdingCode: tradeHoldingCode(tr, holdings),
                   masked: masked,
                   assetRowId: assetRowId,
                 ),
@@ -835,11 +838,12 @@ class _TradeHistory extends ConsumerWidget {
   }
 }
 
-/// 거래 기록 줄(50) — 제목 "{매수 | 매도} · {종목} {수량}{단위}"(`fg-neutral`) · 설명 날짜(+ 매도 실현손익) · 뒤 금액(부호 없음).
+/// 거래 기록 줄(50) — 제목 "{매수 | 매도} · {종목} {수량}{단위}"(`fg-neutral`) · 설명 (종목 코드 ·) 날짜(+ 매도 실현손익) · 뒤 금액(부호 없음).
 Widget _tradeRow(
   BuildContext context, {
   required AssetTrade trade,
   required String holdingName,
+  String? holdingCode,
   required bool masked,
   required VoidCallback onTap,
 }) {
@@ -848,6 +852,7 @@ Widget _tradeRow(
   final tr = trade;
   final pl = tr.realizedPl;
   final desc = [
+    ?holdingCode,
     tradeRowDate(tr),
     if (tr.tradeType == 'SELL' && pl != null && pl != 0)
       '${l.tradeRealizedPreview} ${masked ? kHideMask : tradeSignedKrw(pl)}',
@@ -896,15 +901,33 @@ String tradeRowDate(AssetTrade tr) {
 /// "2025년 12월 31일"(en "Dec 31, 2025"). 못 읽으면 서버 값 그대로.
 String tradeDateLabel(AssetTrade tr) => tradeRowDate(tr);
 
-/// 거래 기록에 보이는 종목 이름 — 연동 종목은 보유 목록의 이름(없으면 티커 코드), 직접 입력은 항목명(= holdingKey) 그대로.
+/// 거래가 가리키는 보유 — 연동은 종목 코드, 직접 입력은 항목명(= holdingKey)으로 맞춘다. 이미 판 종목이면 없다.
+AssetHolding? _tradeHolding(AssetTrade tr, List<AssetHolding> holdings) =>
+    holdings
+        .where(
+          (h) =>
+              h.linked == tr.linked &&
+              (tr.linked ? h.tossSymbol : h.holdingName) == tr.holdingKey,
+        )
+        .firstOrNull;
+
+/// 거래 기록에 보이는 종목 이름 — 보유 목록의 이름(앱 언어 순서 [AssetHoldingName.displayName]). 보유에 없으면(다 팔았으면)
+/// 거래 응답의 마스터 이름([pickStockName]), 그것도 없으면 holdingKey(연동 = 종목 코드 · 직접 입력 = 항목명) 그대로.
 String tradeHoldingName(AssetTrade tr, List<AssetHolding> holdings) {
-  if (!tr.linked) return tr.holdingKey;
-  final name = holdings
-      .where((h) => h.tossSymbol == tr.holdingKey)
-      .map((h) => h.holdingName)
-      .firstWhere((n) => n != null && n.trim().isNotEmpty, orElse: () => null);
-  return name ?? tr.holdingKey;
+  final held = _tradeHolding(tr, holdings);
+  if (held != null) return held.displayName;
+  return pickStockName(
+    nameKr: tr.nameKr,
+    nameEn: tr.nameEn,
+    symbol: tr.holdingKey,
+  );
 }
+
+/// 거래 기록 보조 줄의 종목 코드 — 연동 종목이고 이름이 코드와 다를 때만.
+String? tradeHoldingCode(AssetTrade tr, List<AssetHolding> holdings) =>
+    tr.linked
+    ? stockCodeSub(tradeHoldingName(tr, holdings), tr.holdingKey)
+    : null;
 
 String tradeQtyText(AppLocalizations l, AssetTrade tr) {
   final type = AssetHoldingType.values.firstWhere(
@@ -1001,6 +1024,7 @@ Future<void> showTradeDetailSheet(
   BuildContext context, {
   required AssetTrade trade,
   String? holdingName,
+  String? holdingCode,
   required bool masked,
   required int assetRowId,
 }) async {
@@ -1010,6 +1034,7 @@ Future<void> showTradeDetailSheet(
     builder: (sheetContext) => TradeDetailBody(
       trade: trade,
       holdingName: holdingName,
+      holdingCode: holdingCode,
       masked: masked,
       onCancelTrade: () => PBottomSheet.of(sheetContext).close(true),
     ),
@@ -1074,11 +1099,15 @@ class TradeDetailBody extends StatelessWidget {
     super.key,
     required this.trade,
     this.holdingName,
+    this.holdingCode,
     required this.masked,
     required this.onCancelTrade,
   });
   final AssetTrade trade;
   final String? holdingName;
+
+  /// 종목 값 아래 작은 글 — 이름이 코드와 다른 연동 종목의 코드. 없으면 한 줄.
+  final String? holdingCode;
   final bool masked;
   final VoidCallback onCancelTrade;
 
@@ -1105,6 +1134,7 @@ class TradeDetailBody extends StatelessWidget {
           KvRow(
             label: l.tradeHoldingLabel,
             value: holdingName ?? tr.holdingKey,
+            sub: holdingCode,
           ),
           KvRow(label: l.tradeQuantity, value: tradeQtyText(l, tr)),
           KvRow(
@@ -1173,11 +1203,9 @@ class _HoldingRow extends ConsumerWidget {
     final c = context.colors;
     final l = AppLocalizations.of(context);
     final h = holding;
-    final name = (h.holdingName?.isNotEmpty ?? false)
-        ? h.holdingName!
-        : (h.tossSymbol ?? '');
+    final name = h.displayName;
 
-    // 서브 — linked: "{qty}주 · 현재가 {price} 연동"(연동은 주식뿐) /
+    // 서브 — (이름이 코드와 다르면 종목 코드 ·) linked: "{qty}주 · 현재가 {price} 연동"(연동은 주식뿐) /
     // manual: 수량을 적어 뒀으면 "{qty}{단위} · 직접 입력", 없으면 "직접 입력".
     final qty = formatHoldingQty(h.quantity, h.holdingType);
     final String sub;
@@ -1217,7 +1245,7 @@ class _HoldingRow extends ConsumerWidget {
     return PListItem(
       align: PListAlign.top,
       title: name,
-      detail: sub,
+      detail: withStockCode(h.codeSub, sub),
       // 뒤 기둥은 줄 폭의 42% 까지 — 글자 200% 에서 평가액이 이름 자리를 다 먹지 않는다(금액은 쉼표 뒤에서 줄이 바뀐다)
       suffix: ConstrainedBox(
         constraints: BoxConstraints(

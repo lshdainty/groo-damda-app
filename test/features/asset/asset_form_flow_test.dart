@@ -420,7 +420,9 @@ void main() {
   });
 
   group('보유 종목', () {
-    testWidgets('직접 추가하면 줄이 생기고 합계 칸이 평가액으로 바뀐다 · 지우면 사라진다', (tester) async {
+    testWidgets('직접 추가하면 줄이 생기고 예수금 아래 평가금액 합계가 붙는다 · 지우면 사라진다', (
+      tester,
+    ) async {
       await _host(tester, (c) => showAssetKindForm(c, AssetKind.investment));
       expect(fieldWithLabel(l.assetCashBalance), findsOneWidget);
       await tester.tap(buttonLabeled(l.assetAddStock));
@@ -434,13 +436,16 @@ void main() {
       // 보유 줄이 생겼다 — 이름 칸 · 수량 · 평가액 · 매수원가
       expect(fieldWithLabel(l.assetHoldingQuantity), findsOneWidget);
       expect(fieldWithLabel(l.holdingTotalCost), findsOneWidget);
-      expect(fieldWithLabel(l.assetCashBalance), findsNothing);
+      // 예수금 칸은 보유가 있어도 남고(2026-12-03), 그 아래 평가금액 합계(읽기 전용)가 붙는다
+      expect(fieldWithLabel(l.assetCashBalance), findsOneWidget);
+      expect(fieldWithLabel(l.assetHoldingsTotalLabel), findsOneWidget);
       expect(fieldWithLabel(l.assetHoldingValueLabel), findsWidgets);
 
       await tester.tap(find.bySemanticsLabel(l.assetHoldingRemoveOf('가나 전자')));
       await tester.pumpAndSettle();
       expect(fieldWithLabel(l.assetHoldingQuantity), findsNothing);
       expect(fieldWithLabel(l.assetCashBalance), findsOneWidget);
+      expect(fieldWithLabel(l.assetHoldingsTotalLabel), findsNothing);
     });
 
     testWidgets('금 · 코인 추가 단추는 증권사가 아닐 때만 — 증권사면 종목 추가만', (tester) async {
