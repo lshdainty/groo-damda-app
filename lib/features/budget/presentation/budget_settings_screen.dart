@@ -653,7 +653,7 @@ class _TotalSection extends StatelessWidget {
           BudgetKv(l.budgetAllocated, won(categoryLimitSum)),
           BudgetKv(
             l.budgetAllocatable,
-            won(remaining.abs(), sign: remaining >= 0 ? '+' : '−'),
+            won(remaining.abs(), sign: remaining > 0 ? '+' : '−'),
             // 0 은 "0원" · fg-neutral(부호 · 수입 색 없음)
             color: remaining < 0
                 ? c.fgCritical

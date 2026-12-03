@@ -16,8 +16,13 @@ import 'package:groo_damda_app/features/asset/presentation/asset_detail_dialog.d
     show tradeSignedKrw;
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart'
     show budgetWon;
+import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
+import 'package:groo_damda_app/features/recurring/presentation/recurring_format.dart'
+    show recAmountColor, recAmountText;
 import 'package:groo_damda_app/features/stats/presentation/stats_parts.dart'
     show statsWon;
+import 'package:groo_damda_app/features/stocks/presentation/stocks_parts.dart'
+    show stocksRoleTrend;
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 
 void main() {
@@ -54,6 +59,20 @@ void main() {
         expect(tradeSignedKrw(0), zero);
         expect(tradeSignedKrw(1000), plus);
         expect(tradeSignedKrw(-1000), minus);
+      });
+
+      test('반복 거래 금액 글 — 0 은 수입 · 지출 모두 부호 없이', () {
+        RecurringTransaction rec(String type, int amount) =>
+            RecurringTransaction(
+              rowId: 1,
+              expenseType: type,
+              amount: amount,
+              frequency: 'MONTHLY',
+            );
+        expect(recAmountText(rec('INCOME', 0)), zero);
+        expect(recAmountText(rec('EXPENSE', 0)), zero);
+        expect(recAmountText(rec('INCOME', 1000)), plus);
+        expect(recAmountText(rec('EXPENSE', 1000)), minus);
       });
 
       test('formatAssetAmount — 반올림해 0 이면 부호 없이', () {
@@ -98,6 +117,34 @@ void main() {
         expect(c.fgNeutral, isNot(c.fgBrand));
       });
     }
+  });
+
+  testWidgets('색을 고르는 공용 함수 — 반복 거래 · 시세 등락도 0 은 fg-neutral', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GrooTheme.light(),
+        home: Builder(
+          builder: (c) {
+            context = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final c = Theme.of(context).extension<PColors>()!;
+    RecurringTransaction rec(String type, int amount) => RecurringTransaction(
+      rowId: 1,
+      expenseType: type,
+      amount: amount,
+      frequency: 'MONTHLY',
+    );
+    expect(recAmountColor(context, rec('INCOME', 0)), c.fgNeutral);
+    expect(recAmountColor(context, rec('INCOME', 1000)), c.fgBrand);
+    expect(recAmountColor(context, rec('EXPENSE', 1000)), c.fgNeutral);
+    expect(stocksRoleTrend(context, 0), c.fgNeutral);
+    expect(stocksRoleTrend(context, 1.2), c.fgCritical);
+    expect(stocksRoleTrend(context, -1.2), c.fgInformative);
   });
 
   test('deltaDirection — 0 은 flat(▲ +0 이 아니다)', () {

@@ -466,7 +466,7 @@ class LedgerSummaryList extends StatelessWidget {
               krwSigned(
                 net.abs(),
                 flags.of(MaskKind.net),
-                sign: net >= 0 ? '+' : '−',
+                sign: net > 0 ? '+' : '−',
                 unit: true,
               ),
               style: value(c.fgNeutral),
