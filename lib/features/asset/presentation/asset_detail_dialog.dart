@@ -865,7 +865,7 @@ Widget _tradeRow(
     detail: desc,
     onTap: onTap,
     suffix: Text(
-      masked ? kHideMask : keepAllAmount('${krw(tr.amount ?? 0)}${wonUnit()}'),
+      masked ? kHideMask : keepAllAmount(krwWithUnit(tr.amount ?? 0)),
       textAlign: TextAlign.end,
       style: PTypography.t5.copyWith(
         color: c.fgNeutral,
@@ -951,8 +951,9 @@ String tradeQtyText(AppLocalizations l, AssetTrade tr) {
   return '${formatHoldingQty(tr.quantity, type)}${holdingUnitLabel(l, type)}';
 }
 
+/// 실현손익 — 부호를 늘 붙인 원화(ko "+1,000원" · en "+₩1,000"). 단위 자리는 공용 [krwSigned] 가 정한다.
 String tradeSignedKrw(int v) =>
-    '${v > 0 ? '+' : kMinus}${krw(v.abs())}${wonUnit()}';
+    krwSigned(v.abs(), false, sign: v > 0 ? '+' : kMinus, unit: true);
 
 /// 키-값 줄(I-17 45) — 키 t5 `fg-neutral`, 값 t5 `fg-neutral-muted` **줄 끝 오른쪽 맞춤**(몇 줄이든 end). 값이 없으면 그리지
 /// 않는다. 보이는 줄 높이 46(22 + 위아래 12), 조회 줄이라 눌림은 없다. 웹 21-1 `KvRow` 와 이름 · props 가 같다.
@@ -1135,7 +1136,8 @@ class TradeDetailBody extends StatelessWidget {
     final unit = (qtyValue != null && qtyValue > 0)
         ? (amount / qtyValue).round()
         : null;
-    String money(int v) => masked ? kHideMask : '${krw(v)}${wonUnit()}';
+    // 원화 표기는 공용 함수 하나로 — ko "1,000원" · en "₩1,000"(뒤에 ₩ 를 붙이면 en 에서 "0₩" 이 된다)
+    String money(int v) => krwSigned(v, masked, unit: true);
     final pl = tr.realizedPl;
     final fxCode = tr.settlementCurrency;
     return PBottomSheetContent(
@@ -1156,6 +1158,9 @@ class TradeDetailBody extends StatelessWidget {
             label: l.tradeUnitPrice,
             value: unit == null ? null : money(unit),
           ),
+          // 달러 예수금으로 결제한 거래(2-C) — 무엇으로 결제했는지(웹 TradeDetailSurface "결제")
+          if (fxCode != null)
+            KvRow(label: l.tradeSettledWith, value: fxCashLabel(l, fxCode)),
           KvRow(label: l.tradeAmountLabel, value: money(amount)),
           KvRow(
             label: l.tradeFeeLabel,
@@ -1395,9 +1400,7 @@ class _HeroCard extends StatelessWidget {
     final c = context.colors;
     final amountText = masked
         ? kHideMask
-        : keepAllAmount(
-            '${heroBalance < 0 ? kMinus : ''}${krw(heroBalance.abs())}${wonUnit()}',
-          );
+        : keepAllAmount(krwWithUnit(heroBalance));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1480,7 +1483,7 @@ class _HeroCard extends StatelessWidget {
                   ? kHideMask
                   : foreign
                   ? foreignText(asset.cashBalance!)
-                  : '${krw(asset.cashBalance!)}${wonUnit()}',
+                  : krwWithUnit(asset.cashBalance!),
               // 줄바꿈 규칙(낱말 · 쉼표)은 KvRow 가 입힌다 — 여기서 미리 입히면 읽는 이름에 이음 문자가 섞인다
               sub: foreign && !masked
                   ? l.fxApproxKrw(krwSigned(cashKrw, false, unit: true))
@@ -1509,9 +1512,7 @@ class _HeroCard extends StatelessWidget {
             KvRow(
               inset: 0,
               label: l.assetHoldingBalance,
-              value: masked
-                  ? kHideMask
-                  : '${krw(securitiesValueOf(asset))}${wonUnit()}',
+              value: masked ? kHideMask : krwWithUnit(securitiesValueOf(asset)),
             ),
           ],
         ],

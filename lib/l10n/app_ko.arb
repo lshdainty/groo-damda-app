@@ -566,16 +566,15 @@
   "tradeFxBefore": "거래 전 {amount}",
   "@tradeFxBefore": {"placeholders": {"amount": {"type": "String"}}},
   "tradeFxKrw": "원화 환산",
-  "tradeFxFeeKrw": "수수료 {amount} 포함",
+  "tradeFxFeeKrw": "수수료 {amount}",
   "@tradeFxFeeKrw": {"placeholders": {"amount": {"type": "String"}}},
-  "tradeFxFeeKrwSell": "수수료 {amount} 뺌",
-  "@tradeFxFeeKrwSell": {"placeholders": {"amount": {"type": "String"}}},
   "tradeFxLineCreated": "저장하면 {name} 줄이 새로 생겨요.",
   "@tradeFxLineCreated": {"placeholders": {"name": {"type": "String"}}},
   "tradeFxNegative": "{name}이 마이너스가 돼요. 그대로 기록돼요.",
   "@tradeFxNegative": {"placeholders": {"name": {"type": "String"}}},
   "tradeFxAmountLabel": "외화 거래대금",
   "tradeFxFeeLabel": "외화 수수료",
+  "tradeSettledWith": "결제",
   "tradeSaveFxRate": "적용 환율을 0보다 크게 적어 주세요.",
   "assetHoldingUnitGram": "g",
   "assetHoldingUnitCount": "개",
@@ -4121,6 +4120,10 @@
   "dsInputClear": "지우기",
   "@dsInputClear": {
     "description": "Input — 값을 한 번에 지우는 버튼(원 X 아이콘)의 이름"
+  },
+  "dsInputSignNegative": "음수",
+  "@dsInputSignNegative": {
+    "description": "Input — 음수를 받는 금액 칸 앞의 부호 단추(+ · −) 이름. 켜지면 음수다(input.md 음수를 받는 금액)"
   },
   "fixedSwitchExpense": "고정 지출",
   "fixedSwitchIncome": "고정 수입",

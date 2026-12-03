@@ -100,6 +100,27 @@ void _invalidateAssetChange(
   invalidate(cardPerformanceProvider);
 }
 
+/// 자산 상세(`/asset/:id`)가 읽는 자산별 조회를 비운다 — 자산 탭의 당겨서 새로 고침과 포그라운드 복귀가 부른다.
+///
+/// 상세는 셸에 상주하는 탭이 아니라 60초 규칙([tabQueries])에 없고, 여기 든 family 는 autoDispose 도 아니다. 그래서
+/// 한 번 연 자산의 거래 기록 · 잔액 추이 · 최근 내역 · 카드 청구 · 실적은 **이 기기에서 바꿨을 때만** 비워졌다 —
+/// 웹이나 API 로 바꾼 값은 자산 탭을 당겨도 상세에 안 보이고 앱을 다시 켜야 보였다(2-C QA). 목록(`assetsProvider`)만 비우던
+/// 당겨서 새로 고침이 상세의 조회까지 비운다. 아무도 안 보고 있는 것은 다음에 읽을 때 받는다(요청이 바로 나가지 않는다).
+///
+/// 이체(`assetTransfersProvider`)는 넣지 않는다 — 가계부 탭이 읽는 60초 규칙 조회라 복귀에서는 시계를 따른다. 당겨서
+/// 새로 고침은 시계와 무관하게 부르는 쪽이 따로 비운다.
+void invalidateAssetDetailQueries(
+  void Function(ProviderOrFamily provider) invalidate,
+) {
+  invalidate(assetByIdProvider);
+  invalidate(assetTradesProvider);
+  invalidate(assetBalanceTrendProvider);
+  invalidate(expensesByAssetProvider);
+  invalidate(assetPeriodExpensesProvider);
+  invalidate(cardBillingProvider);
+  invalidate(cardPerformanceProvider);
+}
+
 /// 탭이 진입할 때 60초 규칙으로 다시 받는 조회 — **그 화면이 실제로 읽는 것만**.
 ///
 /// 셸(`IndexedStack`)에 상주하는 6화면은 `initState` 가 다시 돌지 않고, 화면이 읽는
@@ -209,9 +230,9 @@ void invalidateKeepAliveProviders(WidgetRef ref) {
   // 그 화면들은 셸에 상주하지 않지만 provider 가 keepAlive 라 값이 굳는다.
   ref.invalidate(todoTagListProvider);
   ref.invalidate(memoTagListProvider);
-  // 카드 청구 — 카드 상세(탭이 아니라 자산 탭에서 여는 시트)가 읽는다. 다른 기기에서
-  // 거래를 고쳤으면 복귀할 때 회차 금액이 바뀌어야 한다. 안 읽히고 있으면 no-op 이다.
-  ref.invalidate(cardBillingProvider);
+  // 자산 상세(탭이 아니라 자산 탭에서 여는 화면)의 자산별 조회 — 거래 기록 · 잔액 추이 · 최근 내역 · 카드 청구 · 실적.
+  // 다른 기기에서 바꿨으면 복귀할 때 바뀌어야 한다. 안 읽히고 있으면 no-op 이다.
+  invalidateAssetDetailQueries(ref.invalidate);
   // 탭이 읽는 것은 전부 시각을 본다 — 진입 갱신과 **같은 함수·같은 목록**이다.
   _invalidateStale(ref, ServerQuery.values);
   // 새 버전 확인도 여기 태운다 — 예전엔 앱을 켤 때 한 번뿐이라, 오래 띄워 둔 앱은

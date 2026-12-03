@@ -142,6 +142,38 @@ class InputDemo extends StatelessWidget {
           ],
         ),
         const DemoBlock(
+          title:
+              '음수를 받는 금액 — 앞 부호 단추(+ · −). 누르면 부호만 바뀌고 초점 · 키보드는 그대로, 칸에 친 \'-\' · \'+\' 는 단추로 옮긴다',
+          children: [
+            _SignDemo(label: '예수금', initialNegative: false),
+            _SignDemo(
+              label: '달러 예수금',
+              initialNegative: true,
+              variant: PInputVariant.underline,
+            ),
+            PField(
+              label: '비활성 — 부호만 보인다(fg-disabled)',
+              child: PInput(
+                initialValue: '1,234',
+                suffixText: '원',
+                disabled: true,
+                signToggle: true,
+                negative: true,
+              ),
+            ),
+            PField(
+              label: '읽기 전용 — 부호만 보인다',
+              child: PInput(
+                initialValue: '1,234',
+                suffixText: '원',
+                readOnly: true,
+                signToggle: true,
+                negative: true,
+              ),
+            ),
+          ],
+        ),
+        const DemoBlock(
           title: '밑줄 — 화면에 입력 하나(금액을 먼저 받는 화면 · 목록 위 검색)',
           children: [
             PField(
@@ -164,6 +196,43 @@ class InputDemo extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// 부호 단추 견본 — 부호는 부르는 쪽이 쥔다(제어형).
+class _SignDemo extends StatefulWidget {
+  const _SignDemo({
+    required this.label,
+    required this.initialNegative,
+    this.variant = PInputVariant.outline,
+  });
+
+  final String label;
+  final bool initialNegative;
+  final PInputVariant variant;
+
+  @override
+  State<_SignDemo> createState() => _SignDemoState();
+}
+
+class _SignDemoState extends State<_SignDemo> {
+  late bool _negative = widget.initialNegative;
+
+  @override
+  Widget build(BuildContext context) {
+    return PField(
+      label: widget.label,
+      child: PInput(
+        variant: widget.variant,
+        initialValue: '1,234',
+        suffixText: '원',
+        keyboardType: TextInputType.number,
+        tabularFigures: true,
+        signToggle: true,
+        negative: _negative,
+        onNegativeChanged: (v) => setState(() => _negative = v),
+      ),
     );
   }
 }

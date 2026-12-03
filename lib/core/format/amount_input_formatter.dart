@@ -90,9 +90,12 @@ class AmountInputFormatter extends TextInputFormatter {
   }
 }
 
-/// 처음 값에 쉼표를 찍는다 — 칸에 넣는 글(`1500000` → `1,500,000`).
-String formatAmountInput(int value) =>
-    AmountInputFormatter._group(value.toString());
+/// 처음 값에 쉼표를 찍는다 — 칸에 넣는 글(`1500000` → `1,500,000`). 음수는 부호를 떼고 자릿수만 묶은 뒤 앞에 둔다
+/// (`-500` → `-500`, `-1234` → `-1,234`) — 부호를 자릿수로 세면 `-,500` 이 된다. 음수를 받는 금액 칸은 부호를 단추에 두고
+/// 칸에는 절댓값만 넣는다(input.md 음수를 받는 금액).
+String formatAmountInput(int value) => value < 0
+    ? '-${AmountInputFormatter._group(value.abs().toString())}'
+    : AmountInputFormatter._group(value.toString());
 
 /// 칸의 글에서 쉼표를 떼고 값을 읽는다 — 비었거나 숫자가 아니면 null.
 int? parseAmountInput(String text) =>

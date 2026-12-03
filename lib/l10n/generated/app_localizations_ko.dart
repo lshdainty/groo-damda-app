@@ -1029,12 +1029,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tradeFxFeeKrw(String amount) {
-    return '수수료 $amount 포함';
-  }
-
-  @override
-  String tradeFxFeeKrwSell(String amount) {
-    return '수수료 $amount 뺌';
+    return '수수료 $amount';
   }
 
   @override
@@ -1052,6 +1047,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tradeFxFeeLabel => '외화 수수료';
+
+  @override
+  String get tradeSettledWith => '결제';
 
   @override
   String get tradeSaveFxRate => '적용 환율을 0보다 크게 적어 주세요.';
@@ -6770,6 +6768,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get dsInputClear => '지우기';
+
+  @override
+  String get dsInputSignNegative => '음수';
 
   @override
   String get fixedSwitchExpense => '고정 지출';

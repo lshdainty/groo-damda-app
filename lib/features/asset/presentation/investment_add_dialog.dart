@@ -87,6 +87,10 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
 
   /// 예수금 칸을 연 때의 글 — 보유가 있는 자산은 칸을 고쳤을 때만 `cashBalance` 를 싣는다(아래 [_save]).
   late final String _initialCashText;
+
+  /// 예수금 부호(부호 단추) — 예수금은 마이너스가 정상이다(미수 · 매수 대금). 칸에는 절댓값만 든다(input.md 음수를 받는 금액).
+  late bool _cashNegative;
+  late final bool _initialCashNegative;
   late final TextEditingController _fxRateCtrl;
 
   /// 평가금액 합계 칸(읽기 전용) — 보유 · 시세가 바뀔 때마다 build 가 글을 바꾼다(QA D1).
@@ -160,18 +164,20 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     // 예수금 — 보유가 있어도 칸을 보인다(2026-12-03 사용자 결정). 서버가 예수금을 따로 내린다(`cashBalance`).
     // 옛 서버라 없으면, 보유 없는 자산만 balance(= 예수금)로 채운다 — 보유가 있으면 balance 는 평가액을 더한 총액이다.
     // 새 자산은 빈 칸이다.
+    // 부호는 단추가 들고 칸에는 절댓값만 — 저장된 음수를 한 글자 고쳐도 부호가 남는다.
+    final initialCash = e == null
+        ? null
+        : (e.cashBalance ??
+              (e.holdings.isEmpty && (e.tossSymbol?.isEmpty ?? true)
+                  ? e.balance
+                  : null) ??
+              0);
     _cashCtrl = TextEditingController(
-      text: e == null
-          ? ''
-          : initialAmountText(
-              e.cashBalance ??
-                  (e.holdings.isEmpty && (e.tossSymbol?.isEmpty ?? true)
-                      ? e.balance
-                      : null) ??
-                  0,
-            ),
+      text: initialCash == null ? '' : initialAmountText(initialCash.abs()),
     );
     _initialCashText = _cashCtrl.text;
+    _cashNegative = (initialCash ?? 0) < 0;
+    _initialCashNegative = _cashNegative;
     _fxRateCtrl = TextEditingController(
       text: e?.exchangeRate != null
           ? groupDecimal(trimExchangeRate(e!.exchangeRate!))
@@ -213,6 +219,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     _nameCtrl.text,
     _memoCtrl.text,
     _cashCtrl.text,
+    _cashNegative,
     _fxRateCtrl.text,
     _currencyPick ?? '',
     _includeInTotal,
@@ -582,10 +589,13 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     // - 보유가 없으면 `balance`(옛 뜻 총액 = 예수금) — 0 으로 밀면 전량 매도 대금이 사라진다.
     // - 보유가 있으면 `cashBalance`(예수금 기준값). 수정은 칸을 고쳤을 때만 싣는다 — 폼을 연 뒤 매수 · 매도로
     //   움직인 예수금을 연 때의 값으로 되돌리지 않게.
-    final cash = parseAmountField(_cashCtrl) ?? 0;
+    // 부호는 단추가 정한다 — 0 은 부호 없이 0
+    final cash = signedAmountField(_cashCtrl, negative: _cashNegative) ?? 0;
+    final cashEdited =
+        _cashCtrl.text != _initialCashText ||
+        _cashNegative != _initialCashNegative;
     final int? balance = holdings.isEmpty ? cash : null;
-    final int? cashBalance =
-        holdings.isNotEmpty && (!_isEdit || _cashCtrl.text != _initialCashText)
+    final int? cashBalance = holdings.isNotEmpty && (!_isEdit || cashEdited)
         ? cash
         : null;
     // 외화 예수금 줄 — 금액 · 환율은 문자열 그대로(double 을 거치지 않는다). 금액을 비웠으면 0 이다(음수 허용).
@@ -789,6 +799,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
           inputKey: const ValueKey('investment-cash'),
           description: _rows.isEmpty ? null : l.assetCashBalanceSeparateHelp,
           onChanged: (_) => setState(() {}),
+          signToggle: true,
+          negative: _cashNegative,
+          onNegativeChanged: (v) => setState(() => _cashNegative = v),
         ),
         if (_rows.isNotEmpty)
           PField(
@@ -879,13 +892,19 @@ class _HoldingsEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = context.colors;
+    // 외화 예수금의 원화 평가도 같은 칸 안이라 머리 합계에 든다(서버 holdingBalance 범위, 웹 HoldingsEditor 와 같다).
+    // 칸이 덜 찬 줄(금액 · 환율 중 하나가 비었다)은 0 으로 센다 — 줄 아래 "약 …원" 도 그때는 없다
+    final fxKrw = fxRows.fold<int>(
+      0,
+      (s, r) => s + (fxKrwEstimate(r.line.amount, r.line.exchangeRate) ?? 0),
+    );
     return PField(
       label: l.assetHoldings,
       headerTrailing: Text(
         keepAll(
           totalUnknown
               ? l.assetHoldingsSummaryUnknown(rows.length)
-              : l.assetHoldingsSummary(rows.length, krwWithUnit(total)),
+              : l.assetHoldingsSummary(rows.length, krwWithUnit(total + fxKrw)),
         ),
         textAlign: TextAlign.end,
         // 머리 값 글 — slider.yaml headerValue(t5 · 700 · fg-neutral · 고른 숫자 모양)
@@ -1026,12 +1045,17 @@ class _FxCashEditRowState extends State<_FxCashEditRow> {
   late final TextEditingController _amountCtrl;
   late final TextEditingController _rateCtrl;
 
+  /// 금액 부호(부호 단추) — 외화 예수금은 마이너스가 정상이다. 칸에는 절댓값만 든다(input.md 음수를 받는 금액).
+  late bool _negative;
+
   @override
   void initState() {
     super.initState();
-    // 서버 값은 이미 뒤 0 을 뗀 문자열이다(decimalStringFromJson) — 쉼표만 찍어 띄운다(쓰는 동안과 같은 모양)
+    // 서버 값은 이미 뒤 0 을 뗀 문자열이다(decimalStringFromJson) — 부호는 단추로 떼어 두고 쉼표만 찍어 띄운다(쓰는 동안과 같은 모양)
+    final amount = (widget.line.amount ?? '').trim();
+    _negative = amount.startsWith('-') || amount.startsWith(kMinus);
     _amountCtrl = TextEditingController(
-      text: groupDecimal(widget.line.amount ?? ''),
+      text: groupDecimal(_negative ? amount.substring(1) : amount),
     );
     _rateCtrl = TextEditingController(
       text: groupDecimal(widget.line.exchangeRate ?? ''),
@@ -1046,6 +1070,21 @@ class _FxCashEditRowState extends State<_FxCashEditRow> {
   }
 
   int get _digits => fxCurrencyDigits(widget.line.currency);
+
+  /// 칸의 절댓값에 부호를 씌운 요청 글 — 0 은 부호 없이 0, 비었으면 null.
+  String? _signedAmount(String text, bool negative) {
+    final abs = signedDecimalText(text, maxDecimals: _digits);
+    if (abs == null) return null;
+    final zero = !abs.contains(RegExp('[1-9]'));
+    return negative && !zero ? '-$abs' : abs;
+  }
+
+  void _setNegative(bool negative) {
+    setState(() => _negative = negative);
+    widget.onChanged(
+      widget.line.copyWith(amount: _signedAmount(_amountCtrl.text, negative)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1064,18 +1103,20 @@ class _FxCashEditRowState extends State<_FxCashEditRow> {
       description: krw == null
           ? null
           : l.fxApproxKrw(krwSigned(krw, false, unit: true)),
+      // 음수가 정상이다 — iOS 숫자 · 소수 자판엔 빼기 키가 없어 부호는 앞의 부호 단추가 든다(칸에는 절댓값만)
       child: PInput(
         controller: _amountCtrl,
-        // 음수가 정상이다 — 빼기 키가 있는 자판(iOS 숫자 자판엔 빼기가 없다)
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-          signed: true,
-        ),
-        inputFormatters: [SignedDecimalInputFormatter(maxDecimals: _digits)],
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [
+          SignedDecimalInputFormatter(maxDecimals: _digits, signed: false),
+        ],
         placeholder: '0',
         tabularFigures: true,
+        signToggle: true,
+        negative: _negative,
+        onNegativeChanged: _setNegative,
         onChanged: (v) => widget.onChanged(
-          line.copyWith(amount: signedDecimalText(v, maxDecimals: _digits)),
+          line.copyWith(amount: _signedAmount(v, _negative)),
         ),
       ),
     );

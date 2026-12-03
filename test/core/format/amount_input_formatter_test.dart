@@ -56,6 +56,15 @@ void main() {
     expect(formatAmountInput(1500000), '1,500,000');
   });
 
+  test('음수 처음 값 — 부호를 자릿수로 세지 않는다("-,500" 회귀)', () {
+    expect(formatAmountInput(-500), '-500');
+    expect(formatAmountInput(-1234), '-1,234');
+    expect(formatAmountInput(-123456), '-123,456');
+    expect(formatAmountInput(-1500000), '-1,500,000');
+    expect(formatAmountInput(0), '0');
+    expect(parseAmountInput(formatAmountInput(-123456)), -123456);
+  });
+
   group('onLimit — 막았다고 알린다 (칸 아래 "금액은 100억원까지 입력할 수 있어요.")', () {
     List<bool> run(List<(String, String)> edits) {
       final seen = <bool>[];
