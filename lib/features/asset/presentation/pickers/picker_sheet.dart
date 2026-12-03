@@ -16,13 +16,15 @@ import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 /// 결과와 함께 밀려 올라간다(QA app3131 Android — 키보드가 올라온 폰에서 위 안전 영역 + 16 만큼 넘쳐 검색칸이 사라지고, 그 뒤로는
 /// 보이는 자리가 다 결과 목록이라 아래로 끌어도 돌아오지 않았다). 그래서 시트와 같은 셈으로 뺀다 —
 /// - 시트 높이 한도: 화면 90%, 키보드가 올라오면 그 위 · 위 안전 영역 아래까지(시트 라우트와 같은 식). 아래 안전 영역은 시트가 더한다
-/// - 머리: 위 24 + 제목(t8 · 700 — 글자 배율 · 줄바꿈 그대로 잰다, 오른쪽 닫기 자리 40 을 뺀 폭) + 아래 12
+/// - 머리: 위 24 + 제목(t8 · 700 — 글자 배율 · 줄바꿈 그대로 잰다, 오른쪽 닫기 자리 40 · 왼쪽 ← 자리를 뺀 폭) + 아래 12
 /// - 본문 안쪽: 위 4 · 아래 16(바닥 · 끝 흐림 없는 본문 — [PBottomSheetContent])
 ///
-/// [title] 은 시트 제목 그대로다. [fraction] 은 내용이 적은 시트가 낮게 설 때.
+/// [title] 은 시트 제목 그대로다. [back] 은 머리에 ← 가 있는 단계(제목이 그만큼 좁아 줄을 더 바꿀 수 있다).
+/// [fraction] 은 내용이 적은 시트가 낮게 설 때.
 double pickerBodyHeight(
   BuildContext context, {
   required String title,
+  bool back = false,
   double fraction = 1,
 }) {
   final media = MediaQuery.of(context);
@@ -42,7 +44,13 @@ double pickerBodyHeight(
         kBottomSheetMaxWidth,
       ) -
       2 * PSpacing.globalGutter -
-      PSpacing.x10;
+      PSpacing.x10 -
+      // ← 자리 — 원 40 + 사이 4 중 화면 여백 24 안쪽으로 들어온 8 을 뺀 36([PBottomSheetContent] 의 제목 왼쪽 여백)
+      (back
+          ? kBottomSheetBackSize +
+                kBottomSheetBackGap -
+                (kBottomSheetBackSize - kBottomSheetBackIcon) / 2
+          : 0);
   final painter = TextPainter(
     text: TextSpan(
       text: keepAll(title),

@@ -22,6 +22,7 @@ import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
 import 'package:groo_damda_app/features/asset/domain/transfer_rules.dart';
 import 'package:groo_damda_app/features/asset/presentation/pickers/asset_pick_gate.dart';
+import 'package:groo_damda_app/features/asset/presentation/pickers/picker_sheet.dart';
 import 'package:groo_damda_app/features/asset/presentation/widgets/asset_logo.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_clock.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_event_form_rows.dart';
@@ -1876,6 +1877,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
     Widget? headerAction,
     bool showClose = true,
     List<PButton> footer = const [],
+    bool scrollFog = true,
     Key? key,
   }) {
     final l = AppLocalizations.of(context);
@@ -1891,7 +1893,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       backLabel: onBack == null ? null : l.actionBack,
       headerAction: headerAction,
       flushBody: true,
-      scrollFog: true,
+      scrollFog: scrollFog,
       body: body,
       footer: footer,
     );
@@ -2767,7 +2769,19 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       key: const ValueKey('tx-sub-preset-all'),
       title: l.presetPickTitle,
       onBack: _requestLeaveSub,
-      body: PresetPickBody(presets: presets, onPick: _applyPreset),
+      // 검색칸은 머리 아래에 붙고 결과만 끝 흐림 안에서 스크롤한다(searchable-list.md 「끝 흐림은 결과에만」) — 본문 끝 흐림을 끄고
+      // 본문 높이를 다른 고르기 시트와 같은 셈으로 정한다. 넘게 잡으면 시트 본문이 스크롤해 검색칸이 결과와 함께 밀려 올라간다
+      scrollFog: false,
+      body: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: pickerBodyHeight(
+            context,
+            title: l.presetPickTitle,
+            back: true,
+          ),
+        ),
+        child: PresetPickBody(presets: presets, onPick: _applyPreset),
+      ),
     );
   }
 

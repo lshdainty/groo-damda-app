@@ -11,6 +11,7 @@ import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/expense/presentation/add_tx_sheet.dart';
 import 'package:groo_damda_app/features/preset/application/preset_providers.dart';
 import 'package:groo_damda_app/features/preset/domain/expense_template.dart';
+import 'package:groo_damda_app/features/preset/presentation/preset_pick_sheet.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import '../../support/plain_text.dart';
 
@@ -51,8 +52,10 @@ Future<void> _open(
   WidgetTester tester,
   List<ExpenseTemplate> presets, {
   Future<List<ExpenseCategory>> Function()? categories,
+  Size size = const Size(500, 2600 / 3),
+  double scale = 1,
 }) async {
-  tester.view.physicalSize = const Size(1500, 2600);
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -69,6 +72,10 @@ Future<void> _open(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('ko'),
+        builder: (c, child) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
         home: Scaffold(
           body: Builder(
             builder: (ctx) => TextButton(
@@ -143,5 +150,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(findText(l.presetCategoryLoadFailed), findsNothing);
     expect(findText('지출8'), findsOneWidget);
+  });
+
+  // 검색칸으로 거르는 고르기 목록은 Searchable List 꼴이다(searchable-list.md 「끝 흐림은 결과에만」) — 검색칸은 머리 아래에
+  // 붙고 결과만 스크롤한다. 예전에는 검색칸이 시트 본문 끝 흐림 안에 있어 결과를 위로 끌면 함께 밀려 사라졌다.
+  group('검색칸은 머리 아래에 붙는다', () {
+    List<ExpenseTemplate> many() => [
+      for (var i = 0; i < 20; i++)
+        ExpenseTemplate(
+          rowId: i + 1,
+          templateName: '지출$i',
+          expenseType: 'EXPENSE',
+          categoryRowId: 5,
+          amount: 4500,
+          lockAmount: 'Y',
+          useCount: 100 - i,
+        ),
+    ];
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('상태 표시줄 24 + 키보드 300 · 글자 ${scale * 100}%', (tester) async {
+        await _open(tester, many(), size: const Size(360, 760), scale: scale);
+        await _revealShowAll(tester, l);
+        await tester.tap(findText(l.txfShowAll));
+        await tester.pumpAndSettle();
+        tester.view.padding = const FakeViewPadding(top: 24 * 3);
+        tester.view.viewPadding = const FakeViewPadding(top: 24 * 3);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
+        await tester.pumpAndSettle();
+
+        final field = find.descendant(
+          of: find.byType(PresetPickBody),
+          matching: find.byType(TextField),
+        );
+        // 검색칸을 품은 스크롤 = 시트 본문. 스크롤할 거리가 있으면 검색칸이 결과와 함께 밀려 올라간다
+        final body = Scrollable.of(tester.element(field)).position;
+        expect(body.maxScrollExtent, 0, reason: '시트 본문은 스크롤하지 않는다');
+        final top = tester.getTopLeft(field).dy;
+
+        await tester.drag(field, const Offset(0, -200));
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byKey(const ValueKey('preset-pick-1')),
+          const Offset(0, -400),
+        );
+        await tester.pumpAndSettle();
+
+        expect(body.pixels, 0);
+        expect(tester.getTopLeft(field).dy, top, reason: '검색칸은 제자리다');
+        final results = tester
+            .state<ScrollableState>(
+              find
+                  .descendant(
+                    of: find.byKey(const ValueKey('preset-pick-results')),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            )
+            .position;
+        expect(results.pixels, greaterThan(0), reason: '결과만 스크롤한다');
+      });
+    }
   });
 }
