@@ -57,6 +57,8 @@ Future<void> _pump(
   Future<void> Function(BuildContext context) open, {
   List<Override> overrides = const [],
   double scale = 1,
+  // 처음부터 스켈레톤이면(반짝임이 늘 돈다) 가라앉기를 기다리지 않고 시트가 다 열릴 만큼만 흘린다
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(360, 760);
   tester.view.devicePixelRatio = 1;
@@ -83,7 +85,12 @@ Future<void> _pump(
     ),
   );
   await tester.tap(findPlain('열기'));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+  }
 }
 
 void main() {
@@ -426,6 +433,58 @@ void main() {
       expect(sheet.height, lessThanOrEqualTo(760 * 0.9 + 0.5));
     });
   }
+
+  // 불러오는 줄은 결과 자리(Searchable List 의 본문)다 — 높이가 정해진 시트에서 남는 높이 안에 서야 한다. 스켈레톤을 감싼
+  // 기다리는 영역이 본문 밖에 있으면 남는 높이를 못 받아 큰 글자에서 묶음이 넘쳤다(200% — 34px)
+  group('불러오는 동안 넘치지 않는다', () {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('종목 추가 · 글자 ${scale * 100}%', (tester) async {
+        final gate = Completer<List<StockMasterItem>>();
+        await _pump(
+          tester,
+          (ctx) =>
+              showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+          overrides: [
+            stockSearchProvider.overrideWith(
+              (ref, q) =>
+                  q.isEmpty ? Future.value(<StockMasterItem>[]) : gate.future,
+            ),
+          ],
+          scale: scale,
+        );
+        await tester.enterText(find.byType(TextField), '가나');
+        await tester.pump(const Duration(milliseconds: 400));
+        // 1초 뒤 — 스켈레톤이 보인다(그 전에는 그리지 않아 넘침도 그려지지 않는다)
+        await tester.pump(const Duration(milliseconds: 1100));
+        expect(find.byType(PSearchableListSkeleton), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        gate.complete(const []);
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('카드 상품 · 글자 ${scale * 100}%', (tester) async {
+        final gate = Completer<CardCatalogPage>();
+        await _pump(
+          tester,
+          (ctx) => showCardProductPicker(
+            ctx,
+            cardType: 'CREDIT',
+            currentRowId: null,
+          ).then((_) {}),
+          overrides: [
+            cardCatalogPageProvider.overrideWith((ref, key) => gate.future),
+          ],
+          scale: scale,
+          settle: false,
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(find.byType(PSearchableListSkeleton), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        gate.complete(_page(const []));
+        await tester.pumpAndSettle();
+      });
+    }
+  });
 
   // bottom-sheet.md:81 — 시트 높이는 내용만큼, 0건 · 실패 · 불러오는 중에도 90% 로 서지 않는다
   group('시트 높이', () {

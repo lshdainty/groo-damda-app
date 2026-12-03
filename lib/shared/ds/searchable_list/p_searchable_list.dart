@@ -867,6 +867,11 @@ class PSearchableListError extends StatelessWidget
 
 /// 불러오는 줄 — 줄 높이 그대로(위아래 12 · 좌우 24, 제목 t5 22 · 40% + 설명 t3 18 · 60%). 기본 다섯 줄. 앞 자리는 [prefix]
 /// (logo 40 · 모서리 12, cardArt 폭 56 · 모서리 8, avatar 42 원). 보조 기술에는 숨긴다.
+///
+/// 기다리는 영역([PLoadingRegion] — skeleton.md 시간표: 1초까지 그리지 않고 높이만 지킨다 · 알림)은 이 위젯이 줄 안쪽에 스스로
+/// 둔다. 쓰는 쪽은 `loadingRegion(...)` 으로 감싸지 않고 결과 자리에 바로 놓는다 — 묶음은 바로 아래 아이가 결과 자리(본문)인지로
+/// 남는 높이를 주므로, 감싸면 본문으로 알아보지 못해 큰 글자에서 넘친다. 높이가 정해진 자리에서 줄이 남는 높이보다 길면 잘린다
+/// (스크롤하지 않는다 — 보조 기술에도 숨은 자리다).
 class PSearchableListSkeleton extends StatelessWidget
     implements _PSearchableListBody {
   const PSearchableListSkeleton({
@@ -900,47 +905,62 @@ class PSearchableListSkeleton extends StatelessWidget
   @override
   Widget build(BuildContext context) {
     _PSearchableListScope.of(context, 'PSearchableListSkeleton');
-    return ExcludeSemantics(
-      child: Column(
-        key: const ValueKey('searchable-list-skeleton'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < rows; i++)
-            Padding(
-              key: ValueKey('searchable-list-skeleton-row-$i'),
-              padding: const EdgeInsets.symmetric(
-                horizontal: PSpacing.globalGutter,
-                vertical: PSpacing.x3,
-              ),
-              child: Row(
-                children: [
-                  if (prefix != PSearchableListSkeletonPrefix.none)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        end: _prefixGap,
-                      ),
-                      child: _prefix(),
-                    ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: PSpacing.x0_5,
-                      children: [
-                        FractionallySizedBox(
-                          widthFactor: 0.4,
-                          child: PSkeleton.text(PTypography.t5),
-                        ),
-                        FractionallySizedBox(
-                          widthFactor: 0.6,
-                          child: PSkeleton.text(PTypography.t3),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+    final list = Column(
+      key: const ValueKey('searchable-list-skeleton'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < rows; i++)
+          Padding(
+            key: ValueKey('searchable-list-skeleton-row-$i'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: PSpacing.globalGutter,
+              vertical: PSpacing.x3,
             ),
-        ],
+            child: Row(
+              children: [
+                if (prefix != PSearchableListSkeletonPrefix.none)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: _prefixGap),
+                    child: _prefix(),
+                  ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: PSpacing.x0_5,
+                    children: [
+                      FractionallySizedBox(
+                        widthFactor: 0.4,
+                        child: PSkeleton.text(PTypography.t5),
+                      ),
+                      FractionallySizedBox(
+                        widthFactor: 0.6,
+                        child: PSkeleton.text(PTypography.t3),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final region = PLoadingRegion(
+            pending: true,
+            showSlowText: false,
+            fallback: list,
+            child: const SizedBox.shrink(),
+          );
+          // 높이가 정해진 자리 — 남는 높이 안에서 자른다(결과 목록처럼 그 안에 선다)
+          return constraints.hasBoundedHeight
+              ? SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: region,
+                )
+              : region;
+        },
       ),
     );
   }
