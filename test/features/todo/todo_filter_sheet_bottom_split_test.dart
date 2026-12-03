@@ -295,55 +295,76 @@ void main() {
       expect(apply.top - footer.top, PSpacing.x3);
     });
 
-    testWidgets('Tab 으로 내려갈 때 — 스크롤 여유 없이 컨트롤 아랫변이 칸 아랫변에 붙는다(전과 같다)', (
-      tester,
-    ) async {
-      _setUp(tester);
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: Builder(
-              builder: (context) => Center(
-                child: TextButton(
-                  onPressed: () => PBottomSheet.show<void>(
-                    context,
-                    builder: (_) => fogContent(),
+    // 끝 흐림 본문의 스크롤 여유는 위 20 · 아래 80(bottom-sheet.yaml body.scrollPadding) — 키보드로 옮긴 칸이 흐림 띠에 멈추지
+    // 않는다. 띠 밖에 다 든 칸은 그대로다
+    testWidgets(
+      'Tab 으로 내려갈 때 · Shift+Tab 으로 올라갈 때 — 컨트롤이 아래 흐림 80 위 · 위 흐림 20 아래에 멈춘다',
+      (tester) async {
+        _setUp(tester);
+        await tester.pumpWidget(
+          _app(
+            Scaffold(
+              body: Builder(
+                builder: (context) => Center(
+                  child: TextButton(
+                    onPressed: () => PBottomSheet.show<void>(
+                      context,
+                      builder: (_) => fogContent(),
+                    ),
+                    child: const Text('열기'),
                   ),
-                  child: const Text('열기'),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.tap(find.text('열기'));
-      await tester.pumpAndSettle();
-      FocusManager.instance.primaryFocus?.unfocus();
-      Focus.of(
-        tester.element(
-          find
-              .descendant(
-                of: find.byKey(const ValueKey('b0')),
-                matching: find.byType(GestureDetector),
-              )
-              .first,
-        ),
-      ).requestFocus();
-      await tester.pump();
-      var moved = 0;
-      for (var i = 1; i < 16; i++) {
-        final before = _position(tester).pixels;
-        await _tab(tester);
-        if (_position(tester).pixels != before) {
-          moved++;
-          expect(
-            FocusManager.instance.primaryFocus!.rect.bottom,
-            _scrollBox(tester).bottom,
-          );
+        );
+        await tester.tap(find.text('열기'));
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        Focus.of(
+          tester.element(
+            find
+                .descendant(
+                  of: find.byKey(const ValueKey('b0')),
+                  matching: find.byType(GestureDetector),
+                )
+                .first,
+          ),
+        ).requestFocus();
+        await tester.pump();
+        var moved = 0;
+        for (var i = 1; i < 16; i++) {
+          final before = _position(tester).pixels;
+          await _tab(tester);
+          final rect = FocusManager.instance.primaryFocus!.rect;
+          if (_position(tester).pixels != before) {
+            moved++;
+            expect(rect.bottom, _scrollBox(tester).bottom - 80);
+          } else {
+            expect(
+              rect.bottom,
+              lessThanOrEqualTo(_scrollBox(tester).bottom - 80),
+            );
+          }
         }
-      }
-      expect(moved, greaterThan(3));
-    });
+        expect(moved, greaterThan(3));
+        // 다시 위로 — 위 흐림 20 아래에 멈춘다
+        moved = 0;
+        for (var i = 14; i >= 0; i--) {
+          final before = _position(tester).pixels;
+          await _tab(tester, back: true);
+          final rect = FocusManager.instance.primaryFocus!.rect;
+          if (_position(tester).pixels != before) {
+            moved++;
+            expect(rect.top, _scrollBox(tester).top + 20);
+          } else {
+            expect(rect.top, greaterThanOrEqualTo(_scrollBox(tester).top + 20));
+          }
+        }
+        expect(moved, greaterThan(3));
+        expect(_position(tester).pixels, 0);
+      },
+    );
   });
 }
 
