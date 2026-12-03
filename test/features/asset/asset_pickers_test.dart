@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/asset/presentation/pickers/card_product_picker.dart';
@@ -713,4 +714,412 @@ void main() {
       await expectFieldPinned(tester);
     });
   });
+
+  // 결과 자리(searchable-list.md 「결과 없음」) — 0건 · 실패 안내도 결과 자리 안에서 스크롤한다. 검색칸은 위에 붙어 있다.
+  // 안내를 높이를 풀어(UnconstrainedBox) 세웠더니 큰 글자 · 키보드가 올라온 폰에서 남는 높이를 넘어 위아래로 넘쳤다 —
+  // 0건 아이콘이 검색칸 밑줄 위로 올라가고 제목 · "직접 추가" 가 잘렸다(dev 실측 200% — 71px)
+  group('0건 · 실패 안내는 결과 자리 안에서 스크롤한다', () {
+    Future<void> keyboardUp(WidgetTester tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 24);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+    }
+
+    // 안내가 검색칸 밑줄 아래에서 시작하고, 시트 본문은 스크롤하지 않는다(검색칸이 제자리)
+    void expectBelowField(WidgetTester tester, Finder status) {
+      expect(tester.takeException(), isNull, reason: '넘치지 않는다');
+      final field = tester.getRect(find.byType(TextField));
+      expect(
+        tester.getRect(status).top,
+        greaterThanOrEqualTo(field.bottom),
+        reason: '안내가 검색칸 위로 올라가지 않는다',
+      );
+      final body = tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byKey(const ValueKey('p-bottom-sheet-body')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      expect(body.maxScrollExtent, 0, reason: '검색칸은 결과와 함께 밀리지 않는다');
+    }
+
+    // 안내를 끝까지 끌면 마지막 글이 보인다 — 잘리지 않는다
+    Future<void> expectScrollsTo(WidgetTester tester, Finder last) async {
+      await tester.drag(
+        find.byKey(const ValueKey('p-bottom-sheet-root')),
+        const Offset(0, -600),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
+      final sheet = tester.getRect(
+        find.byKey(const ValueKey('p-bottom-sheet-root')),
+      );
+      expect(tester.getRect(last).bottom, lessThanOrEqualTo(sheet.bottom));
+      expect(tester.takeException(), isNull);
+    }
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('종목 추가 0건 · 글자 ${scale * 100}%', (tester) async {
+        await _pump(
+          tester,
+          (ctx) =>
+              showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+          overrides: [
+            stockSearchProvider.overrideWith((ref, q) async => const []),
+          ],
+          scale: scale,
+        );
+        await keyboardUp(tester);
+        await tester.enterText(find.byType(TextField), 'ㅋㅋㅋ');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        expectBelowField(tester, find.byIcon(LucideIcons.searchX));
+        await expectScrollsTo(
+          tester,
+          findPlain(l.assetHoldingAddManual('ㅋㅋㅋ')),
+        );
+      });
+
+      testWidgets('종목 추가 실패 · 글자 ${scale * 100}%', (tester) async {
+        await _pump(
+          tester,
+          (ctx) =>
+              showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+          overrides: [
+            stockSearchProvider.overrideWith((ref, q) async {
+              if (q.isEmpty) return [];
+              throw Exception('x');
+            }),
+          ],
+          scale: scale,
+        );
+        await keyboardUp(tester);
+        await tester.enterText(find.byType(TextField), 'ㅋㅋㅋ');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        expectBelowField(tester, findPlain(l.assetSearchFailed));
+        await expectScrollsTo(
+          tester,
+          findPlain(l.assetHoldingAddManual('ㅋㅋㅋ')),
+        );
+      });
+
+      testWidgets('카드 상품 0건 · 글자 ${scale * 100}%', (tester) async {
+        await _pump(
+          tester,
+          (ctx) => showCardProductPicker(
+            ctx,
+            cardType: 'CREDIT',
+            currentRowId: null,
+          ).then((_) {}),
+          overrides: [
+            cardCatalogPageProvider.overrideWith(
+              (ref, key) async => _page(const []),
+            ),
+          ],
+          scale: scale,
+        );
+        await keyboardUp(tester);
+        await tester.enterText(find.byType(TextField), 'ㅋㅋㅋ');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        expectBelowField(tester, find.byIcon(LucideIcons.searchX));
+        await expectScrollsTo(tester, findPlain(l.assetCardEmptyHint));
+      });
+
+      testWidgets('카드 상품 실패 · 글자 ${scale * 100}%', (tester) async {
+        await _pump(
+          tester,
+          (ctx) => showCardProductPicker(
+            ctx,
+            cardType: 'CREDIT',
+            currentRowId: null,
+          ).then((_) {}),
+          overrides: [
+            cardCatalogPageProvider.overrideWith(
+              (ref, key) async => throw Exception('x'),
+            ),
+          ],
+          scale: scale,
+        );
+        await keyboardUp(tester);
+        expectBelowField(tester, findPlain(l.assetSearchFailed));
+        await expectScrollsTo(tester, findPlain(l.actionRetry));
+      });
+
+      testWidgets('기관 0건 · 글자 ${scale * 100}%', (tester) async {
+        await _pump(
+          tester,
+          (ctx) => showInstitutionPicker(
+            ctx,
+            invest: false,
+            current: null,
+          ).then((_) {}),
+          scale: scale,
+        );
+        await keyboardUp(tester);
+        // 들고 있는 목록이라 바로 거른다 — 긴 검색어(제목이 여러 줄)
+        const q = 'ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ';
+        await tester.enterText(find.byType(TextField), q);
+        await tester.pumpAndSettle();
+        expectBelowField(tester, find.byIcon(LucideIcons.searchX));
+        await expectScrollsTo(tester, findPlain(l.assetSearchEmpty(q)));
+      });
+    }
+  });
+
+  // searchable-list.md 「서버 검색은 300ms 기다립니다」 — 받는 중은 마지막 입력 뒤 300ms 와 응답을 기다리는 동안 둘뿐이다.
+  // 검색어를 바꿔 다시 받으면 이전 결과는 1초까지만 두고 그 뒤 줄 스켈레톤, 처음 받는 것이면 1초까지 빈 자리(높이만)다.
+  // 1초는 보낸 때(마지막 입력 뒤 300ms)부터 잰다. 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만이다
+  group('받는 동안 0건 안내가 없다', () {
+    testWidgets('종목 추가 — 이전 결과를 1초 두고 줄 스켈레톤, 응답이 0건이면 그때 안내', (tester) async {
+      final gate = Completer<List<StockMasterItem>>();
+      await _pump(
+        tester,
+        (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+        overrides: [
+          stockSearchProvider.overrideWith(
+            (ref, q) => switch (q) {
+              '' => Future.value(<StockMasterItem>[]),
+              '가' => Future.value(_stocks),
+              _ => gate.future,
+            },
+          ),
+        ],
+      );
+      await tester.enterText(find.byType(TextField), '가');
+      await _advance(tester, 400);
+      await tester.pumpAndSettle();
+      expect(findPlain('가나 전자'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '가나');
+      // 100ms(300ms 를 기다리는 중) · 400ms(보냈다) · 900ms
+      for (final (step, at) in [(100, 100), (300, 400), (500, 900)]) {
+        await _advance(tester, step);
+        expect(
+          findPlain(l.assetSearchEmpty('가나')),
+          findsNothing,
+          reason: '$at ms — 받는 중이다',
+        );
+        expect(findPlain('가나 전자'), findsOneWidget, reason: '$at ms — 이전 결과');
+        expect(_skeletonShown(tester), isFalse, reason: '$at ms');
+      }
+      await _advance(tester, 500);
+      expect(_skeletonShown(tester), isTrue, reason: '1초가 넘으면 줄 스켈레톤');
+      expect(findPlain('가나 전자'), findsNothing);
+      expect(findPlain(l.assetSearchEmpty('가나')), findsNothing);
+
+      gate.complete(const []);
+      await tester.pumpAndSettle();
+      expect(findPlain(l.assetSearchEmpty('가나')), findsOneWidget);
+    });
+
+    testWidgets('종목 추가 — 처음이면 1초까지 빈 자리, 그 뒤 줄 스켈레톤', (tester) async {
+      final gate = Completer<List<StockMasterItem>>();
+      await _pump(
+        tester,
+        (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+        overrides: [
+          stockSearchProvider.overrideWith(
+            (ref, q) =>
+                q.isEmpty ? Future.value(<StockMasterItem>[]) : gate.future,
+          ),
+        ],
+      );
+      await tester.enterText(find.byType(TextField), '삼성');
+      await _advance(tester, 100);
+      // 300ms 를 기다리는 중 — 옛 검색어('')의 0건 응답을 안내로 보이지 않는다
+      expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
+      expect(find.byType(PSearchableListSkeleton), findsOneWidget);
+      expect(_skeletonShown(tester), isFalse, reason: '1초까지는 빈 자리');
+      await _advance(tester, 600);
+      expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
+      expect(_skeletonShown(tester), isFalse);
+      await _advance(tester, 700);
+      expect(_skeletonShown(tester), isTrue);
+      gate.complete(_stocks);
+      await tester.pumpAndSettle();
+      expect(findPlain('가나 전자'), findsOneWidget);
+    });
+
+    testWidgets('카드 상품 — 앞 응답이 0건이어도 새 검색어를 받는 동안은 안내가 없다', (tester) async {
+      final gate = Completer<CardCatalogPage>();
+      await _pump(
+        tester,
+        (ctx) => showCardProductPicker(
+          ctx,
+          cardType: 'CREDIT',
+          currentRowId: null,
+        ).then((_) {}),
+        overrides: [
+          cardCatalogPageProvider.overrideWith(
+            (ref, key) => key.keyword == null
+                ? Future.value(_page(const []))
+                : gate.future,
+          ),
+        ],
+      );
+      // 열 때의 응답이 실제로 0건 — 안내
+      expect(findPlain(l.assetCardEmptyHint), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '삼성');
+      await _advance(tester, 100);
+      expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
+      expect(_skeletonShown(tester), isFalse, reason: '1초까지는 빈 자리');
+      await _advance(tester, 600);
+      expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
+      await _advance(tester, 700);
+      expect(_skeletonShown(tester), isTrue);
+      gate.complete(_page(const []));
+      await tester.pumpAndSettle();
+      expect(findPlain(l.assetSearchEmpty('삼성')), findsOneWidget);
+    });
+
+    testWidgets('카드 상품 — 이전 결과를 1초 두고 줄 스켈레톤', (tester) async {
+      final gate = Completer<CardCatalogPage>();
+      await _pump(
+        tester,
+        (ctx) => showCardProductPicker(
+          ctx,
+          cardType: 'CREDIT',
+          currentRowId: null,
+        ).then((_) {}),
+        overrides: [
+          cardCatalogPageProvider.overrideWith(
+            (ref, key) => key.keyword == null
+                ? Future.value(
+                    _page(const [
+                      CardCatalogSummary(
+                        rowId: 1,
+                        cardName: '예시 카드',
+                        cardType: 'CREDIT',
+                        company: CardCompany(name: '숲빛카드'),
+                        isDiscontinued: 'N',
+                      ),
+                    ]),
+                  )
+                : gate.future,
+          ),
+        ],
+      );
+      await tester.enterText(find.byType(TextField), '삼성');
+      await tester.pump(); // 친 프레임 — 여기서부터 잰다
+      await _advance(tester, 900);
+      expect(findPlain('예시 카드'), findsOneWidget);
+      expect(_skeletonShown(tester), isFalse);
+      await _advance(tester, 500);
+      expect(findPlain('예시 카드'), findsNothing);
+      expect(_skeletonShown(tester), isTrue);
+      gate.complete(_page(const []));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('종목 추가 — 한글을 조합한 채 멈추면 그 글자로 보내고 0건이면 안내', (tester) async {
+      final asked = <String>[];
+      await _pump(
+        tester,
+        (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+        overrides: [
+          stockSearchProvider.overrideWith((ref, q) async {
+            asked.add(q);
+            return const [];
+          }),
+        ],
+      );
+      // 조합 중 글자가 바뀌는 것도 입력이다 — 300ms 를 다시 시작한다
+      for (final (text, start) in [('ㅋ', 0), ('ㅋㅋ', 1), ('ㅋㅋㅋ', 2)]) {
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+            composing: TextRange(start: start, end: text.length),
+          ),
+        );
+        await _advance(tester, 200);
+        expect(findPlain(l.assetSearchEmpty(text)), findsNothing);
+      }
+      expect(
+        asked.where((q) => q.isNotEmpty),
+        isEmpty,
+        reason: '치는 동안은 보내지 않는다',
+      );
+      // 멈춘다 — 조합 중인 글자 그대로 보내고, 받은 0건을 안내한다
+      await _advance(tester, 200);
+      await tester.pumpAndSettle();
+      expect(asked.last, 'ㅋㅋㅋ');
+      expect(findPlain(l.assetSearchEmpty('ㅋㅋㅋ')), findsOneWidget);
+    });
+
+    testWidgets('종목 추가 — 5초에 오래 걸림 글, 10초에 실패 + 다시 시도', (tester) async {
+      var gate = Completer<List<StockMasterItem>>();
+      await _pump(
+        tester,
+        (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+        overrides: [
+          stockSearchProvider.overrideWith(
+            (ref, q) =>
+                q.isEmpty ? Future.value(<StockMasterItem>[]) : gate.future,
+          ),
+        ],
+      );
+      await tester.enterText(find.byType(TextField), '삼성');
+      await tester.pump();
+      await _advance(tester, 300); // 보냈다
+      await _advance(tester, 4900);
+      expect(findPlain(l.dsLoadingSlow), findsNothing);
+      await _advance(tester, 200);
+      expect(
+        findPlain(l.dsLoadingSlow),
+        findsOneWidget,
+        reason: '5초 — 오래 걸림 글',
+      );
+      expect(_skeletonShown(tester), isTrue);
+      await _advance(tester, 5000);
+      expect(
+        findPlain(l.assetSearchFailed),
+        findsOneWidget,
+        reason: '10초 — 실패',
+      );
+      expect(findPlain(l.assetSearchEmpty('삼성')), findsNothing);
+      // 다시 시도 — 시계를 처음부터 다시 잰다(1초까지 빈 자리)
+      gate = Completer<List<StockMasterItem>>();
+      await tester.tap(findPlain(l.actionRetry));
+      await tester.pump();
+      expect(findPlain(l.assetSearchFailed), findsNothing);
+      expect(_skeletonShown(tester), isFalse);
+      gate.complete(_stocks);
+      await tester.pumpAndSettle();
+      expect(findPlain('가나 전자'), findsOneWidget);
+    });
+  });
+}
+
+/// 줄 스켈레톤이 보이는가 — 1초까지는 그려 두되 보이지 않는다(높이만), 이전 결과를 두는 동안은 무대 밖이다.
+bool _skeletonShown(WidgetTester tester) {
+  final skeleton = find.byKey(const ValueKey('searchable-list-skeleton'));
+  if (skeleton.evaluate().isEmpty) return false;
+  return find
+      .ancestor(
+        of: skeleton,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              (w is Visibility && !w.visible) || (w is Offstage && w.offstage),
+        ),
+      )
+      .evaluate()
+      .isEmpty;
+}
+
+/// 시간을 50ms 씩 흘린다 — 실제 앱처럼 타이머(300ms 기다림 · 1초)가 울린 프레임을 바로 그린다. 한 번에 길게 흘리면 그 사이 울린
+/// 타이머의 화면이 끝에 가서야 그려져 시계가 늦게 시작한다.
+Future<void> _advance(WidgetTester tester, int ms) async {
+  for (var left = ms; left > 0; left -= 50) {
+    await tester.pump(Duration(milliseconds: left < 50 ? left : 50));
+  }
 }

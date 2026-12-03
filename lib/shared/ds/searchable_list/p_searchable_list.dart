@@ -301,16 +301,43 @@ class _PSearchableListState extends State<PSearchableList> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           // 높이가 정해진 자리면 결과 자리가 남는 높이 안에서 스크롤한다(검색칸은 위에 붙는다)
-          final bounded = constraints.hasBoundedHeight;
+          if (!constraints.hasBoundedHeight) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _gap,
+              children: widget.children,
+            );
+          }
+          final bodies = [
+            for (final child in widget.children)
+              if (child is _PSearchableListBody) child,
+          ];
+          // 결과 자리는 하나다 — 본문이 여럿이면(0건 · 실패 안내 + 맨 아래 직접 추가 줄) 한 스크롤에 묶어 함께 움직인다.
+          // 따로 남는 높이를 나눠 받으면 큰 글자에서 안내가 반쪽 안에서 잘린다
+          final Widget? joined = bodies.length < 2
+              ? null
+              : Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: _gap,
+                      children: bodies,
+                    ),
+                  ),
+                );
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: _gap,
             children: [
               for (final child in widget.children)
-                bounded && child is _PSearchableListBody
-                    ? Flexible(child: child)
-                    : child,
+                if (child is! _PSearchableListBody)
+                  child
+                else if (joined == null)
+                  Flexible(child: child)
+                else if (identical(child, bodies.first))
+                  joined,
             ],
           );
         },
@@ -807,9 +834,7 @@ class PSearchableListEmpty extends StatelessWidget
   @override
   Widget build(BuildContext context) {
     final scope = _PSearchableListScope.of(context, 'PSearchableListEmpty');
-    // 결과 상자가 남는 높이를 다 차지하지 않게(Center) 높이를 풀어 내용만큼 서게 한다 — 시트가 내용만큼 서는 자리에서 빈 시트가 90% 로 안 선다
-    return UnconstrainedBox(
-      constrainedAxis: Axis.horizontal,
+    return _StatusPlace(
       child: PResultSection(
         kind: PResultKind.empty,
         size: PResultSize.medium,
@@ -847,9 +872,7 @@ class PSearchableListError extends StatelessWidget
   @override
   Widget build(BuildContext context) {
     _PSearchableListScope.of(context, 'PSearchableListError');
-    // 높이를 풀어 내용만큼 서게 한다(0건과 같다)
-    return UnconstrainedBox(
-      constrainedAxis: Axis.horizontal,
+    return _StatusPlace(
       child: PResultSection(
         kind: PResultKind.failure,
         size: PResultSize.medium,
@@ -865,23 +888,55 @@ class PSearchableListError extends StatelessWidget
   }
 }
 
+/// 0건 · 실패 안내가 서는 자리 — 결과 자리 안이다. 높이는 내용만큼이고(남는 높이를 다 차지하지 않는다 — 시트가 내용만큼 서는
+/// 자리에서 빈 시트가 90% 로 서지 않는다), 높이가 정해진 자리에서 내용이 남는 높이보다 길면(큰 글자) 그 안에서 스크롤한다 —
+/// 넘쳐 검색칸 위로 올라가거나 잘리지 않는다(searchable-list.md 「결과 없음」 — 검색칸은 위에 붙어 있다).
+class _StatusPlace extends StatelessWidget {
+  const _StatusPlace({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => constraints.hasBoundedHeight
+        ? SingleChildScrollView(child: child)
+        : UnconstrainedBox(constrainedAxis: Axis.horizontal, child: child),
+  );
+}
+
 /// 불러오는 줄 — 줄 높이 그대로(위아래 12 · 좌우 24, 제목 t5 22 · 40% + 설명 t3 18 · 60%). 기본 다섯 줄. 앞 자리는 [prefix]
 /// (logo 40 · 모서리 12, cardArt 폭 56 · 모서리 8, avatar 42 원). 보조 기술에는 숨긴다.
 ///
 /// 기다리는 영역([PLoadingRegion] — skeleton.md 시간표: 1초까지 그리지 않고 높이만 지킨다 · 알림)은 이 위젯이 줄 안쪽에 스스로
 /// 둔다. 쓰는 쪽은 `loadingRegion(...)` 으로 감싸지 않고 결과 자리에 바로 놓는다 — 묶음은 바로 아래 아이가 결과 자리(본문)인지로
-/// 남는 높이를 주므로, 감싸면 본문으로 알아보지 못해 큰 글자에서 넘친다. 높이가 정해진 자리에서 줄이 남는 높이보다 길면 잘린다
-/// (스크롤하지 않는다 — 보조 기술에도 숨은 자리다).
+/// 남는 높이를 주므로, 감싸면 본문으로 알아보지 못해 큰 글자에서 넘친다. 높이가 정해진 자리에서는 남는 높이 안에서 스크롤한다
+/// (5초 글 · 10초 실패 안내가 큰 글자에서 잘리지 않게).
+///
+/// 받는 동안은 이 위젯 하나다(searchable-list.md 「서버 검색은 300ms 기다립니다」). 받는 중은 마지막 입력 뒤 기다리는
+/// 300ms 와 보낸 검색어의 응답을 기다리는 동안 둘뿐이다 — 한글을 조합하며 글자가 바뀌는 것은 입력으로만 센다(300ms 를 다시
+/// 시작한다). 받는 중에는 0건 안내를 두지 않는다. 검색어를 바꿔 다시 받을 때 이전 결과가 있으면 [previous] 로 넘긴다 —
+/// 1초까지만 그것을 두고(강조는 검색칸이 글자마다 지운다) 1초가 넘으면 줄 스켈레톤으로 바꾼다. 처음 받는 것이면 1초까지 빈
+/// 자리(높이만 지킨다), 그 뒤 줄 스켈레톤이다. 5초에 오래 걸림 글을 더하고, 10초가 지나도 오지 않으면 [failure](실패 +
+/// 다시 시도)로 바꾼다(skeleton.md 시간표). 받는 동안 이 위젯을 같은 자리에 두면 시간은 처음 기다리기 시작한 때부터 잰다 —
+/// 다시 시도로 처음부터 다시 재려면 쓰는 쪽이 key 를 바꾼다.
 class PSearchableListSkeleton extends StatelessWidget
     implements _PSearchableListBody {
   const PSearchableListSkeleton({
     super.key,
     this.rows = _skeletonRows,
     this.prefix = PSearchableListSkeletonPrefix.none,
+    this.previous,
+    this.failure,
   });
 
   final int rows;
   final PSearchableListSkeletonPrefix prefix;
+
+  /// 받는 동안 1초까지 둘 이전 결과([PSearchableListResults]) — 없으면 빈 자리다.
+  final Widget? previous;
+
+  /// 10초가 지나도 응답이 없을 때 둘 실패 안내([PSearchableListError] — 다시 시도). 없으면 계속 기다린다.
+  final Widget? failure;
 
   Widget _prefix() => switch (prefix) {
     PSearchableListSkeletonPrefix.none => const SizedBox.shrink(),
@@ -944,24 +999,65 @@ class PSearchableListSkeleton extends StatelessWidget
           ),
       ],
     );
-    return ExcludeSemantics(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final region = PLoadingRegion(
-            pending: true,
-            showSlowText: false,
-            fallback: list,
-            child: const SizedBox.shrink(),
-          );
-          // 높이가 정해진 자리 — 남는 높이 안에서 자른다(결과 목록처럼 그 안에 선다)
-          return constraints.hasBoundedHeight
-              ? SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: region,
-                )
-              : region;
-        },
-      ),
+    final skeleton = LayoutBuilder(
+      builder: (context, constraints) {
+        final region = PLoadingRegion(
+          pending: true,
+          // 줄 모양은 보조 기술에 숨기고, 5초 글 · 10초 실패는 읽힌다
+          fallback: ExcludeSemantics(child: list),
+          failure: failure,
+          child: const SizedBox.shrink(),
+        );
+        // 높이가 정해진 자리 — 남는 높이 안에 선다(결과 목록처럼). 넘치면 그 안에서 스크롤한다
+        return constraints.hasBoundedHeight
+            ? SingleChildScrollView(child: region)
+            : region;
+      },
     );
+    final previous = this.previous;
+    if (previous == null) return skeleton;
+    return _PreviousThenSkeleton(previous: previous, skeleton: skeleton);
   }
+}
+
+/// 이전 결과를 1초까지 두고 그 뒤 줄 스켈레톤 — 스켈레톤(기다리는 영역)은 처음부터 보이지 않게 들고 있어 그 시계(1 · 5 ·
+/// 10초 · 알림)가 같은 때에 시작한다. 바뀔 때 1초를 다시 기다리지 않는다.
+class _PreviousThenSkeleton extends StatefulWidget {
+  const _PreviousThenSkeleton({required this.previous, required this.skeleton});
+
+  final Widget previous;
+  final Widget skeleton;
+
+  @override
+  State<_PreviousThenSkeleton> createState() => _PreviousThenSkeletonState();
+}
+
+class _PreviousThenSkeletonState extends State<_PreviousThenSkeleton> {
+  static const _skeletonKey = ValueKey('searchable-list-skeleton-region');
+  late final Timer _timer;
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(PLoadingTiming.showAfter, () {
+      if (mounted) setState(() => _shown = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    // 폭은 결과 자리 그대로(줄이 끝까지 선다), 높이는 지금 보이는 쪽만큼
+    fit: StackFit.passthrough,
+    children: [
+      Offstage(key: _skeletonKey, offstage: !_shown, child: widget.skeleton),
+      if (!_shown) widget.previous,
+    ],
+  );
 }

@@ -2528,7 +2528,6 @@
   "presetToAccount": "Receiving account",
   "presetPickTitle": "Choose a preset",
   "presetSearch": "Search presets",
-  "presetNoResult": "No presets found.",
   "presetAdd": "Add preset",
   "presetAmountEmpty": "No amount",
   "presetNoCategory": "No category",

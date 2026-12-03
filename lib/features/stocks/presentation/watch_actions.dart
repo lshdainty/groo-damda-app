@@ -2,7 +2,6 @@
 /// toss_stocks_view.dart 에서 옮겼다. 묶음은 줄 짓는 함수를 받는다(증권사마다 시세 얻는 길이 다르다).
 library;
 
-import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -472,63 +471,42 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
   String _typed = '';
   String _sent = '';
 
-  /// 마지막으로 받은 결과 — 새 검색어를 기다리는 동안 이것을 보인다(첫 글자 뒤 "결과 없음" 깜빡임 방지, M2).
+  /// 마지막으로 받은 결과 — 새 검색어를 받는 동안 1초까지만 둔다(첫 글자 뒤 "결과 없음" 깜빡임 방지, M2 ·
+  /// searchable-list.md 「서버 검색은 300ms 기다립니다」).
   List<StockMasterItem> _prev = const [];
-  Timer? _slowTimer;
-  bool _slow = false;
 
-  @override
-  void dispose() {
-    _slowTimer?.cancel();
-    super.dispose();
-  }
+  /// 10초 실패 뒤 다시 시도한 횟수 — 기다리는 시계를 처음부터 다시 잰다.
+  int _attempt = 0;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final query = _typed.trim();
-    // 친 글자와 서버로 보낸 글자가 다르면 300ms 를 기다리는 중이다 — 질의가 아직 안 나갔으니 "없음" 이 아니다.
+    // 친 글자와 서버로 보낸 글자가 다르면(마지막 입력 뒤 300ms — 한글 조합으로 글자가 바뀌는 것도 입력이다) 받는 중이다 —
+    // 질의가 아직 안 나갔으니 "없음" 이 아니다.
     final pending = query != _sent.trim();
     final async = ref.watch(stockSearchResultProvider(_sent));
-    final fresh = (!pending && async.hasValue) ? async.value! : null;
+    final fresh = pending ? null : async.value;
     if (fresh != null) _prev = fresh;
-    final results = fresh ?? _prev;
     final failed = !pending && async.hasError && !async.hasValue;
-    final busy = pending || (async.isLoading && !async.hasValue);
-    // 옛 결과를 두고, 1초 넘게 걸리면 그때 Skeleton
-    if (busy && query.isNotEmpty) {
-      _slowTimer ??= Timer(const Duration(seconds: 1), () {
-        if (mounted) setState(() => _slow = true);
-      });
-    } else {
-      _slowTimer?.cancel();
-      _slowTimer = null;
-      _slow = false;
-    }
-    final fetching = busy && _slow;
-    Widget? body;
-    if (query.isNotEmpty && !failed) {
-      body = fetching
-          ? const PSearchableListSkeleton()
-          : PSearchableListResults(
-              scrollFog: true,
-              semanticLabel: l.stocksSearch,
-              children: [
-                for (final s in results)
-                  PSearchableListItem(
-                    value: s.symbol,
-                    title: pickStockName(
-                      nameKr: s.nameKr,
-                      nameEn: s.nameEn,
-                      symbol: s.symbol,
-                    ),
-                    detail:
-                        '${s.symbol} · ${stockMarketLabel(l, s.marketCode)}'
-                        ' · ${stockSecurityTypeLabel(l, s.securityType)}',
-                  ),
-              ],
-            );
-    }
+    Widget list(List<StockMasterItem> items) => PSearchableListResults(
+      scrollFog: true,
+      semanticLabel: l.stocksSearch,
+      children: [
+        for (final s in items)
+          PSearchableListItem(
+            value: s.symbol,
+            title: pickStockName(
+              nameKr: s.nameKr,
+              nameEn: s.nameEn,
+              symbol: s.symbol,
+            ),
+            detail:
+                '${s.symbol} · ${stockMarketLabel(l, s.marketCode)}'
+                ' · ${stockSecurityTypeLabel(l, s.securityType)}',
+          ),
+      ],
+    );
     return PBottomSheetContent(
       title: l.stocksSearch,
       closeLabel: l.actionClose,
@@ -576,11 +554,28 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
                 retrying: async.isLoading,
                 onRetry: () => ref.invalidate(stockSearchResultProvider(_sent)),
               )
-            else if (results.isEmpty && !busy)
+            // 받는 동안 — 이전 결과가 있으면 1초까지만, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤 · 5초 글 · 10초 실패.
+            // 보낸 검색어마다 시계를 새로 잰다
+            else if (fresh == null)
+              PSearchableListSkeleton(
+                key: ValueKey('wait:$_sent#$_attempt'),
+                previous: _prev.isEmpty ? null : list(_prev),
+                failure: PSearchableListError(
+                  title: l.stocksFailSearch,
+                  retryLabel: l.actionRetry,
+                  onRetry: () {
+                    ref.invalidate(stockSearchResultProvider(_sent));
+                    setState(() => _attempt++);
+                  },
+                ),
+              )
+            // 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만
+            else if (fresh.isEmpty)
               PSearchableListEmpty(
                 titleBuilder: (q) => l.stocksSearchNoResults(q),
-              ),
-            ?body,
+              )
+            else
+              list(fresh),
           ],
         ),
       ),

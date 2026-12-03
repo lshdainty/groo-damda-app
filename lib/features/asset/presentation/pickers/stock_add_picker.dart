@@ -57,49 +57,90 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
   String _typed = '';
   String _sent = '';
 
+  /// 마지막으로 받은 응답 — 다음 검색어를 받는 동안 1초까지 둔다(searchable-list.md 「서버 검색은 300ms 기다립니다」).
+  List<StockMasterItem> _last = const [];
+
+  /// 10초 실패 뒤 다시 시도한 횟수 — 기다리는 시계를 처음부터 다시 잰다.
+  int _attempt = 0;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final query = _typed.trim();
     final async = ref.watch(stockSearchProvider(_sent));
-    final results = [
-      for (final s in async.value ?? const <StockMasterItem>[])
+    // 친 글자가 아직 안 나갔으면(마지막 입력 뒤 300ms — 한글 조합으로 글자가 바뀌는 것도 입력이다) 받는 중이다 — 지금
+    // 보이는 응답은 옛 검색어의 것이라 "없음" 이 아니다. 입력이 멈추면 조합 중인 글자 그대로 보내고 받은 결과를 보인다
+    final waiting = query != _sent.trim();
+    final fresh = waiting ? null : async.value;
+    if (fresh != null) _last = fresh;
+    List<StockMasterItem> visible(List<StockMasterItem> all) => [
+      for (final s in all)
         if (!widget.excludeSymbols.contains(s.symbol)) s,
     ].take(6).toList();
-    // 실패는 0건이 아니다 — 앞 결과가 없을 때 실패 갈래(다시 시도)를 보인다(searchable-list.md 실패).
+    final results = visible(fresh ?? const []);
+    // 실패는 0건이 아니다 — 지금 검색어가 실패했으면 실패 갈래(다시 시도)를 보인다(searchable-list.md 실패).
     // 다시 시도하는 동안에도 실패 안내를 두고 버튼만 로딩이다(카드 상품 시트와 같다)
-    final failed = async.hasError && results.isEmpty;
+    final failed = !waiting && async.hasError && !async.hasValue;
     final retrying = failed && async.isLoading;
-    final fetching = async.isLoading && !async.hasError && results.isEmpty;
+    final loading = !failed && fresh == null;
 
     // 검색어가 없으면 줄이 없다. 0건 안내가 먼저, 직접 추가 줄은 늘 맨 아래(I-17 20)
-    Widget? body;
     final manualRow = PSearchableListItem(
       value: _manual,
       title: l.assetHoldingAddManual(query),
       prefix: const Icon(LucideIcons.plus, size: 20),
     );
-    if (query.isNotEmpty) {
-      body = fetching
-          ? const PSearchableListSkeleton()
-          : PSearchableListResults(
-              scrollFog: true,
-              semanticLabel: l.assetHoldings,
-              children: [
-                for (final s in results)
-                  PSearchableListItem(
-                    value: '${s.marketCode}:${s.symbol}',
-                    title: pickStockName(
-                      nameKr: s.nameKr,
-                      nameEn: s.nameEn,
-                      symbol: s.symbol,
-                    ),
-                    detail: '${s.symbol} · ${s.marketCode}',
-                  ),
-                manualRow,
-              ],
-            );
-    }
+    Widget list(List<StockMasterItem> items) => PSearchableListResults(
+      scrollFog: true,
+      semanticLabel: l.assetHoldings,
+      children: [
+        for (final s in items)
+          PSearchableListItem(
+            value: '${s.marketCode}:${s.symbol}',
+            title: pickStockName(
+              nameKr: s.nameKr,
+              nameEn: s.nameEn,
+              symbol: s.symbol,
+            ),
+            detail: '${s.symbol} · ${s.marketCode}',
+          ),
+        manualRow,
+      ],
+    );
+    final previous = visible(_last);
+    // 받는 동안 — 이전 결과가 있으면 1초까지만, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤 · 5초 글 · 10초 실패(0건 안내는 응답이
+    // 0건일 때만)
+    final List<Widget> body = query.isEmpty
+        ? const []
+        : loading
+        ? [
+            PSearchableListSkeleton(
+              // 보낸 검색어마다 시계를 새로 잰다(1초 · 5초 · 10초)
+              key: ValueKey('wait:$_sent#$_attempt'),
+              previous: previous.isEmpty ? null : list(previous),
+              failure: PSearchableListError(
+                title: l.assetSearchFailed,
+                retryLabel: l.actionRetry,
+                onRetry: () {
+                  ref.invalidate(stockSearchProvider(_sent));
+                  setState(() => _attempt++);
+                },
+              ),
+            ),
+          ]
+        : [
+            // 실패해도 손으로 더할 길(맨 아래 직접 추가 줄)은 남긴다(지시서 20)
+            if (failed)
+              PSearchableListError(
+                title: l.assetSearchFailed,
+                retryLabel: l.actionRetry,
+                retrying: retrying,
+                onRetry: () => ref.invalidate(stockSearchProvider(_sent)),
+              )
+            else if (results.isEmpty)
+              PSearchableListEmpty(titleBuilder: (q) => l.assetSearchEmpty(q)),
+            list(results),
+          ];
 
     return PBottomSheetContent(
       title: l.assetAddStock,
@@ -122,9 +163,11 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
               PBottomSheet.of(context).close(StockPick.manual(query));
               return;
             }
-            final s = results
-                .where((r) => '${r.marketCode}:${r.symbol}' == v)
-                .firstOrNull;
+            // 받는 동안 1초까지 보이는 이전 결과도 고를 수 있다
+            final s = [
+              ...results,
+              ...previous,
+            ].where((r) => '${r.marketCode}:${r.symbol}' == v).firstOrNull;
             if (s != null) PBottomSheet.of(context).close(StockPick.found(s));
           },
           children: [
@@ -132,17 +175,7 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
               placeholder: l.assetHoldingSearchHint,
               semanticLabel: l.actionSearch,
             ),
-            // 실패해도 손으로 더할 길(맨 아래 직접 추가 줄)은 남긴다(지시서 20)
-            if (query.isNotEmpty && failed)
-              PSearchableListError(
-                title: l.assetSearchFailed,
-                retryLabel: l.actionRetry,
-                retrying: retrying,
-                onRetry: () => ref.invalidate(stockSearchProvider(_sent)),
-              )
-            else if (query.isNotEmpty && results.isEmpty && !fetching)
-              PSearchableListEmpty(titleBuilder: (q) => l.assetSearchEmpty(q)),
-            ?body,
+            ...body,
           ],
         ),
       ),

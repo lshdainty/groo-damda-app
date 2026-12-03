@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
@@ -13,6 +14,7 @@ import 'package:groo_damda_app/features/preset/application/preset_providers.dart
 import 'package:groo_damda_app/features/preset/domain/expense_template.dart';
 import 'package:groo_damda_app/features/preset/presentation/preset_pick_sheet.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import '../../support/plain_text.dart';
 
 const _cat = ExpenseCategory(
@@ -119,15 +121,68 @@ void main() {
     expect(findText(l.txfShowAll), findsNothing);
   });
 
-  testWidgets('찾기 0건이면 "찾는 프리셋이 없어요."', (tester) async {
+  // result-section.md 「검색 0건」 — 검색칸으로 걸러 0건이면 Searchable List 의 0건과 같은 Result Section medium(search-x ·
+  // 검색어로 만든 제목 · 버튼 없음)이다
+  testWidgets('찾기 0건이면 검색 0건 안내(search-x · 검색어 제목 · 버튼 없음)', (tester) async {
     await _open(tester, _nine());
     await _revealShowAll(tester, l);
     await tester.tap(findText(l.txfShowAll));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText).last, '없는이름');
+    await tester.enterText(find.byType(EditableText).last, ' 없는이름 ');
     await tester.pumpAndSettle();
-    expect(findText(l.presetNoResult), findsOneWidget);
+    final section = find.byType(PResultSection);
+    expect(section, findsOneWidget);
+    final widget = tester.widget<PResultSection>(section);
+    expect(widget.kind, PResultKind.empty);
+    expect(widget.size, PResultSize.medium);
+    expect(widget.icon, LucideIcons.searchX);
+    expect(widget.primaryAction, isNull);
+    expect(findText(l.assetSearchEmpty('없는이름')), findsOneWidget);
   });
+
+  // 0건 안내도 결과 자리 안에서 스크롤한다 — 큰 글자 · 키보드가 올라온 폰에서 넘쳐 검색칸 위로 올라가거나 잘리지 않는다
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('찾기 0건 안내가 넘치지 않고 검색칸은 제자리 · 글자 ${scale * 100}%', (
+      tester,
+    ) async {
+      await _open(tester, _nine(), size: const Size(360, 760), scale: scale);
+      await _revealShowAll(tester, l);
+      await tester.tap(findText(l.txfShowAll));
+      await tester.pumpAndSettle();
+      tester.view.padding = const FakeViewPadding(top: 24 * 3);
+      tester.view.viewPadding = const FakeViewPadding(top: 24 * 3);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
+      await tester.pumpAndSettle();
+      final field = find.descendant(
+        of: find.byType(PresetPickBody),
+        matching: find.byType(TextField),
+      );
+      // 시트는 내용만큼 서므로(0건이면 낮아진다) 검색칸 자리는 시트 머리에서 잰다
+      final sheet = find.byKey(const ValueKey('p-bottom-sheet-root'));
+      double fieldTop() =>
+          tester.getTopLeft(field).dy - tester.getTopLeft(sheet).dy;
+      final top = fieldTop();
+      await tester.enterText(field, 'ㅋㅋㅋㅋㅋㅋㅋㅋ');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '넘치지 않는다');
+      expect(fieldTop(), top, reason: '검색칸은 제자리다');
+      expect(Scrollable.of(tester.element(field)).position.maxScrollExtent, 0);
+      final icon = find.byIcon(LucideIcons.searchX);
+      expect(
+        tester.getRect(icon).top,
+        greaterThanOrEqualTo(tester.getRect(field).bottom),
+        reason: '안내가 검색칸 위로 올라가지 않는다',
+      );
+      // 끝까지 끌면 제목 끝이 보인다 — 잘리지 않는다
+      final title = findText(l.assetSearchEmpty('ㅋㅋㅋㅋㅋㅋㅋㅋ'));
+      await tester.drag(icon, const Offset(0, -600), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(fieldTop(), top, reason: '안내만 스크롤한다');
+      final viewBottom = 760 - 300.0;
+      expect(tester.getRect(title).bottom, lessThanOrEqualTo(viewBottom));
+    });
+  }
 
   // B2 — 고르기 시트가 카테고리 조회를 스스로 지켜본다: 실패 → [다시 시도] → 받으면 화면이 줄로 바뀐다
   testWidgets('카테고리 조회가 실패하면 실패 화면 · 다시 시도로 받으면 줄이 나온다', (tester) async {

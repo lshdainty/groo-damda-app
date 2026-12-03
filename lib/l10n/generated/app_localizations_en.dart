@@ -4674,9 +4674,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presetSearch => 'Search presets';
 
   @override
-  String get presetNoResult => 'No presets found.';
-
-  @override
   String get presetAdd => 'Add preset';
 
   @override
