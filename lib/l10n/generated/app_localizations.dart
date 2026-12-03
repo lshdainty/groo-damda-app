@@ -1960,14 +1960,8 @@ abstract class AppLocalizations {
   /// No description provided for @tradeFxFeeKrw.
   ///
   /// In ko, this message translates to:
-  /// **'수수료 {amount} 포함'**
+  /// **'수수료 {amount}'**
   String tradeFxFeeKrw(String amount);
-
-  /// No description provided for @tradeFxFeeKrwSell.
-  ///
-  /// In ko, this message translates to:
-  /// **'수수료 {amount} 뺌'**
-  String tradeFxFeeKrwSell(String amount);
 
   /// No description provided for @tradeFxLineCreated.
   ///
@@ -1992,6 +1986,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'외화 수수료'**
   String get tradeFxFeeLabel;
+
+  /// No description provided for @tradeSettledWith.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제'**
+  String get tradeSettledWith;
 
   /// No description provided for @tradeSaveFxRate.
   ///

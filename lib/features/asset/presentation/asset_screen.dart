@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/lifecycle/screen_visibility.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
+import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
@@ -262,6 +263,12 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
           ref.invalidate(netWorthTrendProvider);
           refreshLiveValuation(ref.invalidate); // 당겨서 새로고침도 시세까지 다시 받는다
           ref.invalidate(savingGoalListProvider);
+          // 상세의 자산별 조회(거래 기록 · 잔액 추이 · 최근 내역 …)도 — 목록만 비우면 웹 · API 로 바꾼 거래가 상세에서는
+          // 앱을 다시 켤 때까지 옛 값이었다(2-C QA)
+          invalidateAssetDetailQueries(ref.invalidate);
+          ref.invalidate(
+            assetTransfersProvider,
+          ); // 상세의 이체 줄 — 60초 규칙 조회지만 당기면 시계와 무관하게
           // 비운 것을 모두 기다린다 — 하나만 기다리면 늦게 실패한 것이 당겨서 새로 고침이 끝난 뒤 와서 같은 글이 한 번 더
           // 뜬다(검수 L2). 하나라도 실패하면 던져 그 자리가 한 번 알린다
           await Future.wait<Object?>([

@@ -832,10 +832,10 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                               false,
                               unit: true,
                             ),
+                            // 원화 거래대금은 수수료를 뺀 값이다(서버 amountKrw) — 수수료는 아래 작게 따로 둔다. "포함 · 뺌" 을
+                            // 붙이면 위 숫자가 수수료를 품은 값처럼 읽혔다(QA D1, 웹 trade.feeKrwInline 과 같다)
                             approx: (_preview!.feeKrw ?? 0) > 0
-                                ? (_isSell
-                                      ? l.tradeFxFeeKrwSell
-                                      : l.tradeFxFeeKrw)(
+                                ? l.tradeFxFeeKrw(
                                     krwSigned(
                                       _preview!.feeKrw!,
                                       false,

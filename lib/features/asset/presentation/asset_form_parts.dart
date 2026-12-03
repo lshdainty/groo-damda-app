@@ -166,10 +166,13 @@ class AssetMemoField extends StatelessWidget {
   }
 }
 
-/// 금액 칸 하나(I-17 12 · 13) — 쓰는 동안 쉼표가 찍히고 뒤에 단위 글자(고른 통화)가 붙는다. 부호 키는 안 먹고 상한은 잔액 ·
+/// 금액 칸 하나(I-17 12 · 13) — 쓰는 동안 쉼표가 찍히고 뒤에 단위 글자(고른 통화)가 붙는다. 칸에는 절댓값만 들고 상한은 잔액 ·
 /// 한도 상한(`kBalanceMax`)이다. 도움말 · 안내는 Field 설명이다(여러 줄이면 줄바꿈으로 잇는다).
 ///
 /// [descriptionIcon] 은 설명 앞 아이콘(한도 초과 안내의 경고) — 칸을 오류로 칠하지 않는다(저장을 막지 않는 안내).
+///
+/// [signToggle] — 음수가 정상인 칸(예수금 · 빚 아닌 계좌 잔액)은 앞에 부호 단추를 둔다(input.md 음수를 받는 금액). 부호는
+/// [negative] 가 쥐고, 저장 값은 부르는 쪽이 [signedAmountField] 로 만든다. 종류가 부호를 정하는 칸(대출 · 마이너스 통장 · 카드)은 두지 않는다.
 class AssetAmountField extends StatefulWidget {
   const AssetAmountField({
     super.key,
@@ -182,6 +185,9 @@ class AssetAmountField extends StatefulWidget {
     this.descriptionIcon,
     this.inputKey,
     this.onChanged,
+    this.signToggle = false,
+    this.negative = false,
+    this.onNegativeChanged,
   });
 
   final String label;
@@ -193,6 +199,9 @@ class AssetAmountField extends StatefulWidget {
   final IconData? descriptionIcon;
   final Key? inputKey;
   final ValueChanged<String>? onChanged;
+  final bool signToggle;
+  final bool negative;
+  final ValueChanged<bool>? onNegativeChanged;
 
   @override
   State<AssetAmountField> createState() => _AssetAmountFieldState();
@@ -239,6 +248,9 @@ class _AssetAmountFieldState extends State<AssetAmountField> {
         keyboardType: TextInputType.number,
         inputFormatters: _limit.formatters,
         onChanged: widget.onChanged,
+        signToggle: widget.signToggle,
+        negative: widget.negative,
+        onNegativeChanged: widget.onNegativeChanged,
       ),
     );
   }
@@ -246,6 +258,14 @@ class _AssetAmountFieldState extends State<AssetAmountField> {
 
 /// 입력칸의 쉼표를 떼고 정수로 읽는다 — 비었거나 숫자가 아니면 null. 저장 본문은 이 값만 쓴다(칸 모양과 상관없다).
 int? parseAmountField(TextEditingController c) => parseAmountInput(c.text);
+
+/// 부호 단추가 있는 금액 칸의 저장 값 — 칸의 절댓값에 [negative] 부호를 씌운다. 0 은 부호 없이 0 이다(input.md 음수를 받는 금액).
+/// 비었거나 숫자가 아니면 null.
+int? signedAmountField(TextEditingController c, {required bool negative}) {
+  final v = parseAmountField(c);
+  if (v == null) return null;
+  return negative ? -v.abs() : v.abs();
+}
 
 /// 처음 값에 쉼표를 찍어 넣는다 — 새 자산은 빈 칸이다.
 String initialAmountText(int? value) =>

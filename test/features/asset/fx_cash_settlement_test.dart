@@ -435,13 +435,21 @@ void main() {
         of: find.byKey(const ValueKey('fx-cash-section')),
         matching: find.byType(EditableText),
       );
+      // 붙여 넣은 "-1234.555" — 부호는 앞 부호 단추로 옮기고 칸에는 절댓값만(input.md 음수를 받는 금액)
       await tester.enterText(fields.at(0), '-1234.555');
       await tester.enterText(fields.at(1), '1300');
       await tester.pumpAndSettle();
-      // 센트까지만 남고, 부호를 지킨 채 천 단위 쉼표(input.md 숫자 · 금액)
+      // 센트까지만 남고 천 단위 쉼표(input.md 숫자 · 금액)
       expect(
         tester.widget<EditableText>(fields.at(0)).controller.text,
-        '-1,234.55',
+        '1,234.55',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('fx-cash-section')),
+          matching: find.text('\u2212'),
+        ),
+        findsOneWidget,
       );
       expect(
         tester.widget<EditableText>(fields.at(1)).controller.text,
@@ -526,6 +534,49 @@ void main() {
       expect(findText('외화 거래대금'), findsOneWidget);
       expect(findText(r'$1.23'), findsOneWidget);
       expect(findText('환율 1,385.5'), findsOneWidget);
+      // 무엇으로 결제했는지 — 웹 TradeDetailSurface "결제: 달러 예수금"
+      expect(findText('결제'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.ancestor(of: findText('결제'), matching: find.byType(KvRow)),
+          matching: findText('달러 예수금'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('en — 원화는 공용 표기 "₩1,000" 하나(뒤에 붙인 "0₩" 이 없다)', (tester) async {
+      await _pump(
+        tester,
+        asset: _invest,
+        extra: detailOverrides,
+        locale: 'en',
+        open: (ctx) => showAssetDetailRich(ctx, _invest),
+      );
+      // 원화 예수금 · 평가금액 · 거래 기록 줄
+      expect(findText('₩300,000'), findsOneWidget);
+      expect(findText('₩700,000'), findsWidgets);
+      expect(findTextContaining('₩1,710,483'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is RichText && RegExp(r'\d₩').hasMatch(w.text.toPlainText()),
+        ),
+        findsNothing,
+        reason: '숫자 뒤에 ₩ 를 붙인 글이 남았다',
+      );
+
+      // 거래 상세 — 거래대금 · 수수료 · 결제
+      await tester.tap(findTextContaining('Buy · AAPL'));
+      await tester.pumpAndSettle();
+      expect(findText('Paid with'), findsOneWidget);
+      expect(findText('USD cash'), findsWidgets);
+      expect(findText('₩1,704'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is RichText && RegExp(r'\d₩').hasMatch(w.text.toPlainText()),
+        ),
+        findsNothing,
+      );
     });
   });
 
@@ -607,7 +658,9 @@ void main() {
       expect(findText(r'거래 전 $50.00'), findsOneWidget);
       expect(findText('원화 환산'), findsOneWidget);
       expect(findText('1,710,483원'), findsOneWidget);
-      expect(findText('수수료 1,704원 포함'), findsOneWidget);
+      // 원화 거래대금(수수료 뺀 값) 아래 수수료만 — "포함" 을 붙이면 위 숫자가 수수료를 품은 값처럼 읽힌다(QA D1)
+      expect(findText('수수료 1,704원'), findsOneWidget);
+      expect(findTextContaining('포함'), findsNothing);
       // 마이너스여도 막지 않는다 — 안내만
       expect(findText('달러 예수금이 마이너스가 돼요. 그대로 기록돼요.'), findsOneWidget);
 
@@ -639,6 +692,8 @@ void main() {
       expect(findText(r'Before $50.00'), findsOneWidget);
       expect(findText('In KRW'), findsOneWidget);
       expect(findText('₩1,710,483'), findsOneWidget);
+      // 수수료는 원화 거래대금 아래 따로 — "Incl." · "After" 를 붙이지 않는다(QA D1)
+      expect(findText('Fee ₩1,704'), findsOneWidget);
     });
 
     testWidgets('매도 — 받을 곳에서 달러 예수금, 줄이 새로 생기면 안내', (tester) async {
@@ -661,7 +716,8 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 500));
       expect(findText(r'$100.00'), findsOneWidget);
       expect(findText('저장하면 달러 예수금 줄이 새로 생겨요.'), findsOneWidget);
-      expect(findText('수수료 1,704원 뺌'), findsOneWidget);
+      expect(findText('수수료 1,704원'), findsOneWidget);
+      expect(findTextContaining('뺌'), findsNothing);
     });
 
     testWidgets('적용 환율을 지우고 저장하면 칸 오류 — 요청이 안 나간다', (tester) async {
@@ -690,6 +746,183 @@ void main() {
         ),
       );
       expect(findText('받을 곳'), findsNothing);
+    });
+  });
+
+  group('투자 편집 — 부호 단추(음수를 받는 금액) · 머리 합계', () {
+    Finder signIn(Finder within) => find.descendant(
+      of: within,
+      matching: find.byKey(const ValueKey('input-sign-toggle')),
+    );
+    String signOf(WidgetTester tester, Finder within) => tester
+        .widget<Text>(
+          find.descendant(of: signIn(within), matching: find.byType(Text)),
+        )
+        .data!;
+    final cashField = find.byKey(const ValueKey('investment-cash'));
+    final fxSection = find.byKey(const ValueKey('fx-cash-section'));
+
+    testWidgets('머리 요약 "N종목 · 합계" 에 달러 예수금의 원화 평가가 든다(웹과 같다)', (tester) async {
+      final manual = _invest.copyWith(
+        holdings: const [
+          AssetHolding(linked: false, holdingName: '비상장', holdingValue: 700000),
+        ],
+      );
+      await _pump(
+        tester,
+        asset: manual,
+        open: (ctx) => showInvestmentEditDialog(ctx, manual),
+      );
+      // 보유 700,000 + 달러 예수금 round(1234.56 × 1385.5) = 1,710,483
+      expect(findText('1종목 · 2,410,483원'), findsOneWidget);
+      expect(findText('1종목 · 700,000원'), findsNothing);
+    });
+
+    testWidgets('원화 예수금 — 저장된 음수를 열면 − 와 절댓값, 한 글자 고쳐도 부호가 남는다', (
+      tester,
+    ) async {
+      final neg = _invest.copyWith(cashBalance: -500);
+      final adapter = await _pump(
+        tester,
+        asset: neg,
+        open: (ctx) => showInvestmentEditDialog(ctx, neg),
+      );
+      final input = find.descendant(
+        of: cashField,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(input).controller.text, '500');
+      expect(signOf(tester, cashField), '\u2212');
+
+      await tester.enterText(input, '600');
+      await tester.pumpAndSettle();
+      await tester.tap(_button('저장'));
+      await tester.pumpAndSettle();
+      expect(adapter.bodies['/asset/20']!['cashBalance'], -600);
+      expect(adapter.bodies['/asset/20']!.containsKey('isOverdraft'), isFalse);
+    });
+
+    testWidgets('원화 예수금 — 부호만 바꿔도 고친 것이다(+ 로 저장), 0 은 부호 없이', (tester) async {
+      final neg = _invest.copyWith(cashBalance: -500);
+      final adapter = await _pump(
+        tester,
+        asset: neg,
+        open: (ctx) => showInvestmentEditDialog(ctx, neg),
+      );
+      await tester.tap(signIn(cashField));
+      await tester.pumpAndSettle();
+      expect(signOf(tester, cashField), '+');
+      await tester.tap(_button('저장'));
+      await tester.pumpAndSettle();
+      expect(adapter.bodies['/asset/20']!['cashBalance'], 500);
+    });
+
+    final noHoldings = _invest.copyWith(
+      holdings: const [],
+      fxCash: const [],
+      fxCashBalance: 0,
+      cashBalance: null,
+      balance: -500,
+    );
+    Finder cashInput() =>
+        find.descendant(of: cashField, matching: find.byType(EditableText));
+
+    testWidgets('원화 예수금 — 보유 없는 자산은 balance 에 부호를 실어 보낸다(붙여 넣은 "-1234")', (
+      tester,
+    ) async {
+      final plain = noHoldings.copyWith(balance: 1000);
+      final adapter = await _pump(
+        tester,
+        asset: plain,
+        open: (ctx) => showInvestmentEditDialog(ctx, plain),
+      );
+      expect(signOf(tester, cashField), '+');
+      // 부호는 단추로, 칸에는 숫자만
+      await tester.enterText(cashInput(), '-1234');
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(cashInput()).controller.text, '1,234');
+      expect(signOf(tester, cashField), '\u2212');
+      await tester.tap(_button('저장'));
+      await tester.pumpAndSettle();
+      expect(adapter.bodies['/asset/20']!['balance'], -1234);
+      // isOverdraft 를 싣지 않는다 — 서버는 빚 아닌 종류에 false 가 오면 양수로 강제한다(AssetSignPolicy). 키가 없으면 보낸 부호 그대로
+      expect(adapter.bodies['/asset/20']!.containsKey('isOverdraft'), isFalse);
+    });
+
+    testWidgets('원화 예수금 — 0 이면 부호는 그대로 두고 저장은 부호 없는 0', (tester) async {
+      final adapter = await _pump(
+        tester,
+        asset: noHoldings,
+        open: (ctx) => showInvestmentEditDialog(ctx, noHoldings),
+      );
+      expect(signOf(tester, cashField), '\u2212');
+      await tester.enterText(cashInput(), '0');
+      await tester.pumpAndSettle();
+      expect(signOf(tester, cashField), '\u2212');
+      await tester.tap(_button('저장'));
+      await tester.pumpAndSettle();
+      expect(adapter.bodies['/asset/20']!['balance'], 0);
+    });
+
+    final fxNeg = _invest.copyWith(
+      fxCash: const [
+        FxCashLine(
+          rowId: 50,
+          currency: 'USD',
+          amount: '-50',
+          exchangeRate: '1385.5',
+        ),
+      ],
+    );
+    Finder fxAmount() => find
+        .descendant(of: fxSection, matching: find.byType(EditableText))
+        .first;
+
+    testWidgets('달러 예수금 — 저장된 음수 줄을 고쳐도 부호가 남는다(빼기 없는 자판)', (tester) async {
+      final adapter = await _pump(
+        tester,
+        asset: fxNeg,
+        open: (ctx) => showInvestmentEditDialog(ctx, fxNeg),
+      );
+      expect(tester.widget<EditableText>(fxAmount()).controller.text, '50');
+      expect(signOf(tester, fxSection), '\u2212');
+      // iOS 숫자 · 소수 자판엔 빼기가 없다 — 부호는 단추가 든다
+      expect(
+        tester.widget<EditableText>(fxAmount()).keyboardType,
+        const TextInputType.numberWithOptions(decimal: true),
+      );
+
+      await tester.enterText(fxAmount(), '60.5');
+      await tester.pumpAndSettle();
+      expect(findText('약 −83,823원'), findsOneWidget);
+      await tester.tap(_button('저장'));
+      await tester.pumpAndSettle();
+      expect(adapter.bodies['/asset/20']!['fxCash'], [
+        {
+          'rowId': 50,
+          'currency': 'USD',
+          'amount': '-60.5',
+          'exchangeRate': '1385.5',
+        },
+      ]);
+    });
+
+    testWidgets('달러 예수금 — 단추로 부호만 바꾸면 양수로 저장', (tester) async {
+      final adapter = await _pump(
+        tester,
+        asset: fxNeg,
+        open: (ctx) => showInvestmentEditDialog(ctx, fxNeg),
+      );
+      await tester.tap(signIn(fxSection));
+      await tester.pumpAndSettle();
+      expect(signOf(tester, fxSection), '+');
+      expect(findText('약 69,275원'), findsOneWidget);
+      await tester.tap(_button('저장'));
+      await tester.pumpAndSettle();
+      expect(
+        (adapter.bodies['/asset/20']!['fxCash'] as List).single['amount'],
+        '50',
+      );
     });
   });
 }

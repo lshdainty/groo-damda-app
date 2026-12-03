@@ -1083,12 +1083,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tradeFxFeeKrw(String amount) {
-    return 'Incl. $amount fees';
-  }
-
-  @override
-  String tradeFxFeeKrwSell(String amount) {
-    return 'After $amount fees';
+    return 'Fee $amount';
   }
 
   @override
@@ -1106,6 +1101,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tradeFxFeeLabel => 'Foreign fees';
+
+  @override
+  String get tradeSettledWith => 'Paid with';
 
   @override
   String get tradeSaveFxRate => 'Enter an exchange rate greater than 0.';
