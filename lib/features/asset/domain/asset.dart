@@ -164,6 +164,11 @@ abstract class AssetHolding with _$AssetHolding {
     // 클라이언트는 문자열로 들고 다닌다. 전송도 문자열 그대로(Jackson 이 BigDecimal 로 받는다).
     @JsonKey(fromJson: decimalStringFromJson) String? quantity,
     String? holdingName,
+
+    /// 종목 마스터의 한글 · 영문 이름 — 서버가 연동 · 미연동 모두 채운다(못 찾으면 null). 화면은 이름을 직접 고르지 않고
+    /// `AssetHolding.displayName`(앱 언어 순서)으로 읽는다. 저장 요청에는 싣지 않는다 — 서버가 마스터에서 다시 찾는다.
+    String? nameKr,
+    String? nameEn,
     int? holdingValue,
 
     /// 총 매수원가 (원화, 수수료 포함). 평가액과의 차이가 평가손익이다.

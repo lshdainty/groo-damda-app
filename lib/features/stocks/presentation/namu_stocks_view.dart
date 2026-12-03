@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/change_rate.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -383,7 +384,11 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
   Widget _watchLine(AppLocalizations l, WatchItem item) {
     final q = _lastQuotes[item.symbol];
     return StocksLine(
-      name: item.nameKr.isNotEmpty ? item.nameKr : item.symbol,
+      name: pickStockName(
+        nameKr: item.nameKr,
+        nameEn: item.nameEn,
+        symbol: item.symbol,
+      ),
       detail: '${item.symbol} · ${stockMarketLabel(l, item.marketCode)}',
       amount: q == null ? null : fmtByCurrency(q.price, q.currency),
       pct: q == null ? null : changePctOf(q.price, q.previousClose),

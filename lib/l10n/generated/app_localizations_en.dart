@@ -7935,6 +7935,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Calculated from holdings. Linked items reflect live prices when available.';
 
   @override
+  String get assetHoldingsTotalLabel => 'Total holdings value';
+
+  @override
+  String get assetCashBalanceSeparateHelp =>
+      'Counted separately from your holdings. Changes when you buy or sell.';
+
+  @override
   String get assetHoldingQuantity => 'Quantity';
 
   @override

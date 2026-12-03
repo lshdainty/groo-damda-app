@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
@@ -515,7 +516,11 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
                 for (final s in results)
                   PSearchableListItem(
                     value: s.symbol,
-                    title: s.nameKr.isNotEmpty ? s.nameKr : s.symbol,
+                    title: pickStockName(
+                      nameKr: s.nameKr,
+                      nameEn: s.nameEn,
+                      symbol: s.symbol,
+                    ),
                     detail:
                         '${s.symbol} · ${stockMarketLabel(l, s.marketCode)}'
                         ' · ${stockSecurityTypeLabel(l, s.securityType)}',

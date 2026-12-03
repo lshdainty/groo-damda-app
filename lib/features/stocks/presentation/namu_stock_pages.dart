@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -187,9 +188,12 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
         ref.watch(watchGroupsProvider).value ?? const <StockWatchGroup>[];
     final watched = groups.any((g) => g.items.any((i) => i.symbol == symbol));
 
-    final name = master?.nameKr.isNotEmpty == true
-        ? master!.nameKr
-        : (holding?.name ?? symbol);
+    final name = pickStockName(
+      nameKr: master?.nameKr,
+      nameEn: master?.nameEn,
+      holdingName: holding?.name,
+      symbol: symbol,
+    );
     // 보유 종목이면 행이 자기 통화를 안다. 아니면 마스터가 안다.
     final currency =
         holding?.currency ??

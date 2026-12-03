@@ -99,6 +99,9 @@ class AssetRepository {
     required String assetName,
     required String assetType,
     int? balance,
+    // 투자: 예수금 기준값 — 보유가 있어도 예수금만 찍는다(2026-12-03 계약). `balance`(옛 뜻 총액)와 같이 싣지 않는다 — 화면이
+    // 보유 유무로 둘 중 하나만 고른다. null 이면 키가 빠진다.
+    int? cashBalance,
     String? currency,
     double? exchangeRate,
     String? color,
@@ -130,6 +133,7 @@ class AssetRepository {
           'assetName': assetName,
           'assetType': assetType,
           'balance': ?_balanceBody(assetType, balance, holdings),
+          'cashBalance': ?cashBalance,
           'currency': ?currency,
           'exchangeRate': ?exchangeRate,
           'color': ?color,
@@ -183,6 +187,8 @@ class AssetRepository {
     required String assetName,
     required String assetType,
     int? balance,
+    // 투자: 예수금 기준값(create 와 같다) — null 이면 키가 빠지고 서버가 지금 예수금을 지킨다.
+    int? cashBalance,
     String? currency,
     Patch<double> exchangeRate = const Patch.keep(),
     String? color,
@@ -215,6 +221,7 @@ class AssetRepository {
           'assetName': assetName,
           'assetType': assetType,
           'balance': ?_balanceBody(assetType, balance, holdings),
+          'cashBalance': ?cashBalance,
           'currency': ?currency,
           if (exchangeRate.present) 'exchangeRate': exchangeRate.value,
           'color': ?color,

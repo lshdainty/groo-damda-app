@@ -7440,6 +7440,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetBalanceAutoHelp => '보유 종목 합계로 자동 계산돼요. 연동 종목은 시세 확보 시 반영돼요.';
 
   @override
+  String get assetHoldingsTotalLabel => '평가금액 합계';
+
+  @override
+  String get assetCashBalanceSeparateHelp =>
+      '보유 종목 평가금액과 따로 세요. 매수 · 매도하면 바뀌어요.';
+
+  @override
   String get assetHoldingQuantity => '수량';
 
   @override

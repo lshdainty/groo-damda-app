@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/features/asset/presentation/pickers/picker_sheet.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
@@ -89,7 +90,11 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
                 for (final s in results)
                   PSearchableListItem(
                     value: '${s.marketCode}:${s.symbol}',
-                    title: s.nameKr,
+                    title: pickStockName(
+                      nameKr: s.nameKr,
+                      nameEn: s.nameEn,
+                      symbol: s.symbol,
+                    ),
                     detail: '${s.symbol} · ${s.marketCode}',
                   ),
                 manualRow,

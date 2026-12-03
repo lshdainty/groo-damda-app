@@ -9,6 +9,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
+import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -16,6 +17,7 @@ import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
+import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart'
     show PLeaveConfirmCopy;
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
@@ -134,10 +136,6 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   /// 종목 식별자 — 연동은 토스 종목코드, 미연동은 항목명.
   /// 보유 목록은 편집할 때마다 통째로 재생성돼서 rowId 로는 거래를 묶을 수 없다.
   String get _holdingKey => (_h.linked ? _h.tossSymbol : _h.holdingName) ?? '';
-
-  /// 티커가 아니라 이름으로 보여 준다 — 편집 화면과 같아야 헷갈리지 않는다.
-  String get _holdingName =>
-      (_h.linked ? (_h.tossSymbol ?? '') : (_h.holdingName ?? ''));
 
   double get _qty => double.tryParse(_qtyCtrl.text.trim()) ?? 0;
   int get _amount => int.tryParse(_amountCtrl.text.replaceAll(',', '')) ?? 0;
@@ -477,15 +475,19 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
             semanticLabel: l.tradeHolding,
             children: [
               PListItem(
-                title: _holdingName,
-                detail: l.tradeHeldSummary(
-                  _h.quantity?.toString() ?? '0',
-                  _h.avgPrice != null
-                      ? krwSigned(
-                          double.tryParse(_h.avgPrice!)?.round() ?? 0,
-                          false,
-                        )
-                      : '—',
+                // 티커가 아니라 이름으로 보여 준다 — 편집 · 상세와 같은 함수(앱 언어 순서). 코드는 보조 줄 앞에
+                title: _h.displayName,
+                detail: withStockCode(
+                  _h.codeSub,
+                  l.tradeHeldSummary(
+                    _h.quantity?.toString() ?? '0',
+                    _h.avgPrice != null
+                        ? krwSigned(
+                            double.tryParse(_h.avgPrice!)?.round() ?? 0,
+                            false,
+                          )
+                        : '—',
+                  ),
                 ),
               ),
             ],
