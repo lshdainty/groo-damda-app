@@ -150,6 +150,7 @@ enum AssetHoldingType {
 
 /// 투자 보유 종목 1건 — 백엔드 `holdings[]` 계약 미러.
 /// linked=true → tossSymbol+quantity(현재가 연동), false → holdingName+holdingValue(직접 입력).
+/// 수동 줄도 종목 검색으로 골랐으면 [tossSymbol] · [marketCode] 를 든다(주식만) — 시세 연동은 아니고 이름 · 코드 표시용이다.
 @freezed
 abstract class AssetHolding with _$AssetHolding {
   const factory AssetHolding({
@@ -177,6 +178,12 @@ abstract class AssetHolding with _$AssetHolding {
     /// `AssetHolding.displayName`(앱 언어 순서)으로 읽는다. 저장 요청에는 싣지 않는다 — 서버가 마스터에서 다시 찾는다.
     String? nameKr,
     String? nameEn,
+
+    /// 사용자 별칭 — 이름을 고친 종목에만 있다(없으면 null). 화면은 이 이름을 맨 앞에 둔다(`displayName`).
+    ///
+    /// 요청에서는 Patch 다 — null(키 없음) = 유지, `""` = 해제, 값 = 설정(100자까지). 편집 폼은 사용자가 이름을 고친
+    /// 줄만 값 · `""` 로 바꾸고, 손대지 않은 줄은 받은 값 그대로 둔다(같은 값을 다시 실어도 그대로다).
+    String? holdingAlias,
     int? holdingValue,
 
     /// 총 매수원가 (원화, 수수료 포함). 평가액과의 차이가 평가손익이다.

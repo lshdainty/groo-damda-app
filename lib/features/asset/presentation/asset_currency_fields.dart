@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
+import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
@@ -75,6 +76,10 @@ class AssetCurrencyFields extends StatelessWidget {
         controller: rateController,
         invalid: rateInvalid,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        // 쓰는 동안 천 단위 쉼표(input.md 숫자 · 금액) — 읽는 쪽은 쉼표를 떼고 읽는다(exchangeRateMissing · 저장)
+        inputFormatters: const [
+          SignedDecimalInputFormatter(maxDecimals: 6, signed: false),
+        ],
         placeholder: l.assetExchangeRateHint(currency),
         tabularFigures: true,
       ),

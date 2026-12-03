@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -88,6 +89,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
   late final String _initialCashText;
   late final TextEditingController _fxRateCtrl;
 
+  /// 평가금액 합계 칸(읽기 전용) — 보유 · 시세가 바뀔 때마다 build 가 글을 바꾼다(QA D1).
+  final TextEditingController _totalCtrl = TextEditingController();
+
   /// 사용자가 고른 통화. `null` 이면 아직 아무것도 안 골랐다.
   String? _currencyPick;
 
@@ -169,7 +173,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     );
     _initialCashText = _cashCtrl.text;
     _fxRateCtrl = TextEditingController(
-      text: e?.exchangeRate != null ? trimExchangeRate(e!.exchangeRate!) : '',
+      text: e?.exchangeRate != null
+          ? groupDecimal(trimExchangeRate(e!.exchangeRate!))
+          : '',
     );
     _includeInTotal = e == null ? true : e.isIncludedInTotal == 'Y';
     // 새 자산은 가리지 않는다 — 만들자마자 금액이 안 보이면 잘못 만든 줄 안다.
@@ -216,6 +222,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
         h.linked,
         h.holdingType.name,
         h.holdingName ?? '',
+        h.holdingAlias ?? '',
         h.tossSymbol ?? '',
         h.marketCode ?? '',
         h.quantity ?? '',
@@ -238,6 +245,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     _memoCtrl.dispose();
     _cashCtrl.dispose();
     _fxRateCtrl.dispose();
+    _totalCtrl.dispose();
     super.dispose();
   }
 
@@ -252,11 +260,14 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
 
   // ── 보유 종목 상태 조작 ────────────────────────────────────────
   Future<void> _openStockSheet() async {
+    final live = _liveEnabled;
     final picked = await showStockAddPicker(
       context,
+      // 이미 담은 종목은 숨긴다 — 연동 줄, 그리고 시세가 꺼져 있으면 검색으로 고른 수동 줄도(또 고르면 같은 종목 수동 줄이
+      // 둘이 된다). 시세가 켜져 있으면 수동 줄의 종목은 남긴다 — 연동으로 다시 고르면 서버가 한 줄로 합친다(승격).
       excludeSymbols: {
         for (final h in _holdings)
-          if (h.linked && (h.tossSymbol?.isNotEmpty ?? false)) h.tossSymbol!,
+          if ((h.linked || !live) && h.hasStockCode) h.tossSymbol!,
       },
     );
     if (picked == null || !mounted) return;
@@ -272,9 +283,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     // 시세 게이트 OFF(비구독·토스 미연결)면 연동해도 평가액을 못 구하므로 수동 항목으로 추가
     // — 사용자가 평가액을 직접 입력해 합계에 반영(사용자 결정).
     if (!_liveEnabled) {
-      _addManual(
-        pickStockName(nameKr: s.nameKr, nameEn: s.nameEn, symbol: s.symbol),
-      );
+      _addSearchedManual(s);
       return;
     }
     setState(() {
@@ -293,6 +302,34 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
             // 직렬화 시 linked 는 심볼·수량만 전송.
             nameKr: s.nameKr,
             nameEn: s.nameEn,
+            sortOrder: _rows.length,
+          ),
+        ),
+      ];
+    });
+  }
+
+  /// 검색으로 고른 종목을 수동 줄로 담는다(시세가 꺼져 있을 때). 종목 코드 · 시장코드를 함께 실어 서버가 마스터 이름을
+  /// 붙이게 한다(D) — 예전엔 이름만 남기고 코드를 버렸다. 검색은 주식 마스터라 유형은 늘 주식이다(금만 든 자산에서도).
+  /// holdingName 은 이 줄의 매매 키라 고른 때의 이름으로 굳히고, 사용자가 이름을 고치면 별칭으로 간다.
+  void _addSearchedManual(StockMasterItem s) {
+    setState(() {
+      _rows = [
+        ..._rows,
+        (
+          key: _nextRowKey(),
+          holding: AssetHolding(
+            holdingType: AssetHoldingType.stock,
+            holdingName: pickStockName(
+              nameKr: s.nameKr,
+              nameEn: s.nameEn,
+              symbol: s.symbol,
+            ),
+            marketCode: s.marketCode,
+            tossSymbol: s.symbol,
+            nameKr: s.nameKr,
+            nameEn: s.nameEn,
+            holdingValue: 0,
             sortOrder: _rows.length,
           ),
         ),
@@ -664,10 +701,16 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     ref.watch(defaultCurrencyProvider);
     final unitMap = _unitKrwMap();
     final total = _totalOf(unitMap, _holdings);
-    // 연동 시세를 처음부터 못 받았다 — 연동 줄 평가액을 모르니 합계도 모른다. 0 이라 하지 않고 "—"(디자인시스템 지시).
+    // 시세를 모르는 연동 줄이 있다(시세를 못 받았거나 · 받는 중이거나 · 시세가 꺼져 있거나 · 그 종목만 시세가 없거나) —
+    // 그 줄 평가액을 모르니 합계도 모른다. 0 · 수동 줄만의 부분합이라 하지 않고 "—"(디자인시스템 지시, 웹
+    // `holdingsTotalUnknown` 과 같다). 부분합을 보이면 상세의 평가금액과 어긋난다(QA C).
     // 합계는 표시 전용이다 — 저장 본문에 싣지 않는다(보유가 있으면 balance 는 null, 연동 줄은 심볼 · 수량만, 서버가 시세로 셈)
-    final totalUnknown =
-        (_livePrices()?.loadFailed ?? false) && _holdings.any((h) => h.linked);
+    final totalUnknown = _holdings.any(
+      (h) => h.linked && unitMap[h.tossSymbol] == null,
+    );
+    // 평가금액 합계 칸 — 값이 바뀔 때마다 글을 바꾼다(QA D1). initialValue 는 처음 한 번만 읽혀 칸이 첫 값에 굳었다.
+    final totalText = totalUnknown ? '—' : formatAmountInput(total);
+    if (_totalCtrl.text != totalText) _totalCtrl.text = totalText;
     final unit = currencyUnit(_currency);
     return AssetFormFrame(
       title: _isEdit
@@ -752,12 +795,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
             label: l.assetHoldingsTotalLabel,
             description: l.assetBalanceAutoHelp,
             child: PInput(
-              // 모름 ↔ 앎이 바뀌면 칸을 새로 그린다(initialValue)
-              key: ValueKey(
-                totalUnknown ? 'holdings-total-unknown' : 'holdings-total',
-              ),
+              key: const ValueKey('holdings-total'),
+              controller: _totalCtrl,
               readOnly: true,
-              initialValue: totalUnknown ? '—' : formatAmountInput(total),
               suffixText: totalUnknown ? null : wonUnit(),
               tabularFigures: true,
             ),
@@ -989,9 +1029,13 @@ class _FxCashEditRowState extends State<_FxCashEditRow> {
   @override
   void initState() {
     super.initState();
-    // 서버 값은 이미 뒤 0 을 뗀 문자열이다(decimalStringFromJson) — 그대로 띄운다
-    _amountCtrl = TextEditingController(text: widget.line.amount ?? '');
-    _rateCtrl = TextEditingController(text: widget.line.exchangeRate ?? '');
+    // 서버 값은 이미 뒤 0 을 뗀 문자열이다(decimalStringFromJson) — 쉼표만 찍어 띄운다(쓰는 동안과 같은 모양)
+    _amountCtrl = TextEditingController(
+      text: groupDecimal(widget.line.amount ?? ''),
+    );
+    _rateCtrl = TextEditingController(
+      text: groupDecimal(widget.line.exchangeRate ?? ''),
+    );
   }
 
   @override
@@ -1153,14 +1197,28 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
     },
   );
 
+  /// 이름 칸이 별칭을 고치나 — 종목 코드가 있는 수동 줄(검색으로 고른 주식)이거나, 이미 별칭이 붙은 줄. 이때 holdingName 은
+  /// 매매 짝 키라 그대로 두고 고친 이름은 holdingAlias 로 간다(서버 계약). 코드 · 별칭이 없는 직접 입력 줄 · 금 · 코인은
+  /// 종전대로 holdingName 을 고친다 — 그 이름이 곧 그 줄의 이름이자 키라 고칠 수 있어야 한다(오타 등). 연 때 한 번 정한다.
+  late final bool _aliasMode;
+
+  /// 연 때의 별칭 — 이름 칸을 비우거나 기본 이름으로 되돌리면 이것이 있을 때만 해제("")를 싣는다.
+  late final String? _initialAlias;
+
   @override
   void initState() {
     super.initState();
     final h = widget.holding;
     // 입력 중 '3.' 같은 중간 상태는 controller 가 들고 있으므로 모델에서 되쓰지 않는다.
     // 수량은 이미 문자열이라 그대로 띄운다 — 숫자를 거치면 소수 표기가 흔들린다.
-    _qtyCtrl = TextEditingController(text: h.quantity ?? '');
-    _nameCtrl = TextEditingController(text: h.holdingName ?? '');
+    _qtyCtrl = TextEditingController(text: groupDecimal(h.quantity ?? ''));
+    _initialAlias = h.holdingAlias;
+    _aliasMode =
+        !h.linked &&
+        (h.hasStockCode || (h.holdingAlias?.trim().isNotEmpty ?? false));
+    _nameCtrl = TextEditingController(
+      text: _aliasMode ? h.displayName : (h.holdingName ?? ''),
+    );
     _valueCtrl = TextEditingController(
       text: initialAmountText(h.holdingValue ?? 0),
     );
@@ -1197,8 +1255,19 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
     widget.onChanged(widget.holding.copyWith(totalCost: n));
   }
 
-  void _onNameChanged(String v) =>
+  void _onNameChanged(String v) {
+    if (!_aliasMode) {
       widget.onChanged(widget.holding.copyWith(holdingName: v));
+      return;
+    }
+    // 별칭 — 비우거나 기본 이름(마스터 · 항목명)과 같으면 별칭이 없는 것이다. 연 때 별칭이 있었으면 해제(""), 없었으면 null(유지).
+    final t = v.trim();
+    final none = t.isEmpty || t == widget.holding.baseName;
+    final hadAlias = _initialAlias?.trim().isNotEmpty ?? false;
+    widget.onChanged(
+      widget.holding.copyWith(holdingAlias: none ? (hadAlias ? '' : null) : t),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1318,10 +1387,20 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
                         ],
                       )
                     // 미연동은 이름도 고칠 수 있어야 한다 — 금·코인은 검색으로 이름을 받지 못한다.
+                    // 코드가 있는 줄은 별칭을 고친다 — 비우면 자리 글로 기본 이름(별칭을 지우면 보일 이름)이 보인다.
                     : PInput(
                         controller: _nameCtrl,
                         semanticLabel: l.assetHoldingItemName,
-                        placeholder: l.assetHoldingNamePlaceholder,
+                        placeholder: _aliasMode
+                            ? h.baseName
+                            : l.assetHoldingNamePlaceholder,
+                        inputFormatters: _aliasMode
+                            ? [
+                                LengthLimitingTextInputFormatter(
+                                  kHoldingAliasMax,
+                                ),
+                              ]
+                            : null,
                         onChanged: _onNameChanged,
                       ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
 import 'package:groo_damda_app/core/format/amount_limits.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
@@ -162,7 +163,9 @@ class _AccountAddBodyState extends ConsumerState<AccountAddBody> {
     _limitCtrl = TextEditingController(text: initialAmountText(e?.creditLimit));
     _memoCtrl = TextEditingController(text: e?.memo ?? '');
     _fxRateCtrl = TextEditingController(
-      text: e?.exchangeRate != null ? trimExchangeRate(e!.exchangeRate!) : '',
+      text: e?.exchangeRate != null
+          ? groupDecimal(trimExchangeRate(e!.exchangeRate!))
+          : '',
     );
     _includeInTotal = e == null ? true : e.isIncludedInTotal == 'Y';
     // 새 자산은 가리지 않는다 — 만들자마자 금액이 안 보이면 잘못 만든 줄 안다.

@@ -22,10 +22,18 @@ abstract class AssetTrade with _$AssetTrade {
     required String holdingKey,
     @Default(false) bool linked,
 
-    /// 종목 마스터의 한글 · 영문 이름 — 서버가 연동 거래에 채운다(미연동 · 못 찾으면 null). 다 판 종목처럼 보유 목록에
+    /// 종목 마스터의 한글 · 영문 이름 — 서버가 코드가 있는 거래(연동 · 검색으로 고른 수동 줄)에 채운다(코드 없음 · 못 찾으면 null). 다 판 종목처럼 보유 목록에
     /// 없을 때 거래 기록 이름을 여기서 고른다(`tradeHoldingName`).
     String? nameKr,
     String? nameEn,
+
+    /// 이 매매가 가리키는 보유의 시장코드 · 종목코드 — 연동이면 [tossSymbol] 이 [holdingKey] 와 같고, 수동 매매도 보유 줄이
+    /// 코드를 가졌으면 실린다(다 팔아 지워진 줄 포함). 없으면 null.
+    String? marketCode,
+    String? tossSymbol,
+
+    /// 이 매매가 가리키는 보유의 사용자 별칭(지워진 보유 포함) — 없으면 null. 이름 고르기의 맨 앞이다.
+    String? holdingAlias,
 
     /// 소수 허용이라 문자열로 주고받는다(AssetHolding.quantity 와 같은 이유).
     /// 서버 계약이 BigDecimal 이라 JSON 숫자로 온다 — 컨버터 없이 캐스트하면 터진다.

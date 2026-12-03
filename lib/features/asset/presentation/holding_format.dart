@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/format/stock_name.dart';
@@ -11,17 +12,32 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
 /// 보유 종목의 이름 · 보조 줄 코드 — 자산 줄 · 상세 · 편집 · 매수 · 매도 · 거래 기록이 모두 이것으로 읽는다([pickStockName]).
 extension AssetHoldingName on AssetHolding {
-  /// 앱 언어 순서로 고른 이름(마스터 한글 · 영문 → 직접 적은 이름 → 종목 코드).
+  /// 앱 언어 순서로 고른 이름(별칭 → 마스터 한글 · 영문 → 직접 적은 이름 → 종목 코드).
   String get displayName => pickStockName(
+    alias: holdingAlias,
     nameKr: nameKr,
     nameEn: nameEn,
     holdingName: holdingName,
     symbol: tossSymbol,
   );
 
-  /// 보조 줄의 종목 코드 — 이름이 코드와 다를 때만.
+  /// 별칭을 뺀 이름 — 별칭을 지우면 보일 이름. 편집 폼이 이름 칸을 비웠을 때 자리 글로 쓴다.
+  String get baseName => pickStockName(
+    nameKr: nameKr,
+    nameEn: nameEn,
+    holdingName: holdingName,
+    symbol: tossSymbol,
+  );
+
+  /// 종목 코드가 있나 — 연동이든 검색으로 고른 수동 줄이든. 이름 · 보조 줄 코드는 연동 여부가 아니라 이것으로 가른다.
+  bool get hasStockCode => tossSymbol?.trim().isNotEmpty ?? false;
+
+  /// 보조 줄의 종목 코드 — 코드가 있고(연동 · 수동 모두) 이름이 코드와 다를 때만.
   String? get codeSub => stockCodeSub(displayName, tossSymbol);
 }
+
+/// 보유 별칭 글자 수 상한 — 서버 `holdingAlias` 검사(100자 초과 400)와 같다.
+const int kHoldingAliasMax = 100;
 
 /// 유형 섹션 제목 — 주식 / 금 / 코인.
 String holdingTypeLabel(AppLocalizations l, AssetHoldingType type) =>
@@ -94,7 +110,8 @@ String? holdingQtyText(String raw) {
   return s.isEmpty ? null : s;
 }
 
-/// 수량 입력 formatter — [sanitizeHoldingQty] 를 키 입력마다 적용.
+/// 수량 입력 formatter — [sanitizeHoldingQty] 를 키 입력마다 적용하고 정수부에 천 단위 쉼표를 찍는다("1,234.5").
+/// 저장 · 전송은 [holdingQtyText] 로 쉼표를 뗀 글이다.
 class HoldingQtyInputFormatter extends TextInputFormatter {
   const HoldingQtyInputFormatter();
 
@@ -102,19 +119,7 @@ class HoldingQtyInputFormatter extends TextInputFormatter {
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
-  ) {
-    final cleaned = sanitizeHoldingQty(newValue.text);
-    if (cleaned == newValue.text) return newValue;
-    final removed = newValue.text.length - cleaned.length;
-    final offset = (newValue.selection.baseOffset - removed).clamp(
-      0,
-      cleaned.length,
-    );
-    return TextEditingValue(
-      text: cleaned,
-      selection: TextSelection.collapsed(offset: offset),
-    );
-  }
+  ) => groupedDecimalEdit(newValue, sanitizeHoldingQty);
 }
 
 // ── 외화 예수금(2-C) 금액 · 환율 ─────────────────────────────────────────
@@ -170,7 +175,8 @@ String? signedDecimalText(String raw, {int maxDecimals = 8}) {
   return neg && !zero ? '-$s' : s;
 }
 
-/// 외화 금액 · 환율 입력 formatter — [sanitizeSignedDecimal] 을 키 입력마다 적용한다.
+/// 외화 금액 · 환율 입력 formatter — [sanitizeSignedDecimal] 을 키 입력마다 적용하고 정수부에 천 단위 쉼표를 찍는다
+/// ("-1,234.56" · "1,385.5"). 저장 · 전송은 [signedDecimalText] 로 쉼표를 뗀 글이다.
 class SignedDecimalInputFormatter extends TextInputFormatter {
   const SignedDecimalInputFormatter({
     required this.maxDecimals,
@@ -187,23 +193,11 @@ class SignedDecimalInputFormatter extends TextInputFormatter {
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
-  ) {
-    final cleaned = sanitizeSignedDecimal(
-      newValue.text,
-      maxDecimals: maxDecimals,
-      signed: signed,
-    );
-    if (cleaned == newValue.text) return newValue;
-    final removed = newValue.text.length - cleaned.length;
-    final offset = (newValue.selection.baseOffset - removed).clamp(
-      0,
-      cleaned.length,
-    );
-    return TextEditingValue(
-      text: cleaned,
-      selection: TextSelection.collapsed(offset: offset),
-    );
-  }
+  ) => groupedDecimalEdit(
+    newValue,
+    (raw) =>
+        sanitizeSignedDecimal(raw, maxDecimals: maxDecimals, signed: signed),
+  );
 }
 
 /// 십진 문자열 → (정수 값, 소수 자릿수). 못 읽으면 null. 'U+2212' 빼기도 읽는다.
