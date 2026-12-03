@@ -335,7 +335,10 @@ void main() {
     ) async {
       await _pump(tester, const BudgetScreen());
       final marker = tester.getRect(find.byKey(const ValueKey('pace-marker')));
-      expect(marker.width, 2);
+      expect(
+        marker.width,
+        moreOrLessEquals(2),
+      ); // 표시선 자리(오늘 비율)에 따라 부동소수 끝자리가 흔들린다
       expect(marker.height, 14);
       final bar = tester.getRect(find.byType(PProgressBar).at(1));
       expect(bar.height, 8);
