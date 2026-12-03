@@ -200,15 +200,20 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
   /// [child](상자 안 전체) 의 위아래 여백 · 바깥쪽 좌우 여백을 누르면 입력을 누른 것으로 넘긴다 — 캐럿이 누른 자리에
   /// 가장 가까운 곳에 놓이고 길게 누르기 · 끌기도 입력이 받는다. 앞 · 뒤에 붙이개가 있으면 그쪽 여백은 붙이개의
   /// 것이라 넘기지 않는다([extendStart] · [extendEnd] — 그 자리는 상자가 받아 포커스만 옮긴다).
+  ///
+  /// [leadingTargetKey] 는 앞 붙이개 자리의 단추(부호 단추)다 — 그 단추의 보이는 상자 둘레 44(상자 밖은 자른다)를 누르면 입력보다
+  /// 먼저 그 단추가 받는다. 넓힌 자리가 입력 글의 왼쪽 끝을 덮어도 캐럿을 옮기지 않고 단추를 누른다(input.md 음수를 받는 금액).
   @protected
   Widget editableHitArea({
     required bool extendStart,
     required bool extendEnd,
+    GlobalKey? leadingTargetKey,
     required Widget child,
   }) => _EditableHitArea(
     editableKey: _editableKey,
     extendStart: extendStart,
     extendEnd: extendEnd,
+    leadingTargetKey: leadingTargetKey,
     child: child,
   );
 
@@ -356,6 +361,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
     ValueChanged<String>? onSubmitted,
     Iterable<String>? autofillHints,
     List<String?> describedAffixes = const [],
+    List<TextInputFormatter>? inputFormatters,
   }) {
     final l10n = AppLocalizations.of(context);
     final placeholder = widget.placeholder;
@@ -394,7 +400,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
           maxLength: maxGraphemeCount,
           maxLengthEnforcement:
               MaxLengthEnforcement.truncateAfterCompositionEnds,
-          inputFormatters: widget.inputFormatters,
+          inputFormatters: inputFormatters ?? widget.inputFormatters,
           onChanged: widget.onChanged,
           onSubmitted: onSubmitted,
           onTapOutside: _handleTapOutside,
@@ -448,12 +454,14 @@ class _EditableHitArea extends SingleChildRenderObjectWidget {
     required this.editableKey,
     required this.extendStart,
     required this.extendEnd,
+    this.leadingTargetKey,
     required super.child,
   });
 
   final GlobalKey editableKey;
   final bool extendStart;
   final bool extendEnd;
+  final GlobalKey? leadingTargetKey;
 
   @override
   _RenderEditableHitArea createRenderObject(BuildContext context) =>
@@ -461,6 +469,7 @@ class _EditableHitArea extends SingleChildRenderObjectWidget {
         editableKey: editableKey,
         extendStart: extendStart,
         extendEnd: extendEnd,
+        leadingTargetKey: leadingTargetKey,
         textDirection: Directionality.of(context),
       );
 
@@ -473,6 +482,7 @@ class _EditableHitArea extends SingleChildRenderObjectWidget {
       ..editableKey = editableKey
       ..extendStart = extendStart
       ..extendEnd = extendEnd
+      ..leadingTargetKey = leadingTargetKey
       ..textDirection = Directionality.of(context);
   }
 }
@@ -482,17 +492,24 @@ class _RenderEditableHitArea extends RenderProxyBox {
     required this.editableKey,
     required this.extendStart,
     required this.extendEnd,
+    required this.leadingTargetKey,
     required this.textDirection,
   });
 
   GlobalKey editableKey;
   bool extendStart;
   bool extendEnd;
+  GlobalKey? leadingTargetKey;
   TextDirection textDirection;
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (!size.contains(position)) return false;
+    // 앞 단추의 넓힌 영역(보이는 상자 둘레 44, 상자 밖은 이미 위에서 잘랐다)이 먼저다 — 입력 글 왼쪽 끝을 덮어도 단추가 받는다
+    if (_hitLeadingTarget(result, position)) {
+      result.add(BoxHitTestEntry(this, position));
+      return true;
+    }
     // 붙이개 · 지우기 · 입력을 바로 누른 것이 먼저다
     if (hitTestChildren(result, position: position)) {
       result.add(BoxHitTestEntry(this, position));
@@ -522,6 +539,36 @@ class _RenderEditableHitArea extends RenderProxyBox {
     );
     if (hit) result.add(BoxHitTestEntry(this, position));
     return hit;
+  }
+
+  bool _hitLeadingTarget(BoxHitTestResult result, Offset position) {
+    final target = leadingTargetKey?.currentContext?.findRenderObject();
+    if (target is! RenderBox || !target.attached || !target.hasSize) {
+      return false;
+    }
+    final offset = target.localToGlobal(Offset.zero, ancestor: this);
+    final box = offset & target.size;
+    final dx = math.max(0.0, (PTouch.min - box.width) / 2);
+    final dy = math.max(0.0, (PTouch.min - box.height) / 2);
+    final area = Rect.fromLTRB(
+      box.left - dx,
+      box.top - dy,
+      box.right + dx,
+      box.bottom + dy,
+    );
+    if (!area.contains(position)) return false;
+    // 단추 안의 가장 가까운 점으로 — 단추의 누름 · 의미 노드가 받는다
+    return result.addWithPaintOffset(
+      offset: offset,
+      position: position,
+      hitTest: (result, local) => target.hitTest(
+        result,
+        position: Offset(
+          local.dx.clamp(0, math.max(0, target.size.width - 0.5)),
+          local.dy.clamp(0, math.max(0, target.size.height - 0.5)),
+        ),
+      ),
+    );
   }
 }
 

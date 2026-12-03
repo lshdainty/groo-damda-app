@@ -7215,6 +7215,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dsInputClear => 'Clear';
 
   @override
+  String get dsInputSignNegative => 'Negative';
+
+  @override
   String get fixedSwitchExpense => 'Fixed expense';
 
   @override

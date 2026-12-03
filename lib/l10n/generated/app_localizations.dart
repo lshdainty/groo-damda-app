@@ -12103,6 +12103,12 @@ abstract class AppLocalizations {
   /// **'지우기'**
   String get dsInputClear;
 
+  /// Input — 음수를 받는 금액 칸 앞의 부호 단추(+ · −) 이름. 켜지면 음수다(input.md 음수를 받는 금액)
+  ///
+  /// In ko, this message translates to:
+  /// **'음수'**
+  String get dsInputSignNegative;
+
   /// No description provided for @fixedSwitchExpense.
   ///
   /// In ko, this message translates to:

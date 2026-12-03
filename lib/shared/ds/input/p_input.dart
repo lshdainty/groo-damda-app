@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/input/text_control.dart';
 
 const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
@@ -93,6 +94,8 @@ const _InputSize _underlineMedium = (
 ///   에 빈 값) 입력에 포커스를 둔다. 누르는 영역은 44 까지 넓힌다. 키보드 이동 순서에는 없다.
 /// 상자 어디를 눌러도 입력으로 포커스가 간다 — 입력이 상자 높이를 채우고 맨 앞 · 맨 뒤면 좌우 여백까지 차지해, 그
 /// 여백을 누르면 가장 가까운 글자에 캐럿이 놓인다. 붙이개 · 그 사이를 누르면 포커스만 옮긴다.
+/// 부호 단추([signToggle]) — 음수가 정상인 금액 칸(잔액 · 예수금 · 외화 예수금)에만 앞 붙이개 자리에 "+" · "−"(U+2212)를 둔다
+///   (input.md 음수를 받는 금액). 제어형이다 — 부호는 [negative] 가 쥐고 바뀌면 [onNegativeChanged] 로 알린다. 칸에는 절댓값만 남는다.
 class PInput extends PTextControl {
   const PInput({
     super.key,
@@ -124,6 +127,9 @@ class PInput extends PTextControl {
     this.autofillHints,
     this.tabularFigures = false,
     this.placeholderKeepsColorWhenDisabled = false,
+    this.signToggle = false,
+    this.negative = false,
+    this.onNegativeChanged,
   });
 
   final PInputVariant variant;
@@ -171,12 +177,34 @@ class PInput extends PTextControl {
   /// 그대로다(input-otp.yaml disabled placeholder.foreground, 2026-10-17 사용자 결정 01T-013).
   final bool placeholderKeepsColorWhenDisabled;
 
+  /// 부호 단추 — 음수가 정상인 금액 칸에만. 앞 붙이개 자리에 지금 부호(기본 "+")를 두고, 누르면 부호만 바뀐다(초점은 칸에 남아
+  /// 화면 키보드가 내려가지 않는다). 칸에 친 · 붙여 넣은 '-' · '−' 는 "−" 로, '+' 는 "+" 로 옮기고 칸에는 숫자만 남긴다.
+  final bool signToggle;
+
+  /// 부호 단추가 켜졌나(음수) — 제어형. 값이 비었거나 0 이어도 그대로 둔다. 저장할 때 0 은 부호 없이 0 이다(부르는 쪽 몫).
+  final bool negative;
+
+  /// 부호가 바뀔 때 — 단추를 누르거나 칸에 부호를 치거나 붙여 넣었을 때.
+  final ValueChanged<bool>? onNegativeChanged;
+
   @override
   State<PInput> createState() => _PInputState();
 }
 
 class _PInputState extends PTextControlState<PInput> {
   final GlobalKey _clearKey = GlobalKey();
+  final GlobalKey _signKey = GlobalKey();
+
+  /// 칸에 들어온 부호를 단추로 옮기는 포매터 — 다른 포매터(쉼표 · 상한)보다 먼저 돈다. 한 번만 만든다.
+  late final _SignInputFormatter _signFormatter = _SignInputFormatter(
+    _handleTypedSign,
+  );
+
+  void _handleTypedSign(bool negative) {
+    if (negative != widget.negative) widget.onNegativeChanged?.call(negative);
+  }
+
+  void _toggleSign() => widget.onNegativeChanged?.call(!widget.negative);
 
   /// 상자를 눌렀다 — 지우기 버튼의 넓힌 영역(44)이면 지우고, 아니면 입력으로 포커스.
   void _handleBoxTap(TapUpDetails details) {
@@ -225,6 +253,10 @@ class _PInputState extends PTextControlState<PInput> {
     );
     final iconColor = disabled ? c.fgDisabled : c.fgNeutralMuted;
     final showClear = widget.clearable && !isEmpty && !disabled && !readOnly;
+    final hasPrefix =
+        widget.signToggle ||
+        widget.prefixIcon != null ||
+        widget.prefixText != null;
 
     Widget icon(IconData data) => ExcludeSemantics(
       child: Icon(data, size: s.icon, color: iconColor),
@@ -237,6 +269,21 @@ class _PInputState extends PTextControlState<PInput> {
     final row = Row(
       spacing: s.gap,
       children: [
+        // 부호 단추 — 값과 같은 글자 · 색(부호도 값의 일부다), 막히면 fg-disabled(input.yaml signToggle)
+        if (widget.signToggle)
+          _SignToggle(
+            key: _signKey,
+            negative: widget.negative,
+            enabled: !disabled && !readOnly,
+            disabled: disabled,
+            style: s.text.copyWith(
+              color: disabled ? c.fgDisabled : c.fgNeutral,
+              fontWeight: FontWeight.w400,
+              fontFeatures: widget.tabularFigures ? _tabular : null,
+            ),
+            label: l10n.dsInputSignNegative,
+            onToggle: _toggleSign,
+          ),
         if (widget.prefixIcon != null) icon(widget.prefixIcon!),
         if (widget.prefixText != null) affix(widget.prefixText!),
         Expanded(
@@ -265,6 +312,9 @@ class _PInputState extends PTextControlState<PInput> {
             onSubmitted: widget.onSubmitted,
             autofillHints: widget.autofillHints,
             describedAffixes: [widget.prefixText, widget.suffixText],
+            inputFormatters: widget.signToggle
+                ? [_signFormatter, ...?widget.inputFormatters]
+                : null,
           ),
         ),
         if (widget.suffixText != null) affix(widget.suffixText!),
@@ -301,8 +351,8 @@ class _PInputState extends PTextControlState<PInput> {
               constraints: BoxConstraints(minHeight: s.minHeight),
               // 입력이 상자 높이를 채우고, 맨 앞 · 맨 뒤면 좌우 여백까지 차지한다
               child: editableHitArea(
-                extendStart:
-                    widget.prefixIcon == null && widget.prefixText == null,
+                extendStart: !hasPrefix,
+                leadingTargetKey: widget.signToggle ? _signKey : null,
                 extendEnd:
                     widget.suffixText == null &&
                     widget.suffixIcon == null &&
@@ -351,6 +401,183 @@ class _ClearButton extends StatelessWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: Icon(LucideIcons.circleX, size: size, color: color),
+      ),
+    );
+  }
+}
+
+/// 칸에 들어온 부호를 단추로 옮긴다 — '-' · '−'(U+2212)가 하나라도 있으면 음수, '+' 만 있으면 양수로 알리고 칸에서는 부호를
+/// 모두 지운다(붙여 넣은 "−1,234" · "-1234" 도). 캐럿 · 선택은 지운 부호만큼 당긴다(웹 레시피와 같은 셈).
+class _SignInputFormatter extends TextInputFormatter {
+  _SignInputFormatter(this.onSign);
+
+  final ValueChanged<bool> onSign;
+
+  static final RegExp _signs = RegExp('[-\u2212+]');
+  static final RegExp _minus = RegExp('[-\u2212]');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    if (!_signs.hasMatch(text)) return newValue;
+    int strip(int offset) => text
+        .substring(0, offset.clamp(0, text.length))
+        .replaceAll(_signs, '')
+        .length;
+    final digits = text.replaceAll(_signs, '');
+    final sel = newValue.selection;
+    onSign(_minus.hasMatch(text));
+    return TextEditingValue(
+      text: digits,
+      selection: sel.isValid
+          ? TextSelection(
+              baseOffset: strip(sel.baseOffset),
+              extentOffset: strip(sel.extentOffset),
+            )
+          : TextSelection.collapsed(offset: digits.length),
+    );
+  }
+}
+
+/// 부호 단추 — 앞 붙이개 자리의 "+" · "−". 바탕 상자 · 누름 바탕이 없고 켬 · 끔은 글로만 보인다(input.yaml signToggle).
+///
+/// 폭은 두 글자 중 넓은 쪽을 재어 고정한다 — 부호를 바꿔도 숫자가 밀리지 않는다. 누르는 영역 44 는 상자가 넓혀 받는다
+/// ([PTextControlState.editableHitArea] 의 leadingTargetKey). 손가락 · 마우스로 누르면 초점을 가져가지 않아 칸의 초점 · 화면
+/// 키보드가 그대로다. 키보드로는 칸 바로 앞에서 초점을 받고 Space · Enter 로 바꾸며, 그때만 Button 과 같은 링을 보이는 글 상자
+/// 둘레에 그린다. 읽는 이름은 "음수" 로 고정하고 켜지면 음수다(toggled) — 부호 글은 읽지 않는다.
+class _SignToggle extends StatefulWidget {
+  const _SignToggle({
+    super.key,
+    required this.negative,
+    required this.enabled,
+    required this.disabled,
+    required this.style,
+    required this.label,
+    required this.onToggle,
+  });
+
+  final bool negative;
+
+  /// 누를 수 있나 — 막힘 · 읽기 전용이면 지금 부호만 보인다.
+  final bool enabled;
+
+  /// 막힌 칸인가 — 커서가 not-allowed 다(읽기 전용은 기본 커서).
+  final bool disabled;
+  final TextStyle style;
+  final String label;
+  final VoidCallback onToggle;
+
+  @override
+  State<_SignToggle> createState() => _SignToggleState();
+}
+
+/// 부호 글 — 더하기 · 빼기(U+2212).
+const String _plus = '+';
+const String _minusSign = '\u2212';
+
+class _SignToggleState extends State<_SignToggle> {
+  bool _focused = false;
+  bool _ringVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
+    super.dispose();
+  }
+
+  void _onHighlightMode(FocusHighlightMode mode) {
+    final next = _focused && mode == FocusHighlightMode.traditional;
+    if (mounted && next != _ringVisible) setState(() => _ringVisible = next);
+  }
+
+  /// 두 글자 중 넓은 폭 — 지금 글자 크기 설정 · 글꼴로 잰다.
+  double _width(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    double measure(String glyph) {
+      final painter = TextPainter(
+        text: TextSpan(text: glyph, style: widget.style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    return math.max(measure(_plus), measure(_minusSign));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.enabled;
+    final toggle = enabled ? widget.onToggle : null;
+    return Semantics(
+      container: true,
+      button: true,
+      toggled: widget.negative,
+      enabled: enabled,
+      focusable: enabled,
+      focused: enabled && _focused,
+      label: widget.label,
+      onTap: toggle,
+      excludeSemantics: true,
+      child: CallbackShortcuts(
+        bindings: {
+          if (enabled) ...{
+            const SingleActivator(LogicalKeyboardKey.space): widget.onToggle,
+            const SingleActivator(LogicalKeyboardKey.enter): widget.onToggle,
+            const SingleActivator(LogicalKeyboardKey.numpadEnter):
+                widget.onToggle,
+          },
+        },
+        child: Focus(
+          canRequestFocus: enabled,
+          skipTraversal: !enabled,
+          onFocusChange: (focused) {
+            _focused = focused;
+            final next = focused && keyboardHighlight();
+            if (next != _ringVisible) setState(() => _ringVisible = next);
+          },
+          child: MouseRegion(
+            cursor: enabled
+                ? SystemMouseCursors.click
+                : widget.disabled
+                ? SystemMouseCursors.forbidden
+                : MouseCursor.defer,
+            // 손가락 · 마우스 누름은 초점을 가져가지 않는다 — 칸의 초점 · 화면 키보드가 그대로다
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: toggle,
+              child: PFocusRing(
+                visible: _ringVisible && enabled,
+                style: const PFocusRingStyle(),
+                child: SizedBox(
+                  key: const ValueKey('input-sign-toggle'),
+                  width: _width(context),
+                  child: Text(
+                    widget.negative ? _minusSign : _plus,
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: widget.style,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

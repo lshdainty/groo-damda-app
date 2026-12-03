@@ -6772,6 +6772,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dsInputClear => '지우기';
 
   @override
+  String get dsInputSignNegative => '음수';
+
+  @override
   String get fixedSwitchExpense => '고정 지출';
 
   @override

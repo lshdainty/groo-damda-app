@@ -4122,6 +4122,10 @@
   "@dsInputClear": {
     "description": "Input — 값을 한 번에 지우는 버튼(원 X 아이콘)의 이름"
   },
+  "dsInputSignNegative": "음수",
+  "@dsInputSignNegative": {
+    "description": "Input — 음수를 받는 금액 칸 앞의 부호 단추(+ · −) 이름. 켜지면 음수다(input.md 음수를 받는 금액)"
+  },
   "fixedSwitchExpense": "고정 지출",
   "fixedSwitchIncome": "고정 수입",
   "fixedHintExpense": "월세 · 통신비처럼 매달 나가는 돈이에요. 통계에서 따로 나눠 볼 수 있어요.",
