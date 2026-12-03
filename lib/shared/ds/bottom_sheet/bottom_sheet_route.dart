@@ -300,9 +300,17 @@ class _SheetHostState extends State<_SheetHost>
   /// 그래서 시트 안 초점이 글 입력 칸이 아닌데 키보드가 (다시) 차오르면 한 번 더 내린다 — 초점이 옮겨질 때 키보드가 남아 있거나,
   /// 키보드가 커지기 시작할 때. 글 입력 칸에 초점이 있으면 건드리지 않는다(글 입력 칸끼리 옮겨도 키보드가 깜빡이지 않는다).
   /// 글 입력 칸을 떠나는 이동은 Flutter 가 이미 내리고, 키보드가 다 내려간 뒤의 이동은 보낼 것이 없다.
+  ///
+  /// 초점이 라우트 범위 자체로 떨어지면(입력 칸이 빈 곳 탭으로 초점을 놓음 — unfocus 범위) 시트 몸통이 받는다 — 다른 칸으로
+  /// 옮기지 않으면서 Esc · 뒤로 가기가 시트에 계속 닿는다(groo-design #282).
   void _onPrimaryFocus() {
     final primary = FocusManager.instance.primaryFocus;
     if (identical(primary, _lastPrimary)) return; // 강조 방식만 바뀌었다
+    if (primary != null &&
+        identical(primary, _sheetFocus.enclosingScope) &&
+        _sheetFocus.canRequestFocus) {
+      _sheetFocus.requestFocus();
+    }
     final wasTyped = _lastTyped;
     _lastPrimary = primary;
     _lastTyped = _typesText(primary);

@@ -263,7 +263,7 @@ void main() {
     final (ime, name, _) = await _open(tester);
 
     // 키보드를 다 내린 뒤 다시 누른다
-    name.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+    name.unfocus(disposition: UnfocusDisposition.scope);
     await tester.pump();
     await ime.run(tester, const Duration(seconds: 1));
     expect(ime.inset, 0);
