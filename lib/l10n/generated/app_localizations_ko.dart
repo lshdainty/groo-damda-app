@@ -4386,9 +4386,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get presetSearch => '프리셋 검색';
 
   @override
-  String get presetNoResult => '찾는 프리셋이 없어요.';
-
-  @override
   String get presetAdd => '프리셋 추가';
 
   @override

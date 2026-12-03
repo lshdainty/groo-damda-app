@@ -14,7 +14,6 @@ import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
-import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/forms/search_match.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 
@@ -60,7 +59,6 @@ class _PresetPickBodyState extends ConsumerState<PresetPickBody> {
 
   Widget _build(BuildContext context, {required bool bounded}) {
     final l = AppLocalizations.of(context);
-    final c = context.colors;
     final catsAsync = ref.watch(categoriesProvider);
     final masked = ref.watch(hideCardProvider('etc.preset'));
     if (!catsAsync.hasValue) {
@@ -134,17 +132,21 @@ class _PresetPickBodyState extends ConsumerState<PresetPickBody> {
     ]..sort((a, b) => (b.useCount ?? 0).compareTo(a.useCount ?? 0));
     final Widget results;
     if (shown.isEmpty) {
-      results = Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: PSpacing.globalGutter,
-          vertical: PSpacing.x3,
-        ),
-        child: PText(
-          l.presetNoResult,
-          textAlign: TextAlign.center,
-          style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
-        ),
+      // 검색 0건 — 결과 자리에 Result Section medium(result-section.md 「검색 0건」 — search-x · 버튼 없음, 제목은 검색어로
+      // 만든다. 바뀌면 보조 기술이 한 번 읽는다). Searchable List 의 0건과 같은 글이다. 결과 자리 안이라 높이가 정해진 자리에서
+      // 내용이 남는 높이보다 길면(큰 글자 · 키보드) 그 안에서 스크롤한다 — 검색칸은 위에 붙어 있다
+      final empty = PResultSection(
+        kind: PResultKind.empty,
+        size: PResultSize.medium,
+        icon: LucideIcons.searchX,
+        title: l.assetSearchEmpty(_query.trim()),
       );
+      results = bounded
+          ? SingleChildScrollView(
+              key: const ValueKey('preset-pick-empty'),
+              child: empty,
+            )
+          : empty;
     } else {
       final list = PList(
         semanticLabel: l.presetPickTitle,

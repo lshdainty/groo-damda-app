@@ -8035,12 +8035,6 @@ abstract class AppLocalizations {
   /// **'프리셋 검색'**
   String get presetSearch;
 
-  /// No description provided for @presetNoResult.
-  ///
-  /// In ko, this message translates to:
-  /// **'찾는 프리셋이 없어요.'**
-  String get presetNoResult;
-
   /// No description provided for @presetAdd.
   ///
   /// In ko, this message translates to:

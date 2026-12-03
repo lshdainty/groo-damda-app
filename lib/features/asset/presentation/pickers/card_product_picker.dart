@@ -53,12 +53,13 @@ class CardProductSheet extends ConsumerStatefulWidget {
 }
 
 class _CardProductSheetState extends ConsumerState<CardProductSheet> {
-  /// 서버로 보낸 검색어 — 마지막 입력 뒤 300ms 에 한 번 바뀐다.
+  /// 친 대로의 검색어와 서버로 보낸 검색어 — 보낸 쪽은 마지막 입력 뒤 300ms 에 한 번 바뀐다.
+  String _typed = '';
   String _sent = '';
   bool _includeDiscontinued = false;
 
-  /// 받는 동안 보이는 앞 결과 — 처음만 스켈레톤이다.
-  List<CardCatalogSummary>? _last;
+  /// 마지막으로 받은 응답 — 다음 응답을 받는 동안 1초까지 둔다(searchable-list.md 「서버 검색은 300ms 기다립니다」).
+  List<CardCatalogSummary> _last = const [];
 
   @override
   Widget build(BuildContext context) {
@@ -71,49 +72,59 @@ class _CardProductSheetState extends ConsumerState<CardProductSheet> {
       size: 40,
     );
     final async = ref.watch(cardCatalogPageProvider(key));
-    final items = async.value?.content;
-    if (items != null) _last = items;
-    final shown = items ?? _last;
+    // 친 글자가 아직 안 나갔으면(마지막 입력 뒤 300ms · 한글을 조합하며 글자가 바뀌는 동안) 받는 중이다 — 지금 보이는
+    // 응답은 옛 검색어의 것이라 "없음" 이 아니다
+    final waiting = _typed.trim() != _sent.trim();
+    final fresh = waiting ? null : async.value?.content;
+    if (fresh != null) _last = fresh;
+    // 실패는 0건이 아니다 — 지금 검색어가 실패했으면 실패 갈래(다시 시도). 다시 시도하는 동안에도 안내를 두고 버튼만 로딩이다
+    final failed = !waiting && async.hasError && !async.hasValue;
 
-    Widget result;
-    if (shown == null && async.hasError) {
+    Widget list(List<CardCatalogSummary> items) => PSearchableListResults(
+      scrollFog: true,
+      semanticLabel: l.assetCardProduct,
+      children: [
+        for (final c in items)
+          PSearchableListItem(
+            value: '${c.rowId}',
+            title: c.cardName,
+            prefix: PCardArt(
+              issuer: c.company?.name ?? '',
+              name: c.cardName,
+              image: c.imgUrl != null && c.imgUrl!.isNotEmpty
+                  ? NetworkImage(c.imgUrl!)
+                  : null,
+              width: 56,
+            ),
+            detailChild: _Detail(item: c),
+          ),
+      ],
+    );
+
+    final Widget result;
+    if (failed) {
       result = PSearchableListError(
         title: l.assetSearchFailed,
         retryLabel: l.actionRetry,
         retrying: async.isLoading,
         onRetry: () => ref.invalidate(cardCatalogPageProvider(key)),
       );
-    } else if (shown == null) {
-      result = const PSearchableListSkeleton(
+    } else if (fresh == null) {
+      // 받는 동안 — 이전 결과가 있으면 1초까지 그대로, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤
+      result = PSearchableListSkeleton(
         prefix: PSearchableListSkeletonPrefix.cardArt,
+        previous: _last.isEmpty ? null : list(_last),
       );
-    } else if (shown.isEmpty) {
+    } else if (fresh.isEmpty) {
+      // 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만
       result = PSearchableListEmpty(
         titleBuilder: (q) => l.assetSearchEmpty(q),
         description: l.assetCardEmptyHint,
       );
     } else {
-      result = PSearchableListResults(
-        scrollFog: true,
-        semanticLabel: l.assetCardProduct,
-        children: [
-          for (final c in shown)
-            PSearchableListItem(
-              value: '${c.rowId}',
-              title: c.cardName,
-              prefix: PCardArt(
-                issuer: c.company?.name ?? '',
-                name: c.cardName,
-                image: c.imgUrl != null && c.imgUrl!.isNotEmpty
-                    ? NetworkImage(c.imgUrl!)
-                    : null,
-                width: 56,
-              ),
-              detailChild: _Detail(item: c),
-            ),
-        ],
-      );
+      result = list(fresh);
     }
+    final shown = fresh ?? _last;
 
     return PBottomSheetContent(
       title: l.assetPickCardTitle,
@@ -127,9 +138,11 @@ class _CardProductSheetState extends ConsumerState<CardProductSheet> {
         child: PSearchableList(
           focusNode: widget.searchFocus,
           defaultValue: widget.currentRowId?.toString(),
+          onQueryChanged: (q) => setState(() => _typed = q),
           onSearch: (q) => setState(() => _sent = q),
           onValueChanged: (v) {
-            final picked = shown?.where((c) => '${c.rowId}' == v).firstOrNull;
+            // 받는 동안 1초까지 보이는 이전 결과도 고를 수 있다
+            final picked = shown.where((c) => '${c.rowId}' == v).firstOrNull;
             if (picked != null) PBottomSheet.of(context).close(picked);
           },
           children: [
