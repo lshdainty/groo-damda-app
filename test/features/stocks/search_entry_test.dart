@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,15 +15,23 @@ import 'package:groo_damda_app/shared/ds/searchable_list/p_searchable_list.dart'
 Future<void> _pump(
   WidgetTester t, {
   List<StockMasterItem> results = const [],
+  Future<List<StockMasterItem>>? pending,
+  double scale = 1,
 }) => t.pumpWidget(
   ProviderScope(
     overrides: [
       stockSearchResultProvider.overrideWith(
-        (ref, q) async => q.trim().isEmpty ? [] : results,
+        (ref, q) => q.trim().isEmpty
+            ? Future.value(<StockMasterItem>[])
+            : pending ?? Future.value(results),
       ),
     ],
     child: MaterialApp(
       theme: GrooTheme.light(),
+      builder: (c, child) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
       locale: const Locale('ko'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -130,4 +140,26 @@ void main() {
     expect(body.pixels, 0);
     expect(t.getTopLeft(field).dy, top, reason: '검색칸은 제자리다');
   });
+
+  // 불러오는 줄은 결과 자리(Searchable List 의 본문)다 — 높이가 정해진 시트의 남는 높이 안에 서야 큰 글자에서 넘치지 않는다
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('불러오는 동안 넘치지 않는다 · 글자 ${scale * 100}%', (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final gate = Completer<List<StockMasterItem>>();
+      await _pump(t, pending: gate.future, scale: scale);
+      await t.tap(find.byKey(const ValueKey('stocks-search-entry')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), '가나');
+      await t.pump(const Duration(milliseconds: 400));
+      // 옛 결과를 1초 두고 스켈레톤, 스켈레톤은 다시 1초 뒤에 보인다
+      await t.pump(const Duration(milliseconds: 1100));
+      await t.pump(const Duration(milliseconds: 1100));
+      expect(find.byType(PSearchableListSkeleton), findsOneWidget);
+      expect(t.takeException(), isNull);
+      gate.complete(const []);
+      await t.pumpAndSettle();
+    });
+  }
 }
