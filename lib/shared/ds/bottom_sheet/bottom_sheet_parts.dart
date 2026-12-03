@@ -132,7 +132,9 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
     super.keepScrollOffset,
     super.oldPosition,
     super.debugLabel,
-  });
+  }) {
+    FocusManager.instance.addListener(_onFocusChanged);
+  }
 
   _BodyRevealInset? get _inset =>
       context.storageContext.getInheritedWidgetOfExactType<_BodyRevealInset>();
@@ -177,18 +179,30 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
           .bottom ??
       0;
 
-  // 초점이 이 본문 안의 글 입력 칸이면 드러낼 칸으로 기억한다(키보드 순회가 드러낸 칸과 같은 자리 — 초점 노드의 RenderObject)
-  void _rememberFocusedTextInput() {
+  // 초점이 이 본문 안의 글 입력 칸이면 드러낼 칸으로 기억한다(키보드 순회가 드러낸 칸과 같은 자리 — 초점 노드의 RenderObject).
+  // 기억했으면 참
+  bool _rememberFocusedTextInput() {
     final focus = FocusManager.instance.primaryFocus?.context;
-    if (focus == null || !_isTextInput(focus)) return;
+    if (focus == null || !_isTextInput(focus)) return false;
     final body = context.storageContext;
     var inBody = false;
     focus.visitAncestorElements((e) {
       inBody = identical(e, body);
       return !inBody;
     });
-    if (!inBody) return;
+    if (!inBody) return false;
     _revealed = focus.findRenderObject();
+    return true;
+  }
+
+  // 키보드가 이미 떠 있는 채 본문 안 다른 글 입력 칸으로 초점이 옮겨 오면(손가락 탭 포함) 키보드 높이 · 칸 높이가 그대로라
+  // 위 applyViewportDimension 을 지나지 않는다 — 초점이 바뀔 때 그 칸을 기억하고, 글 입력 칸이 제 커서를 움직인 뒤(_revealAgain 이
+  // 그 움직임이 끝나길 기다린다) Field 한 벌을 가까운 쪽으로 맞춘다(DESIGN.md 화면 키보드 첫 줄 — groo-design #282 "초점 칸 전체
+  // 보이기는 손가락 탭이든 Tab 이든 같다"). 키보드가 없으면(마우스 · 하드웨어 키보드) 지나지 않는다 — 마우스 누름은 그대로다.
+  // 이미 보이는 칸은 그대로, 긴 여러 줄 입력은 커서 기준, 손으로 끌면 잊는 규칙은 _revealAgain · drag 가 그대로 맡는다
+  void _onFocusChanged() {
+    if (_disposed || _keyboardInset() <= 0) return;
+    if (_rememberFocusedTextInput()) _scheduleRevealAgain();
   }
 
   static bool _isTextInput(BuildContext focus) =>
@@ -271,6 +285,7 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
   void dispose() {
     _disposed = true;
     _revealed = null;
+    FocusManager.instance.removeListener(_onFocusChanged);
     _stopWaitingIdle();
     super.dispose();
   }
