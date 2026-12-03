@@ -27,8 +27,8 @@ Widget loadingRegion(
   child: const SizedBox.shrink(),
 );
 
-/// 주요 화면(홈 · 가계부 · 자산 · 통계 · 예산 · 캘린더)의 기다리는 영역 — 5초에 화면에도 "평소보다 오래 걸리고 있어요." 를
-/// 더한다. 나머지 화면은 [loadingRegion](보조 기술 알림만, 화면 글은 B6 에서 정한다).
+/// 화면의 첫 기다리는 영역 — 5초에 화면에도 "평소보다 오래 걸리고 있어요." 를 더한다. 한 화면에 한 번이고 고르기 시트도
+/// 열려 있는 동안은 시트가 곧 화면이다(skeleton.md). 나머지 영역은 [loadingRegion](보조 기술 알림만).
 Widget loadingRegionWithText(Widget skeleton, {bool bleed = false}) =>
     loadingRegion(skeleton, slowText: true, bleed: bleed);
 
