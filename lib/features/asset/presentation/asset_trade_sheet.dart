@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -186,7 +186,9 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   /// 보유 목록은 편집할 때마다 통째로 재생성돼서 rowId 로는 거래를 묶을 수 없다.
   String get _holdingKey => (_h.linked ? _h.tossSymbol : _h.holdingName) ?? '';
 
-  double get _qty => double.tryParse(_qtyCtrl.text.trim()) ?? 0;
+  /// 수량 칸의 글에서 쉼표를 뗀 값 — 요청 · 미리보기에 싣는 글이다(칸에는 천 단위 쉼표가 찍혀 있다).
+  String get _qtyText => holdingQtyText(_qtyCtrl.text) ?? '';
+  double get _qty => double.tryParse(_qtyText) ?? 0;
   int get _amount => int.tryParse(_amountCtrl.text.replaceAll(',', '')) ?? 0;
   int get _fee => int.tryParse(_feeCtrl.text.replaceAll(',', '')) ?? 0;
 
@@ -228,7 +230,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
         holdingType: _h.holdingType.wire,
         holdingKey: _holdingKey,
         linked: _h.linked,
-        quantity: _qtyCtrl.text.trim(),
+        quantity: _qtyText,
         amount: _amount,
         fee: _fee,
         // 거래일은 안 보낸다 — 저장과 같은 규칙이라야 미리보기가 맞는다(_submit 참조).
@@ -249,7 +251,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   String _previewKey() => [
     _type,
     _holdingKey,
-    _qtyCtrl.text.trim(),
+    _qtyText,
     _amount,
     _fee,
     _sendSettlementId,
@@ -286,7 +288,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
       c.addListener(_sync);
     }
     // 적용 환율 칸은 달러 예수금 줄의 환율로 채워 연다 — 그 칸이 비어 있지 않은 건 쓴 값이 아니다
-    _fxRateCtrl.text = _fxLine?.exchangeRate ?? '';
+    _fxRateCtrl.text = groupDecimal(_fxLine?.exchangeRate ?? '');
     final initialRate = _fxRateCtrl.text;
     widget.probe.dirty = () =>
         _qtyCtrl.text.isNotEmpty ||
@@ -350,7 +352,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
         holdingType: _h.holdingType.wire,
         holdingKey: _holdingKey,
         linked: _h.linked,
-        quantity: _qtyCtrl.text.trim(),
+        quantity: _qtyText,
         amount: _amount,
         fee: _fee,
         // 거래일은 **안 보낸다.** 이 시트엔 날짜 칸이 없어 보낼 수 있는 값이
@@ -623,9 +625,8 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
+                // 쓰는 동안 천 단위 쉼표(input.md 숫자 · 금액) — 보낼 때는 [_qtyText] 로 뗀다
+                inputFormatters: const [HoldingQtyInputFormatter()],
                 tabularFigures: true,
                 placeholder: '0',
               ),

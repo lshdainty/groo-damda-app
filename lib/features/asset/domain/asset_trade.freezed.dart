@@ -18,9 +18,12 @@ mixin _$AssetTrade {
  int get rowId; int get assetRowId; String get tradeType;// 'OPENING' | 'BUY' | 'SELL'
  String? get holdingType;// 'STOCK' | 'GOLD' | 'CRYPTO'
 /// 종목 식별자 — 연동은 토스 종목코드, 미연동은 항목명.
- String get holdingKey; bool get linked;/// 종목 마스터의 한글 · 영문 이름 — 서버가 연동 거래에 채운다(미연동 · 못 찾으면 null). 다 판 종목처럼 보유 목록에
+ String get holdingKey; bool get linked;/// 종목 마스터의 한글 · 영문 이름 — 서버가 코드가 있는 거래(연동 · 검색으로 고른 수동 줄)에 채운다(코드 없음 · 못 찾으면 null). 다 판 종목처럼 보유 목록에
 /// 없을 때 거래 기록 이름을 여기서 고른다(`tradeHoldingName`).
- String? get nameKr; String? get nameEn;/// 소수 허용이라 문자열로 주고받는다(AssetHolding.quantity 와 같은 이유).
+ String? get nameKr; String? get nameEn;/// 이 매매가 가리키는 보유의 시장코드 · 종목코드 — 연동이면 [tossSymbol] 이 [holdingKey] 와 같고, 수동 매매도 보유 줄이
+/// 코드를 가졌으면 실린다(다 팔아 지워진 줄 포함). 없으면 null.
+ String? get marketCode; String? get tossSymbol;/// 이 매매가 가리키는 보유의 사용자 별칭(지워진 보유 포함) — 없으면 null. 이름 고르기의 맨 앞이다.
+ String? get holdingAlias;/// 소수 허용이라 문자열로 주고받는다(AssetHolding.quantity 와 같은 이유).
 /// 서버 계약이 BigDecimal 이라 JSON 숫자로 온다 — 컨버터 없이 캐스트하면 터진다.
 @JsonKey(fromJson: decimalStringFromJson) String? get quantity;/// 거래대금 — 수수료 제외.
  int? get amount; int? get fee;/// 실현손익 (매도 전용). 이익 양수 / 손실 음수.
@@ -40,16 +43,16 @@ $AssetTradeCopyWith<AssetTrade> get copyWith => _$AssetTradeCopyWithImpl<AssetTr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssetTrade&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.assetRowId, assetRowId) || other.assetRowId == assetRowId)&&(identical(other.tradeType, tradeType) || other.tradeType == tradeType)&&(identical(other.holdingType, holdingType) || other.holdingType == holdingType)&&(identical(other.holdingKey, holdingKey) || other.holdingKey == holdingKey)&&(identical(other.linked, linked) || other.linked == linked)&&(identical(other.nameKr, nameKr) || other.nameKr == nameKr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.fee, fee) || other.fee == fee)&&(identical(other.realizedPl, realizedPl) || other.realizedPl == realizedPl)&&(identical(other.tradeDate, tradeDate) || other.tradeDate == tradeDate)&&(identical(other.description, description) || other.description == description)&&(identical(other.settlementAssetRowId, settlementAssetRowId) || other.settlementAssetRowId == settlementAssetRowId)&&(identical(other.settlementCurrency, settlementCurrency) || other.settlementCurrency == settlementCurrency)&&(identical(other.fxAmount, fxAmount) || other.fxAmount == fxAmount)&&(identical(other.fxFee, fxFee) || other.fxFee == fxFee)&&(identical(other.fxRate, fxRate) || other.fxRate == fxRate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssetTrade&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.assetRowId, assetRowId) || other.assetRowId == assetRowId)&&(identical(other.tradeType, tradeType) || other.tradeType == tradeType)&&(identical(other.holdingType, holdingType) || other.holdingType == holdingType)&&(identical(other.holdingKey, holdingKey) || other.holdingKey == holdingKey)&&(identical(other.linked, linked) || other.linked == linked)&&(identical(other.nameKr, nameKr) || other.nameKr == nameKr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.holdingAlias, holdingAlias) || other.holdingAlias == holdingAlias)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.fee, fee) || other.fee == fee)&&(identical(other.realizedPl, realizedPl) || other.realizedPl == realizedPl)&&(identical(other.tradeDate, tradeDate) || other.tradeDate == tradeDate)&&(identical(other.description, description) || other.description == description)&&(identical(other.settlementAssetRowId, settlementAssetRowId) || other.settlementAssetRowId == settlementAssetRowId)&&(identical(other.settlementCurrency, settlementCurrency) || other.settlementCurrency == settlementCurrency)&&(identical(other.fxAmount, fxAmount) || other.fxAmount == fxAmount)&&(identical(other.fxFee, fxFee) || other.fxFee == fxFee)&&(identical(other.fxRate, fxRate) || other.fxRate == fxRate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,rowId,assetRowId,tradeType,holdingType,holdingKey,linked,nameKr,nameEn,quantity,amount,fee,realizedPl,tradeDate,description,settlementAssetRowId,settlementCurrency,fxAmount,fxFee,fxRate]);
+int get hashCode => Object.hashAll([runtimeType,rowId,assetRowId,tradeType,holdingType,holdingKey,linked,nameKr,nameEn,marketCode,tossSymbol,holdingAlias,quantity,amount,fee,realizedPl,tradeDate,description,settlementAssetRowId,settlementCurrency,fxAmount,fxFee,fxRate]);
 
 @override
 String toString() {
-  return 'AssetTrade(rowId: $rowId, assetRowId: $assetRowId, tradeType: $tradeType, holdingType: $holdingType, holdingKey: $holdingKey, linked: $linked, nameKr: $nameKr, nameEn: $nameEn, quantity: $quantity, amount: $amount, fee: $fee, realizedPl: $realizedPl, tradeDate: $tradeDate, description: $description, settlementAssetRowId: $settlementAssetRowId, settlementCurrency: $settlementCurrency, fxAmount: $fxAmount, fxFee: $fxFee, fxRate: $fxRate)';
+  return 'AssetTrade(rowId: $rowId, assetRowId: $assetRowId, tradeType: $tradeType, holdingType: $holdingType, holdingKey: $holdingKey, linked: $linked, nameKr: $nameKr, nameEn: $nameEn, marketCode: $marketCode, tossSymbol: $tossSymbol, holdingAlias: $holdingAlias, quantity: $quantity, amount: $amount, fee: $fee, realizedPl: $realizedPl, tradeDate: $tradeDate, description: $description, settlementAssetRowId: $settlementAssetRowId, settlementCurrency: $settlementCurrency, fxAmount: $fxAmount, fxFee: $fxFee, fxRate: $fxRate)';
 }
 
 
@@ -60,7 +63,7 @@ abstract mixin class $AssetTradeCopyWith<$Res>  {
   factory $AssetTradeCopyWith(AssetTrade value, $Res Function(AssetTrade) _then) = _$AssetTradeCopyWithImpl;
 @useResult
 $Res call({
- int rowId, int assetRowId, String tradeType, String? holdingType, String holdingKey, bool linked, String? nameKr, String? nameEn,@JsonKey(fromJson: decimalStringFromJson) String? quantity, int? amount, int? fee, int? realizedPl, String? tradeDate, String? description, int? settlementAssetRowId, String? settlementCurrency,@JsonKey(fromJson: decimalStringFromJson) String? fxAmount,@JsonKey(fromJson: decimalStringFromJson) String? fxFee,@JsonKey(fromJson: decimalStringFromJson) String? fxRate
+ int rowId, int assetRowId, String tradeType, String? holdingType, String holdingKey, bool linked, String? nameKr, String? nameEn, String? marketCode, String? tossSymbol, String? holdingAlias,@JsonKey(fromJson: decimalStringFromJson) String? quantity, int? amount, int? fee, int? realizedPl, String? tradeDate, String? description, int? settlementAssetRowId, String? settlementCurrency,@JsonKey(fromJson: decimalStringFromJson) String? fxAmount,@JsonKey(fromJson: decimalStringFromJson) String? fxFee,@JsonKey(fromJson: decimalStringFromJson) String? fxRate
 });
 
 
@@ -77,7 +80,7 @@ class _$AssetTradeCopyWithImpl<$Res>
 
 /// Create a copy of AssetTrade
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? rowId = null,Object? assetRowId = null,Object? tradeType = null,Object? holdingType = freezed,Object? holdingKey = null,Object? linked = null,Object? nameKr = freezed,Object? nameEn = freezed,Object? quantity = freezed,Object? amount = freezed,Object? fee = freezed,Object? realizedPl = freezed,Object? tradeDate = freezed,Object? description = freezed,Object? settlementAssetRowId = freezed,Object? settlementCurrency = freezed,Object? fxAmount = freezed,Object? fxFee = freezed,Object? fxRate = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? rowId = null,Object? assetRowId = null,Object? tradeType = null,Object? holdingType = freezed,Object? holdingKey = null,Object? linked = null,Object? nameKr = freezed,Object? nameEn = freezed,Object? marketCode = freezed,Object? tossSymbol = freezed,Object? holdingAlias = freezed,Object? quantity = freezed,Object? amount = freezed,Object? fee = freezed,Object? realizedPl = freezed,Object? tradeDate = freezed,Object? description = freezed,Object? settlementAssetRowId = freezed,Object? settlementCurrency = freezed,Object? fxAmount = freezed,Object? fxFee = freezed,Object? fxRate = freezed,}) {
   return _then(_self.copyWith(
 rowId: null == rowId ? _self.rowId : rowId // ignore: cast_nullable_to_non_nullable
 as int,assetRowId: null == assetRowId ? _self.assetRowId : assetRowId // ignore: cast_nullable_to_non_nullable
@@ -87,6 +90,9 @@ as String?,holdingKey: null == holdingKey ? _self.holdingKey : holdingKey // ign
 as String,linked: null == linked ? _self.linked : linked // ignore: cast_nullable_to_non_nullable
 as bool,nameKr: freezed == nameKr ? _self.nameKr : nameKr // ignore: cast_nullable_to_non_nullable
 as String?,nameEn: freezed == nameEn ? _self.nameEn : nameEn // ignore: cast_nullable_to_non_nullable
+as String?,marketCode: freezed == marketCode ? _self.marketCode : marketCode // ignore: cast_nullable_to_non_nullable
+as String?,tossSymbol: freezed == tossSymbol ? _self.tossSymbol : tossSymbol // ignore: cast_nullable_to_non_nullable
+as String?,holdingAlias: freezed == holdingAlias ? _self.holdingAlias : holdingAlias // ignore: cast_nullable_to_non_nullable
 as String?,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,amount: freezed == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
 as int?,fee: freezed == fee ? _self.fee : fee // ignore: cast_nullable_to_non_nullable
@@ -183,10 +189,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int rowId,  int assetRowId,  String tradeType,  String? holdingType,  String holdingKey,  bool linked,  String? nameKr,  String? nameEn, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  int? amount,  int? fee,  int? realizedPl,  String? tradeDate,  String? description,  int? settlementAssetRowId,  String? settlementCurrency, @JsonKey(fromJson: decimalStringFromJson)  String? fxAmount, @JsonKey(fromJson: decimalStringFromJson)  String? fxFee, @JsonKey(fromJson: decimalStringFromJson)  String? fxRate)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int rowId,  int assetRowId,  String tradeType,  String? holdingType,  String holdingKey,  bool linked,  String? nameKr,  String? nameEn,  String? marketCode,  String? tossSymbol,  String? holdingAlias, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  int? amount,  int? fee,  int? realizedPl,  String? tradeDate,  String? description,  int? settlementAssetRowId,  String? settlementCurrency, @JsonKey(fromJson: decimalStringFromJson)  String? fxAmount, @JsonKey(fromJson: decimalStringFromJson)  String? fxFee, @JsonKey(fromJson: decimalStringFromJson)  String? fxRate)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AssetTrade() when $default != null:
-return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_that.holdingKey,_that.linked,_that.nameKr,_that.nameEn,_that.quantity,_that.amount,_that.fee,_that.realizedPl,_that.tradeDate,_that.description,_that.settlementAssetRowId,_that.settlementCurrency,_that.fxAmount,_that.fxFee,_that.fxRate);case _:
+return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_that.holdingKey,_that.linked,_that.nameKr,_that.nameEn,_that.marketCode,_that.tossSymbol,_that.holdingAlias,_that.quantity,_that.amount,_that.fee,_that.realizedPl,_that.tradeDate,_that.description,_that.settlementAssetRowId,_that.settlementCurrency,_that.fxAmount,_that.fxFee,_that.fxRate);case _:
   return orElse();
 
 }
@@ -204,10 +210,10 @@ return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int rowId,  int assetRowId,  String tradeType,  String? holdingType,  String holdingKey,  bool linked,  String? nameKr,  String? nameEn, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  int? amount,  int? fee,  int? realizedPl,  String? tradeDate,  String? description,  int? settlementAssetRowId,  String? settlementCurrency, @JsonKey(fromJson: decimalStringFromJson)  String? fxAmount, @JsonKey(fromJson: decimalStringFromJson)  String? fxFee, @JsonKey(fromJson: decimalStringFromJson)  String? fxRate)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int rowId,  int assetRowId,  String tradeType,  String? holdingType,  String holdingKey,  bool linked,  String? nameKr,  String? nameEn,  String? marketCode,  String? tossSymbol,  String? holdingAlias, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  int? amount,  int? fee,  int? realizedPl,  String? tradeDate,  String? description,  int? settlementAssetRowId,  String? settlementCurrency, @JsonKey(fromJson: decimalStringFromJson)  String? fxAmount, @JsonKey(fromJson: decimalStringFromJson)  String? fxFee, @JsonKey(fromJson: decimalStringFromJson)  String? fxRate)  $default,) {final _that = this;
 switch (_that) {
 case _AssetTrade():
-return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_that.holdingKey,_that.linked,_that.nameKr,_that.nameEn,_that.quantity,_that.amount,_that.fee,_that.realizedPl,_that.tradeDate,_that.description,_that.settlementAssetRowId,_that.settlementCurrency,_that.fxAmount,_that.fxFee,_that.fxRate);case _:
+return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_that.holdingKey,_that.linked,_that.nameKr,_that.nameEn,_that.marketCode,_that.tossSymbol,_that.holdingAlias,_that.quantity,_that.amount,_that.fee,_that.realizedPl,_that.tradeDate,_that.description,_that.settlementAssetRowId,_that.settlementCurrency,_that.fxAmount,_that.fxFee,_that.fxRate);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -224,10 +230,10 @@ return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int rowId,  int assetRowId,  String tradeType,  String? holdingType,  String holdingKey,  bool linked,  String? nameKr,  String? nameEn, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  int? amount,  int? fee,  int? realizedPl,  String? tradeDate,  String? description,  int? settlementAssetRowId,  String? settlementCurrency, @JsonKey(fromJson: decimalStringFromJson)  String? fxAmount, @JsonKey(fromJson: decimalStringFromJson)  String? fxFee, @JsonKey(fromJson: decimalStringFromJson)  String? fxRate)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int rowId,  int assetRowId,  String tradeType,  String? holdingType,  String holdingKey,  bool linked,  String? nameKr,  String? nameEn,  String? marketCode,  String? tossSymbol,  String? holdingAlias, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  int? amount,  int? fee,  int? realizedPl,  String? tradeDate,  String? description,  int? settlementAssetRowId,  String? settlementCurrency, @JsonKey(fromJson: decimalStringFromJson)  String? fxAmount, @JsonKey(fromJson: decimalStringFromJson)  String? fxFee, @JsonKey(fromJson: decimalStringFromJson)  String? fxRate)?  $default,) {final _that = this;
 switch (_that) {
 case _AssetTrade() when $default != null:
-return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_that.holdingKey,_that.linked,_that.nameKr,_that.nameEn,_that.quantity,_that.amount,_that.fee,_that.realizedPl,_that.tradeDate,_that.description,_that.settlementAssetRowId,_that.settlementCurrency,_that.fxAmount,_that.fxFee,_that.fxRate);case _:
+return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_that.holdingKey,_that.linked,_that.nameKr,_that.nameEn,_that.marketCode,_that.tossSymbol,_that.holdingAlias,_that.quantity,_that.amount,_that.fee,_that.realizedPl,_that.tradeDate,_that.description,_that.settlementAssetRowId,_that.settlementCurrency,_that.fxAmount,_that.fxFee,_that.fxRate);case _:
   return null;
 
 }
@@ -239,7 +245,7 @@ return $default(_that.rowId,_that.assetRowId,_that.tradeType,_that.holdingType,_
 @JsonSerializable()
 
 class _AssetTrade implements AssetTrade {
-  const _AssetTrade({required this.rowId, required this.assetRowId, required this.tradeType, this.holdingType, required this.holdingKey, this.linked = false, this.nameKr, this.nameEn, @JsonKey(fromJson: decimalStringFromJson) this.quantity, this.amount, this.fee, this.realizedPl, this.tradeDate, this.description, this.settlementAssetRowId, this.settlementCurrency, @JsonKey(fromJson: decimalStringFromJson) this.fxAmount, @JsonKey(fromJson: decimalStringFromJson) this.fxFee, @JsonKey(fromJson: decimalStringFromJson) this.fxRate});
+  const _AssetTrade({required this.rowId, required this.assetRowId, required this.tradeType, this.holdingType, required this.holdingKey, this.linked = false, this.nameKr, this.nameEn, this.marketCode, this.tossSymbol, this.holdingAlias, @JsonKey(fromJson: decimalStringFromJson) this.quantity, this.amount, this.fee, this.realizedPl, this.tradeDate, this.description, this.settlementAssetRowId, this.settlementCurrency, @JsonKey(fromJson: decimalStringFromJson) this.fxAmount, @JsonKey(fromJson: decimalStringFromJson) this.fxFee, @JsonKey(fromJson: decimalStringFromJson) this.fxRate});
   factory _AssetTrade.fromJson(Map<String, dynamic> json) => _$AssetTradeFromJson(json);
 
 @override final  int rowId;
@@ -251,10 +257,16 @@ class _AssetTrade implements AssetTrade {
 /// 종목 식별자 — 연동은 토스 종목코드, 미연동은 항목명.
 @override final  String holdingKey;
 @override@JsonKey() final  bool linked;
-/// 종목 마스터의 한글 · 영문 이름 — 서버가 연동 거래에 채운다(미연동 · 못 찾으면 null). 다 판 종목처럼 보유 목록에
+/// 종목 마스터의 한글 · 영문 이름 — 서버가 코드가 있는 거래(연동 · 검색으로 고른 수동 줄)에 채운다(코드 없음 · 못 찾으면 null). 다 판 종목처럼 보유 목록에
 /// 없을 때 거래 기록 이름을 여기서 고른다(`tradeHoldingName`).
 @override final  String? nameKr;
 @override final  String? nameEn;
+/// 이 매매가 가리키는 보유의 시장코드 · 종목코드 — 연동이면 [tossSymbol] 이 [holdingKey] 와 같고, 수동 매매도 보유 줄이
+/// 코드를 가졌으면 실린다(다 팔아 지워진 줄 포함). 없으면 null.
+@override final  String? marketCode;
+@override final  String? tossSymbol;
+/// 이 매매가 가리키는 보유의 사용자 별칭(지워진 보유 포함) — 없으면 null. 이름 고르기의 맨 앞이다.
+@override final  String? holdingAlias;
 /// 소수 허용이라 문자열로 주고받는다(AssetHolding.quantity 와 같은 이유).
 /// 서버 계약이 BigDecimal 이라 JSON 숫자로 온다 — 컨버터 없이 캐스트하면 터진다.
 @override@JsonKey(fromJson: decimalStringFromJson) final  String? quantity;
@@ -287,16 +299,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssetTrade&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.assetRowId, assetRowId) || other.assetRowId == assetRowId)&&(identical(other.tradeType, tradeType) || other.tradeType == tradeType)&&(identical(other.holdingType, holdingType) || other.holdingType == holdingType)&&(identical(other.holdingKey, holdingKey) || other.holdingKey == holdingKey)&&(identical(other.linked, linked) || other.linked == linked)&&(identical(other.nameKr, nameKr) || other.nameKr == nameKr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.fee, fee) || other.fee == fee)&&(identical(other.realizedPl, realizedPl) || other.realizedPl == realizedPl)&&(identical(other.tradeDate, tradeDate) || other.tradeDate == tradeDate)&&(identical(other.description, description) || other.description == description)&&(identical(other.settlementAssetRowId, settlementAssetRowId) || other.settlementAssetRowId == settlementAssetRowId)&&(identical(other.settlementCurrency, settlementCurrency) || other.settlementCurrency == settlementCurrency)&&(identical(other.fxAmount, fxAmount) || other.fxAmount == fxAmount)&&(identical(other.fxFee, fxFee) || other.fxFee == fxFee)&&(identical(other.fxRate, fxRate) || other.fxRate == fxRate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssetTrade&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.assetRowId, assetRowId) || other.assetRowId == assetRowId)&&(identical(other.tradeType, tradeType) || other.tradeType == tradeType)&&(identical(other.holdingType, holdingType) || other.holdingType == holdingType)&&(identical(other.holdingKey, holdingKey) || other.holdingKey == holdingKey)&&(identical(other.linked, linked) || other.linked == linked)&&(identical(other.nameKr, nameKr) || other.nameKr == nameKr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.holdingAlias, holdingAlias) || other.holdingAlias == holdingAlias)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.fee, fee) || other.fee == fee)&&(identical(other.realizedPl, realizedPl) || other.realizedPl == realizedPl)&&(identical(other.tradeDate, tradeDate) || other.tradeDate == tradeDate)&&(identical(other.description, description) || other.description == description)&&(identical(other.settlementAssetRowId, settlementAssetRowId) || other.settlementAssetRowId == settlementAssetRowId)&&(identical(other.settlementCurrency, settlementCurrency) || other.settlementCurrency == settlementCurrency)&&(identical(other.fxAmount, fxAmount) || other.fxAmount == fxAmount)&&(identical(other.fxFee, fxFee) || other.fxFee == fxFee)&&(identical(other.fxRate, fxRate) || other.fxRate == fxRate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,rowId,assetRowId,tradeType,holdingType,holdingKey,linked,nameKr,nameEn,quantity,amount,fee,realizedPl,tradeDate,description,settlementAssetRowId,settlementCurrency,fxAmount,fxFee,fxRate]);
+int get hashCode => Object.hashAll([runtimeType,rowId,assetRowId,tradeType,holdingType,holdingKey,linked,nameKr,nameEn,marketCode,tossSymbol,holdingAlias,quantity,amount,fee,realizedPl,tradeDate,description,settlementAssetRowId,settlementCurrency,fxAmount,fxFee,fxRate]);
 
 @override
 String toString() {
-  return 'AssetTrade(rowId: $rowId, assetRowId: $assetRowId, tradeType: $tradeType, holdingType: $holdingType, holdingKey: $holdingKey, linked: $linked, nameKr: $nameKr, nameEn: $nameEn, quantity: $quantity, amount: $amount, fee: $fee, realizedPl: $realizedPl, tradeDate: $tradeDate, description: $description, settlementAssetRowId: $settlementAssetRowId, settlementCurrency: $settlementCurrency, fxAmount: $fxAmount, fxFee: $fxFee, fxRate: $fxRate)';
+  return 'AssetTrade(rowId: $rowId, assetRowId: $assetRowId, tradeType: $tradeType, holdingType: $holdingType, holdingKey: $holdingKey, linked: $linked, nameKr: $nameKr, nameEn: $nameEn, marketCode: $marketCode, tossSymbol: $tossSymbol, holdingAlias: $holdingAlias, quantity: $quantity, amount: $amount, fee: $fee, realizedPl: $realizedPl, tradeDate: $tradeDate, description: $description, settlementAssetRowId: $settlementAssetRowId, settlementCurrency: $settlementCurrency, fxAmount: $fxAmount, fxFee: $fxFee, fxRate: $fxRate)';
 }
 
 
@@ -307,7 +319,7 @@ abstract mixin class _$AssetTradeCopyWith<$Res> implements $AssetTradeCopyWith<$
   factory _$AssetTradeCopyWith(_AssetTrade value, $Res Function(_AssetTrade) _then) = __$AssetTradeCopyWithImpl;
 @override @useResult
 $Res call({
- int rowId, int assetRowId, String tradeType, String? holdingType, String holdingKey, bool linked, String? nameKr, String? nameEn,@JsonKey(fromJson: decimalStringFromJson) String? quantity, int? amount, int? fee, int? realizedPl, String? tradeDate, String? description, int? settlementAssetRowId, String? settlementCurrency,@JsonKey(fromJson: decimalStringFromJson) String? fxAmount,@JsonKey(fromJson: decimalStringFromJson) String? fxFee,@JsonKey(fromJson: decimalStringFromJson) String? fxRate
+ int rowId, int assetRowId, String tradeType, String? holdingType, String holdingKey, bool linked, String? nameKr, String? nameEn, String? marketCode, String? tossSymbol, String? holdingAlias,@JsonKey(fromJson: decimalStringFromJson) String? quantity, int? amount, int? fee, int? realizedPl, String? tradeDate, String? description, int? settlementAssetRowId, String? settlementCurrency,@JsonKey(fromJson: decimalStringFromJson) String? fxAmount,@JsonKey(fromJson: decimalStringFromJson) String? fxFee,@JsonKey(fromJson: decimalStringFromJson) String? fxRate
 });
 
 
@@ -324,7 +336,7 @@ class __$AssetTradeCopyWithImpl<$Res>
 
 /// Create a copy of AssetTrade
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? rowId = null,Object? assetRowId = null,Object? tradeType = null,Object? holdingType = freezed,Object? holdingKey = null,Object? linked = null,Object? nameKr = freezed,Object? nameEn = freezed,Object? quantity = freezed,Object? amount = freezed,Object? fee = freezed,Object? realizedPl = freezed,Object? tradeDate = freezed,Object? description = freezed,Object? settlementAssetRowId = freezed,Object? settlementCurrency = freezed,Object? fxAmount = freezed,Object? fxFee = freezed,Object? fxRate = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? rowId = null,Object? assetRowId = null,Object? tradeType = null,Object? holdingType = freezed,Object? holdingKey = null,Object? linked = null,Object? nameKr = freezed,Object? nameEn = freezed,Object? marketCode = freezed,Object? tossSymbol = freezed,Object? holdingAlias = freezed,Object? quantity = freezed,Object? amount = freezed,Object? fee = freezed,Object? realizedPl = freezed,Object? tradeDate = freezed,Object? description = freezed,Object? settlementAssetRowId = freezed,Object? settlementCurrency = freezed,Object? fxAmount = freezed,Object? fxFee = freezed,Object? fxRate = freezed,}) {
   return _then(_AssetTrade(
 rowId: null == rowId ? _self.rowId : rowId // ignore: cast_nullable_to_non_nullable
 as int,assetRowId: null == assetRowId ? _self.assetRowId : assetRowId // ignore: cast_nullable_to_non_nullable
@@ -334,6 +346,9 @@ as String?,holdingKey: null == holdingKey ? _self.holdingKey : holdingKey // ign
 as String,linked: null == linked ? _self.linked : linked // ignore: cast_nullable_to_non_nullable
 as bool,nameKr: freezed == nameKr ? _self.nameKr : nameKr // ignore: cast_nullable_to_non_nullable
 as String?,nameEn: freezed == nameEn ? _self.nameEn : nameEn // ignore: cast_nullable_to_non_nullable
+as String?,marketCode: freezed == marketCode ? _self.marketCode : marketCode // ignore: cast_nullable_to_non_nullable
+as String?,tossSymbol: freezed == tossSymbol ? _self.tossSymbol : tossSymbol // ignore: cast_nullable_to_non_nullable
+as String?,holdingAlias: freezed == holdingAlias ? _self.holdingAlias : holdingAlias // ignore: cast_nullable_to_non_nullable
 as String?,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,amount: freezed == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
 as int?,fee: freezed == fee ? _self.fee : fee // ignore: cast_nullable_to_non_nullable

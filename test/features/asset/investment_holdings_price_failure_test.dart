@@ -118,7 +118,12 @@ void main() {
     // 시세를 모르면 합계도 모른다 — 0 이라 하지 않는다(머리 요약 · 평가액 칸)
     expect(findText('1종목 · —'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('holdings-total-unknown')),
+      find.descendant(
+        of: find.byKey(const ValueKey('holdings-total')),
+        matching: find.byWidgetPredicate(
+          (w) => w is EditableText && w.controller.text == '—',
+        ),
+      ),
       findsOneWidget,
     );
     expect(findText('1종목 · 0원'), findsNothing);
@@ -154,6 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, greaterThan(before));
     expect(_failure, findsNothing);
-    expect(findText('1종목 · —'), findsNothing);
+    // 받은 시세에 이 종목이 없다(빈 시세) — 실패 상자는 걷혀도 그 줄 평가액을 모르니 합계는 여전히 "—"(QA C, 웹과 같다)
+    expect(findText('1종목 · —'), findsOneWidget);
   });
 }

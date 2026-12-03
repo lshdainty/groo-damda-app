@@ -280,7 +280,8 @@ void main() {
       );
 
       expect(findPlain('\$ USD'), findsOneWidget);
-      expect(textOf(tester, l.assetExchangeRate), '1380');
+      // 천 단위 쉼표로 연다(input.md 숫자 · 금액) — 저장은 쉼표를 뗀 값(아래 1380.0)
+      expect(textOf(tester, l.assetExchangeRate), '1,380');
     });
 
     testWidgets('그대로 저장하면 USD 가 USD 로 남는다', (tester) async {

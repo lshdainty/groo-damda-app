@@ -435,20 +435,25 @@ void main() {
         of: find.byKey(const ValueKey('fx-cash-section')),
         matching: find.byType(EditableText),
       );
-      await tester.enterText(fields.at(0), '-10.555');
+      await tester.enterText(fields.at(0), '-1234.555');
       await tester.enterText(fields.at(1), '1300');
       await tester.pumpAndSettle();
-      // 센트까지만 남는다
+      // 센트까지만 남고, 부호를 지킨 채 천 단위 쉼표(input.md 숫자 · 금액)
       expect(
         tester.widget<EditableText>(fields.at(0)).controller.text,
-        '-10.55',
+        '-1,234.55',
       );
-      expect(findText('약 −13,715원'), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(fields.at(1)).controller.text,
+        '1,300',
+      );
+      expect(findText('약 −1,604,915원'), findsOneWidget);
 
       await tester.tap(_button('저장'));
       await tester.pumpAndSettle();
+      // 요청에는 쉼표가 없다
       expect(adapter.bodies['/asset/20']!['fxCash'], [
-        {'currency': 'USD', 'amount': '-10.55', 'exchangeRate': '1300'},
+        {'currency': 'USD', 'amount': '-1234.55', 'exchangeRate': '1300'},
       ]);
     });
 
@@ -563,18 +568,36 @@ void main() {
             .widget<EditableText>(_inputIn(const ValueKey('trade-fx-rate')))
             .controller
             .text,
-        '1385.5',
+        '1,385.5',
+        reason: '줄의 환율을 천 단위 쉼표로 채운다',
       );
 
-      await tester.enterText(find.byType(EditableText).first, '10');
+      await tester.enterText(find.byType(EditableText).first, '1234.5');
       await tester.enterText(
         _inputIn(const ValueKey('trade-fx-amount')),
         '1234.56',
       );
       await tester.enterText(_inputIn(const ValueKey('trade-fx-fee')), '1.23');
       await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText).first)
+            .controller
+            .text,
+        '1,234.5',
+        reason: '수량도 쓰는 동안 쉼표',
+      );
+      // 칸에는 쓰는 동안 쉼표 — 요청에는 쉼표가 없다(아래 fxAmount '1234.56')
+      expect(
+        tester
+            .widget<EditableText>(_inputIn(const ValueKey('trade-fx-amount')))
+            .controller
+            .text,
+        '1,234.56',
+      );
 
       final asked = adapter.bodies['/asset-trade/preview']!;
+      expect(asked['quantity'], '1234.5');
       expect(asked['fxAmount'], '1234.56');
       expect(asked['fxRate'], '1385.5');
       expect(asked.containsKey('amount'), isFalse);
@@ -591,6 +614,7 @@ void main() {
       await tester.tap(_button('저장'));
       await tester.pumpAndSettle();
       final saved = adapter.bodies['/asset-trade']!;
+      expect(saved['quantity'], '1234.5');
       expect(saved['settlementCurrency'], 'USD');
       expect(saved['fxAmount'], '1234.56');
       expect(saved['fxFee'], '1.23');

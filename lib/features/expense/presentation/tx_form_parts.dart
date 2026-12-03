@@ -59,20 +59,6 @@ class DecimalFormatter extends TextInputFormatter {
   }
 }
 
-/// "1234567.5" → "1,234,567.5" (쉼표가 이미 있으면 걷고 다시 찍는다).
-String groupDecimal(String text) {
-  final t = text.replaceAll(',', '');
-  final i = t.indexOf('.');
-  final head = i < 0 ? t : t.substring(0, i);
-  final tail = i < 0 ? '' : t.substring(i);
-  final out = StringBuffer();
-  for (var k = 0; k < head.length; k++) {
-    if (k > 0 && (head.length - k) % 3 == 0) out.write(',');
-    out.write(head[k]);
-  }
-  return '$out$tail';
-}
-
 /// 1단계 · 금액 단계의 밑줄 금액 칸(Input underline large 40) — 끝에 통화 칩을 얹을 수 있다. 칸 값은 칠하지 않는다.
 class TxUnderlineAmount extends StatelessWidget {
   const TxUnderlineAmount({

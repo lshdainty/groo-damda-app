@@ -914,23 +914,34 @@ AssetHolding? _tradeHolding(AssetTrade tr, List<AssetHolding> holdings) =>
         )
         .firstOrNull;
 
-/// 거래 기록에 보이는 종목 이름 — 보유 목록의 이름(앱 언어 순서 [AssetHoldingName.displayName]). 보유에 없으면(다 팔았으면)
-/// 거래 응답의 마스터 이름([pickStockName]), 그것도 없으면 holdingKey(연동 = 종목 코드 · 직접 입력 = 항목명) 그대로.
+/// 거래 기록에 보이는 종목 이름 — 보유 목록의 이름(별칭 → 앱 언어 순서 [AssetHoldingName.displayName]). 보유에 없으면(다
+/// 팔았으면) 거래 응답으로 같은 순서를 밟는다 — 별칭 → 마스터 이름([pickStockName]) → holdingKey(연동 = 종목 코드 · 직접
+/// 입력 = 항목명) → 종목 코드.
 String tradeHoldingName(AssetTrade tr, List<AssetHolding> holdings) {
   final held = _tradeHolding(tr, holdings);
   if (held != null) return held.displayName;
   return pickStockName(
+    alias: tr.holdingAlias,
     nameKr: tr.nameKr,
     nameEn: tr.nameEn,
-    symbol: tr.holdingKey,
+    holdingName: tr.holdingKey,
+    symbol: _tradeCode(tr),
   );
 }
 
-/// 거래 기록 보조 줄의 종목 코드 — 연동 종목이고 이름이 코드와 다를 때만.
-String? tradeHoldingCode(AssetTrade tr, List<AssetHolding> holdings) =>
-    tr.linked
-    ? stockCodeSub(tradeHoldingName(tr, holdings), tr.holdingKey)
-    : null;
+/// 거래의 종목 코드 — 응답의 `tossSymbol`(수동 매매도 보유 줄이 코드를 가졌으면 실린다). 옛 응답이면 연동만 holdingKey 가 코드다.
+String? _tradeCode(AssetTrade tr) {
+  final s = tr.tossSymbol?.trim();
+  if (s != null && s.isNotEmpty) return s;
+  return tr.linked ? tr.holdingKey : null;
+}
+
+/// 거래 기록 보조 줄의 종목 코드 — 코드가 있고(연동 · 검색으로 고른 수동 줄) 이름이 코드와 다를 때만.
+String? tradeHoldingCode(AssetTrade tr, List<AssetHolding> holdings) {
+  final held = _tradeHolding(tr, holdings);
+  if (held != null && held.hasStockCode) return held.codeSub;
+  return stockCodeSub(tradeHoldingName(tr, holdings), _tradeCode(tr));
+}
 
 String tradeQtyText(AppLocalizations l, AssetTrade tr) {
   final type = AssetHoldingType.values.firstWhere(

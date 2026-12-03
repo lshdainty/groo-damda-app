@@ -268,7 +268,8 @@ class AssetRepository {
       ? null
       : balance;
 
-  /// holdings 요청 바디 — linked ↔ manual 별 필요한 필드만 직렬화.
+  /// holdings 요청 바디 — linked ↔ manual 별 필요한 필드만 직렬화. 수동 줄의 종목 코드 · 모든 줄의 별칭은 서버가 Patch 로
+  /// 읽는다(키 없음 · null = 유지) — 비었으면 키를 뺀다.
   /// 수량은 소수 허용(코인 0.05·금 3.75g)이라 **문자열 그대로** 보낸다 — 서버가 BigDecimal 로 받아
   /// 정밀도가 깎이지 않는다. 미연동도 수량을 남긴다 — 선택이라 없으면 미전송.
   ///
@@ -289,7 +290,16 @@ class AssetRepository {
       'holdingName': h.holdingName,
       'holdingValue': h.holdingValue ?? 0,
       'quantity': ?h.quantity,
+      // 검색으로 고른 수동 줄의 종목 코드(주식만) — 시세 연동은 아니고 이름 · 코드 표시용이다. 서버 Patch: 없으면 유지.
+      // 금 · 코인에 코드가 가면 서버가 400 이라 주식 줄만 싣는다.
+      if (h.holdingType == AssetHoldingType.stock &&
+          (h.tossSymbol?.isNotEmpty ?? false)) ...{
+        'marketCode': ?h.marketCode,
+        'tossSymbol': h.tossSymbol,
+      },
     },
+    // 별칭 — Patch: null 이면 키를 빼 유지, "" 는 해제, 값은 설정. 연동 · 수동 모든 줄.
+    'holdingAlias': ?h.holdingAlias,
     // 안 적었으면 안 보낸다 — 서버가 같은 종목의 기존 원가를 잇는다.
     'totalCost': ?h.totalCost,
   };
