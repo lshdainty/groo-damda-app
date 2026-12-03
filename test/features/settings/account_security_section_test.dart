@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
 import 'package:groo_damda_app/core/auth/user.dart';
 import 'package:groo_damda_app/core/lock/app_lock.dart';
+import 'package:groo_damda_app/core/lock/screen_protection.dart';
 import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/core/storage/prefs_provider.dart';
@@ -43,6 +45,9 @@ class _FakeAuth extends AppLockAuth {
   }
 }
 
+final _appLockRow = find.byKey(const ValueKey('account-app-lock'));
+final _captureRow = find.byKey(const ValueKey('account-screen-capture-block'));
+
 class _FakeAuthUser extends AuthNotifier {
   @override
   Future<User?> build() async => const User(
@@ -59,6 +64,7 @@ void main() {
   Future<ProviderContainer> pumpAccount(
     WidgetTester tester, {
     required _FakeAuth auth,
+    Locale locale = const Locale('ko'),
   }) async {
     final container = ProviderContainer(
       overrides: [
@@ -85,7 +91,7 @@ void main() {
         container: container,
         child: MaterialApp.router(
           theme: GrooTheme.light(),
-          locale: const Locale('ko'),
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
@@ -145,11 +151,10 @@ void main() {
       await container.read(settingsProvider.future);
       await tester.pump();
 
-      // 2단계 인증을 뺀 뒤 보안 섹션의 스위치는 앱 잠금 하나뿐이다.
+      // 보안 섹션의 스위치는 앱 잠금 · 화면 캡처 막기 둘이다.
       // 스위치 줄은 ds List 스위치 줄이다(옛 shared/widgets PSwitch 아님)
-      final switches = find.byType(PListSwitchItem);
-      expect(switches, findsOneWidget);
-      await tester.tap(switches.first);
+      expect(find.byType(PListSwitchItem), findsNWidgets(2));
+      await tester.tap(_appLockRow);
       // 계정 화면의 다른 구역(구독 등)은 받는 중이라 Skeleton 이 늘 돈다 — 가라앉기를 기다리지 않는다
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -172,11 +177,11 @@ void main() {
         findText('이 기기에서는 생체 인증을 쓸 수 없어요. 기기에 화면 잠금을 설정하면 쓸 수 있어요.'),
         findsOneWidget,
       );
-      final item = tester.widget<PListSwitchItem>(find.byType(PListSwitchItem));
+      final item = tester.widget<PListSwitchItem>(_appLockRow);
       expect(item.onChanged, isNull); // 막힌 줄
       expect(item.checked, isFalse);
 
-      await tester.tap(find.byType(PListSwitchItem), warnIfMissed: false);
+      await tester.tap(_appLockRow, warnIfMissed: false);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(auth.calls, 0); // 인증을 부르지도 않는다
@@ -198,15 +203,12 @@ void main() {
       await tester.pump();
       const reason = '이 기기에서는 생체 인증을 쓸 수 없어요. 기기에 화면 잠금을 설정하면 쓸 수 있어요.';
       expect(findText(reason), findsNothing);
-      await tester.tap(find.byType(PListSwitchItem));
+      await tester.tap(_appLockRow);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(auth.calls, 1);
       expect(findText(reason), findsOneWidget);
-      expect(
-        tester.widget<PListSwitchItem>(find.byType(PListSwitchItem)).onChanged,
-        isNull,
-      );
+      expect(tester.widget<PListSwitchItem>(_appLockRow).onChanged, isNull);
       // 앱이 앞으로 돌아오면 다시 묻고 비운다
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -228,9 +230,77 @@ void main() {
         findText('이 기기에서는 생체 인증을 쓸 수 없어요. 기기에 화면 잠금을 설정하면 쓸 수 있어요.'),
         findsNothing,
       );
+      expect(tester.widget<PListSwitchItem>(_appLockRow).onChanged, isNotNull);
+    });
+
+    testWidgets('화면 캡처 막기 줄 — 기본 꺼짐, 누르면 인증 없이 켜지고 다시 누르면 꺼진다', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final auth = _FakeAuth(AppLockAuthResult.success);
+      final container = await pumpAccount(tester, auth: auth);
+      await container.read(settingsProvider.future);
+      await tester.pump();
+
+      expect(findText('화면 캡처 막기'), findsOneWidget);
+      // 안드로이드(테스트 기본 플랫폼) 설명 — 캡처 · 녹화 · 최근 앱 미리보기를 다 막는다
+      expect(findText('켜면 화면 캡처 · 녹화 · 최근 앱 미리보기에서 화면이 가려져요.'), findsOneWidget);
+      final row = tester.widget<PListSwitchItem>(_captureRow);
+      expect(row.checked, isFalse);
+      expect(row.onChanged, isNotNull);
+
+      await tester.tap(_captureRow);
+      await tester.runAsync(() async {});
+      await tester.pump();
+      expect(container.read(screenCaptureBlockEnabledProvider), isTrue);
+      expect(tester.widget<PListSwitchItem>(_captureRow).checked, isTrue);
+      expect(auth.calls, 0); // 켜는 데 인증을 받지 않는다
+      // 기기에 남는다 — 다음 실행에도 켜진 채다
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(PrefsKeys.screenCaptureBlock), isTrue);
+      // 앱 잠금은 그대로 꺼져 있다 — 따로 스위치다
+      expect(container.read(appLockEnabledProvider), isFalse);
+
+      await tester.tap(_captureRow);
+      await tester.runAsync(() async {});
+      await tester.pump();
+      expect(container.read(screenCaptureBlockEnabledProvider), isFalse);
+      expect(prefs.getBool(PrefsKeys.screenCaptureBlock), isFalse);
+    });
+
+    testWidgets('화면 캡처 막기 줄 — iOS 는 최근 앱 미리보기만 가린다고 말한다', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      SharedPreferences.setMockInitialValues({});
+      final container = await pumpAccount(
+        tester,
+        auth: _FakeAuth(AppLockAuthResult.success),
+      );
+      await container.read(settingsProvider.future);
+      await tester.pump();
+
       expect(
-        tester.widget<PListSwitchItem>(find.byType(PListSwitchItem)).onChanged,
-        isNotNull,
+        findText('켜면 최근 앱 미리보기에서 화면이 가려져요. iOS 에서는 화면 캡처 · 녹화를 막을 수 없어요.'),
+        findsOneWidget,
+      );
+      expect(findText('켜면 화면 캡처 · 녹화 · 최근 앱 미리보기에서 화면이 가려져요.'), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('화면 캡처 막기 줄 — 영어', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = await pumpAccount(
+        tester,
+        auth: _FakeAuth(AppLockAuthResult.success),
+        locale: const Locale('en'),
+      );
+      await container.read(settingsProvider.future);
+      await tester.pump();
+
+      expect(findText('Block screen capture'), findsOneWidget);
+      expect(
+        findText(
+          'When on, the screen is hidden from screenshots, screen recordings, and the recent apps preview.',
+        ),
+        findsOneWidget,
       );
     });
 

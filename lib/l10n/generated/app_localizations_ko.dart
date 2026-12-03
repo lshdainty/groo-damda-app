@@ -130,6 +130,16 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 기기에서는 생체 인증을 쓸 수 없어요. 기기에 화면 잠금을 설정하면 쓸 수 있어요.';
 
   @override
+  String get screenCaptureBlockTitle => '화면 캡처 막기';
+
+  @override
+  String get screenCaptureBlockDesc => '켜면 화면 캡처 · 녹화 · 최근 앱 미리보기에서 화면이 가려져요.';
+
+  @override
+  String get screenCaptureBlockDescIos =>
+      '켜면 최근 앱 미리보기에서 화면이 가려져요. iOS 에서는 화면 캡처 · 녹화를 막을 수 없어요.';
+
+  @override
   String nameTooLong(int max) {
     return '이름은 $max자 이내로 입력해주세요.';
   }

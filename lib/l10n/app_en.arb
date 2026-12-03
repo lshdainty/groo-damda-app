@@ -40,6 +40,9 @@
   "appLockUnlockAction": "Unlock",
   "appLockPromptReason": "Verify it's you to open the app.",
   "appLockUnavailable": "Biometric authentication isn't available on this device. Set up a screen lock on your device to use it.",
+  "screenCaptureBlockTitle": "Block screen capture",
+  "screenCaptureBlockDesc": "When on, the screen is hidden from screenshots, screen recordings, and the recent apps preview.",
+  "screenCaptureBlockDescIos": "When on, the screen is hidden in the app switcher preview. iOS doesn't let apps block screenshots or screen recordings.",
   "nameTooLong": "Keep the name to {max} characters or fewer.",
   "@nameTooLong": {
     "description": "Shared name-length hint for account alias, saving goal, preset, participant",

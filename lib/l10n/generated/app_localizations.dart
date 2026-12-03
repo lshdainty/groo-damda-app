@@ -338,6 +338,24 @@ abstract class AppLocalizations {
   /// **'이 기기에서는 생체 인증을 쓸 수 없어요. 기기에 화면 잠금을 설정하면 쓸 수 있어요.'**
   String get appLockUnavailable;
 
+  /// No description provided for @screenCaptureBlockTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'화면 캡처 막기'**
+  String get screenCaptureBlockTitle;
+
+  /// No description provided for @screenCaptureBlockDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜면 화면 캡처 · 녹화 · 최근 앱 미리보기에서 화면이 가려져요.'**
+  String get screenCaptureBlockDesc;
+
+  /// No description provided for @screenCaptureBlockDescIos.
+  ///
+  /// In ko, this message translates to:
+  /// **'켜면 최근 앱 미리보기에서 화면이 가려져요. iOS 에서는 화면 캡처 · 녹화를 막을 수 없어요.'**
+  String get screenCaptureBlockDescIos;
+
   /// 이름 길이 상한 안내 — 계좌 별칭·저축목표·프리셋·참여자가 공유한다
   ///
   /// In ko, this message translates to:

@@ -14,10 +14,11 @@ import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/core/storage/prefs_provider.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
-/// 앱 잠금 · 금액 가리기 중 네이티브 화면 보호(보안 점검 CLI-5).
+/// 화면 캡처 막기 스위치를 켠 동안의 네이티브 화면 보호.
 ///
 /// 안드로이드는 FLAG_SECURE, iOS 는 백그라운드 가림막 — 둘 다 `porest/screen_privacy`
 /// 채널의 `setProtected` 하나로 켜고 끈다. 여기서는 Dart 가 언제 무엇을 보내는지를 고정한다.
+/// 앱 잠금 · 금액 가리기는 보호를 켜지 않는다(2026-12-03 사용자 결정) — 스위치만 본다.
 const _channel = MethodChannel('porest/screen_privacy');
 
 class _AlwaysUnlock extends AppLockAuth {
@@ -63,27 +64,46 @@ void main() {
   }
 
   group('screenProtectionWantedProvider', () {
-    test('잠금도 가리기도 없으면 보호하지 않는다', () async {
+    test('기본은 보호하지 않는다', () async {
       SharedPreferences.setMockInitialValues({});
       final c = container();
       await c.read(settingsProvider.future);
+      expect(c.read(screenCaptureBlockEnabledProvider), false);
       expect(c.read(screenProtectionWantedProvider), false);
     });
 
-    test('앱 잠금을 켰으면 보호한다', () async {
-      SharedPreferences.setMockInitialValues({PrefsKeys.appLock: true});
-      final c = container();
-      await c.read(settingsProvider.future);
-      expect(c.read(screenProtectionWantedProvider), true);
-    });
-
-    test('금액을 하나라도 가려 두었으면 보호한다', () async {
+    test('앱 잠금 · 금액 가리기를 켜 두어도 스위치가 꺼져 있으면 보호하지 않는다', () async {
       SharedPreferences.setMockInitialValues({
+        PrefsKeys.appLock: true,
         PrefsKeys.hideCards: ['home.netWorth'],
       });
       final c = container();
       await c.read(settingsProvider.future);
+      expect(c.read(appLockEnabledProvider), true);
+      expect(c.read(anyHiddenProvider), true);
+      expect(c.read(screenProtectionWantedProvider), false);
+    });
+
+    test('화면 캡처 막기를 켰으면 보호한다 — 잠금 · 가리기가 없어도', () async {
+      SharedPreferences.setMockInitialValues({
+        PrefsKeys.screenCaptureBlock: true,
+      });
+      final c = container();
+      await c.read(settingsProvider.future);
       expect(c.read(screenProtectionWantedProvider), true);
+    });
+
+    test('스위치를 켜고 끄면 판단과 저장값이 같이 바뀐다', () async {
+      SharedPreferences.setMockInitialValues({});
+      final c = container();
+      await c.read(settingsProvider.future);
+      await c.read(settingsProvider.notifier).setScreenCaptureBlock(true);
+      expect(c.read(screenProtectionWantedProvider), true);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(PrefsKeys.screenCaptureBlock), true);
+      await c.read(settingsProvider.notifier).setScreenCaptureBlock(false);
+      expect(c.read(screenProtectionWantedProvider), false);
+      expect(prefs.getBool(PrefsKeys.screenCaptureBlock), false);
     });
   });
 
@@ -142,38 +162,59 @@ void main() {
       return c;
     }
 
-    testWidgets('잠금이 켜진 채 시작하면 보호를 건다', (tester) async {
-      await pumpGate(tester, {PrefsKeys.appLock: true});
+    testWidgets('스위치를 켠 채 시작하면 보호를 건다', (tester) async {
+      await pumpGate(tester, {PrefsKeys.screenCaptureBlock: true});
       expect(sent.last, true);
     });
 
-    testWidgets('금액을 가려 둔 채 시작하면 보호를 건다', (tester) async {
+    testWidgets('잠금 · 가리기를 켠 채 시작해도 스위치가 꺼져 있으면 보호를 걸지 않는다', (tester) async {
       await pumpGate(tester, {
+        PrefsKeys.appLock: true,
         PrefsKeys.hideCards: ['home.netWorth'],
       });
-      expect(sent.last, true);
+      expect(sent, isNotEmpty); // 시작할 때 지금 값(false)을 한 번 알린다
+      expect(sent.contains(true), false);
     });
 
-    testWidgets('둘 다 없으면 보호를 걸지 않는다', (tester) async {
+    testWidgets('아무것도 없으면 보호를 걸지 않는다', (tester) async {
       await pumpGate(tester, {});
       expect(sent.contains(true), false);
     });
 
-    testWidgets('잠금을 켜고 끄면 보호도 따라 켜고 끈다 — 같은 값은 다시 보내지 않는다', (tester) async {
+    testWidgets('스위치를 켜고 끄면 보호도 바로 따라 켜고 끈다 — 같은 값은 다시 보내지 않는다', (
+      tester,
+    ) async {
       final c = await pumpGate(tester, {});
       sent.clear();
 
       await tester.runAsync(
+        () => c.read(settingsProvider.notifier).setScreenCaptureBlock(true),
+      );
+      await tester.pump();
+      expect(sent, [true]);
+
+      // 잠금을 켜고 꺼도 보호에는 아무 일도 없다
+      await tester.runAsync(
         () => c.read(settingsProvider.notifier).setAppLock(true),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(sent, [true]);
 
       await tester.runAsync(
-        () => c.read(settingsProvider.notifier).setAppLock(false),
+        () => c.read(settingsProvider.notifier).setScreenCaptureBlock(false),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(sent, [true, false]);
+    });
+
+    testWidgets('앱이 앞으로 돌아오면 지금 값을 다시 보낸다', (tester) async {
+      await pumpGate(tester, {PrefsKeys.screenCaptureBlock: true});
+      sent.clear();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(sent, [true]);
     });
   });
 }

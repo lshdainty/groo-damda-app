@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/lock/app_lock.dart';
 import 'package:groo_damda_app/core/lock/app_lock_toggle.dart';
+import 'package:groo_damda_app/core/lock/screen_protection.dart';
 import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/core/update/app_update.dart';
@@ -44,7 +46,7 @@ import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 /// (boldSolid · 위 16) + 줄 묶음 다섯 — 보안 · 연결된 계정 · 구독·결제 · (Pro 일 때) 증권 데이터 연동 · 계정 관리. 띠 ·
 /// 회색 틈 · 줄 사이 선이 없다. 웹 `AccountSection` 의 폰 갈래와 같은 줄 · 같은 글이다.
 ///
-/// 기능 연동: 프로필 표시, 비밀번호 변경, 앱 잠금, Google 연결 · 해제, 로그아웃.
+/// 기능 연동: 프로필 표시, 비밀번호 변경, 앱 잠금, 화면 캡처 막기, Google 연결 · 해제, 로그아웃.
 /// 2단계 인증 스위치는 뺐다 — 켜도 서버·로컬 어디에도 남지 않고 백엔드에 2FA 자체가
 /// 없다. 문구 키(`accountTwoFa`)는 남겨 둔다(웹 desk-front #360 과 같은 처리).
 class AccountScreen extends ConsumerStatefulWidget {
@@ -180,6 +182,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen>
         !appLockOn &&
         (ref.watch(appLockSupportedProvider).asData?.value == false ||
             ref.watch(appLockUnavailableNowProvider));
+    final captureBlockOn = ref.watch(screenCaptureBlockEnabledProvider);
     final hiddenCount =
         ref.watch(settingsProvider).value?.hideCards.length ?? 0;
     final hiddenTotal = kAllHideCards.length;
@@ -268,6 +271,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen>
                 // 앱 잠금 — 로그인 세션과 별개로 앱 자체를 생체인증으로 잠근다. 켤 때만 인증을 거친다.
                 // 상태는 스위치가 말한다 — 옛 "사용 중 · 사용 안 함" 글은 걷었다.
                 PListSwitchItem(
+                  key: const ValueKey('account-app-lock'),
                   prefix: _icon(LucideIcons.fingerprint),
                   title: l.appLockTitle,
                   detail: appLockBlocked ? l.appLockUnavailable : null,
@@ -275,6 +279,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen>
                   onChanged: appLockBlocked
                       ? null
                       : (v) => setAppLockWithAuth(context, ref, v),
+                ),
+                // 화면 캡처 막기 — 앱 잠금 · 금액 가리기와 따로 켠다(기본 꺼짐). 켠 동안 안드로이드는 캡처 · 녹화 ·
+                // 최근 앱 미리보기를 막고(FLAG_SECURE), iOS 는 최근 앱 미리보기만 가린다(캡처를 막는 공개 API 가 없다) —
+                // 그래서 설명이 플랫폼마다 다르다.
+                PListSwitchItem(
+                  key: const ValueKey('account-screen-capture-block'),
+                  prefix: _icon(LucideIcons.cameraOff),
+                  title: l.screenCaptureBlockTitle,
+                  detail: defaultTargetPlatform == TargetPlatform.iOS
+                      ? l.screenCaptureBlockDescIos
+                      : l.screenCaptureBlockDesc,
+                  checked: captureBlockOn,
+                  onChanged: (v) => ref
+                      .read(settingsProvider.notifier)
+                      .setScreenCaptureBlock(v),
                 ),
                 // 금액 가리기 — 화면·카드 37장을 훑는 목록이라 자기 화면으로 보낸다. 몇 장을 가렸는지 줄에서 보인다.
                 PListButtonItem(

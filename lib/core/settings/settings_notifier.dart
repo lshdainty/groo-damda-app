@@ -18,6 +18,7 @@ class AppSettings {
     required this.hideCards,
     required this.locale,
     required this.appLock,
+    required this.screenCaptureBlock,
   });
 
   final ThemeMode themeMode;
@@ -25,6 +26,11 @@ class AppSettings {
   /// 앱을 열 때 생체인증(Face ID·지문)으로 잠글지. 기기 로컬 설정이다 —
   /// 잠금은 이 기기의 생체 등록에 묶이므로 서버·다른 클라이언트와 공유하지 않는다.
   final bool appLock;
+
+  /// 화면 캡처 막기 — 켠 동안 OS 가 화면을 밖으로 내보내지 않는다(안드로이드 FLAG_SECURE ·
+  /// iOS 최근 앱 미리보기 가림막). 앱 잠금 · 금액 가리기와 묶지 않은 따로 스위치이고 기본은 꺼짐이다.
+  /// 기기 로컬 설정이다 — 이 기기의 창에 거는 OS 기능이라 서버 · 웹과 공유하지 않는다(웹에는 대응 개념이 없다).
+  final bool screenCaptureBlock;
 
   /// 지금 가려 둔 카드들. 비어 있으면 아무것도 안 가린 상태다.
   /// 카드 목록은 [kHideCards] 에 있다.
@@ -43,6 +49,7 @@ class AppSettings {
     hideCards: <String>{},
     locale: null,
     appLock: false,
+    screenCaptureBlock: false,
   );
 
   AppSettings copyWith({
@@ -50,12 +57,14 @@ class AppSettings {
     Set<String>? hideCards,
     Object? locale = _sentinel,
     bool? appLock,
+    bool? screenCaptureBlock,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       hideCards: hideCards ?? this.hideCards,
       locale: identical(locale, _sentinel) ? this.locale : locale as Locale?,
       appLock: appLock ?? this.appLock,
+      screenCaptureBlock: screenCaptureBlock ?? this.screenCaptureBlock,
     );
   }
 }
@@ -108,6 +117,9 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
       hideCards: _loadHideCards(prefs),
       locale: loc,
       appLock: prefs.getBool(PrefsKeys.appLock) ?? AppSettings.defaults.appLock,
+      screenCaptureBlock:
+          prefs.getBool(PrefsKeys.screenCaptureBlock) ??
+          AppSettings.defaults.screenCaptureBlock,
     );
   }
 
@@ -117,6 +129,14 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     final prefs = await ref.read(prefsProvider.future);
     await prefs.setBool(PrefsKeys.appLock, on);
     state = AsyncData(_current.copyWith(appLock: on));
+  }
+
+  /// 화면 캡처 막기 — 켜고 끄는 데 인증을 받지 않는다. 앱 잠금을 끌 때와 같다 — 이 화면까지 왔다면
+  /// 잠금이 있었어도 이미 통과했다.
+  Future<void> setScreenCaptureBlock(bool on) async {
+    final prefs = await ref.read(prefsProvider.future);
+    await prefs.setBool(PrefsKeys.screenCaptureBlock, on);
+    state = AsyncData(_current.copyWith(screenCaptureBlock: on));
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
