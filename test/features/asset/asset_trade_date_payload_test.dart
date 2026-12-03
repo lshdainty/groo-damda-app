@@ -75,6 +75,7 @@ class _CapturingRepo extends AssetRepository {
     String? tradeDate,
     String? description,
     int? settlementAssetRowId,
+    TradeFxSettlement? fx,
     bool silent = false,
   }) async {
     createCalled = true;
@@ -102,6 +103,7 @@ class _CapturingRepo extends AssetRepository {
     int? fee,
     String? tradeDate,
     int? settlementAssetRowId,
+    TradeFxSettlement? fx,
   }) async {
     previewCalled = true;
     previewedTradeDate = tradeDate;

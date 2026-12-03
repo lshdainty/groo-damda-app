@@ -75,6 +75,10 @@ Future<void> showAssetTradeSheet(
   );
 }
 
+/// 결제 · 받을 곳 고르기의 값 — 원화 예수금 · 달러 예수금. 그 밖의 값은 결제 계좌의 rowId 다.
+const int _kPickCash = -1;
+const int _kPickFx = -2;
+
 class _TradeProbe {
   bool Function() dirty = () => false;
 }
@@ -117,6 +121,11 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   );
   final _memoCtrl = TextEditingController();
 
+  /// 달러 예수금 결제(2-C) 칸 — 외화 거래대금 · 외화 수수료 · 적용 환율. 문자열 그대로 보낸다(double 을 거치지 않는다).
+  final _fxAmountCtrl = TextEditingController();
+  final _fxFeeCtrl = TextEditingController();
+  final _fxRateCtrl = TextEditingController();
+
   late String _type;
   bool _submitting = false;
   bool _failed = false;
@@ -127,7 +136,47 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   /// 결제 계좌 — null 이면 증권계좌 예수금에서. 예수금을 따로 관리하지 않으면 통장을 고른다.
   int? _settlementAssetRowId;
 
-  bool get _viaCash => _settlementAssetRowId == null;
+  /// 달러 예수금으로 결제 · 수령한다(2-C) — 원화 예수금은 그대로고 달러 예수금 줄이 움직인다.
+  bool _viaFx = false;
+
+  /// 결제 통화 — 지금 연 통화는 USD 하나다.
+  String get _fxCurrency => kFxCashCurrencies.first;
+
+  /// 그 통화의 달러 예수금 줄 — 없으면 저장할 때 서버가 새로 만든다(미리보기 `fxLineCreated`).
+  FxCashLine? get _fxLine =>
+      widget.asset.fxCash.where((f) => f.currency == _fxCurrency).firstOrNull;
+
+  /// 달러 예수금 결제를 고를 수 있나 — 원화 투자 자산에서만(서버 AST_038).
+  bool get _fxAvailable => !isForeignCurrency(widget.asset.currency);
+
+  /// 원화 예수금으로 결제 · 수령한다 — 결제 계좌도 달러 예수금도 아니다.
+  bool get _viaCash => !_viaFx && _sendSettlementId == null;
+
+  /// 보내는 결제 계좌 — 매도 · 달러 결제에는 싣지 않는다(달러 결제와 같이 오면 서버 AST_044).
+  int? get _sendSettlementId =>
+      _isSell || _viaFx ? null : _settlementAssetRowId;
+
+  int get _fxDigits => fxCurrencyDigits(_fxCurrency);
+  String? get _fxAmountText =>
+      signedDecimalText(_fxAmountCtrl.text, maxDecimals: _fxDigits);
+  String? get _fxFeeText =>
+      signedDecimalText(_fxFeeCtrl.text, maxDecimals: _fxDigits);
+  String? get _fxRateText =>
+      signedDecimalText(_fxRateCtrl.text, maxDecimals: 6);
+
+  /// 요청에 싣는 외화 결제 — 달러 예수금을 골랐을 때만.
+  TradeFxSettlement? get _fx => _viaFx
+      ? TradeFxSettlement(
+          currency: _fxCurrency,
+          amount: _fxAmountText ?? '0',
+          fee: _fxFeeText,
+          rate: _fxRateText,
+        )
+      : null;
+
+  /// 금액 칸이 찼나 — 원화 결제는 거래대금, 달러 결제는 외화 거래대금(0 초과).
+  bool get _amountFilled =>
+      _viaFx ? decimalPositive(_fxAmountText) : _amount > 0;
 
   bool get _isSell => _type == 'SELL';
 
@@ -162,7 +211,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   /// 타이핑하는 중에는 묻지 않는다 — 손을 멈추면 그때 한 번 간다.
   void _schedulePreview() {
     _previewDebounce?.cancel();
-    if (!(_holdingKey.isNotEmpty && _qty > 0 && _amount > 0)) {
+    if (!(_holdingKey.isNotEmpty && _qty > 0 && _amountFilled)) {
       if (_preview != null) setState(() => _preview = null);
       return;
     }
@@ -170,14 +219,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   }
 
   Future<void> _fetchPreview() async {
-    final asked = (
-      _type,
-      _holdingKey,
-      _qtyCtrl.text.trim(),
-      _amount,
-      _fee,
-      _settlementAssetRowId,
-    );
+    final asked = _previewKey();
     try {
       final repo = await ref.read(assetRepositoryProvider.future);
       final p = await repo.previewTrade(
@@ -190,17 +232,11 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
         amount: _amount,
         fee: _fee,
         // 거래일은 안 보낸다 — 저장과 같은 규칙이라야 미리보기가 맞는다(_submit 참조).
-        settlementAssetRowId: _settlementAssetRowId,
+        settlementAssetRowId: _sendSettlementId,
+        fx: _fx,
       );
       // 물어본 사이에 입력이 또 바뀌었으면 낡은 답이다 — 버린다.
-      final now = (
-        _type,
-        _holdingKey,
-        _qtyCtrl.text.trim(),
-        _amount,
-        _fee,
-        _settlementAssetRowId,
-      );
+      final now = _previewKey();
       if (!mounted || asked != now) return;
       setState(() => _preview = p);
     } catch (_) {
@@ -209,11 +245,27 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
     }
   }
 
+  /// 미리보기를 물은 입력 — 답이 오는 사이 바뀌었으면 낡은 답이다.
+  String _previewKey() => [
+    _type,
+    _holdingKey,
+    _qtyCtrl.text.trim(),
+    _amount,
+    _fee,
+    _sendSettlementId,
+    _viaFx,
+    _fxAmountText,
+    _fxFeeText,
+    _fxRateText,
+  ].join('|');
+
   bool get _canSubmit =>
       !_submitting &&
       _holdingKey.isNotEmpty &&
       _qty > 0 &&
-      _amount > 0 &&
+      _amountFilled &&
+      // 달러 결제는 적용 환율이 있어야 한다 — 줄의 환율로 채워 열지만 지웠으면 막는다(서버 AST_040)
+      (!_viaFx || decimalPositive(_fxRateText)) &&
       (!_isSell || _qty <= _heldQty) &&
       // 예수금으로 살 때만 잔액을 본다 — 결제 계좌는 마이너스를 막지 않는다(서버도 같은 규칙).
       // 예수금이 모자라도 막지 않는다 — 기록용 앱이라 마이너스로 쌓이는 게 정상이다.
@@ -223,13 +275,26 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
   void initState() {
     super.initState();
     _type = widget.defaultType == 'SELL' ? 'SELL' : 'BUY';
-    for (final c in [_qtyCtrl, _amountCtrl, _feeCtrl]) {
+    for (final c in [
+      _qtyCtrl,
+      _amountCtrl,
+      _feeCtrl,
+      _fxAmountCtrl,
+      _fxFeeCtrl,
+      _fxRateCtrl,
+    ]) {
       c.addListener(_sync);
     }
+    // 적용 환율 칸은 달러 예수금 줄의 환율로 채워 연다 — 그 칸이 비어 있지 않은 건 쓴 값이 아니다
+    _fxRateCtrl.text = _fxLine?.exchangeRate ?? '';
+    final initialRate = _fxRateCtrl.text;
     widget.probe.dirty = () =>
         _qtyCtrl.text.isNotEmpty ||
         _amountCtrl.text.isNotEmpty ||
         _feeCtrl.text.isNotEmpty ||
+        _fxAmountCtrl.text.isNotEmpty ||
+        _fxFeeCtrl.text.isNotEmpty ||
+        _fxRateCtrl.text != initialRate ||
         _memoCtrl.text.isNotEmpty;
   }
 
@@ -244,7 +309,15 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
     _amountLimit.dispose();
     _feeLimit.dispose();
     _previewDebounce?.cancel();
-    for (final c in [_qtyCtrl, _amountCtrl, _feeCtrl, _memoCtrl]) {
+    for (final c in [
+      _qtyCtrl,
+      _amountCtrl,
+      _feeCtrl,
+      _memoCtrl,
+      _fxAmountCtrl,
+      _fxFeeCtrl,
+      _fxRateCtrl,
+    ]) {
       c.dispose();
     }
     widget.qtyFocus.dispose();
@@ -289,7 +362,9 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
         description: _memoCtrl.text.trim().isEmpty
             ? null
             : _memoCtrl.text.trim(),
-        settlementAssetRowId: _settlementAssetRowId,
+        settlementAssetRowId: _sendSettlementId,
+        // 달러 예수금 결제면 원화 amount · fee 는 싣지 않고 서버가 외화 × 환율로 정한다
+        fx: _fx,
         silent: true,
       );
       // 예수금·보유·실현손익이 한꺼번에 바뀐다 — 자산과 거래 목록을 모두 새로 받는다.
@@ -320,29 +395,45 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
     }
   }
 
+  /// 결제 · 받을 곳 고르기 — 원화 예수금(-1) · 달러 예수금(-2, 원화 투자 자산만) · 결제 계좌(매수만).
   Future<void> _pickSettlement(List<Asset> options) async {
     final l = AppLocalizations.of(context);
+    final title = _isSell ? l.tradeReceiveTo : l.tradeSettlement;
     releaseFocusForSheet(context);
     final picked = await PBottomSheet.show<int>(
       context,
       builder: (sheetContext) => PBottomSheetContent(
-        title: l.tradeSettlement,
+        title: title,
         closeLabel: l.actionClose,
         flushBody: true,
         scrollFog: true,
         body: PickList<int>(
-          label: l.tradeSettlement,
-          selected: _settlementAssetRowId ?? -1,
+          label: title,
+          selected: _viaFx
+              ? _kPickFx
+              : (_isSell ? null : _settlementAssetRowId) ?? _kPickCash,
           items: [
-            PickItem<int>(value: -1, title: l.tradeSettlementCash),
-            for (final a in options)
-              PickItem<int>(value: a.rowId, title: _accountLabel(a)),
+            PickItem<int>(value: _kPickCash, title: l.tradeSettlementCash),
+            if (_fxAvailable)
+              PickItem<int>(
+                value: _kPickFx,
+                title: fxCashLabel(l, _fxCurrency),
+              ),
+            if (!_isSell)
+              for (final a in options)
+                PickItem<int>(value: a.rowId, title: _accountLabel(a)),
           ],
         ),
       ),
     );
     if (picked == null || !mounted) return;
-    setState(() => _settlementAssetRowId = picked == -1 ? null : picked);
+    setState(() {
+      _viaFx = picked == _kPickFx;
+      _settlementAssetRowId = picked == _kPickCash || picked == _kPickFx
+          ? null
+          : picked;
+      _preview = null;
+    });
     _sync();
   }
 
@@ -366,16 +457,33 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                   a.assetType != 'CHECK_CARD',
             )
             .toList(growable: false);
-    final selected = settlementOptions
-        .where((a) => a.rowId == _settlementAssetRowId)
-        .firstOrNull;
+    final selected = _sendSettlementId == null
+        ? null
+        : settlementOptions
+              .where((a) => a.rowId == _settlementAssetRowId)
+              .firstOrNull;
+    final fxName = fxCashLabel(l, _fxCurrency);
+    final fxUnit = currencySymbol(_fxCurrency);
+    // 결제(매수) · 받을 곳(매도) 줄의 값 — 달러 예수금 > 결제 계좌 > 원화 예수금
+    final settlementValue = _viaFx
+        ? fxName
+        : selected == null
+        ? l.tradeSettlementCash
+        : _accountLabel(selected);
+    // 매도는 결제 계좌가 없다 — 받을 곳 줄은 달러 예수금을 고를 수 있을 때만 둔다
+    final showSettlement = !_isSell || _fxAvailable;
     final qtyError = _tried && _qty <= 0
         ? l.tradeQtyRequired
         : _isSell && _qty > _heldQty
         ? l.tradeInsufficientQty
         : null;
-    final amountError = _tried && _amount <= 0 ? l.tradeAmountRequired : null;
-    final critical = _viaCash && (_cashAfter ?? 0) < 0;
+    final amountError = _tried && !_amountFilled ? l.tradeAmountRequired : null;
+    final fxRateError = _tried && _viaFx && !decimalPositive(_fxRateText)
+        ? l.assetExchangeRateRequired
+        : null;
+    final fxAfter = _viaFx ? _preview?.fxAfter : null;
+    final fxCritical = (fxAfter ?? '').startsWith('-');
+    final critical = _viaFx ? fxCritical : _viaCash && (_cashAfter ?? 0) < 0;
     // 금액의 통화(I-13 L6) — 거래 후 예수금은 투자 계좌 통화(cashCurrency), 결제 계좌에서 옮기는 금액은 그 계좌 통화(fundingCurrency).
     // 옛 서버(칸 없음)면 계좌 통화로 읽는다. 원화가 아니면 "약 …원" 을 함께 쓴다(그 계좌 환율, HALF_UP). 웹 AssetTradeDialog 와 같다.
     final locale = Localizations.localeOf(context).toString();
@@ -420,6 +528,11 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
       fontWeight: FontWeight.w700,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    final subStyle = PTypography.t3.copyWith(
+      color: c.fgNeutralSubtle,
+      fontWeight: FontWeight.w500,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     return PBottomSheetContent(
       title: l.tradeTitle,
@@ -436,6 +549,9 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                 // 서버 글은 내지 않고 오류 코드로만 가른다(ASSET_012 = 보유 수량 부족).
                 message: _failCode == 'ASSET_012'
                     ? l.tradeSaveInsufficientQty
+                    // 달러 결제의 적용 환율이 0 이하 · 비었고 줄도 없다(2-C)
+                    : _failCode == 'AST_040'
+                    ? l.tradeSaveFxRate
                     : _failCode == kApiParseErrorCode ||
                           _failCode == kApiNoResponseCode
                     ? l.saveUnconfirmed
@@ -517,66 +633,145 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
           ),
           const SizedBox(height: PSpacing.x4),
 
-          Padding(
-            padding: gutter,
-            child: PField(
-              label: l.tradeAmount,
-              description: l.tradeAmountHelp,
-              invalid: amountError != null || _amountLimit.over,
-              errorMessage: _amountLimit.over ? l.amountTooLarge : amountError,
-              child: PInput(
-                variant: PInputVariant.underline,
-                controller: _amountCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: _amountLimit.formatters,
-                suffixText: wonUnit(),
-                tabularFigures: true,
-                placeholder: '0',
-              ),
-            ),
-          ),
-          const SizedBox(height: PSpacing.x4),
-
-          Padding(
-            padding: gutter,
-            child: PField(
-              label: l.tradeFee,
-              indicator: PFieldIndicator.optional,
-              invalid: _feeLimit.over,
-              errorMessage: _feeLimit.over ? l.amountTooLarge : null,
-              child: PInput(
-                variant: PInputVariant.underline,
-                controller: _feeCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: _feeLimit.formatters,
-                suffixText: wonUnit(),
-                tabularFigures: true,
-                placeholder: '0',
-              ),
-            ),
-          ),
-          const SizedBox(height: PSpacing.x4),
-
-          // 결제 계좌는 매수에만. 매도 대금은 예수금에 남기고 사용자가 이체로 관리한다 —
-          // 팔았다고 통장으로 자동 이체되지는 않는다.
-          if (!_isSell) ...[
+          // 결제 계좌(매수) · 받을 곳(매도) — 금액의 단위를 정하므로 금액 칸 앞에 둔다. 매도 대금은 결제 계좌로 자동 이체되지
+          // 않는다(예수금에 남기고 사용자가 이체로 관리) — 매도는 원화 · 달러 예수금 중에서만 고른다(2-C).
+          if (showSettlement) ...[
             PickerRow(
-              title: l.tradeSettlement,
-              value: selected == null
-                  ? l.tradeSettlementCash
-                  : _accountLabel(selected),
-              semanticValue: selected == null
-                  ? l.tradeSettlementCash
-                  : _accountLabel(selected),
+              title: _isSell ? l.tradeReceiveTo : l.tradeSettlement,
+              value: settlementValue,
+              semanticValue: settlementValue,
               onTap: () => _pickSettlement(settlementOptions),
             ),
             Padding(
               padding: gutter.copyWith(top: PSpacing.x1_5),
               child: PText(
-                _viaCash
+                _viaFx
+                    ? (_isSell ? l.tradeReceiveFxHelp : l.tradeSettlementFxHelp)
+                    : _isSell
+                    ? l.tradeReceiveCashHelp
+                    : _viaCash
                     ? l.tradeSettlementCashHelp
                     : l.tradeSettlementAccountHelp,
                 style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
+              ),
+            ),
+            const SizedBox(height: PSpacing.x4),
+          ],
+
+          if (_viaFx) ...[
+            // 달러 예수금 결제(2-C) — 외화 거래대금 · 수수료 · 적용 환율. 원화 금액은 서버가 계산해 미리보기로 돌려준다
+            Padding(
+              padding: gutter,
+              child: PField(
+                label: l.tradeFxAmount(fxUnit),
+                description: l.tradeAmountHelp,
+                invalid: amountError != null,
+                errorMessage: amountError,
+                child: PInput(
+                  key: const ValueKey('trade-fx-amount'),
+                  variant: PInputVariant.underline,
+                  controller: _fxAmountCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    SignedDecimalInputFormatter(
+                      maxDecimals: _fxDigits,
+                      signed: false,
+                    ),
+                  ],
+                  tabularFigures: true,
+                  placeholder: '0',
+                ),
+              ),
+            ),
+            const SizedBox(height: PSpacing.x4),
+            Padding(
+              padding: gutter,
+              child: PField(
+                label: l.tradeFxFee(fxUnit),
+                indicator: PFieldIndicator.optional,
+                child: PInput(
+                  key: const ValueKey('trade-fx-fee'),
+                  variant: PInputVariant.underline,
+                  controller: _fxFeeCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    SignedDecimalInputFormatter(
+                      maxDecimals: _fxDigits,
+                      signed: false,
+                    ),
+                  ],
+                  tabularFigures: true,
+                  placeholder: '0',
+                ),
+              ),
+            ),
+            const SizedBox(height: PSpacing.x4),
+            Padding(
+              padding: gutter,
+              child: PField(
+                label: l.tradeFxRate,
+                description: l.tradeFxRateHelp,
+                invalid: fxRateError != null,
+                errorMessage: fxRateError,
+                child: PInput(
+                  key: const ValueKey('trade-fx-rate'),
+                  variant: PInputVariant.underline,
+                  controller: _fxRateCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: const [
+                    SignedDecimalInputFormatter(maxDecimals: 6, signed: false),
+                  ],
+                  tabularFigures: true,
+                  placeholder: l.assetExchangeRateHint(_fxCurrency),
+                ),
+              ),
+            ),
+            const SizedBox(height: PSpacing.x4),
+          ] else ...[
+            Padding(
+              padding: gutter,
+              child: PField(
+                label: l.tradeAmount,
+                description: l.tradeAmountHelp,
+                invalid: amountError != null || _amountLimit.over,
+                errorMessage: _amountLimit.over
+                    ? l.amountTooLarge
+                    : amountError,
+                child: PInput(
+                  variant: PInputVariant.underline,
+                  controller: _amountCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: _amountLimit.formatters,
+                  suffixText: wonUnit(),
+                  tabularFigures: true,
+                  placeholder: '0',
+                ),
+              ),
+            ),
+            const SizedBox(height: PSpacing.x4),
+
+            Padding(
+              padding: gutter,
+              child: PField(
+                label: l.tradeFee,
+                indicator: PFieldIndicator.optional,
+                invalid: _feeLimit.over,
+                errorMessage: _feeLimit.over ? l.amountTooLarge : null,
+                child: PInput(
+                  variant: PInputVariant.underline,
+                  controller: _feeCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: _feeLimit.formatters,
+                  suffixText: wonUnit(),
+                  tabularFigures: true,
+                  placeholder: '0',
+                ),
               ),
             ),
             const SizedBox(height: PSpacing.x4),
@@ -600,25 +795,74 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
           PList(
             semanticLabel: l.tradePreview,
             children: [
-              PListItem(
-                title: _viaCash ? l.tradeCashAfter : l.tradeSettlementDelta,
-                // 서버가 아직 답하기 전에는 자리만 잡아 둔다 — 틀린 값을 잠깐 보여 주느니 낫다.
-                suffix: (_cashAfter == null || _cashDelta == null)
-                    ? Text(
-                        '—',
-                        textAlign: TextAlign.end,
-                        style: value(c.fgNeutral),
-                      )
-                    : _moneyValue(
-                        _viaCash ? cashParts : settlementParts,
-                        value(critical ? c.fgCritical : c.fgNeutral),
-                        PTypography.t3.copyWith(
-                          color: c.fgNeutralSubtle,
-                          fontWeight: FontWeight.w500,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+              // 달러 예수금 결제(2-C) — 거래 후 달러 예수금(아래 작게 거래 전) · 원화 환산(서버 계산, 아래 작게 수수료)
+              if (_viaFx) ...[
+                PListItem(
+                  title: l.tradeFxAfter(fxName),
+                  suffix: fxAfter == null
+                      ? Text(
+                          '—',
+                          textAlign: TextAlign.end,
+                          style: value(c.fgNeutral),
+                        )
+                      : _moneyValue(
+                          (
+                            main: formatFxAmount(fxAfter, _fxCurrency),
+                            approx: l.tradeFxBefore(
+                              formatFxAmount(_preview?.fxBefore, _fxCurrency),
+                            ),
+                          ),
+                          value(fxCritical ? c.fgCritical : c.fgNeutral),
+                          subStyle,
                         ),
-                      ),
-              ),
+                ),
+                PListItem(
+                  title: l.tradeFxKrw,
+                  suffix: _preview?.amountKrw == null
+                      ? Text(
+                          '—',
+                          textAlign: TextAlign.end,
+                          style: value(c.fgNeutral),
+                        )
+                      : _moneyValue(
+                          (
+                            main: krwSigned(
+                              _preview!.amountKrw!,
+                              false,
+                              unit: true,
+                            ),
+                            approx: (_preview!.feeKrw ?? 0) > 0
+                                ? (_isSell
+                                      ? l.tradeFxFeeKrwSell
+                                      : l.tradeFxFeeKrw)(
+                                    krwSigned(
+                                      _preview!.feeKrw!,
+                                      false,
+                                      unit: true,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          value(c.fgNeutral),
+                          subStyle,
+                        ),
+                ),
+              ] else
+                PListItem(
+                  title: _viaCash ? l.tradeCashAfter : l.tradeSettlementDelta,
+                  // 서버가 아직 답하기 전에는 자리만 잡아 둔다 — 틀린 값을 잠깐 보여 주느니 낫다.
+                  suffix: (_cashAfter == null || _cashDelta == null)
+                      ? Text(
+                          '—',
+                          textAlign: TextAlign.end,
+                          style: value(c.fgNeutral),
+                        )
+                      : _moneyValue(
+                          _viaCash ? cashParts : settlementParts,
+                          value(critical ? c.fgCritical : c.fgNeutral),
+                          subStyle,
+                        ),
+                ),
               if (realized != null)
                 PListItem(
                   title: l.tradeRealizedPreview,
@@ -649,11 +893,20 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                 style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
               ),
             ),
+          // 저장하면 달러 예수금 줄이 새로 생긴다(2-C) — 줄이 없던 계좌의 첫 달러 결제
+          if (_viaFx && (_preview?.fxLineCreated ?? false))
+            Padding(
+              padding: gutter.copyWith(top: PSpacing.x2),
+              child: PText(
+                l.tradeFxLineCreated(fxName),
+                style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
+              ),
+            ),
           if (!_isSell && critical)
             Padding(
               padding: gutter.copyWith(top: PSpacing.x2),
               child: PText(
-                l.tradeInsufficientCash,
+                _viaFx ? l.tradeFxNegative(fxName) : l.tradeInsufficientCash,
                 style: PTypography.t3.copyWith(color: c.fgCritical),
               ),
             ),

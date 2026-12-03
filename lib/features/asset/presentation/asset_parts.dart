@@ -65,7 +65,12 @@ int liveValuationDelta(List<Asset> assets, Map<int, int> valMap) {
   return assets.fold<int>(
     0,
     (s, a) => (a.isIncludedInTotal == 'Y' && valMap.containsKey(a.rowId))
-        ? s + ((a.cashBalance ?? 0) + valMap[a.rowId]! - (a.balance ?? 0))
+        // 라이브는 주식 · 금 · 코인 몫만이라 외화 예수금 평가(서버 보유 평가 안에 든 몫, 2-C)를 더해 비교한다
+        ? s +
+              ((a.cashBalance ?? 0) +
+                  valMap[a.rowId]! +
+                  a.fxCashBalance -
+                  (a.balance ?? 0))
         : s,
   );
 }

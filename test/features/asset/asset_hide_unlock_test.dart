@@ -103,6 +103,7 @@ class _CapturingRepo extends AssetRepository {
     List<AssetHolding>? holdings,
     int? carryoverAmount,
     int? dueCarryoverAmount,
+    Patch<List<FxCashLine>> fxCash = const Patch.keep(),
     bool silent = false,
   }) async {
     updateCalled = true;

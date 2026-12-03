@@ -1855,6 +1855,150 @@ abstract class AppLocalizations {
   /// **'코인 추가'**
   String get assetHoldingAddCrypto;
 
+  /// No description provided for @assetFxCashUsd.
+  ///
+  /// In ko, this message translates to:
+  /// **'달러 예수금'**
+  String get assetFxCashUsd;
+
+  /// No description provided for @assetFxCashAddUsd.
+  ///
+  /// In ko, this message translates to:
+  /// **'달러 예수금 추가'**
+  String get assetFxCashAddUsd;
+
+  /// No description provided for @assetFxCashAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액 ({unit})'**
+  String assetFxCashAmount(String unit);
+
+  /// No description provided for @assetFxCashRateInline.
+  ///
+  /// In ko, this message translates to:
+  /// **'환율 {rate}'**
+  String assetFxCashRateInline(String rate);
+
+  /// No description provided for @assetSaveFxNotAllowed.
+  ///
+  /// In ko, this message translates to:
+  /// **'달러 예수금은 원화 투자 계좌에만 둘 수 있어요. 통화를 원화로 두거나 달러 예수금을 지워 주세요.'**
+  String get assetSaveFxNotAllowed;
+
+  /// No description provided for @assetSaveFxRateInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'달러 예수금 환율을 0보다 크게 적어 주세요.'**
+  String get assetSaveFxRateInvalid;
+
+  /// No description provided for @tradeReceiveTo.
+  ///
+  /// In ko, this message translates to:
+  /// **'받을 곳'**
+  String get tradeReceiveTo;
+
+  /// No description provided for @tradeSettlementFxHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'달러 예수금에서 결제해요. 원화 예수금은 그대로예요. 모자라면 달러 예수금이 마이너스로 남아요.'**
+  String get tradeSettlementFxHelp;
+
+  /// No description provided for @tradeReceiveCashHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'판 대금이 증권계좌 예수금으로 들어와요.'**
+  String get tradeReceiveCashHelp;
+
+  /// No description provided for @tradeReceiveFxHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'판 대금이 달러 예수금으로 들어와요. 원화 예수금은 그대로예요.'**
+  String get tradeReceiveFxHelp;
+
+  /// No description provided for @tradeFxAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'거래대금 ({unit})'**
+  String tradeFxAmount(String unit);
+
+  /// No description provided for @tradeFxFee.
+  ///
+  /// In ko, this message translates to:
+  /// **'수수료 · 세금 ({unit})'**
+  String tradeFxFee(String unit);
+
+  /// No description provided for @tradeFxRate.
+  ///
+  /// In ko, this message translates to:
+  /// **'적용 환율'**
+  String get tradeFxRate;
+
+  /// No description provided for @tradeFxRateHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'원화 금액은 이 환율로 서버가 계산해요.'**
+  String get tradeFxRateHelp;
+
+  /// No description provided for @tradeFxAfter.
+  ///
+  /// In ko, this message translates to:
+  /// **'거래 후 {name}'**
+  String tradeFxAfter(String name);
+
+  /// No description provided for @tradeFxBefore.
+  ///
+  /// In ko, this message translates to:
+  /// **'거래 전 {amount}'**
+  String tradeFxBefore(String amount);
+
+  /// No description provided for @tradeFxKrw.
+  ///
+  /// In ko, this message translates to:
+  /// **'원화 환산'**
+  String get tradeFxKrw;
+
+  /// No description provided for @tradeFxFeeKrw.
+  ///
+  /// In ko, this message translates to:
+  /// **'수수료 {amount} 포함'**
+  String tradeFxFeeKrw(String amount);
+
+  /// No description provided for @tradeFxFeeKrwSell.
+  ///
+  /// In ko, this message translates to:
+  /// **'수수료 {amount} 뺌'**
+  String tradeFxFeeKrwSell(String amount);
+
+  /// No description provided for @tradeFxLineCreated.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하면 {name} 줄이 새로 생겨요.'**
+  String tradeFxLineCreated(String name);
+
+  /// No description provided for @tradeFxNegative.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}이 마이너스가 돼요. 그대로 기록돼요.'**
+  String tradeFxNegative(String name);
+
+  /// No description provided for @tradeFxAmountLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'외화 거래대금'**
+  String get tradeFxAmountLabel;
+
+  /// No description provided for @tradeFxFeeLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'외화 수수료'**
+  String get tradeFxFeeLabel;
+
+  /// No description provided for @tradeSaveFxRate.
+  ///
+  /// In ko, this message translates to:
+  /// **'적용 환율을 0보다 크게 적어 주세요.'**
+  String get tradeSaveFxRate;
+
   /// No description provided for @assetHoldingUnitGram.
   ///
   /// In ko, this message translates to:

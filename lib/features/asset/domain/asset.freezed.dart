@@ -59,7 +59,11 @@ mixin _$Asset {
 // 구버전 서버 응답엔 없으므로 기본 빈 리스트로 안전 파싱.
  List<AssetHolding> get holdings;// 이번 달(1일~말일) 사용 합계 — CHECK_CARD 전용, 서버 계산(예정 제외·환불 상계).
 // 연결계좌 즉시 차감으로 잔액이 늘 0 이라, 행·상세는 잔액 대신 이 값을 보여준다.
- int? get monthlyUsedAmount;
+ int? get monthlyUsedAmount;/// 외화 예수금 줄(2-C, 원화 투자 자산 전용) — [holdings] 와 따로 오간다(서버가 `holdings` 에 섞지 않는다).
+/// 옛 서버 · 다른 자산은 빈 리스트다.
+ List<FxCashLine> get fxCash;/// 외화 예수금의 원화 평가 합 — [holdingBalance] **안에 든** 몫(원). 없으면 0.
+/// 주식 · 금 · 코인 평가만 보려면 `holdingBalance − fxCashBalance` 다.
+ int get fxCashBalance;
 /// Create a copy of Asset
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -72,16 +76,16 @@ $AssetCopyWith<Asset> get copyWith => _$AssetCopyWithImpl<Asset>(this as Asset, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Asset&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.userRowId, userRowId) || other.userRowId == userRowId)&&(identical(other.assetName, assetName) || other.assetName == assetName)&&(identical(other.assetType, assetType) || other.assetType == assetType)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.cashBalance, cashBalance) || other.cashBalance == cashBalance)&&(identical(other.holdingBalance, holdingBalance) || other.holdingBalance == holdingBalance)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.exchangeRate, exchangeRate) || other.exchangeRate == exchangeRate)&&(identical(other.balanceInKrw, balanceInKrw) || other.balanceInKrw == balanceInKrw)&&(identical(other.color, color) || other.color == color)&&(identical(other.institution, institution) || other.institution == institution)&&(identical(other.memo, memo) || other.memo == memo)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.isIncludedInTotal, isIncludedInTotal) || other.isIncludedInTotal == isIncludedInTotal)&&(identical(other.isAmountHidden, isAmountHidden) || other.isAmountHidden == isAmountHidden)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.paymentDay, paymentDay) || other.paymentDay == paymentDay)&&(identical(other.paymentAssetRowId, paymentAssetRowId) || other.paymentAssetRowId == paymentAssetRowId)&&(identical(other.carryoverAmount, carryoverAmount) || other.carryoverAmount == carryoverAmount)&&(identical(other.carryoverLocked, carryoverLocked) || other.carryoverLocked == carryoverLocked)&&(identical(other.dueCarryover, dueCarryover) || other.dueCarryover == dueCarryover)&&(identical(other.nextPaymentDate, nextPaymentDate) || other.nextPaymentDate == nextPaymentDate)&&(identical(other.cardClosedThrough, cardClosedThrough) || other.cardClosedThrough == cardClosedThrough)&&(identical(other.cardCatalog, cardCatalog) || other.cardCatalog == cardCatalog)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.tossQuantity, tossQuantity) || other.tossQuantity == tossQuantity)&&const DeepCollectionEquality().equals(other.holdings, holdings)&&(identical(other.monthlyUsedAmount, monthlyUsedAmount) || other.monthlyUsedAmount == monthlyUsedAmount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Asset&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.userRowId, userRowId) || other.userRowId == userRowId)&&(identical(other.assetName, assetName) || other.assetName == assetName)&&(identical(other.assetType, assetType) || other.assetType == assetType)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.cashBalance, cashBalance) || other.cashBalance == cashBalance)&&(identical(other.holdingBalance, holdingBalance) || other.holdingBalance == holdingBalance)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.exchangeRate, exchangeRate) || other.exchangeRate == exchangeRate)&&(identical(other.balanceInKrw, balanceInKrw) || other.balanceInKrw == balanceInKrw)&&(identical(other.color, color) || other.color == color)&&(identical(other.institution, institution) || other.institution == institution)&&(identical(other.memo, memo) || other.memo == memo)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.isIncludedInTotal, isIncludedInTotal) || other.isIncludedInTotal == isIncludedInTotal)&&(identical(other.isAmountHidden, isAmountHidden) || other.isAmountHidden == isAmountHidden)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.paymentDay, paymentDay) || other.paymentDay == paymentDay)&&(identical(other.paymentAssetRowId, paymentAssetRowId) || other.paymentAssetRowId == paymentAssetRowId)&&(identical(other.carryoverAmount, carryoverAmount) || other.carryoverAmount == carryoverAmount)&&(identical(other.carryoverLocked, carryoverLocked) || other.carryoverLocked == carryoverLocked)&&(identical(other.dueCarryover, dueCarryover) || other.dueCarryover == dueCarryover)&&(identical(other.nextPaymentDate, nextPaymentDate) || other.nextPaymentDate == nextPaymentDate)&&(identical(other.cardClosedThrough, cardClosedThrough) || other.cardClosedThrough == cardClosedThrough)&&(identical(other.cardCatalog, cardCatalog) || other.cardCatalog == cardCatalog)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.tossQuantity, tossQuantity) || other.tossQuantity == tossQuantity)&&const DeepCollectionEquality().equals(other.holdings, holdings)&&(identical(other.monthlyUsedAmount, monthlyUsedAmount) || other.monthlyUsedAmount == monthlyUsedAmount)&&const DeepCollectionEquality().equals(other.fxCash, fxCash)&&(identical(other.fxCashBalance, fxCashBalance) || other.fxCashBalance == fxCashBalance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,rowId,userRowId,assetName,assetType,balance,cashBalance,holdingBalance,currency,exchangeRate,balanceInKrw,color,institution,memo,sortOrder,isIncludedInTotal,isAmountHidden,creditLimit,paymentDay,paymentAssetRowId,carryoverAmount,carryoverLocked,dueCarryover,nextPaymentDate,cardClosedThrough,cardCatalog,marketCode,tossSymbol,tossQuantity,const DeepCollectionEquality().hash(holdings),monthlyUsedAmount]);
+int get hashCode => Object.hashAll([runtimeType,rowId,userRowId,assetName,assetType,balance,cashBalance,holdingBalance,currency,exchangeRate,balanceInKrw,color,institution,memo,sortOrder,isIncludedInTotal,isAmountHidden,creditLimit,paymentDay,paymentAssetRowId,carryoverAmount,carryoverLocked,dueCarryover,nextPaymentDate,cardClosedThrough,cardCatalog,marketCode,tossSymbol,tossQuantity,const DeepCollectionEquality().hash(holdings),monthlyUsedAmount,const DeepCollectionEquality().hash(fxCash),fxCashBalance]);
 
 @override
 String toString() {
-  return 'Asset(rowId: $rowId, userRowId: $userRowId, assetName: $assetName, assetType: $assetType, balance: $balance, cashBalance: $cashBalance, holdingBalance: $holdingBalance, currency: $currency, exchangeRate: $exchangeRate, balanceInKrw: $balanceInKrw, color: $color, institution: $institution, memo: $memo, sortOrder: $sortOrder, isIncludedInTotal: $isIncludedInTotal, isAmountHidden: $isAmountHidden, creditLimit: $creditLimit, paymentDay: $paymentDay, paymentAssetRowId: $paymentAssetRowId, carryoverAmount: $carryoverAmount, carryoverLocked: $carryoverLocked, dueCarryover: $dueCarryover, nextPaymentDate: $nextPaymentDate, cardClosedThrough: $cardClosedThrough, cardCatalog: $cardCatalog, marketCode: $marketCode, tossSymbol: $tossSymbol, tossQuantity: $tossQuantity, holdings: $holdings, monthlyUsedAmount: $monthlyUsedAmount)';
+  return 'Asset(rowId: $rowId, userRowId: $userRowId, assetName: $assetName, assetType: $assetType, balance: $balance, cashBalance: $cashBalance, holdingBalance: $holdingBalance, currency: $currency, exchangeRate: $exchangeRate, balanceInKrw: $balanceInKrw, color: $color, institution: $institution, memo: $memo, sortOrder: $sortOrder, isIncludedInTotal: $isIncludedInTotal, isAmountHidden: $isAmountHidden, creditLimit: $creditLimit, paymentDay: $paymentDay, paymentAssetRowId: $paymentAssetRowId, carryoverAmount: $carryoverAmount, carryoverLocked: $carryoverLocked, dueCarryover: $dueCarryover, nextPaymentDate: $nextPaymentDate, cardClosedThrough: $cardClosedThrough, cardCatalog: $cardCatalog, marketCode: $marketCode, tossSymbol: $tossSymbol, tossQuantity: $tossQuantity, holdings: $holdings, monthlyUsedAmount: $monthlyUsedAmount, fxCash: $fxCash, fxCashBalance: $fxCashBalance)';
 }
 
 
@@ -92,7 +96,7 @@ abstract mixin class $AssetCopyWith<$Res>  {
   factory $AssetCopyWith(Asset value, $Res Function(Asset) _then) = _$AssetCopyWithImpl;
 @useResult
 $Res call({
- int rowId, int? userRowId, String assetName, String assetType, int? balance, int? cashBalance, int? holdingBalance, String? currency, double? exchangeRate, int? balanceInKrw, String? color, String? institution, String? memo, int? sortOrder, String? isIncludedInTotal, String? isAmountHidden, int? creditLimit, int? paymentDay, int? paymentAssetRowId, int? carryoverAmount, bool carryoverLocked, DueCarryover? dueCarryover, String? nextPaymentDate, String? cardClosedThrough, AssetCardCatalog? cardCatalog, String? marketCode, String? tossSymbol, int? tossQuantity, List<AssetHolding> holdings, int? monthlyUsedAmount
+ int rowId, int? userRowId, String assetName, String assetType, int? balance, int? cashBalance, int? holdingBalance, String? currency, double? exchangeRate, int? balanceInKrw, String? color, String? institution, String? memo, int? sortOrder, String? isIncludedInTotal, String? isAmountHidden, int? creditLimit, int? paymentDay, int? paymentAssetRowId, int? carryoverAmount, bool carryoverLocked, DueCarryover? dueCarryover, String? nextPaymentDate, String? cardClosedThrough, AssetCardCatalog? cardCatalog, String? marketCode, String? tossSymbol, int? tossQuantity, List<AssetHolding> holdings, int? monthlyUsedAmount, List<FxCashLine> fxCash, int fxCashBalance
 });
 
 
@@ -109,7 +113,7 @@ class _$AssetCopyWithImpl<$Res>
 
 /// Create a copy of Asset
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? rowId = null,Object? userRowId = freezed,Object? assetName = null,Object? assetType = null,Object? balance = freezed,Object? cashBalance = freezed,Object? holdingBalance = freezed,Object? currency = freezed,Object? exchangeRate = freezed,Object? balanceInKrw = freezed,Object? color = freezed,Object? institution = freezed,Object? memo = freezed,Object? sortOrder = freezed,Object? isIncludedInTotal = freezed,Object? isAmountHidden = freezed,Object? creditLimit = freezed,Object? paymentDay = freezed,Object? paymentAssetRowId = freezed,Object? carryoverAmount = freezed,Object? carryoverLocked = null,Object? dueCarryover = freezed,Object? nextPaymentDate = freezed,Object? cardClosedThrough = freezed,Object? cardCatalog = freezed,Object? marketCode = freezed,Object? tossSymbol = freezed,Object? tossQuantity = freezed,Object? holdings = null,Object? monthlyUsedAmount = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? rowId = null,Object? userRowId = freezed,Object? assetName = null,Object? assetType = null,Object? balance = freezed,Object? cashBalance = freezed,Object? holdingBalance = freezed,Object? currency = freezed,Object? exchangeRate = freezed,Object? balanceInKrw = freezed,Object? color = freezed,Object? institution = freezed,Object? memo = freezed,Object? sortOrder = freezed,Object? isIncludedInTotal = freezed,Object? isAmountHidden = freezed,Object? creditLimit = freezed,Object? paymentDay = freezed,Object? paymentAssetRowId = freezed,Object? carryoverAmount = freezed,Object? carryoverLocked = null,Object? dueCarryover = freezed,Object? nextPaymentDate = freezed,Object? cardClosedThrough = freezed,Object? cardCatalog = freezed,Object? marketCode = freezed,Object? tossSymbol = freezed,Object? tossQuantity = freezed,Object? holdings = null,Object? monthlyUsedAmount = freezed,Object? fxCash = null,Object? fxCashBalance = null,}) {
   return _then(_self.copyWith(
 rowId: null == rowId ? _self.rowId : rowId // ignore: cast_nullable_to_non_nullable
 as int,userRowId: freezed == userRowId ? _self.userRowId : userRowId // ignore: cast_nullable_to_non_nullable
@@ -141,7 +145,9 @@ as String?,tossSymbol: freezed == tossSymbol ? _self.tossSymbol : tossSymbol // 
 as String?,tossQuantity: freezed == tossQuantity ? _self.tossQuantity : tossQuantity // ignore: cast_nullable_to_non_nullable
 as int?,holdings: null == holdings ? _self.holdings : holdings // ignore: cast_nullable_to_non_nullable
 as List<AssetHolding>,monthlyUsedAmount: freezed == monthlyUsedAmount ? _self.monthlyUsedAmount : monthlyUsedAmount // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,fxCash: null == fxCash ? _self.fxCash : fxCash // ignore: cast_nullable_to_non_nullable
+as List<FxCashLine>,fxCashBalance: null == fxCashBalance ? _self.fxCashBalance : fxCashBalance // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 /// Create a copy of Asset
@@ -250,10 +256,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int rowId,  int? userRowId,  String assetName,  String assetType,  int? balance,  int? cashBalance,  int? holdingBalance,  String? currency,  double? exchangeRate,  int? balanceInKrw,  String? color,  String? institution,  String? memo,  int? sortOrder,  String? isIncludedInTotal,  String? isAmountHidden,  int? creditLimit,  int? paymentDay,  int? paymentAssetRowId,  int? carryoverAmount,  bool carryoverLocked,  DueCarryover? dueCarryover,  String? nextPaymentDate,  String? cardClosedThrough,  AssetCardCatalog? cardCatalog,  String? marketCode,  String? tossSymbol,  int? tossQuantity,  List<AssetHolding> holdings,  int? monthlyUsedAmount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int rowId,  int? userRowId,  String assetName,  String assetType,  int? balance,  int? cashBalance,  int? holdingBalance,  String? currency,  double? exchangeRate,  int? balanceInKrw,  String? color,  String? institution,  String? memo,  int? sortOrder,  String? isIncludedInTotal,  String? isAmountHidden,  int? creditLimit,  int? paymentDay,  int? paymentAssetRowId,  int? carryoverAmount,  bool carryoverLocked,  DueCarryover? dueCarryover,  String? nextPaymentDate,  String? cardClosedThrough,  AssetCardCatalog? cardCatalog,  String? marketCode,  String? tossSymbol,  int? tossQuantity,  List<AssetHolding> holdings,  int? monthlyUsedAmount,  List<FxCashLine> fxCash,  int fxCashBalance)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Asset() when $default != null:
-return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_that.balance,_that.cashBalance,_that.holdingBalance,_that.currency,_that.exchangeRate,_that.balanceInKrw,_that.color,_that.institution,_that.memo,_that.sortOrder,_that.isIncludedInTotal,_that.isAmountHidden,_that.creditLimit,_that.paymentDay,_that.paymentAssetRowId,_that.carryoverAmount,_that.carryoverLocked,_that.dueCarryover,_that.nextPaymentDate,_that.cardClosedThrough,_that.cardCatalog,_that.marketCode,_that.tossSymbol,_that.tossQuantity,_that.holdings,_that.monthlyUsedAmount);case _:
+return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_that.balance,_that.cashBalance,_that.holdingBalance,_that.currency,_that.exchangeRate,_that.balanceInKrw,_that.color,_that.institution,_that.memo,_that.sortOrder,_that.isIncludedInTotal,_that.isAmountHidden,_that.creditLimit,_that.paymentDay,_that.paymentAssetRowId,_that.carryoverAmount,_that.carryoverLocked,_that.dueCarryover,_that.nextPaymentDate,_that.cardClosedThrough,_that.cardCatalog,_that.marketCode,_that.tossSymbol,_that.tossQuantity,_that.holdings,_that.monthlyUsedAmount,_that.fxCash,_that.fxCashBalance);case _:
   return orElse();
 
 }
@@ -271,10 +277,10 @@ return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int rowId,  int? userRowId,  String assetName,  String assetType,  int? balance,  int? cashBalance,  int? holdingBalance,  String? currency,  double? exchangeRate,  int? balanceInKrw,  String? color,  String? institution,  String? memo,  int? sortOrder,  String? isIncludedInTotal,  String? isAmountHidden,  int? creditLimit,  int? paymentDay,  int? paymentAssetRowId,  int? carryoverAmount,  bool carryoverLocked,  DueCarryover? dueCarryover,  String? nextPaymentDate,  String? cardClosedThrough,  AssetCardCatalog? cardCatalog,  String? marketCode,  String? tossSymbol,  int? tossQuantity,  List<AssetHolding> holdings,  int? monthlyUsedAmount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int rowId,  int? userRowId,  String assetName,  String assetType,  int? balance,  int? cashBalance,  int? holdingBalance,  String? currency,  double? exchangeRate,  int? balanceInKrw,  String? color,  String? institution,  String? memo,  int? sortOrder,  String? isIncludedInTotal,  String? isAmountHidden,  int? creditLimit,  int? paymentDay,  int? paymentAssetRowId,  int? carryoverAmount,  bool carryoverLocked,  DueCarryover? dueCarryover,  String? nextPaymentDate,  String? cardClosedThrough,  AssetCardCatalog? cardCatalog,  String? marketCode,  String? tossSymbol,  int? tossQuantity,  List<AssetHolding> holdings,  int? monthlyUsedAmount,  List<FxCashLine> fxCash,  int fxCashBalance)  $default,) {final _that = this;
 switch (_that) {
 case _Asset():
-return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_that.balance,_that.cashBalance,_that.holdingBalance,_that.currency,_that.exchangeRate,_that.balanceInKrw,_that.color,_that.institution,_that.memo,_that.sortOrder,_that.isIncludedInTotal,_that.isAmountHidden,_that.creditLimit,_that.paymentDay,_that.paymentAssetRowId,_that.carryoverAmount,_that.carryoverLocked,_that.dueCarryover,_that.nextPaymentDate,_that.cardClosedThrough,_that.cardCatalog,_that.marketCode,_that.tossSymbol,_that.tossQuantity,_that.holdings,_that.monthlyUsedAmount);case _:
+return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_that.balance,_that.cashBalance,_that.holdingBalance,_that.currency,_that.exchangeRate,_that.balanceInKrw,_that.color,_that.institution,_that.memo,_that.sortOrder,_that.isIncludedInTotal,_that.isAmountHidden,_that.creditLimit,_that.paymentDay,_that.paymentAssetRowId,_that.carryoverAmount,_that.carryoverLocked,_that.dueCarryover,_that.nextPaymentDate,_that.cardClosedThrough,_that.cardCatalog,_that.marketCode,_that.tossSymbol,_that.tossQuantity,_that.holdings,_that.monthlyUsedAmount,_that.fxCash,_that.fxCashBalance);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -291,10 +297,10 @@ return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int rowId,  int? userRowId,  String assetName,  String assetType,  int? balance,  int? cashBalance,  int? holdingBalance,  String? currency,  double? exchangeRate,  int? balanceInKrw,  String? color,  String? institution,  String? memo,  int? sortOrder,  String? isIncludedInTotal,  String? isAmountHidden,  int? creditLimit,  int? paymentDay,  int? paymentAssetRowId,  int? carryoverAmount,  bool carryoverLocked,  DueCarryover? dueCarryover,  String? nextPaymentDate,  String? cardClosedThrough,  AssetCardCatalog? cardCatalog,  String? marketCode,  String? tossSymbol,  int? tossQuantity,  List<AssetHolding> holdings,  int? monthlyUsedAmount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int rowId,  int? userRowId,  String assetName,  String assetType,  int? balance,  int? cashBalance,  int? holdingBalance,  String? currency,  double? exchangeRate,  int? balanceInKrw,  String? color,  String? institution,  String? memo,  int? sortOrder,  String? isIncludedInTotal,  String? isAmountHidden,  int? creditLimit,  int? paymentDay,  int? paymentAssetRowId,  int? carryoverAmount,  bool carryoverLocked,  DueCarryover? dueCarryover,  String? nextPaymentDate,  String? cardClosedThrough,  AssetCardCatalog? cardCatalog,  String? marketCode,  String? tossSymbol,  int? tossQuantity,  List<AssetHolding> holdings,  int? monthlyUsedAmount,  List<FxCashLine> fxCash,  int fxCashBalance)?  $default,) {final _that = this;
 switch (_that) {
 case _Asset() when $default != null:
-return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_that.balance,_that.cashBalance,_that.holdingBalance,_that.currency,_that.exchangeRate,_that.balanceInKrw,_that.color,_that.institution,_that.memo,_that.sortOrder,_that.isIncludedInTotal,_that.isAmountHidden,_that.creditLimit,_that.paymentDay,_that.paymentAssetRowId,_that.carryoverAmount,_that.carryoverLocked,_that.dueCarryover,_that.nextPaymentDate,_that.cardClosedThrough,_that.cardCatalog,_that.marketCode,_that.tossSymbol,_that.tossQuantity,_that.holdings,_that.monthlyUsedAmount);case _:
+return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_that.balance,_that.cashBalance,_that.holdingBalance,_that.currency,_that.exchangeRate,_that.balanceInKrw,_that.color,_that.institution,_that.memo,_that.sortOrder,_that.isIncludedInTotal,_that.isAmountHidden,_that.creditLimit,_that.paymentDay,_that.paymentAssetRowId,_that.carryoverAmount,_that.carryoverLocked,_that.dueCarryover,_that.nextPaymentDate,_that.cardClosedThrough,_that.cardCatalog,_that.marketCode,_that.tossSymbol,_that.tossQuantity,_that.holdings,_that.monthlyUsedAmount,_that.fxCash,_that.fxCashBalance);case _:
   return null;
 
 }
@@ -306,7 +312,7 @@ return $default(_that.rowId,_that.userRowId,_that.assetName,_that.assetType,_tha
 @JsonSerializable()
 
 class _Asset implements Asset {
-  const _Asset({required this.rowId, this.userRowId, required this.assetName, required this.assetType, this.balance, this.cashBalance, this.holdingBalance, this.currency, this.exchangeRate, this.balanceInKrw, this.color, this.institution, this.memo, this.sortOrder, this.isIncludedInTotal, this.isAmountHidden, this.creditLimit, this.paymentDay, this.paymentAssetRowId, this.carryoverAmount, this.carryoverLocked = false, this.dueCarryover, this.nextPaymentDate, this.cardClosedThrough, this.cardCatalog, this.marketCode, this.tossSymbol, this.tossQuantity, final  List<AssetHolding> holdings = const <AssetHolding>[], this.monthlyUsedAmount}): _holdings = holdings;
+  const _Asset({required this.rowId, this.userRowId, required this.assetName, required this.assetType, this.balance, this.cashBalance, this.holdingBalance, this.currency, this.exchangeRate, this.balanceInKrw, this.color, this.institution, this.memo, this.sortOrder, this.isIncludedInTotal, this.isAmountHidden, this.creditLimit, this.paymentDay, this.paymentAssetRowId, this.carryoverAmount, this.carryoverLocked = false, this.dueCarryover, this.nextPaymentDate, this.cardClosedThrough, this.cardCatalog, this.marketCode, this.tossSymbol, this.tossQuantity, final  List<AssetHolding> holdings = const <AssetHolding>[], this.monthlyUsedAmount, final  List<FxCashLine> fxCash = const <FxCashLine>[], this.fxCashBalance = 0}): _holdings = holdings,_fxCash = fxCash;
   factory _Asset.fromJson(Map<String, dynamic> json) => _$AssetFromJson(json);
 
 @override final  int rowId;
@@ -392,6 +398,20 @@ class _Asset implements Asset {
 // 이번 달(1일~말일) 사용 합계 — CHECK_CARD 전용, 서버 계산(예정 제외·환불 상계).
 // 연결계좌 즉시 차감으로 잔액이 늘 0 이라, 행·상세는 잔액 대신 이 값을 보여준다.
 @override final  int? monthlyUsedAmount;
+/// 외화 예수금 줄(2-C, 원화 투자 자산 전용) — [holdings] 와 따로 오간다(서버가 `holdings` 에 섞지 않는다).
+/// 옛 서버 · 다른 자산은 빈 리스트다.
+ final  List<FxCashLine> _fxCash;
+/// 외화 예수금 줄(2-C, 원화 투자 자산 전용) — [holdings] 와 따로 오간다(서버가 `holdings` 에 섞지 않는다).
+/// 옛 서버 · 다른 자산은 빈 리스트다.
+@override@JsonKey() List<FxCashLine> get fxCash {
+  if (_fxCash is EqualUnmodifiableListView) return _fxCash;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fxCash);
+}
+
+/// 외화 예수금의 원화 평가 합 — [holdingBalance] **안에 든** 몫(원). 없으면 0.
+/// 주식 · 금 · 코인 평가만 보려면 `holdingBalance − fxCashBalance` 다.
+@override@JsonKey() final  int fxCashBalance;
 
 /// Create a copy of Asset
 /// with the given fields replaced by the non-null parameter values.
@@ -406,16 +426,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Asset&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.userRowId, userRowId) || other.userRowId == userRowId)&&(identical(other.assetName, assetName) || other.assetName == assetName)&&(identical(other.assetType, assetType) || other.assetType == assetType)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.cashBalance, cashBalance) || other.cashBalance == cashBalance)&&(identical(other.holdingBalance, holdingBalance) || other.holdingBalance == holdingBalance)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.exchangeRate, exchangeRate) || other.exchangeRate == exchangeRate)&&(identical(other.balanceInKrw, balanceInKrw) || other.balanceInKrw == balanceInKrw)&&(identical(other.color, color) || other.color == color)&&(identical(other.institution, institution) || other.institution == institution)&&(identical(other.memo, memo) || other.memo == memo)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.isIncludedInTotal, isIncludedInTotal) || other.isIncludedInTotal == isIncludedInTotal)&&(identical(other.isAmountHidden, isAmountHidden) || other.isAmountHidden == isAmountHidden)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.paymentDay, paymentDay) || other.paymentDay == paymentDay)&&(identical(other.paymentAssetRowId, paymentAssetRowId) || other.paymentAssetRowId == paymentAssetRowId)&&(identical(other.carryoverAmount, carryoverAmount) || other.carryoverAmount == carryoverAmount)&&(identical(other.carryoverLocked, carryoverLocked) || other.carryoverLocked == carryoverLocked)&&(identical(other.dueCarryover, dueCarryover) || other.dueCarryover == dueCarryover)&&(identical(other.nextPaymentDate, nextPaymentDate) || other.nextPaymentDate == nextPaymentDate)&&(identical(other.cardClosedThrough, cardClosedThrough) || other.cardClosedThrough == cardClosedThrough)&&(identical(other.cardCatalog, cardCatalog) || other.cardCatalog == cardCatalog)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.tossQuantity, tossQuantity) || other.tossQuantity == tossQuantity)&&const DeepCollectionEquality().equals(other._holdings, _holdings)&&(identical(other.monthlyUsedAmount, monthlyUsedAmount) || other.monthlyUsedAmount == monthlyUsedAmount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Asset&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.userRowId, userRowId) || other.userRowId == userRowId)&&(identical(other.assetName, assetName) || other.assetName == assetName)&&(identical(other.assetType, assetType) || other.assetType == assetType)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.cashBalance, cashBalance) || other.cashBalance == cashBalance)&&(identical(other.holdingBalance, holdingBalance) || other.holdingBalance == holdingBalance)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.exchangeRate, exchangeRate) || other.exchangeRate == exchangeRate)&&(identical(other.balanceInKrw, balanceInKrw) || other.balanceInKrw == balanceInKrw)&&(identical(other.color, color) || other.color == color)&&(identical(other.institution, institution) || other.institution == institution)&&(identical(other.memo, memo) || other.memo == memo)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.isIncludedInTotal, isIncludedInTotal) || other.isIncludedInTotal == isIncludedInTotal)&&(identical(other.isAmountHidden, isAmountHidden) || other.isAmountHidden == isAmountHidden)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.paymentDay, paymentDay) || other.paymentDay == paymentDay)&&(identical(other.paymentAssetRowId, paymentAssetRowId) || other.paymentAssetRowId == paymentAssetRowId)&&(identical(other.carryoverAmount, carryoverAmount) || other.carryoverAmount == carryoverAmount)&&(identical(other.carryoverLocked, carryoverLocked) || other.carryoverLocked == carryoverLocked)&&(identical(other.dueCarryover, dueCarryover) || other.dueCarryover == dueCarryover)&&(identical(other.nextPaymentDate, nextPaymentDate) || other.nextPaymentDate == nextPaymentDate)&&(identical(other.cardClosedThrough, cardClosedThrough) || other.cardClosedThrough == cardClosedThrough)&&(identical(other.cardCatalog, cardCatalog) || other.cardCatalog == cardCatalog)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.tossQuantity, tossQuantity) || other.tossQuantity == tossQuantity)&&const DeepCollectionEquality().equals(other._holdings, _holdings)&&(identical(other.monthlyUsedAmount, monthlyUsedAmount) || other.monthlyUsedAmount == monthlyUsedAmount)&&const DeepCollectionEquality().equals(other._fxCash, _fxCash)&&(identical(other.fxCashBalance, fxCashBalance) || other.fxCashBalance == fxCashBalance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,rowId,userRowId,assetName,assetType,balance,cashBalance,holdingBalance,currency,exchangeRate,balanceInKrw,color,institution,memo,sortOrder,isIncludedInTotal,isAmountHidden,creditLimit,paymentDay,paymentAssetRowId,carryoverAmount,carryoverLocked,dueCarryover,nextPaymentDate,cardClosedThrough,cardCatalog,marketCode,tossSymbol,tossQuantity,const DeepCollectionEquality().hash(_holdings),monthlyUsedAmount]);
+int get hashCode => Object.hashAll([runtimeType,rowId,userRowId,assetName,assetType,balance,cashBalance,holdingBalance,currency,exchangeRate,balanceInKrw,color,institution,memo,sortOrder,isIncludedInTotal,isAmountHidden,creditLimit,paymentDay,paymentAssetRowId,carryoverAmount,carryoverLocked,dueCarryover,nextPaymentDate,cardClosedThrough,cardCatalog,marketCode,tossSymbol,tossQuantity,const DeepCollectionEquality().hash(_holdings),monthlyUsedAmount,const DeepCollectionEquality().hash(_fxCash),fxCashBalance]);
 
 @override
 String toString() {
-  return 'Asset(rowId: $rowId, userRowId: $userRowId, assetName: $assetName, assetType: $assetType, balance: $balance, cashBalance: $cashBalance, holdingBalance: $holdingBalance, currency: $currency, exchangeRate: $exchangeRate, balanceInKrw: $balanceInKrw, color: $color, institution: $institution, memo: $memo, sortOrder: $sortOrder, isIncludedInTotal: $isIncludedInTotal, isAmountHidden: $isAmountHidden, creditLimit: $creditLimit, paymentDay: $paymentDay, paymentAssetRowId: $paymentAssetRowId, carryoverAmount: $carryoverAmount, carryoverLocked: $carryoverLocked, dueCarryover: $dueCarryover, nextPaymentDate: $nextPaymentDate, cardClosedThrough: $cardClosedThrough, cardCatalog: $cardCatalog, marketCode: $marketCode, tossSymbol: $tossSymbol, tossQuantity: $tossQuantity, holdings: $holdings, monthlyUsedAmount: $monthlyUsedAmount)';
+  return 'Asset(rowId: $rowId, userRowId: $userRowId, assetName: $assetName, assetType: $assetType, balance: $balance, cashBalance: $cashBalance, holdingBalance: $holdingBalance, currency: $currency, exchangeRate: $exchangeRate, balanceInKrw: $balanceInKrw, color: $color, institution: $institution, memo: $memo, sortOrder: $sortOrder, isIncludedInTotal: $isIncludedInTotal, isAmountHidden: $isAmountHidden, creditLimit: $creditLimit, paymentDay: $paymentDay, paymentAssetRowId: $paymentAssetRowId, carryoverAmount: $carryoverAmount, carryoverLocked: $carryoverLocked, dueCarryover: $dueCarryover, nextPaymentDate: $nextPaymentDate, cardClosedThrough: $cardClosedThrough, cardCatalog: $cardCatalog, marketCode: $marketCode, tossSymbol: $tossSymbol, tossQuantity: $tossQuantity, holdings: $holdings, monthlyUsedAmount: $monthlyUsedAmount, fxCash: $fxCash, fxCashBalance: $fxCashBalance)';
 }
 
 
@@ -426,7 +446,7 @@ abstract mixin class _$AssetCopyWith<$Res> implements $AssetCopyWith<$Res> {
   factory _$AssetCopyWith(_Asset value, $Res Function(_Asset) _then) = __$AssetCopyWithImpl;
 @override @useResult
 $Res call({
- int rowId, int? userRowId, String assetName, String assetType, int? balance, int? cashBalance, int? holdingBalance, String? currency, double? exchangeRate, int? balanceInKrw, String? color, String? institution, String? memo, int? sortOrder, String? isIncludedInTotal, String? isAmountHidden, int? creditLimit, int? paymentDay, int? paymentAssetRowId, int? carryoverAmount, bool carryoverLocked, DueCarryover? dueCarryover, String? nextPaymentDate, String? cardClosedThrough, AssetCardCatalog? cardCatalog, String? marketCode, String? tossSymbol, int? tossQuantity, List<AssetHolding> holdings, int? monthlyUsedAmount
+ int rowId, int? userRowId, String assetName, String assetType, int? balance, int? cashBalance, int? holdingBalance, String? currency, double? exchangeRate, int? balanceInKrw, String? color, String? institution, String? memo, int? sortOrder, String? isIncludedInTotal, String? isAmountHidden, int? creditLimit, int? paymentDay, int? paymentAssetRowId, int? carryoverAmount, bool carryoverLocked, DueCarryover? dueCarryover, String? nextPaymentDate, String? cardClosedThrough, AssetCardCatalog? cardCatalog, String? marketCode, String? tossSymbol, int? tossQuantity, List<AssetHolding> holdings, int? monthlyUsedAmount, List<FxCashLine> fxCash, int fxCashBalance
 });
 
 
@@ -443,7 +463,7 @@ class __$AssetCopyWithImpl<$Res>
 
 /// Create a copy of Asset
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? rowId = null,Object? userRowId = freezed,Object? assetName = null,Object? assetType = null,Object? balance = freezed,Object? cashBalance = freezed,Object? holdingBalance = freezed,Object? currency = freezed,Object? exchangeRate = freezed,Object? balanceInKrw = freezed,Object? color = freezed,Object? institution = freezed,Object? memo = freezed,Object? sortOrder = freezed,Object? isIncludedInTotal = freezed,Object? isAmountHidden = freezed,Object? creditLimit = freezed,Object? paymentDay = freezed,Object? paymentAssetRowId = freezed,Object? carryoverAmount = freezed,Object? carryoverLocked = null,Object? dueCarryover = freezed,Object? nextPaymentDate = freezed,Object? cardClosedThrough = freezed,Object? cardCatalog = freezed,Object? marketCode = freezed,Object? tossSymbol = freezed,Object? tossQuantity = freezed,Object? holdings = null,Object? monthlyUsedAmount = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? rowId = null,Object? userRowId = freezed,Object? assetName = null,Object? assetType = null,Object? balance = freezed,Object? cashBalance = freezed,Object? holdingBalance = freezed,Object? currency = freezed,Object? exchangeRate = freezed,Object? balanceInKrw = freezed,Object? color = freezed,Object? institution = freezed,Object? memo = freezed,Object? sortOrder = freezed,Object? isIncludedInTotal = freezed,Object? isAmountHidden = freezed,Object? creditLimit = freezed,Object? paymentDay = freezed,Object? paymentAssetRowId = freezed,Object? carryoverAmount = freezed,Object? carryoverLocked = null,Object? dueCarryover = freezed,Object? nextPaymentDate = freezed,Object? cardClosedThrough = freezed,Object? cardCatalog = freezed,Object? marketCode = freezed,Object? tossSymbol = freezed,Object? tossQuantity = freezed,Object? holdings = null,Object? monthlyUsedAmount = freezed,Object? fxCash = null,Object? fxCashBalance = null,}) {
   return _then(_Asset(
 rowId: null == rowId ? _self.rowId : rowId // ignore: cast_nullable_to_non_nullable
 as int,userRowId: freezed == userRowId ? _self.userRowId : userRowId // ignore: cast_nullable_to_non_nullable
@@ -475,7 +495,9 @@ as String?,tossSymbol: freezed == tossSymbol ? _self.tossSymbol : tossSymbol // 
 as String?,tossQuantity: freezed == tossQuantity ? _self.tossQuantity : tossQuantity // ignore: cast_nullable_to_non_nullable
 as int?,holdings: null == holdings ? _self._holdings : holdings // ignore: cast_nullable_to_non_nullable
 as List<AssetHolding>,monthlyUsedAmount: freezed == monthlyUsedAmount ? _self.monthlyUsedAmount : monthlyUsedAmount // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,fxCash: null == fxCash ? _self._fxCash : fxCash // ignore: cast_nullable_to_non_nullable
+as List<FxCashLine>,fxCashBalance: null == fxCashBalance ? _self.fxCashBalance : fxCashBalance // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -1376,6 +1398,294 @@ as String?,holdingValue: freezed == holdingValue ? _self.holdingValue : holdingV
 as int?,totalCost: freezed == totalCost ? _self.totalCost : totalCost // ignore: cast_nullable_to_non_nullable
 as int?,avgPrice: freezed == avgPrice ? _self.avgPrice : avgPrice // ignore: cast_nullable_to_non_nullable
 as String?,sortOrder: freezed == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$FxCashLine {
+
+/// 기존 줄 아이디 — 수정에서 보내면 그 줄을 제자리에서 고친다. 새 줄은 없다.
+ int? get rowId;/// ISO 4217 통화 — 지금은 'USD' 만([kFxCashCurrencies]).
+ String get currency;/// 외화 금액(통화 단위) — 음수 허용(마이너스가 정상이다). 소수는 통화 자릿수까지(USD 2).
+@JsonKey(fromJson: decimalStringFromJson) String? get amount;/// 환율 — 통화 1단위당 원화, 0 초과 · 소수 6자리까지.
+@JsonKey(fromJson: decimalStringFromJson) String? get exchangeRate;/// 원화 평가 = round(금액 × 환율) HALF_UP 1회 — 서버가 정한 값(응답 전용).
+ int? get krwValue; int? get sortOrder;
+/// Create a copy of FxCashLine
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$FxCashLineCopyWith<FxCashLine> get copyWith => _$FxCashLineCopyWithImpl<FxCashLine>(this as FxCashLine, _$identity);
+
+  /// Serializes this FxCashLine to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FxCashLine&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.exchangeRate, exchangeRate) || other.exchangeRate == exchangeRate)&&(identical(other.krwValue, krwValue) || other.krwValue == krwValue)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,rowId,currency,amount,exchangeRate,krwValue,sortOrder);
+
+@override
+String toString() {
+  return 'FxCashLine(rowId: $rowId, currency: $currency, amount: $amount, exchangeRate: $exchangeRate, krwValue: $krwValue, sortOrder: $sortOrder)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $FxCashLineCopyWith<$Res>  {
+  factory $FxCashLineCopyWith(FxCashLine value, $Res Function(FxCashLine) _then) = _$FxCashLineCopyWithImpl;
+@useResult
+$Res call({
+ int? rowId, String currency,@JsonKey(fromJson: decimalStringFromJson) String? amount,@JsonKey(fromJson: decimalStringFromJson) String? exchangeRate, int? krwValue, int? sortOrder
+});
+
+
+
+
+}
+/// @nodoc
+class _$FxCashLineCopyWithImpl<$Res>
+    implements $FxCashLineCopyWith<$Res> {
+  _$FxCashLineCopyWithImpl(this._self, this._then);
+
+  final FxCashLine _self;
+  final $Res Function(FxCashLine) _then;
+
+/// Create a copy of FxCashLine
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? rowId = freezed,Object? currency = null,Object? amount = freezed,Object? exchangeRate = freezed,Object? krwValue = freezed,Object? sortOrder = freezed,}) {
+  return _then(_self.copyWith(
+rowId: freezed == rowId ? _self.rowId : rowId // ignore: cast_nullable_to_non_nullable
+as int?,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
+as String,amount: freezed == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
+as String?,exchangeRate: freezed == exchangeRate ? _self.exchangeRate : exchangeRate // ignore: cast_nullable_to_non_nullable
+as String?,krwValue: freezed == krwValue ? _self.krwValue : krwValue // ignore: cast_nullable_to_non_nullable
+as int?,sortOrder: freezed == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [FxCashLine].
+extension FxCashLinePatterns on FxCashLine {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _FxCashLine value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _FxCashLine() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _FxCashLine value)  $default,){
+final _that = this;
+switch (_that) {
+case _FxCashLine():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _FxCashLine value)?  $default,){
+final _that = this;
+switch (_that) {
+case _FxCashLine() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? rowId,  String currency, @JsonKey(fromJson: decimalStringFromJson)  String? amount, @JsonKey(fromJson: decimalStringFromJson)  String? exchangeRate,  int? krwValue,  int? sortOrder)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _FxCashLine() when $default != null:
+return $default(_that.rowId,_that.currency,_that.amount,_that.exchangeRate,_that.krwValue,_that.sortOrder);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? rowId,  String currency, @JsonKey(fromJson: decimalStringFromJson)  String? amount, @JsonKey(fromJson: decimalStringFromJson)  String? exchangeRate,  int? krwValue,  int? sortOrder)  $default,) {final _that = this;
+switch (_that) {
+case _FxCashLine():
+return $default(_that.rowId,_that.currency,_that.amount,_that.exchangeRate,_that.krwValue,_that.sortOrder);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? rowId,  String currency, @JsonKey(fromJson: decimalStringFromJson)  String? amount, @JsonKey(fromJson: decimalStringFromJson)  String? exchangeRate,  int? krwValue,  int? sortOrder)?  $default,) {final _that = this;
+switch (_that) {
+case _FxCashLine() when $default != null:
+return $default(_that.rowId,_that.currency,_that.amount,_that.exchangeRate,_that.krwValue,_that.sortOrder);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _FxCashLine implements FxCashLine {
+  const _FxCashLine({this.rowId, required this.currency, @JsonKey(fromJson: decimalStringFromJson) this.amount, @JsonKey(fromJson: decimalStringFromJson) this.exchangeRate, this.krwValue, this.sortOrder});
+  factory _FxCashLine.fromJson(Map<String, dynamic> json) => _$FxCashLineFromJson(json);
+
+/// 기존 줄 아이디 — 수정에서 보내면 그 줄을 제자리에서 고친다. 새 줄은 없다.
+@override final  int? rowId;
+/// ISO 4217 통화 — 지금은 'USD' 만([kFxCashCurrencies]).
+@override final  String currency;
+/// 외화 금액(통화 단위) — 음수 허용(마이너스가 정상이다). 소수는 통화 자릿수까지(USD 2).
+@override@JsonKey(fromJson: decimalStringFromJson) final  String? amount;
+/// 환율 — 통화 1단위당 원화, 0 초과 · 소수 6자리까지.
+@override@JsonKey(fromJson: decimalStringFromJson) final  String? exchangeRate;
+/// 원화 평가 = round(금액 × 환율) HALF_UP 1회 — 서버가 정한 값(응답 전용).
+@override final  int? krwValue;
+@override final  int? sortOrder;
+
+/// Create a copy of FxCashLine
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$FxCashLineCopyWith<_FxCashLine> get copyWith => __$FxCashLineCopyWithImpl<_FxCashLine>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$FxCashLineToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FxCashLine&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.exchangeRate, exchangeRate) || other.exchangeRate == exchangeRate)&&(identical(other.krwValue, krwValue) || other.krwValue == krwValue)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,rowId,currency,amount,exchangeRate,krwValue,sortOrder);
+
+@override
+String toString() {
+  return 'FxCashLine(rowId: $rowId, currency: $currency, amount: $amount, exchangeRate: $exchangeRate, krwValue: $krwValue, sortOrder: $sortOrder)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$FxCashLineCopyWith<$Res> implements $FxCashLineCopyWith<$Res> {
+  factory _$FxCashLineCopyWith(_FxCashLine value, $Res Function(_FxCashLine) _then) = __$FxCashLineCopyWithImpl;
+@override @useResult
+$Res call({
+ int? rowId, String currency,@JsonKey(fromJson: decimalStringFromJson) String? amount,@JsonKey(fromJson: decimalStringFromJson) String? exchangeRate, int? krwValue, int? sortOrder
+});
+
+
+
+
+}
+/// @nodoc
+class __$FxCashLineCopyWithImpl<$Res>
+    implements _$FxCashLineCopyWith<$Res> {
+  __$FxCashLineCopyWithImpl(this._self, this._then);
+
+  final _FxCashLine _self;
+  final $Res Function(_FxCashLine) _then;
+
+/// Create a copy of FxCashLine
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? rowId = freezed,Object? currency = null,Object? amount = freezed,Object? exchangeRate = freezed,Object? krwValue = freezed,Object? sortOrder = freezed,}) {
+  return _then(_FxCashLine(
+rowId: freezed == rowId ? _self.rowId : rowId // ignore: cast_nullable_to_non_nullable
+as int?,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
+as String,amount: freezed == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
+as String?,exchangeRate: freezed == exchangeRate ? _self.exchangeRate : exchangeRate // ignore: cast_nullable_to_non_nullable
+as String?,krwValue: freezed == krwValue ? _self.krwValue : krwValue // ignore: cast_nullable_to_non_nullable
+as int?,sortOrder: freezed == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
 }

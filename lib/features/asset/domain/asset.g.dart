@@ -45,6 +45,12 @@ _Asset _$AssetFromJson(Map<String, dynamic> json) => _Asset(
           .toList() ??
       const <AssetHolding>[],
   monthlyUsedAmount: (json['monthlyUsedAmount'] as num?)?.toInt(),
+  fxCash:
+      (json['fxCash'] as List<dynamic>?)
+          ?.map((e) => FxCashLine.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <FxCashLine>[],
+  fxCashBalance: (json['fxCashBalance'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$AssetToJson(_Asset instance) => <String, dynamic>{
@@ -78,6 +84,8 @@ Map<String, dynamic> _$AssetToJson(_Asset instance) => <String, dynamic>{
   'tossQuantity': instance.tossQuantity,
   'holdings': instance.holdings,
   'monthlyUsedAmount': instance.monthlyUsedAmount,
+  'fxCash': instance.fxCash,
+  'fxCashBalance': instance.fxCashBalance,
 };
 
 _DueCarryover _$DueCarryoverFromJson(Map<String, dynamic> json) =>
@@ -157,3 +165,22 @@ const _$AssetHoldingTypeEnumMap = {
   AssetHoldingType.gold: 'GOLD',
   AssetHoldingType.crypto: 'CRYPTO',
 };
+
+_FxCashLine _$FxCashLineFromJson(Map<String, dynamic> json) => _FxCashLine(
+  rowId: (json['rowId'] as num?)?.toInt(),
+  currency: json['currency'] as String,
+  amount: decimalStringFromJson(json['amount']),
+  exchangeRate: decimalStringFromJson(json['exchangeRate']),
+  krwValue: (json['krwValue'] as num?)?.toInt(),
+  sortOrder: (json['sortOrder'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$FxCashLineToJson(_FxCashLine instance) =>
+    <String, dynamic>{
+      'rowId': instance.rowId,
+      'currency': instance.currency,
+      'amount': instance.amount,
+      'exchangeRate': instance.exchangeRate,
+      'krwValue': instance.krwValue,
+      'sortOrder': instance.sortOrder,
+    };

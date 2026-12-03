@@ -61,6 +61,7 @@ class _FailingRepo extends AssetRepository {
     String? tradeDate,
     String? description,
     int? settlementAssetRowId,
+    TradeFxSettlement? fx,
     bool silent = false,
   }) async {
     silentFlags.add(silent);
@@ -79,6 +80,7 @@ class _FailingRepo extends AssetRepository {
     int? fee,
     String? tradeDate,
     int? settlementAssetRowId,
+    TradeFxSettlement? fx,
   }) async => const AssetTradePreview(cashDelta: -150000, cashAfter: 4850000);
 
   @override

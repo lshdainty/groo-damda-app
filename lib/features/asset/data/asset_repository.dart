@@ -120,6 +120,8 @@ class AssetRepository {
     bool? isOverdraft,
     // 투자 보유 종목 (INVESTMENT 전용) — 전달 시 전체 교체.
     List<AssetHolding>? holdings,
+    // 외화 예수금 줄(2-C, 원화 INVESTMENT 전용) — holdings 와 따로 간다. null 이면 키가 빠진다(없음).
+    List<FxCashLine>? fxCash,
     // 신용카드: 결제를 기다리던 지난달 청구분(양수) — 다가오는 결제일에 청구된다. [balance] 는
     // 그 뒤 쓴 금액이다. null 이면 키를 안 싣는다(없음).
     int? dueCarryoverAmount,
@@ -148,6 +150,7 @@ class AssetRepository {
           'paymentAssetRowId': ?paymentAssetRowId,
           'isOverdraft': ?isOverdraft,
           'holdings': ?holdings?.map(_holdingBody).toList(),
+          'fxCash': ?fxCash?.map(_fxCashBody).toList(),
           'dueCarryoverAmount': ?dueCarryoverAmount,
         },
         options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
@@ -182,6 +185,10 @@ class AssetRepository {
   ///   `carryoverAmount` 로만 고친다(D7)
   /// - `carryoverAmount` — 지우는 조작이 없다(0 이 "이월 없음"). null 이면 키가 빠진다
   /// - `holdings` — "null=미변경 · 리스트=교체" 라는 뜻이 이미 확정돼 있다(QA #91)
+  ///
+  /// `fxCash`(외화 예수금 줄, 2-C)는 [Patch] 다 — 그 칸의 주인은 투자 편집 화면 하나라, 그 화면만 늘
+  /// [Patch.set] 으로 지금 목록을 싣는다(`[]` 이면 전부 지움). 계좌 · 카드 화면은 안 넘겨 키가 빠지고
+  /// 서버가 외화 줄을 그대로 둔다.
   Future<Asset> update({
     required int id,
     required String assetName,
@@ -205,6 +212,8 @@ class AssetRepository {
     bool? isOverdraft,
     // 투자 보유 종목 (INVESTMENT 전용) — 전달 시 전체 교체.
     List<AssetHolding>? holdings,
+    // 외화 예수금 줄 — 키 없음=그대로, 리스트=그 목록으로 맞춤(빈 리스트=전부 삭제).
+    Patch<List<FxCashLine>> fxCash = const Patch.keep(),
     // 신용카드의 이월 금액("이전 미결제 사용액", D7) — 0 이상. null 이면 키를 안 싣는다
     // (서버 PUT 은 "키 없음=유지"). 신용카드는 `balance` 를 서버가 무시하므로 이 키로만
     // 이월을 고친다.
@@ -236,6 +245,7 @@ class AssetRepository {
             'paymentAssetRowId': paymentAssetRowId.value,
           'isOverdraft': ?isOverdraft,
           'holdings': ?holdings?.map(_holdingBody).toList(),
+          if (fxCash.present) 'fxCash': fxCash.value?.map(_fxCashBody).toList(),
           'carryoverAmount': ?carryoverAmount,
           'dueCarryoverAmount': ?dueCarryoverAmount,
         },
@@ -282,6 +292,17 @@ class AssetRepository {
     },
     // 안 적었으면 안 보낸다 — 서버가 같은 종목의 기존 원가를 잇는다.
     'totalCost': ?h.totalCost,
+  };
+
+  /// fxCash 요청 바디 — 금액 · 환율은 **문자열 그대로**(서버가 BigDecimal 로 받는다, double 을 거치지 않는다).
+  ///
+  /// `sortOrder` 는 싣지 않는다 — 서버가 안 받으면 배열 인덱스로 매기므로 holdings 와 같이 배열 순서가 곧 자리다.
+  /// `krwValue` 는 서버가 정하는 응답 전용 값이라 싣지 않는다.
+  static Map<String, dynamic> _fxCashBody(FxCashLine f) => {
+    'rowId': ?f.rowId,
+    'currency': f.currency,
+    'amount': f.amount ?? '0',
+    'exchangeRate': f.exchangeRate,
   };
 
   Future<void> delete(int id, {bool silent = false}) async {
@@ -475,6 +496,9 @@ class AssetRepository {
     /// 결제 계좌 — null 이면 증권계좌 예수금에서.
     int? settlementAssetRowId,
 
+    /// 외화 예수금 결제(2-C) — 있으면 원화 [amount] · [fee] 는 싣지 않는다(서버가 외화 × 환율로 정한다).
+    TradeFxSettlement? fx,
+
     /// 폼이 실패를 자리에서 말할 때 — 요청에 silent 표식을 싣는다.
     bool silent = false,
   }) async {
@@ -488,8 +512,7 @@ class AssetRepository {
           'holdingKey': holdingKey,
           'linked': linked,
           'quantity': quantity,
-          'amount': amount,
-          'fee': fee ?? 0,
+          ..._tradeMoneyBody(amount, fee, fx),
           'tradeDate': ?tradeDate,
           'description': ?description,
           'settlementAssetRowId': settlementAssetRowId,
@@ -522,6 +545,9 @@ class AssetRepository {
     /// 한쪽만 보내면 미리보기와 저장이 다른 시점을 본다.
     String? tradeDate,
     int? settlementAssetRowId,
+
+    /// 외화 예수금 결제 — 저장과 같은 규칙이다([createTrade]).
+    TradeFxSettlement? fx,
   }) async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
@@ -535,8 +561,7 @@ class AssetRepository {
           'holdingKey': holdingKey,
           'linked': linked,
           'quantity': quantity,
-          'amount': amount,
-          'fee': fee ?? 0,
+          ..._tradeMoneyBody(amount, fee, fx),
           'tradeDate': ?tradeDate,
           'settlementAssetRowId': settlementAssetRowId,
         },
@@ -546,6 +571,14 @@ class AssetRepository {
       throwAsApiException(e, s);
     }
   }
+
+  /// 매매 금액 칸 — 원화 결제면 `amount` · `fee`(원), 외화 결제면 외화 칸만. 두 벌을 같이 싣지 않는다 — 서버가 외화
+  /// 결제의 원화 칸을 무시하긴 하지만, 실어 두면 "앱이 정한 원화" 가 있는 것처럼 읽힌다.
+  static Map<String, Object> _tradeMoneyBody(
+    int amount,
+    int? fee,
+    TradeFxSettlement? fx,
+  ) => fx != null ? fx.toBody() : {'amount': amount, 'fee': fee ?? 0};
 
   Future<List<AssetTrade>> getTrades(int assetRowId) async {
     try {

@@ -83,6 +83,14 @@ abstract class Asset with _$Asset {
     // 이번 달(1일~말일) 사용 합계 — CHECK_CARD 전용, 서버 계산(예정 제외·환불 상계).
     // 연결계좌 즉시 차감으로 잔액이 늘 0 이라, 행·상세는 잔액 대신 이 값을 보여준다.
     int? monthlyUsedAmount,
+
+    /// 외화 예수금 줄(2-C, 원화 투자 자산 전용) — [holdings] 와 따로 오간다(서버가 `holdings` 에 섞지 않는다).
+    /// 옛 서버 · 다른 자산은 빈 리스트다.
+    @Default(<FxCashLine>[]) List<FxCashLine> fxCash,
+
+    /// 외화 예수금의 원화 평가 합 — [holdingBalance] **안에 든** 몫(원). 없으면 0.
+    /// 주식 · 금 · 코인 평가만 보려면 `holdingBalance − fxCashBalance` 다.
+    @Default(0) int fxCashBalance,
   }) = _Asset;
 
   factory Asset.fromJson(Map<String, dynamic> json) => _$AssetFromJson(json);
@@ -189,3 +197,34 @@ abstract class AssetHolding with _$AssetHolding {
 extension AssetHoldingQuantity on AssetHolding {
   double get quantityValue => double.tryParse(quantity ?? '') ?? 0;
 }
+
+/// 외화 예수금 한 줄(2-C) — 백엔드 `AssetApiDto.FxCashResponse` 미러. 통화당 한 줄이다(지금은 USD 만).
+///
+/// 금액 · 환율은 서버 BigDecimal(JSON 숫자, 금액 소수 8자리 · 환율 6자리 꼴)이라 **문자열로** 들고 다닌다 — double 로
+/// 계산하면 끝자리가 흔들린다. 요청도 문자열 그대로 보낸다(서버가 BigDecimal 로 받는다).
+@freezed
+abstract class FxCashLine with _$FxCashLine {
+  const factory FxCashLine({
+    /// 기존 줄 아이디 — 수정에서 보내면 그 줄을 제자리에서 고친다. 새 줄은 없다.
+    int? rowId,
+
+    /// ISO 4217 통화 — 지금은 'USD' 만([kFxCashCurrencies]).
+    required String currency,
+
+    /// 외화 금액(통화 단위) — 음수 허용(마이너스가 정상이다). 소수는 통화 자릿수까지(USD 2).
+    @JsonKey(fromJson: decimalStringFromJson) String? amount,
+
+    /// 환율 — 통화 1단위당 원화, 0 초과 · 소수 6자리까지.
+    @JsonKey(fromJson: decimalStringFromJson) String? exchangeRate,
+
+    /// 원화 평가 = round(금액 × 환율) HALF_UP 1회 — 서버가 정한 값(응답 전용).
+    int? krwValue,
+    int? sortOrder,
+  }) = _FxCashLine;
+
+  factory FxCashLine.fromJson(Map<String, dynamic> json) =>
+      _$FxCashLineFromJson(json);
+}
+
+/// 외화 예수금으로 열어 둔 통화 — 서버 `FxCashRules.SUPPORTED` 와 같다. 이번엔 USD 하나다.
+const List<String> kFxCashCurrencies = ['USD'];
