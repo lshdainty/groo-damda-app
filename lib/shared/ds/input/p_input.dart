@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -375,7 +376,8 @@ class _PInputState extends PTextControlState<PInput> {
 }
 
 /// 지우기 — lucide circle-x(fg-neutral-subtle). 누름은 상자가 받는다(보이는 22 를 44 까지 넓혀서).
-/// 이름 "지우기" 로 읽고 누를 수 있다. 키보드 이동 순서에는 없다(포커스 노드가 없다).
+/// 이름 "지우기" 로 읽고 누를 수 있다 — 보조 기술의 초점 영역도 같은 44 다([_TouchTargetSemantics]). 키보드 이동 순서에는
+/// 없다(포커스 노드가 없다).
 class _ClearButton extends StatelessWidget {
   const _ClearButton({
     super.key,
@@ -392,15 +394,17 @@ class _ClearButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      button: true,
-      label: label,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Icon(LucideIcons.circleX, size: size, color: color),
+    // 읽는 자리도 누르는 영역(44)과 같다 — 초점 테두리가 보이는 22 가 아니라 44 를 둘러싼다
+    return _TouchTargetSemantics(
+      child: Semantics(
+        button: true,
+        label: label,
+        onTap: onPressed,
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Icon(LucideIcons.circleX, size: size, color: color),
+        ),
       ),
     );
   }
@@ -522,56 +526,58 @@ class _SignToggleState extends State<_SignToggle> {
   Widget build(BuildContext context) {
     final enabled = widget.enabled;
     final toggle = enabled ? widget.onToggle : null;
-    return Semantics(
-      container: true,
-      button: true,
-      toggled: widget.negative,
-      enabled: enabled,
-      focusable: enabled,
-      focused: enabled && _focused,
-      label: widget.label,
-      onTap: toggle,
-      excludeSemantics: true,
-      child: CallbackShortcuts(
-        bindings: {
-          if (enabled) ...{
-            const SingleActivator(LogicalKeyboardKey.space): widget.onToggle,
-            const SingleActivator(LogicalKeyboardKey.enter): widget.onToggle,
-            const SingleActivator(LogicalKeyboardKey.numpadEnter):
-                widget.onToggle,
+    // 읽는 자리도 누르는 영역(44, 상자 밖은 자른다)과 같다 — 초점 테두리가 보이는 글 상자가 아니라 44 를 둘러싼다
+    return _TouchTargetSemantics(
+      child: Semantics(
+        button: true,
+        toggled: widget.negative,
+        enabled: enabled,
+        focusable: enabled,
+        focused: enabled && _focused,
+        label: widget.label,
+        onTap: toggle,
+        excludeSemantics: true,
+        child: CallbackShortcuts(
+          bindings: {
+            if (enabled) ...{
+              const SingleActivator(LogicalKeyboardKey.space): widget.onToggle,
+              const SingleActivator(LogicalKeyboardKey.enter): widget.onToggle,
+              const SingleActivator(LogicalKeyboardKey.numpadEnter):
+                  widget.onToggle,
+            },
           },
-        },
-        child: Focus(
-          canRequestFocus: enabled,
-          skipTraversal: !enabled,
-          onFocusChange: (focused) {
-            _focused = focused;
-            final next = focused && keyboardHighlight();
-            if (next != _ringVisible) setState(() => _ringVisible = next);
-          },
-          child: MouseRegion(
-            cursor: enabled
-                ? SystemMouseCursors.click
-                : widget.disabled
-                ? SystemMouseCursors.forbidden
-                : MouseCursor.defer,
-            // 손가락 · 마우스 누름은 초점을 가져가지 않는다 — 칸의 초점 · 화면 키보드가 그대로다
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: toggle,
-              child: PFocusRing(
-                visible: _ringVisible && enabled,
-                style: const PFocusRingStyle(),
-                child: SizedBox(
-                  key: const ValueKey('input-sign-toggle'),
-                  width: _width(context),
-                  child: Text(
-                    widget.negative ? _minusSign : _plus,
-                    maxLines: 1,
-                    softWrap: false,
-                    textAlign: TextAlign.center,
-                    style: widget.style,
+          child: Focus(
+            canRequestFocus: enabled,
+            skipTraversal: !enabled,
+            onFocusChange: (focused) {
+              _focused = focused;
+              final next = focused && keyboardHighlight();
+              if (next != _ringVisible) setState(() => _ringVisible = next);
+            },
+            child: MouseRegion(
+              cursor: enabled
+                  ? SystemMouseCursors.click
+                  : widget.disabled
+                  ? SystemMouseCursors.forbidden
+                  : MouseCursor.defer,
+              // 손가락 · 마우스 누름은 초점을 가져가지 않는다 — 칸의 초점 · 화면 키보드가 그대로다
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: toggle,
+                child: PFocusRing(
+                  visible: _ringVisible && enabled,
+                  style: const PFocusRingStyle(),
+                  child: SizedBox(
+                    key: const ValueKey('input-sign-toggle'),
+                    width: _width(context),
+                    child: Text(
+                      widget.negative ? _minusSign : _plus,
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: widget.style,
+                    ),
                   ),
                 ),
               ),
@@ -580,5 +586,34 @@ class _SignToggleState extends State<_SignToggle> {
         ),
       ),
     );
+  }
+}
+
+/// 보조 기술의 초점 영역을 누르는 영역과 같게 — 보이는 상자를 가운데 두고 사방을 [PTouch.min](44)까지 넓힌다(input.md 누르는
+/// 영역 44 · WCAG 2.5.8 · 2.5.5, Apple accessibilityFrame). 누름은 칸 상자가 넓혀 받으므로([PTextControlState.editableHitArea] ·
+/// 상자 탭) 그리는 자리 · 배치는 그대로 두고 의미 노드의 자리만 넓힌다. 칸 상자 밖은 상자가 자른다(그 안까지만 — medium 은 44 × 40).
+///
+/// 이 상자가 의미 노드 하나를 이루고, 아래 [Semantics](container 아님)의 이름 · 단추 · 토글 · 동작을 그대로 받는다. iOS ·
+/// Android 가 같은 의미 트리를 읽으니 VoiceOver · TalkBack 의 초점 테두리가 같은 44 다.
+class _TouchTargetSemantics extends SingleChildRenderObjectWidget {
+  const _TouchTargetSemantics({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTouchTargetSemantics();
+}
+
+class _RenderTouchTargetSemantics extends RenderProxyBox {
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.isSemanticBoundary = true;
+  }
+
+  @override
+  Rect get semanticBounds {
+    final dx = math.max(0.0, (PTouch.min - size.width) / 2);
+    final dy = math.max(0.0, (PTouch.min - size.height) / 2);
+    return Rect.fromLTRB(-dx, -dy, size.width + dx, size.height + dy);
   }
 }

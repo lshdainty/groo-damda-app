@@ -4,6 +4,7 @@
 // 앱은 늘 large 다 — medium 은 상단 바 검색칸에서만 쓰고(같이 잰다), responsive(1280 이상 데스크톱 웹)는 재지 않는다. 문장으로 된 값은 아래 동작 테스트가
 // 본다 — Textarea 의 maxHeight("자리마다") · resize(손잡이 없음). Field 의 form(사이 24 · 16 · 열)은 Field 를 쌓는
 // 화면의 값이라 재지 않는다(웹 검사기도 같다).
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/semantics.dart';
@@ -614,6 +615,58 @@ void main() {
       expect(_editable(tester).controller.text, '');
       semantics.dispose();
     });
+
+    testWidgets(
+      '지우기의 보조 기술 초점 영역 = 누르는 영역 44 — 보이는 원을 가운데 두고 넓히고, 칸 상자 밖은 자른다(iOS · Android 같은 트리)',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final platform = defaultTargetPlatform.name;
+        for (final (size, height) in [
+          (PInputSize.large, PTouch.min),
+          // medium(상자 40) — 상자가 자른 40
+          (PInputSize.medium, 40.0),
+        ]) {
+          final where = '$platform · ${size.name}';
+          await tester.pumpWidget(_host(_light, const SizedBox()));
+          await tester.pumpWidget(
+            _host(
+              _light,
+              PInput(
+                semanticLabel: '메모 검색',
+                initialValue: '회의록',
+                size: size,
+                clearable: true,
+              ),
+            ),
+          );
+          final icon = tester.getRect(find.byIcon(LucideIcons.circleX));
+          final frame = tester.getRect(find.byType(PTextFrame));
+          final want = Rect.fromCenter(
+            center: icon.center,
+            width: PTouch.min,
+            height: PTouch.min,
+          ).intersect(frame);
+          final node = tester.getSemantics(find.byIcon(LucideIcons.circleX));
+          final got = _semanticsRect(tester, node);
+          expect(got.left, moreOrLessEquals(want.left), reason: where);
+          expect(got.top, moreOrLessEquals(want.top), reason: where);
+          expect(got.right, moreOrLessEquals(want.right), reason: where);
+          expect(got.bottom, moreOrLessEquals(want.bottom), reason: where);
+          expect(got.width, moreOrLessEquals(PTouch.min), reason: where);
+          expect(got.height, moreOrLessEquals(height), reason: where);
+          expect(
+            node,
+            matchesSemantics(label: '지우기', isButton: true, hasTapAction: true),
+            reason: where,
+          );
+        }
+        semantics.dispose();
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
 
     testWidgets('읽기 전용 — 포커스는 되고 포커스 테두리는 없다. 비활성 — 포커스도 받지 않는다', (
       tester,
@@ -1849,4 +1902,22 @@ void main() {
       isNotEmpty,
     );
   });
+}
+
+/// 의미 노드의 화면 자리(논리 px) — 부모 쪽 변환을 차례로 씌우고(기기 배율까지 들어 있다) 배율로 나눈다.
+Rect _semanticsRect(WidgetTester tester, SemanticsNode node) {
+  var rect = node.rect;
+  SemanticsNode? n = node;
+  while (n != null) {
+    final t = n.transform;
+    if (t != null) rect = MatrixUtils.transformRect(t, rect);
+    n = n.parent;
+  }
+  final dpr = tester.view.devicePixelRatio;
+  return Rect.fromLTRB(
+    rect.left / dpr,
+    rect.top / dpr,
+    rect.right / dpr,
+    rect.bottom / dpr,
+  );
 }
