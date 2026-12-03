@@ -251,6 +251,33 @@ void main() {
       expect(findText('삼성전자'), findsOneWidget);
       expect(findTextContaining('005930 · 보유 10'), findsOneWidget);
     });
+
+    // 평단가는 원화 — 앱의 원화 표기(ko "545원" · en "₩545")로 단위를 붙인다(QA 3123: "평단가 545")
+    for (final (locale, want) in [
+      ('ko', '보유 1,234.5 · 평단가 545원'),
+      ('en', 'Holding 1,234.5 · avg ₩545'),
+    ]) {
+      testWidgets('매수 · 매도 시트 머리 — 평단가에 원화 단위($locale)', (tester) async {
+        const holding = AssetHolding(
+          rowId: 4,
+          linked: true,
+          tossSymbol: 'AAPL',
+          nameKr: '애플',
+          nameEn: 'Apple',
+          quantity: '1234.5',
+          holdingValue: 700000,
+          avgPrice: '545.2',
+        );
+        await _pump(
+          tester,
+          asset: _invest,
+          locale: locale,
+          open: (ctx) =>
+              showAssetTradeSheet(ctx, asset: _invest, holding: holding),
+        );
+        expect(findTextContaining(want), findsOneWidget);
+      });
+    }
   });
 
   group('2-A 보유가 있어도 예수금', () {

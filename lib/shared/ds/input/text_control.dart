@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show GestureBinding, computeHitSlop;
@@ -159,7 +160,66 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
     _scope?.link.detach(focusNode);
     _ownController?.dispose();
     _ownFocusNode?.dispose();
+    _resyncTimer?.cancel();
+    _correctionWindow?.cancel();
     super.dispose();
+  }
+
+  // ── 플랫폼 칸의 사본 맞추기 ──────────────────────────────────────────────
+  //
+  // 플랫폼(iOS UITextInput · Android Editable)은 칸 글의 사본을 따로 들고, 편집할 때마다 그 사본을 보낸다. 포매터가 글을 고치면
+  // (쉼표 · 부호 · 상한) 프레임워크가 고친 값을 다시 보내는데, 플랫폼이 그 고침을 받기 전에 다음 편집을 먼저 처리하면 — iOS
+  // 하드웨어 delete 를 잇달아 누르거나 길게 누를 때다 — 늦게 닿은 옛 고침이 플랫폼 사본을 덮는다. 프레임워크는 플랫폼이 마지막에
+  // 보낸 값을 "플랫폼의 값" 으로 기억하므로 다시 보내지 않고, 사본만 옛 글("1")로 남는다. 그 뒤 시스템 메뉴로 붙여 넣으면 플랫폼이
+  // 그 사본에 붙여 "1−1,234" 를 보내 "11,234" 가 된다(QA 3123 iOS). 고친 값이 아직 닿지 않았을 수 있는 사이([_staleWindow])에
+  // 편집이 또 오면 편집이 멎은 뒤([_resyncDelay]) 지금 값을 한 번 다시 보낸다([_resyncPlatform]).
+
+  /// 고침을 보낸 뒤 이 안에 편집이 또 오면 플랫폼이 고침을 받기 전에 편집했을 수 있다.
+  static const Duration _staleWindow = Duration(milliseconds: 50);
+
+  /// 편집이 멎고 이만큼 지나 다시 보낸다 — 플랫폼이 밀린 편집 · 고침을 다 처리한 뒤다.
+  static const Duration _resyncDelay = Duration(milliseconds: 120);
+
+  late final TextInputFormatter _editProbe = _EditProbe(_handleRawEdit);
+
+  /// 고친 값을 보낸 뒤 [_staleWindow] 동안 열려 있다 — 이 사이에 편집이 오면 플랫폼이 고침을 받기 전에 편집했을 수 있다.
+  Timer? _correctionWindow;
+  bool _maybeStale = false;
+  Timer? _resyncTimer;
+
+  /// 플랫폼이 보낸(또는 칸이 스스로 만든) 편집 하나 — 포매터를 거치기 전의 값이다.
+  void _handleRawEdit(TextEditingValue raw) {
+    if (_correctionWindow != null) _maybeStale = true;
+    if (_maybeStale) {
+      _resyncTimer?.cancel();
+      _resyncTimer = Timer(_resyncDelay, _resyncPlatform);
+    }
+    // 포매터 · 값 넣기가 끝난 뒤 — 칸 값이 받은 값과 다르면 프레임워크가 고친 값을 플랫폼에 보냈다
+    scheduleMicrotask(() {
+      if (!mounted || controller.value == raw) return;
+      _correctionWindow?.cancel();
+      _correctionWindow = Timer(_staleWindow, () => _correctionWindow = null);
+    });
+  }
+
+  /// 지금 값을 플랫폼에 다시 보낸다. EditableText 는 "플랫폼의 값" 과 같으면 보내지 않으므로, 캐럿의 기울기(affinity — 한 줄
+  /// 칸에서는 보이지 않는다)만 잠깐 바꿨다 되돌려 두 번 보낸다. 마지막에 보낸 것이 지금 값 그대로다.
+  void _resyncPlatform() {
+    _resyncTimer = null;
+    if (!_maybeStale) return;
+    _maybeStale = false;
+    if (!mounted || !focusNode.hasFocus || disabled || readOnly) return;
+    final value = controller.value;
+    final selection = value.selection;
+    if (!selection.isValid) return;
+    controller.value = value.copyWith(
+      selection: selection.copyWith(
+        affinity: selection.affinity == TextAffinity.upstream
+            ? TextAffinity.downstream
+            : TextAffinity.upstream,
+      ),
+    );
+    controller.value = value;
   }
 
   void _handleValue() {
@@ -400,7 +460,11 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
           maxLength: maxGraphemeCount,
           maxLengthEnforcement:
               MaxLengthEnforcement.truncateAfterCompositionEnds,
-          inputFormatters: inputFormatters ?? widget.inputFormatters,
+          // 맨 앞의 탐침은 포매터를 거치기 전 값을 본다 — 플랫폼 사본 맞추기([_handleRawEdit])
+          inputFormatters: [
+            _editProbe,
+            ...?(inputFormatters ?? widget.inputFormatters),
+          ],
           onChanged: widget.onChanged,
           onSubmitted: onSubmitted,
           onTapOutside: _handleTapOutside,
@@ -445,6 +509,22 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
         editable,
       ],
     );
+  }
+}
+
+/// 포매터 사슬 맨 앞에서 거치기 전 값을 알린다 — 값은 바꾸지 않는다.
+class _EditProbe extends TextInputFormatter {
+  _EditProbe(this.onEdit);
+
+  final ValueChanged<TextEditingValue> onEdit;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    onEdit(newValue);
+    return newValue;
   }
 }
 
@@ -540,6 +620,10 @@ class _RenderEditableHitArea extends RenderProxyBox {
     if (hit) result.add(BoxHitTestEntry(this, position));
     return hit;
   }
+
+  /// 칸 상자 안의 의미 노드는 상자 안까지만 — 단추(부호 · 지우기)가 넓힌 읽는 자리(44)도 누르는 영역처럼 상자 밖은 자른다.
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) => Offset.zero & size;
 
   bool _hitLeadingTarget(BoxHitTestResult result, Offset position) {
     final target = leadingTargetKey?.currentContext?.findRenderObject();
