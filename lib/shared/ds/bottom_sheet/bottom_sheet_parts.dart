@@ -141,44 +141,118 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
   // 사용자가 직접 끌거나 굴리면 잊는다(손으로 옮긴 자리를 되돌리지 않는다)
   RenderObject? _revealed;
   bool _revealScheduled = false;
+  bool _waitingIdle = false;
   bool _disposed = false;
+  double? _keyboard;
 
   // 칸 높이가 바뀌면(키보드가 닫히며 시트가 다시 놓이는 동안) 드러낸 칸을 레이아웃 뒤 한 번 더 드러낸다. 키보드가 닫히는
   // 마지막 구간에 시트가 최대 높이(화면 90%)에 닿으면 아래 안전 영역(홈 표시줄)만큼 칸이 다시 줄어드는데([PBottomSheetSurface]
   // safeBottom = viewPadding − viewInsets), 스크롤 위치는 칸이 커질 때만 끝 너머로 깎이고 줄어들 때는 그대로다 — 키보드가
-  // 떠 있던 자리에서 끝 칸을 드러낸 넘김(Shift+Tab, 이름 칸 → 끝 줄)이 그만큼 모자라 끝 줄이 바닥 단추 뒤에 남았다
+  // 떠 있던 자리에서 끝 칸을 드러낸 넘김(Shift+Tab, 이름 칸 → 끝 줄)이 그만큼 모자라 끝 줄이 바닥 단추 뒤에 남았다.
+  //
+  // 키보드가 올라오면 그때 초점이 있는 본문 안 글 입력 칸을 드러낼 칸으로 기억한다 — 손가락 탭으로 들어가 라벨이 가린 채인
+  // 칸도 키보드가 올라올 때 · 닫힌 뒤(초점이 남아 있으면) Field 한 벌을 가까운 쪽으로 드러낸다(DESIGN.md 화면 키보드 첫 줄 —
+  // 초점이 어떻게 왔는지 가리지 않는다). 키보드가 없는 마우스 초점은 칸 높이가 그대로라 지나지 않는다
   @override
   bool applyViewportDimension(double viewportDimension) {
     final changed =
         hasViewportDimension && viewportDimension != this.viewportDimension;
     final result = super.applyViewportDimension(viewportDimension);
-    if (changed) _scheduleRevealAgain();
+    final keyboard = _keyboardInset();
+    final rising = _keyboard != null && keyboard > _keyboard!;
+    _keyboard = keyboard;
+    if (changed) {
+      if (rising) _rememberFocusedTextInput();
+      _scheduleRevealAgain();
+    }
     return result;
   }
+
+  // 화면 키보드 높이(물리 픽셀) — 오르내림만 본다. 레이아웃 중이라 의존을 걸지 않고 뷰에서 읽는다
+  double _keyboardInset() =>
+      context.storageContext
+          .findAncestorWidgetOfExactType<View>()
+          ?.view
+          .viewInsets
+          .bottom ??
+      0;
+
+  // 초점이 이 본문 안의 글 입력 칸이면 드러낼 칸으로 기억한다(키보드 순회가 드러낸 칸과 같은 자리 — 초점 노드의 RenderObject)
+  void _rememberFocusedTextInput() {
+    final focus = FocusManager.instance.primaryFocus?.context;
+    if (focus == null || !_isTextInput(focus)) return;
+    final body = context.storageContext;
+    var inBody = false;
+    focus.visitAncestorElements((e) {
+      inBody = identical(e, body);
+      return !inBody;
+    });
+    if (!inBody) return;
+    _revealed = focus.findRenderObject();
+  }
+
+  static bool _isTextInput(BuildContext focus) =>
+      focus.findAncestorStateOfType<EditableTextState>() != null;
 
   void _scheduleRevealAgain() {
     if (_revealed == null || _revealScheduled) return;
     _revealScheduled = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _revealScheduled = false;
-      final object = _revealed;
-      if (_disposed || object == null || !object.attached || !hasPixels) {
-        return;
-      }
-      // 초점이 다른 칸으로 갔으면 잊는다. 글 입력 칸은 제 커서를 스스로 드러낸다(EditableText) — 겹쳐 옮기지 않는다
-      final focus = FocusManager.instance.primaryFocus?.context;
-      if (focus == null ||
-          focus.findRenderObject() != object ||
-          focus.findAncestorStateOfType<EditableTextState>() != null) {
-        _revealed = null;
-        return;
-      }
-      // 가까운 쪽으로만 — 이미 보이면 그대로다
-      ensureVisible(
-        object,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+      _revealAgain();
     });
+  }
+
+  void _revealAgain() {
+    final object = _revealed;
+    if (_disposed || object == null || !object.attached || !hasPixels) {
+      return;
+    }
+    // 초점이 다른 칸으로 갔으면 잊는다
+    final focus = FocusManager.instance.primaryFocus?.context;
+    if (focus == null || focus.findRenderObject() != object) {
+      _revealed = null;
+      return;
+    }
+    final viewport = RenderAbstractViewport.maybeOf(object);
+    if (_isTextInput(focus)) {
+      // 글 입력 칸은 키보드가 오를 때 제 커서를 짧게 움직여 드러낸다(EditableText) — 그 움직임이 끝난 뒤 Field 기준으로 맞춘다
+      if (isScrollingNotifier.value) {
+        _waitForIdle();
+        return;
+      }
+      // Field 도 입력도 칸보다 크면(긴 여러 줄 입력) 커서 기준 그대로 — 커서는 글 입력 칸 몫이다
+      if (viewport == null ||
+          (_fieldBox(object, viewport) == null &&
+              object is RenderBox &&
+              object.hasSize &&
+              object.size.height > viewportDimension)) {
+        return;
+      }
+    }
+    // 가까운 쪽으로만 — 이미 보이면 그대로다
+    ensureVisible(
+      object,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
+  }
+
+  void _waitForIdle() {
+    if (_waitingIdle) return;
+    _waitingIdle = true;
+    isScrollingNotifier.addListener(_onScrollingChanged);
+  }
+
+  void _onScrollingChanged() {
+    if (isScrollingNotifier.value) return;
+    _stopWaitingIdle();
+    _revealAgain();
+  }
+
+  void _stopWaitingIdle() {
+    if (!_waitingIdle) return;
+    _waitingIdle = false;
+    isScrollingNotifier.removeListener(_onScrollingChanged);
   }
 
   @override
@@ -197,6 +271,7 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
   void dispose() {
     _disposed = true;
     _revealed = null;
+    _stopWaitingIdle();
     super.dispose();
   }
 
