@@ -537,4 +537,121 @@ void main() {
       expect(fogInResults(), findsOneWidget);
     });
   });
+
+  // QA app3131 Android — 결과를 위로 끌면 검색칸이 같이 올라가 사라지고 아래로 끌어도 안 돌아왔다. 검색칸은 시트 머리 아래에
+  // 붙고 결과만 스크롤한다(searchable-list.md 「끝 흐림은 결과에만」). 본문 높이를 시트가 실제로 내주는 높이보다 크게 잡으면
+  // 시트 본문(바깥 스크롤)이 그 차이만큼 스크롤하게 되고 검색칸이 그 안에 있어 함께 밀렸다 — 키보드가 올라온 폰(위 안전 영역 ·
+  // 바닥 없는 본문 아래 16 을 빼지 않았다)에서 그 차이가 검색칸 높이를 넘었다.
+  group('검색칸은 머리 아래에 붙는다', () {
+    Future<void> keyboardUp(WidgetTester tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 24);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+    }
+
+    // 끌기는 목록이 스크롤하면 목록이 받고, 목록 밖(검색칸 · 사이 8 · 0건 안내)에서 시작하면 시트 본문이 받는다. 본문이 밀린 뒤에는
+    // 보이는 자리가 다 목록이라 아래로 끌어도 목록만 움직여 검색칸이 돌아오지 않았다
+    Future<void> expectFieldPinned(WidgetTester tester) async {
+      final body = tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byKey(const ValueKey('p-bottom-sheet-body')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      expect(
+        body.maxScrollExtent,
+        0,
+        reason: '시트 본문이 스크롤할 거리가 있으면 검색칸이 결과와 함께 밀려 올라간다',
+      );
+      final field = find.byType(TextField);
+      final top = tester.getTopLeft(field).dy;
+      await tester.drag(field, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byType(PSearchableListResults),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+      expect(body.pixels, 0);
+      expect(tester.getTopLeft(field).dy, top, reason: '검색칸은 제자리다');
+    }
+
+    final manyStocks = [
+      for (var i = 0; i < 6; i++)
+        StockMasterItem(
+          countryCode: 'KR',
+          marketCode: 'KOSPI',
+          symbol: '00010$i',
+          nameKr: '가나 종목 $i',
+          securityType: 'STOCK',
+          currency: 'KRW',
+        ),
+    ];
+
+    testWidgets('종목 추가 — 키보드가 올라온 폰', (tester) async {
+      await _pump(
+        tester,
+        (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
+        overrides: [
+          stockSearchProvider.overrideWith(
+            (ref, q) async => q.isEmpty ? [] : manyStocks,
+          ),
+        ],
+      );
+      await tester.enterText(find.byType(TextField), '가나');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await keyboardUp(tester);
+      await expectFieldPinned(tester);
+    });
+
+    // 큰 글자에서 제목이 줄을 바꾸면 머리가 높아진다 — 그만큼 본문이 작아야 한다
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('기관 고르기 — 키보드가 올라온 폰 · 글자 ${scale * 100}%', (tester) async {
+        await _pump(
+          tester,
+          (ctx) => showInstitutionPicker(
+            ctx,
+            invest: false,
+            current: null,
+          ).then((_) {}),
+          scale: scale,
+        );
+        await keyboardUp(tester);
+        await expectFieldPinned(tester);
+      });
+    }
+
+    testWidgets('카드 상품 고르기 — 키보드가 올라온 폰', (tester) async {
+      await _pump(
+        tester,
+        (ctx) => showCardProductPicker(
+          ctx,
+          cardType: 'CREDIT',
+          currentRowId: null,
+        ).then((_) {}),
+        overrides: [
+          cardCatalogPageProvider.overrideWith(
+            (ref, key) async => _page([
+              for (var i = 1; i <= 12; i++)
+                CardCatalogSummary(
+                  rowId: i,
+                  cardName: '예시 카드 $i',
+                  cardType: 'CREDIT',
+                  company: const CardCompany(name: '숲빛카드'),
+                  isDiscontinued: 'N',
+                ),
+            ]),
+          ),
+        ],
+      );
+      await keyboardUp(tester);
+      await expectFieldPinned(tester);
+    });
+  });
 }

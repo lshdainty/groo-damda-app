@@ -4,13 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
+import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/stocks_parts.dart';
 import 'package:groo_damda_app/features/stocks/presentation/watch_actions.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/searchable_list/p_searchable_list.dart';
 
-Future<void> _pump(WidgetTester t) => t.pumpWidget(
+Future<void> _pump(
+  WidgetTester t, {
+  List<StockMasterItem> results = const [],
+}) => t.pumpWidget(
   ProviderScope(
-    overrides: [stockSearchResultProvider.overrideWith((ref, q) async => [])],
+    overrides: [
+      stockSearchResultProvider.overrideWith(
+        (ref, q) async => q.trim().isEmpty ? [] : results,
+      ),
+    ],
     child: MaterialApp(
       theme: GrooTheme.light(),
       locale: const Locale('ko'),
@@ -64,5 +73,61 @@ void main() {
       FocusManager.instance.primaryFocus?.debugLabel,
       'stocks search entry',
     );
+  });
+
+  // QA app3131 Android(종목 추가 시트와 같은 꼴) — 검색칸은 시트 머리 아래에 붙고 결과만 스크롤한다(searchable-list.md
+  // 「끝 흐림은 결과에만」). 본문 높이를 화면 70% 로 잡으면 키보드가 올라온 폰에서 시트가 내주는 자리를 넘어 시트 본문이 스크롤하게
+  // 되고, 검색칸이 결과와 함께 밀려 올라가 아래로 끌어도 돌아오지 않았다.
+  testWidgets('키보드가 올라온 폰에서도 검색칸은 머리 아래 제자리다', (t) async {
+    t.view.physicalSize = const Size(360, 760);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await _pump(
+      t,
+      results: [
+        for (var i = 0; i < 20; i++)
+          StockMasterItem(
+            countryCode: 'KR',
+            marketCode: 'KOSPI',
+            symbol: '00020$i',
+            nameKr: '가나 종목 $i',
+            securityType: 'STOCK',
+            currency: 'KRW',
+          ),
+      ],
+    );
+    await t.tap(find.byKey(const ValueKey('stocks-search-entry')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), '가나');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    t.view.padding = const FakeViewPadding(top: 24);
+    t.view.viewPadding = const FakeViewPadding(top: 24);
+    t.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await t.pumpAndSettle();
+
+    final body = t
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('p-bottom-sheet-body')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    expect(
+      body.maxScrollExtent,
+      0,
+      reason: '시트 본문이 스크롤할 거리가 있으면 검색칸이 결과와 함께 밀려 올라간다',
+    );
+    final field = find.byType(TextField);
+    final top = t.getTopLeft(field).dy;
+    await t.drag(field, const Offset(0, -200));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(PSearchableListResults), const Offset(0, -400));
+    await t.pumpAndSettle();
+    expect(body.pixels, 0);
+    expect(t.getTopLeft(field).dy, top, reason: '검색칸은 제자리다');
   });
 }
