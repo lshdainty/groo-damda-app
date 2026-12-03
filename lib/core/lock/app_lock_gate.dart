@@ -81,6 +81,12 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncScreenProtection(
+        ref.read(screenProtectionWantedProvider),
+        force: true,
+      );
+    }
     if (_authenticating) return;
     switch (state) {
       // hidden 에서 잠가야 앱 스위처 스냅샷에도 잠금 화면이 찍힌다. inactive 는 안 된다 —
@@ -135,13 +141,15 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
   /// 네이티브 화면 보호에 마지막으로 보낸 값 — 같은 값을 매 빌드 다시 보내지 않는다.
   bool? _appliedProtection;
 
-  /// 앱 잠금 · 금액 가리기 중에는 OS 쪽 화면 보호를 건다(보안 점검 CLI-5) — 덮개(Flutter)는
-  /// 백그라운드 진입 때 앱 스위처 스냅샷보다 늦게 그려질 수 있다.
+  /// 화면 캡처 막기 스위치를 켠 동안 OS 쪽 화면 보호를 건다([screenProtectionWantedProvider]).
   ///
   /// `ref.listen` 은 처음 값을 알려 주지 않고, 이 State 는 계정이 바뀌어 컨테이너가 갈려도
   /// 살아남는다(app.dart builder 주석) — 그래서 매 빌드 지금 값을 보고 달라졌을 때만 보낸다.
-  void _syncScreenProtection(bool wanted) {
-    if (_appliedProtection == wanted) return;
+  /// 앱 시작(첫 빌드 · 설정 로드) · 스위치를 바꿀 때는 빌드가 다시 돌아 바로 반영된다. 앱이 앞으로
+  /// 돌아올 때는 [force] 로 같은 값도 다시 보낸다 — 그 사이 네이티브 창이 새로 만들어졌으면 걸어 둔
+  /// 플래그가 사라졌을 수 있다.
+  void _syncScreenProtection(bool wanted, {bool force = false}) {
+    if (!force && _appliedProtection == wanted) return;
     _appliedProtection = wanted;
     ref.read(screenProtectionProvider).apply(wanted);
   }

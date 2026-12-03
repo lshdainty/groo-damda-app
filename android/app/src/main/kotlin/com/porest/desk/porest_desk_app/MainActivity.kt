@@ -44,7 +44,7 @@ class MainActivity : FlutterFragmentActivity() {
         // 설치 차단 안내는 결제 감지와 무관해 채널을 따로 둔다.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL)
             .setMethodCallHandler { call, result -> handleDevice(call, result) }
-        // 화면 보호(보안 점검 CLI-5) — 앱 잠금 · 금액 가리기 중에는 캡처 · 녹화 · 최근 앱 미리보기를 막는다.
+        // 화면 보호 — 계정 > 보안의 '화면 캡처 막기'를 켠 동안 캡처 · 녹화 · 최근 앱 미리보기를 막는다.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PRIVACY_CHANNEL)
             .setMethodCallHandler { call, result -> handlePrivacy(call, result) }
         // 앱 업데이트 — 받은 APK 를 설치 화면에 넘기기 전에 이 앱인지 대조한다(보안 점검 CLI-3).
@@ -117,9 +117,9 @@ class MainActivity : FlutterFragmentActivity() {
     /**
      * 창에 FLAG_SECURE 를 걸거나 푼다.
      *
-     * <p>잠금 화면 · 금액 가리기는 Flutter 가 그리는 덮개라, 앱이 나가는 순간 시스템이 찍는
-     * 최근 앱 미리보기보다 늦을 수 있다. FLAG_SECURE 가 걸린 창은 미리보기 · 스크린샷 ·
-     * 화면 녹화에 내용이 나가지 않는다. 켜고 끄는 판단은 Dart(screen_protection.dart)가 한다.
+     * <p>FLAG_SECURE 가 걸린 창은 최근 앱 미리보기 · 스크린샷 · 화면 녹화에 내용이 나가지 않는다.
+     * 사용자가 '화면 캡처 막기' 스위치를 켰을 때만 건다 — 앱 잠금 · 금액 가리기와는 묶지 않는다.
+     * 켜고 끄는 판단은 Dart(screen_protection.dart)가 한다.
      */
     private fun handlePrivacy(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {

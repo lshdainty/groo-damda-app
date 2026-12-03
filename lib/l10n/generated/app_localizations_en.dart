@@ -136,6 +136,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Biometric authentication isn\'t available on this device. Set up a screen lock on your device to use it.';
 
   @override
+  String get screenCaptureBlockTitle => 'Block screen capture';
+
+  @override
+  String get screenCaptureBlockDesc =>
+      'When on, the screen is hidden from screenshots, screen recordings, and the recent apps preview.';
+
+  @override
+  String get screenCaptureBlockDescIos =>
+      'When on, the screen is hidden in the app switcher preview. iOS doesn\'t let apps block screenshots or screen recordings.';
+
+  @override
   String nameTooLong(int max) {
     return 'Keep the name to $max characters or fewer.';
   }
