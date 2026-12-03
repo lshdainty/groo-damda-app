@@ -317,30 +317,8 @@ void main() {
     );
   });
 
-  testWidgets('끝 흐림 본문 — 키보드가 떠 있는 채 흐림에 걸친 칸을 탭하면 입력칸 상자가 칸 아래 끝에서 80 위에 선다', (
-    tester,
-  ) async {
-    await _open(tester, fog: true);
-    await tester.tap(_input('f0'));
-    await tester.pump();
-    await _moveKeyboard(tester, 0, _keyboardHeight);
-    final pos = _position(tester, _fogScrollable);
-    // f2 의 입력 아랫변을 칸 아래 끝에서 40 위(흐림 띠 안)에
-    pos.jumpTo(
-      pos.pixels +
-          tester.getRect(_input('f2')).bottom -
-          _box(tester, _fogScrollable).bottom +
-          40,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(_input('f2'));
-    await tester.pumpAndSettle();
-    expect(
-      _frame(tester, 'f2').bottom,
-      moreOrLessEquals(_box(tester, _fogScrollable).bottom - 80),
-      reason: 'f2 상자 아랫변 = 칸 아랫변 − 80',
-    );
-  });
+  // 끝 흐림 본문에서 키보드가 떠 있는 채 탭한 칸은 본문 스크롤 위치가 Field 한 벌을 아래 80 위로 드러낸다 —
+  // p_bottom_sheet_fog_reveal_test
 
   // Field 가 없으면 본문 스크롤 위치는 글 줄을 4 띄워 드러내고(상자 아래 15 는 칸 밖), 커서 드러내기가 상자 끝에서 잰 4 로 마저
   // 올린다 — 같은 쪽(위로)이라 다투지 않는다

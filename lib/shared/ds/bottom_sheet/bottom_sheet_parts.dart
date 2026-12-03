@@ -75,8 +75,9 @@ const double kBottomSheetBackGap = 4;
 
 /// 시트 본문 스크롤 — 초점 · 드러내기(`Scrollable.ensureVisible`)로 칸을 옮길 때 위 · 아래 여유(scroll-padding)를 두고, 키보드
 /// 순회로 옮긴 칸은 어느 쪽에 숨어 있든 드러낸다.
-/// 여유 값은 본문이 정한다(끝 흐림 없는 본문 위 4 · 아래 4 — bottom-sheet.yaml body.scrollPadding, groo-design #276 · #279).
-/// 여유를 받지 않는 본문(끝 흐림 · Menu Sheet)은 여유 0 이다.
+/// 여유 값은 본문이 정한다([PBottomSheetBodyScrollPadding] — 끝 흐림 없는 본문 위 4 · 아래 4, 끝 흐림 본문 위 20 · 아래 80,
+/// bottom-sheet.yaml body.scrollPadding, groo-design #276 · #279). 끝 흐림 본문에서는 흐림 띠 밖이 "보이는 자리"다 — 위 20 아래 ·
+/// 아래 80 위에 다 든 칸은 그대로, 띠에 걸치면 띠 밖까지만 옮긴다. 여유를 받지 않는 본문(Menu Sheet)은 여유 0 이다.
 ///
 /// 키보드 순회(Tab · Shift+Tab)는 Flutter 가 가는 방향 쪽으로만 드러내라고 부른다 — Tab 은 `keepVisibleAtEnd`(아래로만),
 /// Shift+Tab 은 `keepVisibleAtStart`(위로만). 시트는 모달이라 초점이 끝 ↔ 처음을 돌아가는데(바닥 단추 → 본문 첫 칸, Shift+Tab
@@ -108,27 +109,11 @@ class PBottomSheetBodyScrollController extends ScrollController {
   );
 }
 
-/// 본문 스크롤 칸의 위 · 아래 여유 — [PBottomSheetBodyScrollController] 의 위치가 드러낼 때 읽는다.
-class _BodyRevealInset extends InheritedWidget {
-  const _BodyRevealInset({
-    required this.top,
-    required this.bottom,
-    required super.child,
-  });
-
-  final double top;
-  final double bottom;
-
-  @override
-  bool updateShouldNotify(_BodyRevealInset oldWidget) =>
-      top != oldWidget.top || bottom != oldWidget.bottom;
-}
-
-/// 시트 본문의 스크롤 여유(bottom-sheet.yaml body.scrollPadding) — 본문 안의 글 입력 칸이 커서를 드러낼 때 읽는다
-/// (`EditableText.scrollPadding`, 여유는 입력칸 상자 끝에서 잰다). 끝 흐림 없는 본문은 위 4 · 아래 4, 끝 흐림 본문은 위 20 · 아래 80
-/// (흐림 아래 멈추지 않게). 키보드 위 여유는 더하지 않는다 — 시트가 키보드 위로 올라간다. 그래서 이미 다 보이는 칸을 눌러도 본문이
-/// 움직이지 않는다. 끝 흐림 없는 본문은 본문 스크롤 위치의 드러내기 여유([_BodyRevealInset])와 같은 값이라, 커서 드러내기와 Field
-/// 드러내기가 서로 다른 자리로 끌지 않는다(커서 · 상자는 Field 안이다).
+/// 시트 본문의 스크롤 여유(bottom-sheet.yaml body.scrollPadding) — 끝 흐림 없는 본문은 위 4 · 아래 4, 끝 흐림 본문은 위 20 · 아래 80
+/// (흐림 아래 멈추지 않게). 두 드러내기가 이 한 곳에서 읽는다 — 본문 스크롤 위치([PBottomSheetBodyScrollController])가 초점 칸
+/// (Field 한 벌)을 드러낼 때(Tab · 넘김 · 키보드가 오르내린 뒤 · 터치 다시 드러내기), 본문 안의 글 입력 칸이 제 커서를 드러낼 때
+/// (`EditableText.scrollPadding`, 입력칸 상자 끝에서 잰다). 커서 · 입력칸 상자는 Field 안이라 같은 여유로 Field 를 드러냈으면 커서
+/// 드러내기는 움직이지 않는다 — 서로 다른 자리로 끌지 않는다. 키보드 위 여유는 더하지 않는다 — 시트가 키보드 위로 올라간다.
 class PBottomSheetBodyScrollPadding extends InheritedWidget {
   const PBottomSheetBodyScrollPadding({
     super.key,
@@ -161,8 +146,8 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
     FocusManager.instance.addListener(_onFocusChanged);
   }
 
-  _BodyRevealInset? get _inset =>
-      context.storageContext.getInheritedWidgetOfExactType<_BodyRevealInset>();
+  PBottomSheetBodyScrollPadding? get _inset => context.storageContext
+      .getInheritedWidgetOfExactType<PBottomSheetBodyScrollPadding>();
 
   // 마지막으로 드러낸 칸 — 칸 높이가 바뀐 뒤 그 칸에 아직 초점이 있으면 한 번 더 드러낸다(아래 applyViewportDimension).
   // 사용자가 직접 끌거나 굴리면 잊는다(손으로 옮긴 자리를 되돌리지 않는다)
@@ -421,15 +406,11 @@ class _PlainBodyScroll extends StatefulWidget {
   const _PlainBodyScroll({
     required this.controller,
     required this.padding,
-    required this.scrollPaddingBottom,
     required this.child,
   });
 
   final ScrollController? controller;
   final EdgeInsets padding;
-
-  /// 아래 스크롤 여유 — 바닥이 있든 없든 4(bottom-sheet.yaml body.scrollPadding).
-  final double scrollPaddingBottom;
   final Widget child;
 
   @override
@@ -447,18 +428,12 @@ class _PlainBodyScrollState extends State<_PlainBodyScroll> {
 
   @override
   Widget build(BuildContext context) {
-    // 위 스크롤 여유 = 본문 위 안쪽(4) — 맨 위에서 첫 줄 고리가 드는 자리와 같은 값으로, 내려간 칸에서 초점이 돌아와도 고리가
-    // 든다. 아래 여유 4 는 바닥 바로 위 안쪽 4 와 같은 값 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다
-    return _BodyRevealInset(
-      top: widget.padding.top,
-      bottom: widget.scrollPaddingBottom,
-      child: SingleChildScrollView(
-        key: const ValueKey('p-bottom-sheet-body'),
-        controller:
-            widget.controller ?? (_own ??= PBottomSheetBodyScrollController()),
-        padding: widget.padding,
-        child: widget.child,
-      ),
+    return SingleChildScrollView(
+      key: const ValueKey('p-bottom-sheet-body'),
+      controller:
+          widget.controller ?? (_own ??= PBottomSheetBodyScrollController()),
+      padding: widget.padding,
+      child: widget.child,
     );
   }
 }
@@ -915,8 +890,10 @@ class PBottomSheetContent extends StatelessWidget {
       ),
       child: body,
     );
-    // 본문 안 글 입력 칸의 커서 드러내기 여유(bottom-sheet.yaml body.scrollPadding) — 끝 흐림 본문 위 20 · 아래 80(흐림 끝과
-    // 같은 값), 끝 흐림 없는 본문 위 4 · 아래 4(아래 본문 스크롤 위치의 드러내기 여유와 같은 값)
+    // 본문 스크롤 여유(bottom-sheet.yaml body.scrollPadding) — 본문 스크롤 위치의 초점 칸 드러내기와 글 입력 칸의 커서 드러내기가
+    // 같이 읽는다. 끝 흐림 본문은 위 20 · 아래 80(흐림 끝과 같은 값 — 키보드로 옮긴 칸이 흐림 아래 멈추지 않는다). 끝 흐림 없는
+    // 본문은 위 4 · 아래 4 — 위는 본문 위 안쪽 4(맨 위에서 첫 줄 고리가 드는 자리)와 같은 값이라 내려간 칸에서 초점이 돌아와도
+    // 고리가 든다. 아래는 바닥이 있든 없든 4 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다
     final fog = scrollFogMetrics(PScrollFogUse.overlayBody);
     final Widget scroll = PBottomSheetBodyScrollPadding(
       top: scrollFog ? fog.fogStart : PSpacing.x1,
@@ -929,13 +906,10 @@ class PBottomSheetContent extends StatelessWidget {
             )
           : _PlainBodyScroll(
               controller: controller?.bodyController,
-              // 위 안쪽 4(머리 아래 16 의 나머지 — 위 header 주석)는 스크롤 여유(scroll-padding-top)도 된다 — 초점으로 드러낼 때 4 더
-              // 올려 멈춘다([PBottomSheetBodyScrollController]). 아래 스크롤 여유는 바닥이 있든 없든 4 — 드러낼 때 4 더 내려 멈춘다
               padding: EdgeInsets.only(
                 top: bodyInsetTop,
                 bottom: bodyInsetBottom,
               ),
-              scrollPaddingBottom: PSpacing.x1,
               child: padded,
             ),
     );
