@@ -106,6 +106,11 @@ abstract class AssetTradePreview with _$AssetTradePreview {
 
     /// 저장하면 외화 예수금 줄이 새로 생긴다.
     @Default(false) bool fxLineCreated,
+
+    /// 고를 수 있는 가장 이른 매매 시각 — 자산을 만든 시각(INIT). **사용자 시계** ISO(`2026-12-03T19:13:00`, 시간대 없음)라
+    /// 문자열로 든다(자산 응답의 `createAt` 은 UTC 라 하한으로 쓰지 않는다). 이 시각 자체는 허용이다. 제한이 없으면(OPENING ·
+    /// 옛 자산 · 옛 서버) 칸이 빠져 null 이다. 이보다 이른 매매는 서버가 400 `AST_046` 으로 거절한다.
+    String? earliestTradeAt,
   }) = _AssetTradePreview;
 
   factory AssetTradePreview.fromJson(Map<String, dynamic> json) =>

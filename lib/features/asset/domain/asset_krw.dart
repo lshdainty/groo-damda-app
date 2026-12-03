@@ -49,6 +49,16 @@ Asset withLiveHolding(Asset a, int liveKrw) {
   );
 }
 
+/// 보유 줄의 장부 평가(원) — 서버와 같은 `holdingValue ?? totalCost`. 둘 다 없으면 null.
+///
+/// 서버는 수동 줄(연동도 외화 예수금도 아닌 줄)을 이 값으로, 연동 줄은 시세가 없을 때만 이 값으로 평가한다. 전량 매도를 취소해
+/// 되살린 줄 · 매매로 처음 생긴 수동 줄은 `holdingValue` 가 비어 있어 원가로 잡힌다 — 화면도 같은 식을 써야 줄 합계와
+/// 머리 평가액이 맞는다. 웹 `entities/asset` 의 같은 함수와 짝이다.
+int? holdingBookKrw(AssetHolding h) => h.holdingValue ?? h.totalCost;
+
+/// 수동 보유 줄의 평가(원) — [holdingBookKrw], 둘 다 없으면 0. 줄 표시 · 줄 합계 · 투자 평가 합계 · 편집 폼 초기값이 모두 이것을 쓴다.
+int manualHoldingKrw(AssetHolding h) => holdingBookKrw(h) ?? 0;
+
 /// 주식 · 금 · 코인 평가(원) — 서버 보유 평가에서 외화 예수금 몫을 뺀 값(2-C). 상세의 "평가금액" 줄이 읽는다.
 int securitiesValueOf(Asset a) => (a.holdingBalance ?? 0) - a.fxCashBalance;
 
