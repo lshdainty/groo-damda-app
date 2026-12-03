@@ -8,7 +8,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:groo_damda_app/core/format/change_rate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -828,7 +827,6 @@ class _TradeHistory extends ConsumerWidget {
                   holdingName: tradeHoldingName(tr, holdings),
                   holdingCode: tradeHoldingCode(tr, holdings),
                   masked: masked,
-                  assetRowId: assetRowId,
                 ),
               ),
           ],
@@ -1041,7 +1039,6 @@ Future<void> showTradeDetailSheet(
   String? holdingName,
   String? holdingCode,
   required bool masked,
-  required int assetRowId,
 }) async {
   final l = AppLocalizations.of(context);
   final cancel = await PBottomSheet.show<bool>(
@@ -1068,13 +1065,13 @@ Future<void> showTradeDetailSheet(
     cancelLabel: l.actionCancel,
     actionLabel: l.tradeDeleteTitle,
     destructive: true,
-    request: () => _cancelTradeRequest(container, trade, assetRowId),
+    request: () => _cancelTradeRequest(container, trade),
     failedMessage: l.tradeCancelFailed,
     retryLabel: l.actionRetry,
     onRetried: () => PSnackbar.maybeOf(context)?.show(message: l.tradeDeleted),
     // 응답을 못 받았다 — 취소됐을 수 있다. 다시 받기만(검수 M3)
     kind: WriteKind.delete,
-    onUnconfirmed: () => _invalidateAfterTradeChange(container, assetRowId),
+    onUnconfirmed: () => invalidateAfterTradeChangeIn(container),
   );
   if (ok && context.mounted) {
     PSnackbar.maybeOf(context)?.show(message: l.tradeDeleted);
@@ -1085,27 +1082,10 @@ Future<void> showTradeDetailSheet(
 Future<void> _cancelTradeRequest(
   ProviderContainer container,
   AssetTrade trade,
-  int assetRowId,
 ) async {
   final repo = await container.read(assetRepositoryProvider.future);
   await repo.deleteTrade(trade.rowId, silent: true);
-  _invalidateAfterTradeChange(container, assetRowId);
-}
-
-/// 매매가 바뀐 뒤 — 예수금·평가액이 되돌아간다. 순자산·추이까지 다시 받는다.
-void _invalidateAfterTradeChange(ProviderContainer container, int assetRowId) {
-  for (final p in <ProviderOrFamily>[
-    assetsProvider,
-    assetSummaryProvider,
-    netWorthTrendProvider,
-    assetByIdProvider,
-    cardBillingProvider,
-    cardPerformanceProvider,
-    investmentValuationMapProvider,
-  ]) {
-    container.invalidate(p);
-  }
-  container.invalidate(assetTradesProvider(assetRowId));
+  invalidateAfterTradeChangeIn(container);
 }
 
 /// 거래 기록 상세 본문 — 시트가 감싼다(카탈로그 · 렌더도 이것을 직접 부른다).

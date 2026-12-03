@@ -96,8 +96,24 @@ void _invalidateAssetChange(
   invalidate(assetSummaryProvider);
   invalidate(netWorthTrendProvider);
   invalidate(assetByIdProvider);
+  // 상세의 잔액 추이 — 잔액 · 보유 평가를 고치면 그 시각에 앵커가 찍혀 끝값이 바뀐다. 빠져 있던 동안 상세 머리 금액은
+  // 새 값인데 추이 끝값만 고치기 전 값이었다.
+  invalidate(assetBalanceTrendProvider);
   invalidate(cardBillingProvider);
   invalidate(cardPerformanceProvider);
+}
+
+/// 매매(매수 · 매도 · 기초 보유 · 거래 취소) 뒤 — 매매 시트와 거래 기록의 [거래 취소]가 함께 부른다.
+///
+/// 매매는 예수금 · 보유 · 평가 앵커 · 실현손익 거래를 한꺼번에 움직인다. 자산 변경 묶음만 비우면 상세가 읽는
+/// 자산별 조회(잔액 추이 · 거래 기록 · 최근 내역)가 옛 값으로 남는다 — 추이는 autoDispose 가 아니라 상세를 다시
+/// 열어도 안 바뀌었다. 수동 보유를 다 팔고 취소해 평가가 700,000 → 600,000 이 됐는데 상세 추이 끝값만 매매 전
+/// 700,000 에 머물렀다(빌드 3125 QA). 서버 추이는 맞았다 — 앱이 다시 받지 않은 것이다.
+void invalidateAfterTradeChangeIn(ProviderContainer container) {
+  _invalidateAssetChange(container.invalidate);
+  invalidateAssetDetailQueries(container.invalidate);
+  // 라이브 평가(직접입력 합 · 연동 시세 × 수량)도 보유가 바뀌었으니 다시 센다.
+  container.invalidate(investmentValuationMapProvider);
 }
 
 /// 자산 상세(`/asset/:id`)가 읽는 자산별 조회를 비운다 — 자산 탭의 당겨서 새로 고침과 포그라운드 복귀가 부른다.

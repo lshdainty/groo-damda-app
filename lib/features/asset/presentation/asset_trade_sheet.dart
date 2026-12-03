@@ -378,17 +378,15 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
         silent: true,
       );
       // 예수금·보유·실현손익이 한꺼번에 바뀐다 — 자산과 거래 목록을 모두 새로 받는다.
-      // 순자산·추이도 같은 매매로 움직이므로 자산 변경 묶음을 통째로 비운다.
-      invalidateAfterAssetChangeIn(container);
-      container.invalidate(assetTradesProvider(widget.asset.rowId));
+      // 순자산·상세의 잔액 추이·최근 내역도 같은 매매로 움직이므로 매매 묶음을 통째로 비운다.
+      invalidateAfterTradeChangeIn(container);
       if (!mounted) return;
       PBottomSheet.of(context).close();
     } on ApiException catch (e) {
       // 폼은 열린 채 쓴 값이 남는다 — 실패는 폼 맨 위 Callout 한 문장(우리 글, 서버 글 아님)이 말한다.
       // 응답만 못 읽었다(서버는 저장했다) — 성공 때와 같은 목록을 비운다(검수 M3)
       if (isUnconfirmedSave(e)) {
-        invalidateAfterAssetChangeIn(container);
-        container.invalidate(assetTradesProvider(widget.asset.rowId));
+        invalidateAfterTradeChangeIn(container);
       }
       if (!mounted) return;
       setState(() {
