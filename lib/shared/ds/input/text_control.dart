@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show GestureBinding, computeHitSlop;
 import 'package:flutter/material.dart' show Material, MaterialType, TextField;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -157,6 +158,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
   void dispose() {
     controller.removeListener(_handleValue);
     focusNode.removeListener(_handleFocus);
+    _stopTrackingOutside();
     _scope?.link.detach(focusNode);
     _ownController?.dispose();
     _ownFocusNode?.dispose();
@@ -213,17 +215,65 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
     child: child,
   );
 
-  /// 칸 밖을 눌렀다 — 초점이 이 칸에 있으면 키보드를 내린다(시험 2026-11-11 DA-03 ②: 시트 빈 곳을 눌러도 키보드가
-  /// 안 내려갔다). 누르는 순간에 푼다 — 단추가 일 끝에 칸으로 초점을 다시 보내는 경우(검증 실패 → 별칭 칸)를 뗄 때 푸는 쪽이
-  /// 덮어쓰기 때문이다. 누른 자리가 다른 입력 칸이면 건드리지 않는다(그 칸이 초점을 가져가 키보드가 내렸다 올라오지 않는다).
-  /// 단추 탭은 누르는 자리가 이미 정해진 뒤라 레이아웃이 움직여도 한 번에 먹는다.
+  // 칸 밖 누름 하나 — 누른 손가락 · 자리 · 끌었는지. 뗄 때 끌지 않았으면 탭이다([_handleTapUpOutside])
+  int? _outsidePointer;
+  Offset _outsideDown = Offset.zero;
+  double _outsideSlop = 0;
+  bool _outsideDragged = false;
+
+  /// 칸 밖을 눌렀다 — 초점이 이 칸에 있고 누른 자리가 다른 입력 칸이 아니면 손가락을 따라간다. 판정은 뗄 때 한다
+  /// ([_handleTapUpOutside]) — 본문을 끄는 손짓(스크롤)은 초점 · 키보드를 그대로 둔다(DESIGN.md 화면 키보드, groo-design #282).
+  /// 누른 자리가 다른 입력 칸이면 건드리지 않는다(그 칸이 초점을 가져가 키보드가 내렸다 올라오지 않는다).
   void _handleTapOutside(PointerDownEvent down) {
+    _stopTrackingOutside();
     if (!focusNode.hasFocus) return;
     final result = HitTestResult();
     WidgetsBinding.instance.hitTestInView(result, down.position, down.viewId);
     if (result.path.any((e) => e.target is RenderEditable)) return;
-    // 초점을 범위 맨 위로 보내지 않고 직전 초점(시트 몸통)으로 돌린다 — Esc 같은 키가 시트에 계속 닿는다
-    focusNode.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+    _outsidePointer = down.pointer;
+    _outsideDown = down.position;
+    _outsideSlop = computeHitSlop(
+      down.kind,
+      MediaQuery.maybeGestureSettingsOf(context),
+    );
+    _outsideDragged = false;
+    GestureBinding.instance.pointerRouter.addRoute(down.pointer, _trackOutside);
+  }
+
+  // 누른 뒤 움직임 — 누른 자리에서 끌기 문턱(터치 18)을 넘으면 끌기다. 떼거나 취소되면 그만 따라간다
+  void _trackOutside(PointerEvent event) {
+    if (event.pointer != _outsidePointer) return;
+    if (event is PointerMoveEvent) {
+      if ((event.position - _outsideDown).distance > _outsideSlop) {
+        _outsideDragged = true;
+      }
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _stopTrackingOutside();
+    }
+  }
+
+  void _stopTrackingOutside() {
+    final pointer = _outsidePointer;
+    if (pointer == null) return;
+    _outsidePointer = null;
+    GestureBinding.instance.pointerRouter.removeRoute(pointer, _trackOutside);
+  }
+
+  /// 칸 밖에서 손을 뗐다 — 끌지 않았으면(탭) 초점을 놓는다. 뗀 순간은 누름 판정(단추 onTap)보다 앞이라, 단추가 일 끝에
+  /// 칸으로 초점을 다시 보내는 경우(검증 실패 → 별칭 칸)도 단추 쪽이 이긴다. 끈 손짓 · 취소는 아무것도 하지 않는다.
+  void _handleTapUpOutside(PointerUpEvent up) {
+    if (up.pointer != _outsidePointer) return;
+    final dragged =
+        _outsideDragged || (up.position - _outsideDown).distance > _outsideSlop;
+    _stopTrackingOutside();
+    if (dragged || !focusNode.hasFocus) return;
+    _releaseFocusOnOutsideTap();
+  }
+
+  /// 빈 곳 탭의 초점 처리 — 입력 칸의 초점을 놓고 키보드를 내린다. 다른 칸으로 옮기지 않는다(groo-design #282, DESIGN.md
+  /// 화면 키보드). 초점은 범위(라우트)로 가고, 시트 안이면 시트 몸통이 받아 Esc 가 계속 닿는다(PBottomSheet 라우트).
+  void _releaseFocusOnOutsideTap() {
+    focusNode.unfocus(disposition: UnfocusDisposition.scope);
   }
 
   /// 상자를 눌렀다 — 붙이개 · 사이를 눌러도 입력으로 포커스가 간다.
@@ -324,6 +374,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
           onChanged: widget.onChanged,
           onSubmitted: onSubmitted,
           onTapOutside: _handleTapOutside,
+          onTapUpOutside: _handleTapUpOutside,
           // 키보드가 올라와 초점 칸을 보이게 스크롤할 때, 시트 본문 아래 끝 흐림(80) 위로 올라오게 한다(시험 2026-11-11 7)
           scrollPadding: PBottomSheetScope.maybeOf(context) == null
               ? const EdgeInsets.all(20)

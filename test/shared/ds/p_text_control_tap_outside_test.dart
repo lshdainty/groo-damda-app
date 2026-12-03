@@ -1,5 +1,9 @@
 // 칸 밖을 누르면 키보드가 내려간다(시험 2026-11-11 DA-03 ②) — 다른 칸 · 단추를 누른 것은 그대로 한 번에 먹는다.
 // 같은 자리에서 DA-06(글자를 친 직후 머리 [완료] 첫 탭) 이 헤드리스에서 재현되는지도 잰다.
+//
+// 바깥 누름은 손을 뗄 때(끌지 않음) 판정한다(groo-design #282, DESIGN.md 화면 키보드) — 본문을 끄는 손짓은 초점 · 키보드를
+// 그대로 두고, 빈 곳 탭은 입력 칸의 초점을 놓고 키보드를 내린다(다른 칸으로 옮기지 않는다). QA 2026-12-03 관찰 D: 키보드로
+// 칸을 옮긴 뒤 본문을 끌면 초점이 앞 칸으로 하나씩 물러났다(누르는 순간 직전 초점으로 되돌려 풀었다).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -105,7 +109,7 @@ void main() {
     expect(a.hasFocus, isFalse);
   });
 
-  testWidgets('끌기로 시작한 손짓도 키보드를 내린다(누르는 순간에 푼다)', (tester) async {
+  testWidgets('끌기는 초점을 놓지 않는다(뗄 때 판정)', (tester) async {
     await pumpForm(tester);
     await tester.tap(find.byType(TextField).first);
     await tester.pump();
@@ -115,7 +119,36 @@ void main() {
       const Duration(milliseconds: 200),
     );
     await tester.pumpAndSettle();
-    expect(a.hasFocus, isFalse);
+    expect(a.hasFocus, isTrue);
+  });
+
+  testWidgets('단추가 칸으로 초점을 다시 보내면(검증 실패 → 칸) 단추 쪽이 이긴다', (tester) async {
+    await pumpForm(tester);
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: Column(
+            children: [
+              PInput(focusNode: a, semanticLabel: '장소'),
+              const SizedBox(height: 40),
+              TextButton(
+                onPressed: () {
+                  buttonTaps++;
+                  a.requestFocus();
+                },
+                child: const Text('저장'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(TextField).first);
+    await tester.pump();
+    await tester.tap(findText('저장'));
+    await tester.pumpAndSettle();
+    expect(buttonTaps, 1);
+    expect(a.hasFocus, isTrue);
   });
 
   testWidgets('DA-06 재현 — 글자를 친 직후 시트 머리 [완료] 한 번 탭이 먹는다', (tester) async {
