@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -196,6 +197,101 @@ class _PInputState extends PTextControlState<PInput> {
   final GlobalKey _clearKey = GlobalKey();
   final GlobalKey _signKey = GlobalKey();
 
+  /// 칸 상자(바탕 · 선을 그리는 자리) — 밑줄형 단추의 넓힌 자리가 상자 밖으로 나간 몫을 이 상자 끝에서 잰다.
+  final GlobalKey _frameKey = GlobalKey();
+
+  /// 밑줄형 단추의 넓힌 자리 중 상자 밖 몫의 누름 — 상자 · 부모가 그 자리의 hitTest 를 자르므로 앱 전체 누름 길에서 받는다.
+  late final _OverflowTapRecognizer _overflowTap = _OverflowTapRecognizer(
+    debugOwner: this,
+  );
+  bool _overflowRouted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncOverflowRoute();
+  }
+
+  @override
+  void didUpdateWidget(PInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncOverflowRoute();
+  }
+
+  @override
+  void dispose() {
+    if (_overflowRouted) {
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(
+        _handleGlobalPointer,
+      );
+    }
+    _overflowTap.dispose();
+    super.dispose();
+  }
+
+  /// 밑줄형만 상자 밖 누름을 받는다 — 상자형은 상자가 사방을 자른다(input.md Clear Button).
+  void _syncOverflowRoute() {
+    final want = widget.variant == PInputVariant.underline;
+    if (want == _overflowRouted) return;
+    _overflowRouted = want;
+    final router = GestureBinding.instance.pointerRouter;
+    if (want) {
+      router.addGlobalRoute(_handleGlobalPointer);
+    } else {
+      router.removeGlobalRoute(_handleGlobalPointer);
+    }
+  }
+
+  /// 앱 전체 누름 길 — 밑줄형 단추(지우기 · 부호)의 넓힌 자리 중 상자 밖 몫을 눌렀으면 그 단추의 누름으로 받는다.
+  /// 그 자리에 다른 것(옆 위젯 · 위에 뜬 시트 · 막)이 있으면 받지 않는다.
+  void _handleGlobalPointer(PointerEvent event) {
+    if (event is! PointerDownEvent || !mounted) return;
+    final action = _overflowActionAt(event.position);
+    if (action == null || !_reachableOutside(event)) return;
+    _overflowTap.track(event, action);
+  }
+
+  /// 상자 밖에서 단추가 받는 자리면 그 단추의 동작 — 위아래는 상자가 자르고(상자 높이 안), 상자 안은 상자가 받는다.
+  VoidCallback? _overflowActionAt(Offset global) {
+    if (widget.variant != PInputVariant.underline || disabled) return null;
+    final frame = _frameKey.currentContext?.findRenderObject();
+    if (frame is! RenderBox || !frame.attached || !frame.hasSize) return null;
+    final local = frame.globalToLocal(global);
+    if (local.dy < 0 || local.dy > frame.size.height) return null;
+    if (local.dx >= 0 && local.dx <= frame.size.width) return null;
+    bool within(GlobalKey key) {
+      final box = key.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+      return _touchArea(box.size).contains(box.globalToLocal(global));
+    }
+
+    if (!readOnly) {
+      if (widget.clearable && !isEmpty && within(_clearKey)) return clear;
+      if (widget.signToggle && within(_signKey)) return _toggleSign;
+    }
+    return null;
+  }
+
+  /// 상자 밖 그 자리를 누르면 칸의 조상만 닿나 — 가장 깊이 닿은 것이 칸의 조상(또는 화면 뿌리)이어야 한다. 다른 위젯 · 위
+  /// 라우트의 막이 먼저 닿으면 그쪽 몫이다. 덮인 라우트(지금 라우트가 아님)의 칸도 받지 않는다.
+  bool _reachableOutside(PointerDownEvent down) {
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return false;
+    final frame = _frameKey.currentContext?.findRenderObject();
+    if (frame == null) return false;
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, down.position, down.viewId);
+    final deepest = result.path.isEmpty ? null : result.path.first.target;
+    if (deepest is! RenderObject) return false;
+    for (RenderObject? n = frame.parent; n != null; n = n.parent) {
+      if (identical(n, deepest)) return true;
+    }
+    return false;
+  }
+
+  @override
+  bool ownsPointerOutside(Offset globalPosition) =>
+      _overflowActionAt(globalPosition) != null;
+
   /// 칸에 들어온 부호를 단추로 옮기는 포매터 — 다른 포매터(쉼표 · 상한)보다 먼저 돈다. 한 번만 만든다.
   late final _SignInputFormatter _signFormatter = _SignInputFormatter(
     _handleTypedSign,
@@ -212,11 +308,7 @@ class _PInputState extends PTextControlState<PInput> {
     final clearBox = _clearKey.currentContext?.findRenderObject();
     if (clearBox is RenderBox && clearBox.attached) {
       final local = clearBox.globalToLocal(details.globalPosition);
-      final size = clearBox.size;
-      final dx = math.max(0.0, (PTouch.min - size.width) / 2);
-      final dy = math.max(0.0, (PTouch.min - size.height) / 2);
-      final area = Rect.fromLTRB(-dx, -dy, size.width + dx, size.height + dy);
-      if (area.contains(local)) {
+      if (_touchArea(clearBox.size).contains(local)) {
         clear();
         return;
       }
@@ -333,6 +425,7 @@ class _PInputState extends PTextControlState<PInput> {
     );
 
     return TextFieldTapRegion(
+      key: _frameKey,
       child: MouseRegion(
         cursor: disabled
             ? SystemMouseCursors.forbidden
@@ -354,6 +447,8 @@ class _PInputState extends PTextControlState<PInput> {
               child: editableHitArea(
                 extendStart: !hasPrefix,
                 leadingTargetKey: widget.signToggle ? _signKey : null,
+                // 밑줄형은 상자가 위아래만 자른다 — 단추의 넓힌 자리가 좌우로 상자 밖까지 나간다(input.md Clear Button)
+                clipX: !underline,
                 extendEnd:
                     widget.suffixText == null &&
                     widget.suffixIcon == null &&
@@ -611,9 +706,82 @@ class _RenderTouchTargetSemantics extends RenderProxyBox {
   }
 
   @override
-  Rect get semanticBounds {
-    final dx = math.max(0.0, (PTouch.min - size.width) / 2);
-    final dy = math.max(0.0, (PTouch.min - size.height) / 2);
-    return Rect.fromLTRB(-dx, -dy, size.width + dx, size.height + dy);
+  Rect get semanticBounds => _touchArea(size);
+}
+
+/// 보이는 단추 상자를 가운데 두고 사방을 [PTouch.min](44)까지 넓힌 누르는 영역 — 단추의 좌표로.
+Rect _touchArea(Size size) {
+  final dx = math.max(0.0, (PTouch.min - size.width) / 2);
+  final dy = math.max(0.0, (PTouch.min - size.height) / 2);
+  return Rect.fromLTRB(-dx, -dy, size.width + dx, size.height + dy);
+}
+
+/// 밑줄형 단추의 넓힌 자리 중 상자 밖 몫의 누름 — 끌지 않고 떼면 탭이다(문턱은 기기 설정, 터치 18). 떼는 순간 이긴다고
+/// 알린다 — 그 자리는 이 단추의 것이라 둘레 조상의 탭보다 먼저다(상자 안에서 단추가 조상보다 먼저 받는 것과 같다). 끌면
+/// 물러나 스크롤 · 시트 끌기가 가져간다.
+class _OverflowTapRecognizer extends OneSequenceGestureRecognizer {
+  _OverflowTapRecognizer({super.debugOwner});
+
+  VoidCallback? _onTap;
+  int? _pointer;
+  Offset _down = Offset.zero;
+  double _slop = kTouchSlop;
+  bool _accepted = false;
+
+  /// 누름 하나를 따라간다 — 이미 따라가는 손가락이 있으면 둘째는 받지 않는다.
+  void track(PointerDownEvent down, VoidCallback onTap) {
+    if (_pointer != null) return;
+    _onTap = onTap;
+    addPointer(down);
   }
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _pointer = event.pointer;
+    _down = event.position;
+    _slop = computeHitSlop(event.kind, gestureSettings);
+    _accepted = false;
+    startTrackingPointer(event.pointer, event.transform);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    if (event is PointerMoveEvent) {
+      // 끌기 — 물러난다. 다른 이가 없어 이미 이겼어도(혼자면 누르는 순간 이긴다) 탭이 아니다
+      if ((event.position - _down).distance > _slop) {
+        resolve(GestureDisposition.rejected);
+        stopTrackingPointer(event.pointer);
+      }
+    } else if (event is PointerUpEvent) {
+      final onTap = _onTap;
+      resolve(GestureDisposition.accepted);
+      if (_accepted) onTap?.call();
+      stopTrackingPointer(event.pointer);
+    } else if (event is PointerCancelEvent) {
+      resolve(GestureDisposition.rejected);
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    if (pointer == _pointer) _accepted = true;
+  }
+
+  @override
+  void rejectGesture(int pointer) {
+    if (pointer != _pointer) return;
+    _accepted = false;
+    stopTrackingPointer(pointer);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _pointer = null;
+    _onTap = null;
+  }
+
+  @override
+  String get debugDescription => 'input overflow tap';
 }
