@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/amount_color.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
@@ -756,7 +757,12 @@ class _TxDetailFlowState extends ConsumerState<_TxDetailFlow> {
           tileIcon: tileIcon,
           name: displayName,
           amountText: amountText,
-          amountColor: isIncome ? c.fgBrand : c.fgNeutral,
+          amountColor: amountColor(
+            c,
+            income: isIncome,
+            amount: e.amount,
+            masked: masked,
+          ),
           dateTime: txDetailDateTimeLabel(e.expenseDate),
         ),
         if (e.isRefunded)

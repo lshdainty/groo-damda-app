@@ -84,7 +84,8 @@ class TransferRow extends StatelessWidget {
         masked
         ? kHideMask
         : isForeignCurrency(code)
-        ? '$sign${formatAssetAmount(n.abs(), code!, locale)}'
+        // 0 은 부호 없이 "$0"(krwSigned 와 같다)
+        ? '${n == 0 ? '' : sign}${formatAssetAmount(n.abs(), code!, locale)}'
         : krwSigned(n, false, sign: sign, unit: unit);
 
     final route =

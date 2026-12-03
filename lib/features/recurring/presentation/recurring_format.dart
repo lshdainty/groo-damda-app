@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:groo_damda_app/core/format/amount_color.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart' show monthDay, yearMonth;
 import 'package:groo_damda_app/core/format/format_locale.dart';
@@ -150,8 +151,10 @@ String recAmountText(RecurringTransaction it, {bool masked = false}) {
   return krwSigned(it.amount.abs(), masked, sign: sign, unit: true);
 }
 
-/// 금액 글 색 — 수입만 `fg-brand`, 지출 · 이체는 `fg-neutral`(빨강으로 칠하지 않는다).
+/// 금액 글 색 — 수입만 `fg-brand`, 지출 · 이체 · 0 은 `fg-neutral`(빨강으로 칠하지 않는다, DESIGN.desk.md 금액 색).
 Color recAmountColor(BuildContext context, RecurringTransaction it) =>
-    it.expenseType == 'INCOME'
-    ? context.colors.fgBrand
-    : context.colors.fgNeutral;
+    amountColor(
+      context.colors,
+      income: it.expenseType == 'INCOME',
+      amount: it.amount,
+    );

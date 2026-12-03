@@ -9,8 +9,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
+import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_summary.dart';
@@ -38,10 +41,14 @@ Future<void> _pumpHome(
   int income = 0,
   int expense = 0,
   List<Expense> todayTx = const [],
+  String locale = 'ko',
 }) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
+  // 금액 포맷은 앱이 배선하는 Intl 로케일을 읽는다(syncIntlLocale)
+  Intl.defaultLocale = locale;
+  addTearDown(() => Intl.defaultLocale = null);
 
   final start = _monthStart();
 
@@ -73,7 +80,7 @@ Future<void> _pumpHome(
         theme: GrooTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('ko'),
+        locale: Locale(locale),
         home: const Scaffold(body: DashboardScreen()),
       ),
     ),
@@ -136,6 +143,49 @@ void main() {
     // 수입은 웹과 같이 늘 `+`.
     expect(findPlain('+2,000,000원'), findsOneWidget);
   });
+
+  // 0 은 부호 없이 "0원" · "₩0", 색은 fg-brand 가 아니라 fg-neutral(content-placeholder.md "정말 0 이면 '0원'",
+  // DESIGN.desk.md 금액 색 — "+" 는 수입의 fg-brand 와 짝). QA — 홈 수입이 0 이면 "+0원 / +₩0" 이었다.
+  for (final (locale, title, zero, plus) in [
+    ('ko', '수입', '0원', '+2,000,000원'),
+    ('en', 'Income', '₩0', '+₩2,000,000'),
+  ]) {
+    Color colorOf(WidgetTester tester, String text) {
+      final f = find.descendant(
+        of: find.ancestor(
+          of: findPlain(title),
+          matching: find.byType(PListItem),
+        ),
+        matching: findPlain(text),
+      );
+      expect(f, findsOneWidget, reason: '$locale · $text');
+      // 글 위젯이 실제로 그리는 글(DefaultTextStyle 까지 합친 스타일)의 색
+      final rich = tester.widget<RichText>(
+        find.descendant(of: f, matching: find.byType(RichText)).first,
+      );
+      return rich.text.style!.color!;
+    }
+
+    testWidgets('$locale — 수입 0 은 "$zero" · fg-neutral(부호 · 수입 색 없음)', (
+      tester,
+    ) async {
+      await _pumpHome(tester, locale: locale);
+      final c = Theme.of(
+        tester.element(find.byType(DashboardScreen)),
+      ).extension<PColors>()!;
+      expect(findPlain('+$zero'), findsNothing);
+      expect(findPlain('−$zero'), findsNothing);
+      expect(colorOf(tester, zero), c.fgNeutral);
+    });
+
+    testWidgets('$locale — 수입이 있으면 "$plus" · fg-brand 그대로', (tester) async {
+      await _pumpHome(tester, locale: locale, income: 2000000);
+      final c = Theme.of(
+        tester.element(find.byType(DashboardScreen)),
+      ).extension<PColors>()!;
+      expect(colorOf(tester, plus), c.fgBrand);
+    });
+  }
 
   testWidgets('오늘 쓴 돈 합계도 U+2212 로 찍는다', (tester) async {
     // 자정 — 합계는 아직 오지 않은 거래를 안 세므로(`expenseSum`) 늘 지난 시각을 쓴다.

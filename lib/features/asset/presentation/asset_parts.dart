@@ -198,9 +198,7 @@ class AssetSummarySection extends StatelessWidget {
       );
     } else {
       delta = PDelta(
-        direction: changeAmount == 0
-            ? PDeltaDirection.flat
-            : (changeAmount > 0 ? PDeltaDirection.up : PDeltaDirection.down),
+        direction: deltaDirection(changeAmount),
         value: changeAmount == 0
             ? null
             : '${formatChangeRateAbs(changePercent)}'
@@ -468,13 +466,12 @@ class AssetRow extends StatelessWidget {
                     final pct = base == 0 ? 0.0 : change / base * 100;
                     return PDelta(
                       key: ValueKey('asset-delta-${asset.rowId}'),
-                      direction: change >= 0
-                          ? PDeltaDirection.up
-                          : PDeltaDirection.down,
+                      // 0 은 flat — "변화 없음"(▲ +0원 이 아니다)
+                      direction: deltaDirection(change),
                       value: masked
                           ? kHideMask
                           : '${formatChangeRateAbs(pct)} '
-                                '(${change >= 0 ? '+' : kMinus}${assetWon(change.abs(), false)})',
+                                '(${krwSigned(change.abs(), false, sign: change > 0 ? '+' : kMinus, unit: true)})',
                     );
                   },
                 ),

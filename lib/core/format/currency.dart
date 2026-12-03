@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -76,8 +78,10 @@ String formatOriginalAmount(double amount, String code, String locale) {
     decimalDigits: digits,
   );
   // 음수는 기호 앞에 U+2212 — intl 은 숫자 앞에 ASCII '-' 를 붙여 `$-5.50` 이 된다.
+  // 자릿수에서 0 이 되는 음수(−0.001)는 부호 없이 `$0.00` 이다(0 에는 부호를 붙이지 않는다 — krwSigned 와 같다)
   final body = '${currencySymbol(code)}${f.format(amount.abs())}';
-  return amount < 0 ? '$kMinus$body' : body;
+  final zero = (amount.abs() * math.pow(10, digits)).round() == 0;
+  return amount < 0 && !zero ? '$kMinus$body' : body;
 }
 
 /// 자산 금액 표기 — 외화 예수금 · 잔액 · 이체 금액은 서버가 **정수 1단위**로 저장하므로 소수 없이 `$100` · `−$1,000`(I-13).
@@ -86,8 +90,10 @@ String formatOriginalAmount(double amount, String code, String locale) {
 /// 웹 `shared/lib/groo/currency.ts` 의 `formatAssetAmount` 와 같은 규칙이다.
 String formatAssetAmount(num amount, String code, String locale) {
   final f = NumberFormat.decimalPatternDigits(locale: locale, decimalDigits: 0);
-  final body = '${currencySymbol(code)}${f.format(amount.abs().round())}';
-  return amount < 0 ? '$kMinus$body' : body;
+  final rounded = amount.abs().round();
+  final body = '${currencySymbol(code)}${f.format(rounded)}';
+  // 반올림해 0 이면 부호 없이 `$0`(0 에는 부호를 붙이지 않는다 — krwSigned 와 같다)
+  return amount < 0 && rounded != 0 ? '$kMinus$body' : body;
 }
 
 /// 옛 식(balance × 환율) — 서버 원화 합계 칸(`balanceInKrw`)이 없는 옛 서버일 때만 쓰는 폴백이다.
