@@ -402,15 +402,20 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
 }
 
 /// 끝 흐림 없는 본문 — 시트 라우트의 본문 컨트롤러를 쓰고, 라우트 밖(카탈로그 · 테스트의 [PBottomSheetView])에서는 제 것을 둔다.
+///
+/// [fill] 이면 본문이 남는 높이(안쪽 여백을 뺀)를 그대로 받는다 — 고정 높이 시트(검색 시트)에서 검색칸이 위에 붙고 결과만
+/// 그 안에서 스크롤하게(searchable-list.md 「끝 흐림은 결과에만」). 본문은 칸 높이와 같아 바깥은 스크롤할 거리가 없다.
 class _PlainBodyScroll extends StatefulWidget {
   const _PlainBodyScroll({
     required this.controller,
     required this.padding,
+    required this.fill,
     required this.child,
   });
 
   final ScrollController? controller;
   final EdgeInsets padding;
+  final bool fill;
   final Widget child;
 
   @override
@@ -428,12 +433,26 @@ class _PlainBodyScrollState extends State<_PlainBodyScroll> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    Widget scroll(Widget child) => SingleChildScrollView(
       key: const ValueKey('p-bottom-sheet-body'),
       controller:
           widget.controller ?? (_own ??= PBottomSheetBodyScrollController()),
       padding: widget.padding,
-      child: widget.child,
+      child: child,
+    );
+    if (!widget.fill) return scroll(widget.child);
+    return LayoutBuilder(
+      builder: (context, constraints) => !constraints.hasBoundedHeight
+          ? scroll(widget.child)
+          : scroll(
+              SizedBox(
+                height: math.max(
+                  0.0,
+                  constraints.maxHeight - widget.padding.vertical,
+                ),
+                child: widget.child,
+              ),
+            ),
     );
   }
 }
@@ -467,25 +486,39 @@ class PBottomSheetScope extends InheritedWidget {
   const PBottomSheetScope({
     super.key,
     required this.controller,
+    this.fixedHeight = false,
     required super.child,
   });
 
   final PBottomSheetController controller;
 
+  /// 처음부터 화면 높이의 90% 로 고정한 시트(`PBottomSheet.show(fixedHeight: true)` — 검색 시트)인가. 그러면
+  /// [PBottomSheetContent] 의 본문(끝 흐림 없는 본문)이 남는 높이를 그대로 받는다.
+  final bool fixedHeight;
+
   static PBottomSheetController? maybeOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<PBottomSheetScope>()
       ?.controller;
 
+  /// 가장 가까운 시트가 고정 높이인가([fixedHeight]). 시트 밖이면 거짓.
+  static bool fixedHeightOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<PBottomSheetScope>()
+          ?.fixedHeight ??
+      false;
+
   @override
   bool updateShouldNotify(PBottomSheetScope oldWidget) =>
-      controller != oldWidget.controller;
+      controller != oldWidget.controller ||
+      fixedHeight != oldWidget.fixedHeight;
 }
 
 /// 시트 표면 — 위 두 모서리만 둥근(24) 면. 그림자 없이 딤과 표면 색으로 뜬다. 최대 폭 480, 아래에 안전 영역을 더한다.
 /// 손잡이는 스냅 높이를 둘 때만 단다.
 ///
 /// 높이는 내용만큼이고 놓인 자리 높이의 [maxHeightFactor] 를 넘지 않는다(라우트는 화면 높이의 90% 를 직접 준다).
-/// [fixedHeight] 면 그 높이로 고정한다(스냅 높이가 있는 시트 — 아래를 화면 밖으로 내려 보이는 만큼만 보인다).
+/// [fixedHeight] 면 그 높이로 고정한다(검색 시트 — 처음부터 90%, 스냅 높이가 있는 시트 — 아래를 화면 밖으로 내려 보이는
+/// 만큼만 보인다).
 class PBottomSheetSurface extends StatelessWidget {
   const PBottomSheetSurface({
     super.key,
@@ -910,6 +943,8 @@ class PBottomSheetContent extends StatelessWidget {
                 top: bodyInsetTop,
                 bottom: bodyInsetBottom,
               ),
+              // 고정 높이 시트(검색 시트)는 본문이 남는 높이를 그대로 받는다 — 검색칸이 위에 붙고 결과만 스크롤한다
+              fill: PBottomSheetScope.fixedHeightOf(context),
               child: padded,
             ),
     );
@@ -935,7 +970,7 @@ class PBottomSheetContent extends StatelessWidget {
       label: title,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 높이를 고정한 시트(스냅 높이)는 본문이 남는 자리를 채운다
+          // 높이를 고정한 시트(검색 시트 · 스냅 높이)는 본문이 남는 자리를 채운다
           final fills =
               constraints.hasBoundedHeight &&
               constraints.minHeight >= constraints.maxHeight;

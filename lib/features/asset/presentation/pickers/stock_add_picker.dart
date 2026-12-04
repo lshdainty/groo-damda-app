@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/core/format/stock_name.dart';
-import 'package:groo_damda_app/features/asset/presentation/pickers/picker_sheet.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -24,7 +23,7 @@ const _manual = '__manual__';
 /// 종목 추가(I-17 20) — "종목 추가" 단추가 여는 검색 시트. 서버 검색은 마지막 입력 뒤 300ms 에 한 번.
 ///
 /// 줄은 "고르면 그 종목을 더한다"(오른쪽 라디오는 Searchable List 줄의 모양 그대로). 이미 담은 연동 종목은 목록에서 빼고, 검색어가 있으면 맨 아래에
-/// "직접 추가 — 평가액 입력" 줄이 선다. 고르면 시트가 닫히고 [StockPick] 이 돌아온다(취소하면 null).
+/// "'{검색어}' 직접 추가 — 평가액 입력" 줄이 선다. 고르면 시트가 닫히고 [StockPick] 이 돌아온다(취소하면 null).
 Future<StockPick?> showStockAddPicker(
   BuildContext context, {
   required Set<String> excludeSymbols,
@@ -33,6 +32,7 @@ Future<StockPick?> showStockAddPicker(
   return PBottomSheet.show<StockPick>(
     context,
     initialFocus: focus,
+    fixedHeight: true,
     builder: (_) =>
         StockAddSheet(excludeSymbols: excludeSymbols, searchFocus: focus),
   ).whenComplete(focus.dispose);
@@ -146,38 +146,33 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
       title: l.assetAddStock,
       closeLabel: l.actionClose,
       flushBody: true,
-      // 내용만큼 서고 시트가 낼 수 있는 높이에서 멈춘다(bottom-sheet.md — 높이는 내용이 정한다). 결과가 길면 목록이 스크롤한다
-      body: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: pickerBodyHeight(context, title: l.assetAddStock),
-        ),
-        child: PSearchableList(
-          // 누르면 바로 더하는 목록 — 라디오 없음(17-1b Q4 = B)
-          selectionMark: PSearchableListSelectionMark.off,
-          focusNode: widget.searchFocus,
-          query: _typed,
-          onQueryChanged: (q) => setState(() => _typed = q),
-          onSearch: (q) => setState(() => _sent = q),
-          onValueChanged: (v) {
-            if (v == _manual) {
-              PBottomSheet.of(context).close(StockPick.manual(query));
-              return;
-            }
-            // 받는 동안 1초까지 보이는 이전 결과도 고를 수 있다
-            final s = [
-              ...results,
-              ...previous,
-            ].where((r) => '${r.marketCode}:${r.symbol}' == v).firstOrNull;
-            if (s != null) PBottomSheet.of(context).close(StockPick.found(s));
-          },
-          children: [
-            PSearchableListInput(
-              placeholder: l.assetHoldingSearchHint,
-              semanticLabel: l.actionSearch,
-            ),
-            ...body,
-          ],
-        ),
+      // 시트는 처음부터 90% 로 고정이고(fixedHeight) 본문이 남는 높이를 받는다 — 검색칸은 머리 아래에 붙고 결과만 스크롤한다
+      body: PSearchableList(
+        // 누르면 바로 더하는 목록 — 라디오 없음(17-1b Q4 = B)
+        selectionMark: PSearchableListSelectionMark.off,
+        focusNode: widget.searchFocus,
+        query: _typed,
+        onQueryChanged: (q) => setState(() => _typed = q),
+        onSearch: (q) => setState(() => _sent = q),
+        onValueChanged: (v) {
+          if (v == _manual) {
+            PBottomSheet.of(context).close(StockPick.manual(query));
+            return;
+          }
+          // 받는 동안 1초까지 보이는 이전 결과도 고를 수 있다
+          final s = [
+            ...results,
+            ...previous,
+          ].where((r) => '${r.marketCode}:${r.symbol}' == v).firstOrNull;
+          if (s != null) PBottomSheet.of(context).close(StockPick.found(s));
+        },
+        children: [
+          PSearchableListInput(
+            placeholder: l.assetHoldingSearchHint,
+            semanticLabel: l.actionSearch,
+          ),
+          ...body,
+        ],
       ),
     );
   }

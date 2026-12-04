@@ -59,6 +59,11 @@ export 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_route.dart'
 /// 영역은 키보드가 없을 때만 더한다. 손잡이는 [snapPoints] 가 있을 때만 — 누르면 다음(더 높은) 스냅 높이로, 가장 높은
 /// 높이에서 누르면 닫는다.
 ///
+/// 검색 시트(Searchable List 를 담은 시트)는 [fixedHeight] — 처음부터 화면 높이의 90% 로 열고 거르기 · 받는 중 · 0건 ·
+/// 실패 동안 높이를 바꾸지 않는다(내용만큼이면 결과가 바뀔 때마다 검색칸이 오르내린다 — 종목 추가 200% 에서 화면의 약
+/// 13%). 키보드가 올라오면 그 위 · 위 안전 영역 아래까지로 줄어든다. 손잡이는 달지 않는다(스냅 높이가 아니다). 본문(끝
+/// 흐림 없는 본문)은 남는 높이를 그대로 받아, 검색칸이 위에 붙고 결과만 스크롤한다.
+///
 /// 모션 — 열림 300ms enter-expressive(딤 300ms enter), 닫힘 200ms exit. 모션 줄이기면 150ms 서서히 나타나고 사라진다.
 abstract final class PBottomSheet {
   /// 시트를 띄운다. [dismissible] 을 끄면(휠 · 달력이 든 시트 — 위아래로 굴리다 시트가 내려가는 것을 막는다, 2026-11-10 사용자 결정)
@@ -77,6 +82,7 @@ abstract final class PBottomSheet {
     bool Function()? isForm,
     List<double>? snapPoints,
     FocusNode? initialFocus,
+    bool fixedHeight = false,
     bool useRootNavigator = true,
   }) {
     assert(
@@ -91,6 +97,10 @@ abstract final class PBottomSheet {
               ),
       '스냅 높이는 화면 높이 비율(0 초과 1 이하)이고 낮은 것부터 늘어난다',
     );
+    assert(
+      !fixedHeight || snapPoints == null,
+      '고정 높이(검색 시트)는 스냅 높이가 아니다 — 둘 중 하나만 준다',
+    );
     final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
     return navigator.push<T>(
       PBottomSheetRoute<T>(
@@ -104,6 +114,7 @@ abstract final class PBottomSheet {
         isForm: isForm,
         snapPoints: form || !dismissible ? null : snapPoints,
         initialFocus: initialFocus,
+        fixedHeight: fixedHeight,
       ),
     );
   }

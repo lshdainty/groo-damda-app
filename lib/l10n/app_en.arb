@@ -488,7 +488,7 @@
   "assetHoldingsEmptyManual": "Add your holdings with the button above. No live price — enter the value yourself.",
   "assetHoldingsEmptyDetail": "No holdings yet",
   "assetHoldingSearchHint": "Search stock name",
-  "assetHoldingAddManual": "Add \"{name}\" manually — enter value",
+  "assetHoldingAddManual": "Add '{name}' manually — enter value",
   "@assetHoldingAddManual": {
     "placeholders": {
       "name": {

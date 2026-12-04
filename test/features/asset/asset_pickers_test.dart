@@ -330,7 +330,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('시트는 내용만큼 서고(90% 가 아니다) 결과가 늘면 높이 한도까지 큰다', (tester) async {
+    testWidgets('시트는 처음부터 90% 로 서고 결과가 늘어도 높이가 그대로다', (tester) async {
       await _pump(
         tester,
         (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
@@ -342,13 +342,15 @@ void main() {
       );
       final sheetKey = find.byKey(const ValueKey('p-bottom-sheet-root'));
       final before = tester.getRect(sheetKey).height;
-      expect(before, lessThan(760 * 0.5), reason: '검색칸만 있을 때는 내용만큼이다');
+      expect(
+        before,
+        moreOrLessEquals(760 * 0.9, epsilon: 0.5),
+        reason: '검색칸만 있어도 90% 다(검색 시트는 높이 고정)',
+      );
       await tester.enterText(find.byType(TextField), '가나');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
-      final after = tester.getRect(sheetKey).height;
-      expect(after, greaterThan(before));
-      expect(after, lessThanOrEqualTo(760 * 0.9 + 0.5));
+      expect(tester.getRect(sheetKey).height, before);
     });
 
     testWidgets('검색어가 없으면 줄이 없고, 있으면 종목 줄 + 맨 아래 직접 추가 줄', (tester) async {
@@ -487,11 +489,11 @@ void main() {
     }
   });
 
-  // bottom-sheet.md:81 — 시트 높이는 내용만큼, 0건 · 실패 · 불러오는 중에도 90% 로 서지 않는다
+  // bottom-sheet.md "검색 시트는 90% 로 고정합니다" — 0건 · 실패 · 불러오는 중에도 높이가 그대로다(내용만큼 줄지 않는다)
   group('시트 높이', () {
     final sheet = find.byKey(const ValueKey('p-bottom-sheet-root'));
 
-    testWidgets('기관 0건 안내는 내용만큼이다', (tester) async {
+    testWidgets('기관 0건이어도 높이가 그대로다', (tester) async {
       await _pump(
         tester,
         (ctx) => showInstitutionPicker(
@@ -503,12 +505,11 @@ void main() {
       final full = tester.getRect(sheet).height;
       await tester.enterText(find.byType(TextField), '없는기관');
       await tester.pumpAndSettle();
-      final none = tester.getRect(sheet).height;
-      expect(none, lessThan(full));
-      expect(none, lessThan(760 * 0.6));
+      expect(full, moreOrLessEquals(760 * 0.9, epsilon: 0.5));
+      expect(tester.getRect(sheet).height, full);
     });
 
-    testWidgets('종목 실패 · 불러오는 중은 내용만큼이다', (tester) async {
+    testWidgets('종목 실패여도 높이가 그대로다', (tester) async {
       await _pump(
         tester,
         (ctx) => showStockAddPicker(ctx, excludeSymbols: const {}).then((_) {}),
@@ -523,7 +524,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(findPlain(l.assetSearchFailed), findsOneWidget);
-      expect(tester.getRect(sheet).height, lessThan(760 * 0.7));
+      expect(
+        tester.getRect(sheet).height,
+        moreOrLessEquals(760 * 0.9, epsilon: 0.5),
+      );
     });
   });
 

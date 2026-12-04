@@ -2,13 +2,11 @@
 /// toss_stocks_view.dart 에서 옮겼다. 묶음은 줄 짓는 함수를 받는다(증권사마다 시세 얻는 길이 다르다).
 library;
 
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
-import 'package:groo_damda_app/features/asset/presentation/pickers/picker_sheet.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
@@ -452,6 +450,7 @@ Future<void> showStockSearchSheet(
   return PBottomSheet.show<String>(
     context,
     initialFocus: focus,
+    fixedHeight: true,
     builder: (_) => _StockSearchSheet(searchFocus: focus),
   ).then((symbol) {
     focus.dispose();
@@ -511,73 +510,64 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
       title: l.stocksSearch,
       closeLabel: l.actionClose,
       flushBody: true,
-      // 검색칸은 머리 아래에 붙고 결과만 스크롤한다 — 본문 높이는 화면 70% 까지이되 시트가 실제로 내주는 자리를 넘지 않는다
-      // (넘으면 시트 본문이 스크롤해 검색칸이 결과와 함께 밀려 올라간다 — 키보드가 올라온 폰, QA app3131)
-      body: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: math.min(
-            MediaQuery.sizeOf(context).height * 0.7,
-            pickerBodyHeight(context, title: l.stocksSearch),
+      // 시트는 처음부터 90% 로 고정이고(fixedHeight) 본문이 남는 높이를 받는다 — 검색칸은 머리 아래에 붙고 결과만 스크롤한다
+      body: PSearchableList(
+        selectionMark: PSearchableListSelectionMark.off,
+        focusNode: widget.searchFocus,
+        query: _typed,
+        onQueryChanged: (q) => setState(() => _typed = q),
+        onSearch: (q) => setState(() => _sent = q),
+        onValueChanged: (v) => PBottomSheet.of(context).close(v),
+        children: [
+          PSearchableListInput(
+            placeholder: l.stocksSearchPlaceholder,
+            semanticLabel: l.actionSearch,
           ),
-        ),
-        child: PSearchableList(
-          selectionMark: PSearchableListSelectionMark.off,
-          focusNode: widget.searchFocus,
-          query: _typed,
-          onQueryChanged: (q) => setState(() => _typed = q),
-          onSearch: (q) => setState(() => _sent = q),
-          onValueChanged: (v) => PBottomSheet.of(context).close(v),
-          children: [
-            PSearchableListInput(
-              placeholder: l.stocksSearchPlaceholder,
-              semanticLabel: l.actionSearch,
-            ),
-            if (query.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  PSpacing.x6,
-                  PSpacing.x4,
-                  PSpacing.x6,
-                  PSpacing.x6,
+          if (query.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PSpacing.x6,
+                PSpacing.x4,
+                PSpacing.x6,
+                PSpacing.x6,
+              ),
+              child: PText(
+                l.stocksSearchHint,
+                style: PTypography.t4.copyWith(
+                  color: context.colors.fgNeutralSubtle,
                 ),
-                child: PText(
-                  l.stocksSearchHint,
-                  style: PTypography.t4.copyWith(
-                    color: context.colors.fgNeutralSubtle,
-                  ),
-                ),
-              )
-            else if (failed)
-              PSearchableListError(
+              ),
+            )
+          else if (failed)
+            PSearchableListError(
+              title: l.stocksFailSearch,
+              retryLabel: l.actionRetry,
+              retrying: async.isLoading,
+              onRetry: () => ref.invalidate(stockSearchProvider(_sent)),
+            )
+          // 받는 동안 — 이전 결과가 있으면 1초까지만, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤 · 5초 글 · 10초 실패.
+          // 보낸 검색어마다 시계를 새로 잰다
+          else if (fresh == null)
+            PSearchableListSkeleton(
+              key: ValueKey('wait:$_sent#$_attempt'),
+              previous: _prev.isEmpty ? null : list(_prev),
+              failure: PSearchableListError(
                 title: l.stocksFailSearch,
                 retryLabel: l.actionRetry,
-                retrying: async.isLoading,
-                onRetry: () => ref.invalidate(stockSearchProvider(_sent)),
-              )
-            // 받는 동안 — 이전 결과가 있으면 1초까지만, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤 · 5초 글 · 10초 실패.
-            // 보낸 검색어마다 시계를 새로 잰다
-            else if (fresh == null)
-              PSearchableListSkeleton(
-                key: ValueKey('wait:$_sent#$_attempt'),
-                previous: _prev.isEmpty ? null : list(_prev),
-                failure: PSearchableListError(
-                  title: l.stocksFailSearch,
-                  retryLabel: l.actionRetry,
-                  onRetry: () {
-                    ref.invalidate(stockSearchProvider(_sent));
-                    setState(() => _attempt++);
-                  },
-                ),
-              )
-            // 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만
-            else if (fresh.isEmpty)
-              PSearchableListEmpty(
-                titleBuilder: (q) => l.stocksSearchNoResults(q),
-              )
-            else
-              list(fresh),
-          ],
-        ),
+                onRetry: () {
+                  ref.invalidate(stockSearchProvider(_sent));
+                  setState(() => _attempt++);
+                },
+              ),
+            )
+          // 0건 안내는 지금 검색어의 응답이 실제로 0건일 때만
+          else if (fresh.isEmpty)
+            PSearchableListEmpty(
+              titleBuilder: (q) => l.stocksSearchNoResults(q),
+            )
+          else
+            list(fresh),
+        ],
       ),
     );
   }

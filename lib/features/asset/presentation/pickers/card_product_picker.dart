@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
-import 'package:groo_damda_app/features/asset/presentation/pickers/picker_sheet.dart';
 import 'package:groo_damda_app/features/card/application/card_providers.dart';
 import 'package:groo_damda_app/features/card/domain/card_catalog.dart';
 import 'package:groo_damda_app/features/card/presentation/card_fee_text.dart';
@@ -28,6 +27,7 @@ Future<CardCatalogSummary?> showCardProductPicker(
   return PBottomSheet.show<CardCatalogSummary>(
     context,
     initialFocus: focus,
+    fixedHeight: true,
     builder: (_) => CardProductSheet(
       cardType: cardType,
       currentRowId: currentRowId,
@@ -143,35 +143,30 @@ class _CardProductSheetState extends ConsumerState<CardProductSheet> {
       title: l.assetPickCardTitle,
       closeLabel: l.actionClose,
       flushBody: true,
-      // 내용만큼 서고 시트가 낼 수 있는 높이에서 멈춘다(bottom-sheet.md — 0건 · 적은 결과에서 빈 시트가 90% 로 서지 않는다)
-      body: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: pickerBodyHeight(context, title: l.assetPickCardTitle),
-        ),
-        child: PSearchableList(
-          focusNode: widget.searchFocus,
-          defaultValue: widget.currentRowId?.toString(),
-          onQueryChanged: (q) => setState(() => _typed = q),
-          onSearch: (q) => setState(() => _sent = q),
-          onValueChanged: (v) {
-            // 받는 동안 1초까지 보이는 이전 결과도 고를 수 있다
-            final picked = shown.where((c) => '${c.rowId}' == v).firstOrNull;
-            if (picked != null) PBottomSheet.of(context).close(picked);
-          },
-          children: [
-            PSearchableListInput(
-              placeholder: l.assetCardSearchHint,
-              semanticLabel: l.actionSearch,
-            ),
-            // 단종 카드도 보기 — 누르면 목록이 바로 바뀐다(Switch)
-            PListSwitchItem(
-              title: l.assetIncludeDiscontinued,
-              checked: _includeDiscontinued,
-              onChanged: (v) => setState(() => _includeDiscontinued = v),
-            ),
-            result,
-          ],
-        ),
+      // 시트는 처음부터 90% 로 고정이고(fixedHeight) 본문이 남는 높이를 받는다 — 검색칸은 머리 아래에 붙고 결과만 스크롤한다
+      body: PSearchableList(
+        focusNode: widget.searchFocus,
+        defaultValue: widget.currentRowId?.toString(),
+        onQueryChanged: (q) => setState(() => _typed = q),
+        onSearch: (q) => setState(() => _sent = q),
+        onValueChanged: (v) {
+          // 받는 동안 1초까지 보이는 이전 결과도 고를 수 있다
+          final picked = shown.where((c) => '${c.rowId}' == v).firstOrNull;
+          if (picked != null) PBottomSheet.of(context).close(picked);
+        },
+        children: [
+          PSearchableListInput(
+            placeholder: l.assetCardSearchHint,
+            semanticLabel: l.actionSearch,
+          ),
+          // 단종 카드도 보기 — 누르면 목록이 바로 바뀐다(Switch)
+          PListSwitchItem(
+            title: l.assetIncludeDiscontinued,
+            checked: _includeDiscontinued,
+            onChanged: (v) => setState(() => _includeDiscontinued = v),
+          ),
+          result,
+        ],
       ),
     );
   }

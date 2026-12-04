@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
-import 'package:groo_damda_app/features/asset/presentation/pickers/picker_sheet.dart';
 import 'package:groo_damda_app/shared/brand/bank_colors.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/logo_tile/p_logo_tile.dart';
@@ -40,6 +39,7 @@ Future<String?> showInstitutionPicker(
   return PBottomSheet.show<String>(
     context,
     initialFocus: focus,
+    fixedHeight: true,
     builder: (_) =>
         _InstitutionSheet(invest: invest, current: current, searchFocus: focus),
   ).whenComplete(focus.dispose);
@@ -88,48 +88,43 @@ class _InstitutionSheetState extends State<_InstitutionSheet> {
       closeLabel: l.actionClose,
       // 줄 · 검색칸이 제 좌우 24 를 갖는다
       flushBody: true,
-      // 내용만큼 서고 시트가 낼 수 있는 높이에서 멈춘다(bottom-sheet.md — 0건 · 적은 결과에서 빈 시트가 90% 로 서지 않는다)
-      body: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: pickerBodyHeight(context, title: title),
-        ),
-        child: PSearchableList(
-          focusNode: widget.searchFocus,
-          defaultValue: widget.current,
-          onValueChanged: (v) => PBottomSheet.of(context).close(v),
-          onQueryChanged: (q) => setState(() => _query = q),
-          children: [
-            PSearchableListInput(
-              placeholder: widget.invest
-                  ? l.assetInvestSearchHint
-                  : l.assetBankSearchHint,
-              semanticLabel: l.actionSearch,
+      // 시트는 처음부터 90% 로 고정이고(fixedHeight) 본문이 남는 높이를 받는다 — 검색칸은 머리 아래에 붙고 결과만 스크롤한다
+      body: PSearchableList(
+        focusNode: widget.searchFocus,
+        defaultValue: widget.current,
+        onValueChanged: (v) => PBottomSheet.of(context).close(v),
+        onQueryChanged: (q) => setState(() => _query = q),
+        children: [
+          PSearchableListInput(
+            placeholder: widget.invest
+                ? l.assetInvestSearchHint
+                : l.assetBankSearchHint,
+            semanticLabel: l.actionSearch,
+          ),
+          if (groups.isEmpty)
+            PSearchableListEmpty(titleBuilder: (q) => l.assetSearchEmpty(q))
+          else
+            PSearchableListResults(
+              scrollFog: true,
+              semanticLabel: widget.invest
+                  ? l.assetBrokerExchange
+                  : l.assetInstitutionBrand,
+              children: [
+                for (final g in groups)
+                  PSearchableListGroup(
+                    label: bankCategoryLabel(l, g.category),
+                    children: [
+                      for (final e in g.entries)
+                        PSearchableListItem(
+                          value: e.name,
+                          title: e.name,
+                          prefix: PLogoTile(name: e.name),
+                        ),
+                    ],
+                  ),
+              ],
             ),
-            if (groups.isEmpty)
-              PSearchableListEmpty(titleBuilder: (q) => l.assetSearchEmpty(q))
-            else
-              PSearchableListResults(
-                scrollFog: true,
-                semanticLabel: widget.invest
-                    ? l.assetBrokerExchange
-                    : l.assetInstitutionBrand,
-                children: [
-                  for (final g in groups)
-                    PSearchableListGroup(
-                      label: bankCategoryLabel(l, g.category),
-                      children: [
-                        for (final e in g.entries)
-                          PSearchableListItem(
-                            value: e.name,
-                            title: e.name,
-                            prefix: PLogoTile(name: e.name),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }

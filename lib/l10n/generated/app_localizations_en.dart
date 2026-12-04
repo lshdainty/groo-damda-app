@@ -992,7 +992,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetHoldingAddManual(String name) {
-    return 'Add \"$name\" manually — enter value';
+    return 'Add \'$name\' manually — enter value';
   }
 
   @override

@@ -888,8 +888,8 @@ class PSearchableListError extends StatelessWidget
   }
 }
 
-/// 0건 · 실패 안내가 서는 자리 — 결과 자리 안이다. 높이는 내용만큼이고(남는 높이를 다 차지하지 않는다 — 시트가 내용만큼 서는
-/// 자리에서 빈 시트가 90% 로 서지 않는다), 높이가 정해진 자리에서 내용이 남는 높이보다 길면(큰 글자) 그 안에서 스크롤한다 —
+/// 0건 · 실패 안내가 서는 자리 — 결과 자리 안이다. 높이는 내용만큼이고(남는 높이를 다 차지하지 않는다 — 검색칸 바로 아래에
+/// 붙어 키보드가 올라와도 보인다. 세로 가운데에 두지 않는다), 높이가 정해진 자리에서 내용이 남는 높이보다 길면(큰 글자) 그 안에서 스크롤한다 —
 /// 넘쳐 검색칸 위로 올라가거나 잘리지 않는다(searchable-list.md 「결과 없음」 — 검색칸은 위에 붙어 있다).
 class _StatusPlace extends StatelessWidget {
   const _StatusPlace({required this.child});

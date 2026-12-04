@@ -941,7 +941,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String assetHoldingAddManual(String name) {
-    return '\"$name\" 직접 추가 — 평가액 입력';
+    return '\'$name\' 직접 추가 — 평가액 입력';
   }
 
   @override
