@@ -352,9 +352,11 @@ void main() {
             final scroll = tester.getRect(find.byType(PScrollFog));
             final grid = tester.getRect(_cell(kCategoryIcons.first.id));
             k.px('surface.paddingX', grid.left - scroll.left);
+            // surface.height(화면 높이의 90% 고정)는 시트를 띄워 p_icon_picker_keyboard_test 가 잰다
             k.m([
               'surface.paddingX',
               'surface.component',
+              'surface.height',
               'scroll.scrollFog',
               'search.variant',
               'search.match',
