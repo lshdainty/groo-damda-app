@@ -106,7 +106,7 @@ class PIconPickerTexts {
 String _defaultEmptyTitle(String query) => "'$query'에 대한 아이콘이 없어요";
 String _defaultCountLabel(int count) => '검색 결과 $count개';
 
-/// 칸 하나 — 48 · 모서리 12 · 아이콘 24. 이름은 한국어 이름(listbox 의 선택지 · 고른 상태), 마우스는 같은 글의 툴팁.
+/// 칸 하나 — 48 · 모서리 12 · 아이콘 24. 이름은 지금 로케일의 이름(listbox 의 선택지 · 고른 상태), 마우스는 같은 글의 툴팁.
 /// 고른 칸은 안쪽 2px stroke-neutral-contrast(아이콘이 밀리지 않는다) + 선 2.5(w500 글꼴), 바탕은 칠하지 않는다. 눌리는 동안 바탕
 /// bg-layer-floating-pressed + 2px 거리 축소(48 → 0.958, 모션 줄이기면 하지 않는다), 키보드 포커스에만 바깥 링 2px · 띄움 2px.
 class PIconPickerCell extends StatefulWidget {
@@ -251,8 +251,10 @@ class _PIconPickerCellState extends State<PIconPickerCell> {
       ],
     );
 
+    // 칸 이름 — 지금 로케일의 이름(번역 문구)
+    final name = PCategoryIconLabels.of(context).name(widget.icon);
     return PTooltip(
-      message: widget.icon.name,
+      message: name,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
@@ -260,7 +262,7 @@ class _PIconPickerCellState extends State<PIconPickerCell> {
         child: Semantics(
           container: true,
           button: true,
-          label: widget.icon.name,
+          label: name,
           selected: selected,
           focusable: true,
           focused: _node.hasFocus,
@@ -348,7 +350,8 @@ class _PIconPickerPanelState extends State<PIconPickerPanel> {
   String? _announcedQuery;
 
   bool get _searching => _query.text.trim().isNotEmpty;
-  List<PCategoryIcon> get _results => searchCategoryIcons(_query.text);
+  List<PCategoryIcon> get _results =>
+      searchCategoryIcons(_query.text, PCategoryIconLabels.of(context));
   List<PCategoryIcon> get _visible => _searching ? _results : kCategoryIcons;
 
   /// Tab 이 서는 칸 — 옮겨 다닌 칸, 없으면 고른 칸, 그것도 없으면 첫 칸.
@@ -587,6 +590,7 @@ class _PIconPickerPanelState extends State<PIconPickerPanel> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = widget.texts ?? PIconPickerTexts.of(context);
+    final labels = PCategoryIconLabels.of(context);
     final tabbable = _tabbableId;
     final searching = _searching;
     final results = _results;
@@ -640,7 +644,7 @@ class _PIconPickerPanelState extends State<PIconPickerPanel> {
                     Semantics(
                       container: true,
                       explicitChildNodes: true,
-                      label: section.group,
+                      label: labels.group(section.group),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -651,7 +655,7 @@ class _PIconPickerPanelState extends State<PIconPickerPanel> {
                             ),
                             child: ExcludeSemantics(
                               child: Text(
-                                keepAll(section.group),
+                                keepAll(labels.group(section.group)),
                                 key: ValueKey('icon-group-${section.group}'),
                                 style: PTypography.t4.copyWith(
                                   color: c.fgNeutralSubtle,
@@ -735,7 +739,7 @@ Future<void> showPIconPickerSheet(
 /// `test/fixtures/design_spec/icon-picker.json`). SEED 에는 아이콘 고르기 부품이 없다 — 세트 · 칸 · 고른 표시 · 키보드 · 한국어
 /// 찾기는 groo 가 정했다. 웹(desk-front `src/shared/ds/icon-picker`)과 같은 값이다. 옛 PIconPicker 를 대신한다.
 ///
-/// 트리거 — Input Button large: 앞에 지금 아이콘, 값에 그 한국어 이름("커피"), 뒤 chevron-down. 이름은 "{Field 라벨} 커피".
+/// 트리거 — Input Button large: 앞에 지금 아이콘, 값에 그 이름(지금 로케일 — "커피" · "Coffee"), 뒤 chevron-down. 이름은 "{Field 라벨} 커피".
 ///   아이콘이 없는 항목([value] 이 null · "")은 태그 + "태그", 세트 밖에 저장된 아이콘은 그 아이콘 + "지금 아이콘" — 지우지도
 ///   바꾸지도 않는다(격자에 고른 칸이 없고, 고르지 않고 닫으면 알리지 않는다). 서버 시드의 home 은 세트의 house(집)로 본다.
 /// 여는 자리 — Bottom Sheet("아이콘", 앱은 시트만 쓴다 — 처음부터 화면 높이의 90% 고정). 고르면 바로 닫힌다("완료" 없음)
@@ -806,12 +810,14 @@ class _PIconPickerState extends State<PIconPicker> {
     final empty = stored.isEmpty;
     // 트리거 — 세트 안은 그 아이콘 + 이름, 빈 값은 태그 + "태그", 세트 밖은 그 아이콘 + "지금 아이콘"
     final shownId = entry?.id ?? (empty ? kDefaultCategoryIcon : stored);
+    final labels = PCategoryIconLabels.of(context);
+    final defaultEntry = findCategoryIcon(kDefaultCategoryIcon);
     final shownName = entry != null
-        ? entry.name
+        ? labels.name(entry)
         : empty
-        ? (findCategoryIcon(kDefaultCategoryIcon)?.name ??
-              dsL(context)?.dsIconTagFallback ??
-              '태그')
+        ? (defaultEntry != null
+              ? labels.name(defaultEntry)
+              : dsL(context)?.dsIconTagFallback ?? '태그')
         : (widget.texts ?? PIconPickerTexts.of(context)).currentIconName;
     return PInputButton(
       value: shownName,
