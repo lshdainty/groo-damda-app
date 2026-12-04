@@ -240,4 +240,112 @@ void main() {
     );
     expect(taps, 1);
   });
+
+  // groo-design #290 — fog false 는 흐림(마스크)만 걷고 상자 · 안쪽 여백 · 스크롤 여유는 그대로(scroll-fog.yaml fog). 켜고
+  // 꺼도 스크롤 상자를 갈아 끼우지 않는다 — 스크롤 위치가 그대로다.
+  group('fog — 흐림만 끈다', () {
+    Widget host(PScrollFogUse use, {required bool fog}) => MaterialApp(
+      theme: GrooTheme.light(),
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 300,
+            height: 300,
+            child: PScrollFog(
+              use: use,
+              fog: fog,
+              child: const SizedBox(
+                key: ValueKey('content'),
+                width: 600,
+                height: 600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final use in PScrollFogUse.values) {
+      testWidgets('${use.name} — 마스크가 없고 안쪽 여백 · 스크롤 여유는 켰을 때와 같다', (
+        tester,
+      ) async {
+        final m = scrollFogMetrics(use);
+        await tester.pumpWidget(host(use, fog: true));
+        final on = tester.widget<SingleChildScrollView>(
+          find.byType(SingleChildScrollView),
+        );
+        final onInset = tester.widget<PScrollFogInset>(
+          find.byType(PScrollFogInset),
+        );
+        final onContent = tester.getRect(find.byKey(const ValueKey('content')));
+
+        await tester.pumpWidget(host(use, fog: false));
+        expect(find.byType(PScrollFogMask), findsNothing);
+        expect(find.byType(ShaderMask), findsNothing);
+        final off = tester.widget<SingleChildScrollView>(
+          find.byType(SingleChildScrollView),
+        );
+        expect(off.padding, on.padding, reason: '안쪽 여백 그대로');
+        final vertical = off.scrollDirection == Axis.vertical;
+        expect(
+          off.padding,
+          vertical
+              ? EdgeInsets.only(top: m.padStart, bottom: m.padEnd)
+              : EdgeInsets.only(left: m.padStart, right: m.padEnd),
+        );
+        expect(
+          tester.widget<PScrollFogInset>(find.byType(PScrollFogInset)).top,
+          onInset.top,
+          reason: '스크롤 여유(흐림 아래 멈추지 않게) 그대로',
+        );
+        expect(
+          tester.getRect(find.byKey(const ValueKey('content'))),
+          onContent,
+          reason: '내용 자리 그대로',
+        );
+      });
+    }
+
+    testWidgets('slivers — 마스크만 걷고 앞뒤 여백은 그대로', (tester) async {
+      Widget slivers({required bool fog}) => MaterialApp(
+        theme: GrooTheme.light(),
+        home: Scaffold(
+          body: SizedBox(
+            width: 300,
+            height: 300,
+            child: PScrollFog.slivers(
+              use: PScrollFogUse.overlayBody,
+              fog: fog,
+              slivers: const [
+                SliverToBoxAdapter(
+                  child: SizedBox(key: ValueKey('content'), height: 600),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(slivers(fog: true));
+      final on = tester.getRect(find.byKey(const ValueKey('content')));
+      await tester.pumpWidget(slivers(fog: false));
+      expect(find.byType(PScrollFogMask), findsNothing);
+      expect(tester.getRect(find.byKey(const ValueKey('content'))), on);
+      expect(on.top - tester.getTopLeft(find.byType(PScrollFog)).dy, 20);
+    });
+
+    testWidgets('켜고 꺼도 스크롤 상자를 갈아 끼우지 않는다 — 스크롤 위치가 그대로', (tester) async {
+      await tester.pumpWidget(host(PScrollFogUse.overlayBody, fog: true));
+      final state = tester.state<ScrollableState>(find.byType(Scrollable));
+      state.position.jumpTo(150);
+      await tester.pump();
+      await tester.pumpWidget(host(PScrollFogUse.overlayBody, fog: false));
+      expect(tester.state(find.byType(Scrollable)), same(state));
+      expect(state.position.pixels, 150);
+      await tester.pumpWidget(host(PScrollFogUse.overlayBody, fog: true));
+      expect(tester.state(find.byType(Scrollable)), same(state));
+      expect(state.position.pixels, 150);
+      expect(find.byType(PScrollFogMask), findsOneWidget);
+    });
+  });
 }

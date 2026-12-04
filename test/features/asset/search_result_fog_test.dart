@@ -215,10 +215,7 @@ void _expectClearOfFog(WidgetTester tester, Finder target, String reason) {
 
 /// 결과 목록 아래 흐림 띠 — 그림에 표시한다.
 Rect? _bottomFogBand(WidgetTester tester) {
-  final masks = find.descendant(
-    of: find.byType(PSearchableListResults),
-    matching: _anyFog,
-  );
+  final masks = _fogOver(find.byType(PSearchableListResults));
   if (masks.evaluate().isEmpty) return null;
   final mask = tester.widget<PScrollFogMask>(masks.first);
   final box = tester.getRect(masks.first);
@@ -294,10 +291,7 @@ void main() {
       await _keyboardUp(tester);
       await _search(tester, '가나');
       expect(_resultsFogFlags(tester), [true]);
-      final fog = find.descendant(
-        of: find.byType(PSearchableListResults),
-        matching: _anyFog,
-      );
+      final fog = _fogOver(find.byType(PSearchableListResults));
       expect(fog, findsOneWidget);
       final mask = tester.widget<PScrollFogMask>(fog);
       expect((mask.start, mask.end), (20, 80));

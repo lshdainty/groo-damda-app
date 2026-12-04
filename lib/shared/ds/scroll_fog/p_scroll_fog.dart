@@ -47,10 +47,15 @@ scrollFogMetrics(PScrollFogUse use) => switch (use) {
 ///
 /// 웹의 스크롤 여유(scroll-padding — 키보드로 옮긴 요소가 흐림 아래 멈추지 않게)는 Flutter 에 같은 것이 없다 —
 /// 끝의 안쪽 여백이 그 자리를 대신한다.
-class PScrollFog extends StatelessWidget {
+///
+/// 걸지 말지는 넘침이 아니라 내용으로 정한다 — [fog] 를 false 로 주면 흐림(마스크)만 걷고 상자 · 안쪽 여백 · 스크롤
+/// 여유([PScrollFogInset])는 그대로 둔다(검색 결과 자리의 0건 · 실패 안내 — searchable-list.md 「끝 흐림은 결과에만」).
+/// 켜고 꺼도 스크롤 상자를 갈아 끼우지 않으므로 안의 줄 · 초점 · 스크롤 위치가 그대로다.
+class PScrollFog extends StatefulWidget {
   const PScrollFog({
     super.key,
     this.use = PScrollFogUse.box,
+    this.fog = true,
     this.axis,
     this.controller,
     required Widget this.child,
@@ -63,6 +68,7 @@ class PScrollFog extends StatelessWidget {
   const PScrollFog.slivers({
     super.key,
     this.use = PScrollFogUse.box,
+    this.fog = true,
     this.controller,
     this.primary,
     required List<Widget> this.slivers,
@@ -70,6 +76,9 @@ class PScrollFog extends StatelessWidget {
        child = null;
 
   final PScrollFogUse use;
+
+  /// 흐림을 걸지(기본 true) — false 면 마스크만 걷고 상자 · 안쪽 여백 · 스크롤 여유는 그대로(scroll-fog.yaml fog).
+  final bool fog;
 
   /// 스크롤 방향 — row 는 가로, 나머지는 세로가 기본. box 는 가로로도 넘길 수 있다.
   final Axis? axis;
@@ -83,18 +92,28 @@ class PScrollFog extends StatelessWidget {
   final bool? primary;
 
   @override
+  State<PScrollFog> createState() => _PScrollFogState();
+}
+
+class _PScrollFogState extends State<PScrollFog> {
+  // 흐림을 켜고 끌 때 마스크만 들고 나는다 — 그 아래 스크롤 상자는 이 키로 옮겨 붙어 그대로 산다(스크롤 위치 · 초점)
+  final _boxKey = GlobalKey(debugLabel: 'scroll-fog-box');
+
+  @override
   Widget build(BuildContext context) {
-    final m = scrollFogMetrics(use);
-    final slivers = this.slivers;
+    final w = widget;
+    final m = scrollFogMetrics(w.use);
+    final slivers = w.slivers;
     if (slivers != null) {
-      return PScrollFogMask(
-        start: m.fogStart,
-        end: m.fogEnd,
-        child: PScrollFogInset(
+      return _masked(
+        Axis.vertical,
+        m,
+        PScrollFogInset(
+          key: _boxKey,
           top: m.fogStart,
           child: CustomScrollView(
-            controller: controller,
-            primary: primary,
+            controller: w.controller,
+            primary: w.primary,
             slivers: [
               SliverToBoxAdapter(child: SizedBox(height: m.padStart)),
               ...slivers,
@@ -104,17 +123,18 @@ class PScrollFog extends StatelessWidget {
         ),
       );
     }
+    final use = w.use;
     final direction =
-        axis ?? (use == PScrollFogUse.row ? Axis.horizontal : Axis.vertical);
+        w.axis ?? (use == PScrollFogUse.row ? Axis.horizontal : Axis.vertical);
     final padding = direction == Axis.vertical
         ? EdgeInsets.only(top: m.padStart, bottom: m.padEnd)
         : EdgeInsets.only(left: m.padStart, right: m.padEnd);
 
     Widget scroll = SingleChildScrollView(
-      controller: controller,
+      controller: w.controller,
       scrollDirection: direction,
       padding: padding,
-      child: child!,
+      child: w.child!,
     );
     // 가로 줄은 스크롤바를 숨긴다
     if (use == PScrollFogUse.row) {
@@ -123,17 +143,26 @@ class PScrollFog extends StatelessWidget {
         child: scroll,
       );
     }
-    // 안쪽 요소를 보이는 자리로 올리는 함수(revealBelowFog)가 흐림 깊이를 알도록 알린다
-    return PScrollFogMask(
-      axis: direction,
-      start: m.fogStart,
-      end: m.fogEnd,
-      child: PScrollFogInset(
+    // 안쪽 요소를 보이는 자리로 올리는 함수(revealBelowFog)가 흐림 깊이를 알도록 알린다 — 흐림을 꺼도 그대로다(스크롤 여유)
+    return _masked(
+      direction,
+      m,
+      PScrollFogInset(
+        key: _boxKey,
         top: direction == Axis.vertical ? m.fogStart : 0,
         child: scroll,
       ),
     );
   }
+
+  /// 흐림 — [PScrollFog.fog] 가 false 면 마스크 없이 상자만.
+  Widget _masked(
+    Axis axis,
+    ({double fogStart, double fogEnd, double padStart, double padEnd}) m,
+    Widget box,
+  ) => widget.fog
+      ? PScrollFogMask(axis: axis, start: m.fogStart, end: m.fogEnd, child: box)
+      : box;
 }
 
 /// 이 아래 스크롤 상자 위쪽이 흐림으로 덮여 있다는 것을 알린다 — [top] 은 위 흐림 깊이(px).
