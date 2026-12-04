@@ -48,6 +48,28 @@ void main() {
       );
     });
 
+    // 검색어를 인용할 때는 작은따옴표 '{검색어}'(2026-12-04 판정 — 웹 `'ㅋㅋㅋ' 직접 추가` 와 같다). 큰따옴표는 Alert Dialog 의
+    // 대상 이름 인용("{name}"을(를) 삭제해요)에만 쓴다
+    test("$lang — 검색어 인용은 작은따옴표 '{검색어}'", () {
+      const searchTermKeys = {
+        'assetSearchEmpty',
+        'stocksSearchNoResults',
+        'dsIconEmptyTitle',
+        'assetHoldingAddManual',
+      };
+      for (final key in searchTermKeys) {
+        expect(arb[key], matches(RegExp(r"'\{\w+\}'")), reason: key);
+        expect(arb[key], isNot(matches(RegExp(r'"\{\w+\}"'))), reason: key);
+      }
+      expect(_offenders(arb, RegExp(r'"\{query\}"')), isEmpty);
+      expect(
+        arb['assetHoldingAddManual'],
+        lang == 'ko'
+            ? "'{name}' 직접 추가 — 평가액 입력"
+            : "Add '{name}' manually — enter value",
+      );
+    });
+
     if (lang == 'en') {
       test('en — 구간 기호는 "~" 가 아니라 en dash(로케일 문구 dateRangeSeparator)', () {
         expect(_offenders(arb, RegExp('~')), isEmpty);

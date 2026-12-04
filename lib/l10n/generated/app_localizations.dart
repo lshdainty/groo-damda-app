@@ -1816,7 +1816,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetHoldingAddManual.
   ///
   /// In ko, this message translates to:
-  /// **'\"{name}\" 직접 추가 — 평가액 입력'**
+  /// **'\'{name}\' 직접 추가 — 평가액 입력'**
   String assetHoldingAddManual(String name);
 
   /// No description provided for @assetSharesUnit.

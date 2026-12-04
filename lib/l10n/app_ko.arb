@@ -529,7 +529,7 @@
   "assetHoldingsEmptyManual": "위 버튼으로 보유분을 더할 수 있어요. 시세 연동이 없어 평가액은 직접 입력해요.",
   "assetHoldingsEmptyDetail": "보유 종목이 없어요",
   "assetHoldingSearchHint": "종목 이름 검색",
-  "assetHoldingAddManual": "\"{name}\" 직접 추가 — 평가액 입력",
+  "assetHoldingAddManual": "'{name}' 직접 추가 — 평가액 입력",
   "@assetHoldingAddManual": {
     "placeholders": {
       "name": {
