@@ -493,7 +493,9 @@ class PSearchableListResults extends StatelessWidget
   /// 줄 · 분류.
   final List<Widget> children;
 
-  /// 시트 · 팝오버 안의 긴 목록은 늘 건다(bottom-sheet.md — 위 20 · 아래 80 이 늘 흐리고, 목록 안 여백도 그만큼).
+  /// 시트 · 팝오버 안에서 결과가 있을 때 건다(bottom-sheet.md — 위 20 · 아래 80 이 늘 흐리고, 목록 안 여백도 그만큼).
+  /// 0건 · 실패(안내 + 그 아래 "직접 추가" 줄만 남은 자리)에는 걸지 않는다 — 이어질 목록이 없고, 키보드로 결과 자리가
+  /// 짧아지면 직접 추가 줄이 아래 흐림에 덮인다(searchable-list.md 「끝 흐림은 결과에만」). 거는 쪽은 부르는 자리다.
   /// 검색칸은 목록 밖에 붙어 있어 흐리지 않는다. 높이가 정해진 자리에서만 뜻이 있다.
   final bool scrollFog;
 
@@ -919,7 +921,10 @@ class _StatusPlace extends StatelessWidget {
 /// 자리(높이만 지킨다), 그 뒤 줄 스켈레톤이다. 5초에 오래 걸림 글을 더하고, 10초가 지나도 오지 않으면 [failure](실패 +
 /// 다시 시도)로 바꾼다(skeleton.md 시간표). 받는 동안 이 위젯을 같은 자리에 두면 시간은 처음 기다리기 시작한 때부터 잰다 —
 /// 다시 시도로 처음부터 다시 재려면 쓰는 쪽이 key 를 바꾼다.
-class PSearchableListSkeleton extends StatelessWidget
+///
+/// 끝 흐림([scrollFog]) — 줄 스켈레톤도 결과 자리에 줄이 있는 것이라 결과처럼 건다(searchable-list.md 「끝 흐림은 결과에만」).
+/// 10초가 지나 [failure] 로 바뀌면 흐림을 걷는다 — 실패 안내에는 걸지 않는다. [previous] 는 제 흐림을 가진다(결과처럼 건다).
+class PSearchableListSkeleton extends StatefulWidget
     implements _PSearchableListBody {
   const PSearchableListSkeleton({
     super.key,
@@ -927,6 +932,7 @@ class PSearchableListSkeleton extends StatelessWidget
     this.prefix = PSearchableListSkeletonPrefix.none,
     this.previous,
     this.failure,
+    this.scrollFog = false,
   });
 
   final int rows;
@@ -938,7 +944,41 @@ class PSearchableListSkeleton extends StatelessWidget
   /// 10초가 지나도 응답이 없을 때 둘 실패 안내([PSearchableListError] — 다시 시도). 없으면 계속 기다린다.
   final Widget? failure;
 
-  Widget _prefix() => switch (prefix) {
+  /// 줄 스켈레톤 위 · 아래 끝 흐림(위 20 · 아래 80) — 시트처럼 높이가 고정된 자리에서 결과([PSearchableListResults]
+  /// `scrollFog`)와 같이 건다. 높이가 정해진 자리에서만 뜻이 있다. 거는 쪽은 부르는 자리다.
+  final bool scrollFog;
+
+  @override
+  State<PSearchableListSkeleton> createState() =>
+      _PSearchableListSkeletonState();
+}
+
+class _PSearchableListSkeletonState extends State<PSearchableListSkeleton> {
+  // 흐림을 걷을 때 스크롤 상자가 바뀌어도 기다리는 영역(시계 · 10초 실패)을 그대로 옮긴다
+  final _regionKey = GlobalKey(debugLabel: 'searchable-list-skeleton-region');
+
+  /// 10초 요청 제한 — 기다리는 영역이 [PSearchableListSkeleton.failure] 로 바꾸는 때와 같다(둘 다 이 위젯이 처음 선 때부터
+  /// 잰다). 그때부터 실패 안내라 흐림을 걸지 않는다.
+  Timer? _limit;
+  bool _timedOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.failure != null) {
+      _limit = Timer(PLoadingTiming.timeout, () {
+        if (mounted) setState(() => _timedOut = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _limit?.cancel();
+    super.dispose();
+  }
+
+  Widget _prefix() => switch (widget.prefix) {
     PSearchableListSkeletonPrefix.none => const SizedBox.shrink(),
     PSearchableListSkeletonPrefix.logo => const PSkeleton(
       width: _logoSize,
@@ -964,7 +1004,7 @@ class PSearchableListSkeleton extends StatelessWidget
       key: const ValueKey('searchable-list-skeleton'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < rows; i++)
+        for (var i = 0; i < widget.rows; i++)
           Padding(
             key: ValueKey('searchable-list-skeleton-row-$i'),
             padding: const EdgeInsets.symmetric(
@@ -973,7 +1013,7 @@ class PSearchableListSkeleton extends StatelessWidget
             ),
             child: Row(
               children: [
-                if (prefix != PSearchableListSkeletonPrefix.none)
+                if (widget.prefix != PSearchableListSkeletonPrefix.none)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: _prefixGap),
                     child: _prefix(),
@@ -1002,19 +1042,22 @@ class PSearchableListSkeleton extends StatelessWidget
     final skeleton = LayoutBuilder(
       builder: (context, constraints) {
         final region = PLoadingRegion(
+          key: _regionKey,
           pending: true,
           // 줄 모양은 보조 기술에 숨기고, 5초 글 · 10초 실패는 읽힌다
           fallback: ExcludeSemantics(child: list),
-          failure: failure,
+          failure: widget.failure,
           child: const SizedBox.shrink(),
         );
-        // 높이가 정해진 자리 — 남는 높이 안에 선다(결과 목록처럼). 넘치면 그 안에서 스크롤한다
-        return constraints.hasBoundedHeight
-            ? SingleChildScrollView(child: region)
-            : region;
+        // 높이가 정해진 자리 — 남는 높이 안에 선다(결과 목록처럼). 넘치면 그 안에서 스크롤한다. 줄을 두는 동안은 결과처럼
+        // 끝 흐림을 걸고, 실패 안내로 바뀌면 흐림 없이 스크롤만 한다
+        if (!constraints.hasBoundedHeight) return region;
+        return widget.scrollFog && !_timedOut
+            ? PScrollFog(use: PScrollFogUse.overlayBody, child: region)
+            : SingleChildScrollView(child: region);
       },
     );
-    final previous = this.previous;
+    final previous = widget.previous;
     if (previous == null) return skeleton;
     return _PreviousThenSkeleton(previous: previous, skeleton: skeleton);
   }

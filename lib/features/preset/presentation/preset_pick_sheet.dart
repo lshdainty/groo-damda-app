@@ -117,7 +117,16 @@ class _PresetPickBodyState extends ConsumerState<PresetPickBody> {
           ),
         );
       }
-      return bounded ? SingleChildScrollView(child: state) : state;
+      if (!bounded) return state;
+      // 줄 스켈레톤은 결과 자리에 줄이 있는 것이라 결과처럼 끝 흐림을 건다 — 실패 안내에는 걸지 않는다(searchable-list.md
+      // 「끝 흐림은 결과에만」)
+      return catsAsync.loadFailed
+          ? SingleChildScrollView(child: state)
+          : PScrollFog(
+              key: const ValueKey('preset-pick-skeleton'),
+              use: PScrollFogUse.overlayBody,
+              child: state,
+            );
     }
     final categories = catsAsync.requireValue;
     final shown = [
