@@ -18,6 +18,7 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_parts.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/input_button/p_input_button.dart';
 import 'package:groo_damda_app/shared/ds/radio/p_radio.dart';
+import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/searchable_list/p_searchable_list.dart';
 import 'package:groo_damda_app/shared/ds/searchable_list/searchable_list_demo.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
@@ -225,8 +226,14 @@ void main() {
       k.px('field.minHeight', field.height);
       k.px('field.marginX', field.left - list.left);
       k.px('field.marginX', list.right - field.right);
+      // 결과 자리 — 높이가 정해진 자리(시트)면 묶음이 둔 스크롤 상자(끝 흐림 자리 — 안쪽 여백은 상자 안), 아니면 목록
+      final resultsList = find.byKey(const ValueKey('searchable-list-results'));
+      final resultsBox = find.ancestor(
+        of: resultsList,
+        matching: find.byType(PScrollFog),
+      );
       final results = tester.getRect(
-        find.byKey(const ValueKey('searchable-list-results')),
+        resultsBox.evaluate().isEmpty ? resultsList : resultsBox.first,
       );
       k.px('root.gap', results.top - field.bottom);
 

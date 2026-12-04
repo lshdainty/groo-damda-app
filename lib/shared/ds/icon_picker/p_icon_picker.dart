@@ -609,8 +609,11 @@ class _PIconPickerPanelState extends State<PIconPickerPanel> {
       ),
     );
 
+    // 찾기 0건 — 격자 자리에 Result Section. 흐림은 격자가 더 이어진다는 표시라 이어질 격자가 없는 0건에는 걸지 않는다
+    // (icon-picker.md 찾기 — 같은 상자에서 흐림만 끄고 여백 · 스크롤 여유는 그대로)
+    final empty = searching && results.isEmpty;
     Widget body;
-    if (searching && results.isEmpty) {
+    if (empty) {
       body = PResultSection(
         kind: PResultKind.empty,
         size: PResultSize.medium,
@@ -674,9 +677,10 @@ class _PIconPickerPanelState extends State<PIconPickerPanel> {
         children: [
           search,
           Expanded(
-            // 끝 흐림 — 위 20 · 아래 80(본문 안 여백 그만큼). 찾기 칸은 스크롤 상자 밖이라 흐리지 않는다
+            // 끝 흐림 — 위 20 · 아래 80(본문 안 여백 그만큼). 찾기 칸은 스크롤 상자 밖이라 흐리지 않는다. 0건이면 흐림만 끈다
             child: PScrollFog(
               use: PScrollFogUse.overlayBody,
+              fog: !empty,
               controller: _scroll,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _paddingX),

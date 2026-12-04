@@ -533,7 +533,8 @@ void main() {
 
   // bottom-sheet.md — 길어질 수 있는 목록은 늘 끝 흐림을 건다(위 20 · 아래 80). 검색칸은 목록 밖이라 흐리지 않는다.
   group('끝 흐림', () {
-    Finder fogInResults() => find.descendant(
+    // 흐림은 묶음이 결과 자리에 둔 스크롤 상자에 걸린다 — 결과 목록은 그 안이다
+    Finder fogInResults() => find.ancestor(
       of: find.byType(PSearchableListResults),
       matching: find.byType(PScrollFogMask),
     );
