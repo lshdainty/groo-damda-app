@@ -2770,16 +2770,12 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       title: l.presetPickTitle,
       onBack: _requestLeaveSub,
       // 검색칸은 머리 아래에 붙고 결과만 끝 흐림 안에서 스크롤한다(searchable-list.md 「끝 흐림은 결과에만」) — 본문 끝 흐림을 끄고
-      // 본문 높이를 다른 고르기 시트와 같은 셈으로 정한다. 넘게 잡으면 시트 본문이 스크롤해 검색칸이 결과와 함께 밀려 올라간다
+      // 본문 높이를 시트가 낼 수 있는 높이 그대로(검색 시트는 90% 고정) 정한다. 이 단계는 거래 시트 안이라 시트를 고정 높이로 열
+      // 수 없어 같은 셈으로 잰다. 넘게 잡으면 시트 본문이 스크롤해 검색칸이 결과와 함께 밀려 올라가고, 내용만큼이면 0건 ↔ 결과에
+      // 검색칸이 오르내린다
       scrollFog: false,
-      body: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: pickerBodyHeight(
-            context,
-            title: l.presetPickTitle,
-            back: true,
-          ),
-        ),
+      body: SizedBox(
+        height: pickerBodyHeight(context, title: l.presetPickTitle, back: true),
         child: PresetPickBody(presets: presets, onPick: _applyPreset),
       ),
     );

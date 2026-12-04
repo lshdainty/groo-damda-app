@@ -522,6 +522,7 @@ void main() {
       bool form = false,
       bool Function()? isDirty,
       List<double>? snaps,
+      bool fixedHeight = false,
       bool tall = false,
       bool settle = true,
       PBottomSheetContent? content,
@@ -532,6 +533,7 @@ void main() {
         isDirty: isDirty,
         leaveCopy: isDirty == null ? null : leaveCopy,
         snapPoints: snaps,
+        fixedHeight: fixedHeight,
         builder: (_) => content ?? _content(tall: tall, footer: false),
       );
       await tester.pump();
@@ -911,6 +913,66 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(top(tester), closeTo(80, 0.5));
+      });
+    });
+
+    // 축 fixedHeight — 검색 시트는 처음부터 화면 높이의 90% 로 고정하고 손잡이를 달지 않는다(bottom-sheet.md "검색 시트는 90% 로
+    // 고정합니다"). 끝 흐림 없는 본문은 남는 높이를 그대로 받는다 — 바깥 본문은 스크롤할 거리가 없다
+    group('고정 높이(fixedHeight)', () {
+      test('스펙 — 고정 높이는 화면 높이의 90%', () {
+        expect(
+          _spec.resolve(const {'fixedHeight': 'on'}, 'enabled')['root.height'],
+          '화면 높이의 90%',
+        );
+      });
+
+      testWidgets('짧은 내용이어도 90% 로 열리고 손잡이가 없다 · 본문이 남는 높이를 받는다', (
+        tester,
+      ) async {
+        await pumpHost(tester);
+        final box = GlobalKey();
+        await show<void>(
+          tester,
+          fixedHeight: true,
+          content: PBottomSheetContent(
+            title: '은행 선택',
+            closeLabel: '닫기',
+            flushBody: true,
+            body: LayoutBuilder(
+              builder: (context, c) => SizedBox(key: box, height: c.maxHeight),
+            ),
+          ),
+        );
+        final sheet = _rect(tester, _root);
+        expect(sheet.height, closeTo(720, 0.01));
+        expect(sheet.bottom, 800);
+        expect(
+          find.byKey(const ValueKey('p-bottom-sheet-handle')),
+          findsNothing,
+        );
+        // 본문 칸은 머리 아래부터 시트 바닥까지(바닥 없는 본문 아래 안쪽 16), 내용은 그 높이를 그대로 받는다
+        final body = _rect(tester, const ValueKey('p-bottom-sheet-body'));
+        expect(body.bottom, closeTo(sheet.bottom, 0.5));
+        final inner = tester.getRect(find.byKey(box));
+        expect(inner.bottom, closeTo(body.bottom - PSpacing.x4, 0.5));
+        final scroll = tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byKey(const ValueKey('p-bottom-sheet-body')),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position;
+        expect(scroll.maxScrollExtent, 0);
+      });
+
+      testWidgets('키보드가 올라오면 그 위 · 위 안전 영역 아래까지로 줄어든다', (tester) async {
+        await pumpHost(tester, keyboard: 300);
+        tester.view.viewPadding = const FakeViewPadding(top: 47);
+        await show<void>(tester, fixedHeight: true);
+        final sheet = _rect(tester, _root);
+        expect(sheet.bottom, 500);
+        expect(sheet.top, closeTo(47, 0.01));
       });
     });
 

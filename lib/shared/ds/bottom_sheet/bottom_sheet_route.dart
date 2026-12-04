@@ -35,6 +35,7 @@ class PBottomSheetRoute<T> extends PopupRoute<T> {
     this.alwaysHandle = false,
     this.topRadius = PRounded.r6,
     this.initialFocus,
+    this.fixedHeight = false,
   });
 
   final CapturedThemes themes;
@@ -62,6 +63,10 @@ class PBottomSheetRoute<T> extends PopupRoute<T> {
 
   /// 지금 바깥 누르기 · 끌기를 무시하는 입력 폼 단계인가.
   bool get formNow => isForm?.call() ?? form;
+
+  /// 처음부터 화면 높이의 90% 로 고정한다(검색 시트 — 거르기 · 받는 중 · 0건 · 실패 동안 높이가 바뀌지 않는다). 손잡이는 없다
+  /// (스냅 높이가 아니다). 키보드가 올라오면 그 위 · 위 안전 영역 아래까지로 줄어든다(높이 한도와 같은 식).
+  final bool fixedHeight;
 
   /// 손잡이를 늘 단다 — 스냅 높이가 없어도(Menu Sheet). 누르면 닫는다.
   final bool alwaysHandle;
@@ -565,11 +570,12 @@ class _SheetHostState extends State<_SheetHost>
 
     Widget sheet = PBottomSheetScope(
       controller: this,
+      fixedHeight: _route.fixedHeight,
       child: PBottomSheetSurface(
         showHandle: _hasSnaps || _route.alwaysHandle,
         topRadius: _route.topRadius,
         onHandleTap: _handleTap,
-        fixedHeight: _hasSnaps,
+        fixedHeight: _hasSnaps || _route.fixedHeight,
         // 저장 중에는 시트 안 누름을 받지 않는다(입력 막기) — 낭독기는 그대로 읽는다
         child: AbsorbPointer(
           absorbing: _busy,

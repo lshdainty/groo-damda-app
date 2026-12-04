@@ -9,7 +9,10 @@ import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input_button/p_input_button.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
-/// 고르기 시트의 검색 자리 높이 — 시트가 낼 수 있는 높이에서 머리 · 본문 안쪽 여백을 뺀 만큼.
+/// 시트 안 한 단계로 뜨는 검색 자리의 높이 — 시트가 낼 수 있는 높이에서 머리 · 본문 안쪽 여백을 뺀 만큼(내역 추가 시트의
+/// "프리셋 모두 보기"). 따로 여는 검색 시트는 `PBottomSheet.show(fixedHeight: true)` 로 열어 본문이 남는 높이를 그대로 받으므로
+/// 이 셈을 쓰지 않는다 — 시트 안 한 단계는 시트를 고정 높이로 열 수 없어 같은 높이를 여기서 잰다(검색 시트는 90% 고정 —
+/// 거르기 · 받는 중 · 0건 · 실패 동안 높이를 바꾸지 않는다). 부르는 쪽은 본문을 이 높이로 고정한다(`SizedBox`).
 ///
 /// 검색칸이 머리 아래에 붙고 결과만 스크롤하려면 본문 높이가 정해져 있어야 한다(searchable-list.md 「끝 흐림은 결과에만」).
 /// 이 높이가 시트가 실제로 내주는 자리보다 크면 시트 본문(바깥 스크롤)이 그 차이만큼 스크롤하게 되고, 검색칸이 그 안에 있어
@@ -20,12 +23,10 @@ import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 /// - 본문 안쪽: 위 4 · 아래 16(바닥 · 끝 흐림 없는 본문 — [PBottomSheetContent])
 ///
 /// [title] 은 시트 제목 그대로다. [back] 은 머리에 ← 가 있는 단계(제목이 그만큼 좁아 줄을 더 바꿀 수 있다).
-/// [fraction] 은 내용이 적은 시트가 낮게 설 때.
 double pickerBodyHeight(
   BuildContext context, {
   required String title,
   bool back = false,
-  double fraction = 1,
 }) {
   final media = MediaQuery.of(context);
   final screen = media.size.height;
@@ -69,7 +70,7 @@ double pickerBodyHeight(
       PSpacing.x4 + // 머리 아래 12 + 본문 위 안쪽 4
       PSpacing.x4 + // 본문 아래 안쪽 16(바닥 없음)
       safeBottom;
-  return math.max(120, (avail - chrome) * fraction);
+  return math.max(120, avail - chrome);
 }
 
 /// 고르는 칸 — Field 라벨 + Input Button. 누르면 [onOpen] 이 고르기 시트를 열고, 열려 있는 동안 `expanded` 를 알린다.

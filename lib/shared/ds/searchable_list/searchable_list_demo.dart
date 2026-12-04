@@ -367,6 +367,7 @@ class _BankPickerState extends State<_BankPicker> {
     final result = await PBottomSheet.show<String>(
       context,
       initialFocus: _searchFocus,
+      fixedHeight: true,
       builder: (_) => _BankSheet(initial: _bank, searchFocus: _searchFocus),
     );
     if (!mounted) return;
@@ -421,47 +422,44 @@ class _BankSheetState extends State<_BankSheet> {
           ],
         ),
     ].where((g) => g.banks.isNotEmpty).toList();
-    final height = MediaQuery.sizeOf(context).height * 0.55;
     return PBottomSheetContent(
       title: '은행 선택',
       closeLabel: '닫기',
-      // 본문 좌우 여백을 뺀다 — 검색칸 · 줄이 제 24 를 가진다. 높이를 정해 검색칸이 위에 붙게 한다
+      // 본문 좌우 여백을 뺀다 — 검색칸 · 줄이 제 24 를 가진다. 시트가 90% 고정(fixedHeight)이라 본문이 남는 높이를 받고
+      // 검색칸이 위에 붙는다
       flushBody: true,
-      body: SizedBox(
-        height: height,
-        child: PSearchableList(
-          focusNode: widget.searchFocus,
-          defaultValue: widget.initial,
-          // 고르면 닫는다 — "완료" 없음
-          onValueChanged: (v) => PBottomSheet.of(context).close(v),
-          onQueryChanged: (q) => setState(() => _query = q),
-          children: [
-            const PSearchableListInput(
-              placeholder: '은행 이름 검색',
-              semanticLabel: '검색',
+      body: PSearchableList(
+        focusNode: widget.searchFocus,
+        defaultValue: widget.initial,
+        // 고르면 닫는다 — "완료" 없음
+        onValueChanged: (v) => PBottomSheet.of(context).close(v),
+        onQueryChanged: (q) => setState(() => _query = q),
+        children: [
+          const PSearchableListInput(
+            placeholder: '은행 이름 검색',
+            semanticLabel: '검색',
+          ),
+          if (groups.isEmpty)
+            PSearchableListEmpty(titleBuilder: (q) => "'$q'에 대한 검색 결과가 없어요")
+          else
+            PSearchableListResults(
+              semanticLabel: '은행',
+              children: [
+                for (final g in groups)
+                  PSearchableListGroup(
+                    label: g.label,
+                    children: [
+                      for (final b in g.banks)
+                        PSearchableListItem(
+                          value: b,
+                          title: b,
+                          prefix: _Logo(b),
+                        ),
+                    ],
+                  ),
+              ],
             ),
-            if (groups.isEmpty)
-              PSearchableListEmpty(titleBuilder: (q) => "'$q'에 대한 검색 결과가 없어요")
-            else
-              PSearchableListResults(
-                semanticLabel: '은행',
-                children: [
-                  for (final g in groups)
-                    PSearchableListGroup(
-                      label: g.label,
-                      children: [
-                        for (final b in g.banks)
-                          PSearchableListItem(
-                            value: b,
-                            title: b,
-                            prefix: _Logo(b),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
