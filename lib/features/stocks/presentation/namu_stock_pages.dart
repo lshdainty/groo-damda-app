@@ -173,8 +173,8 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
     final symbol = widget.symbol;
 
     // 시장(통화)을 알 때까지 기다린다(H5, 웹처럼 market=null) — 모르는 채 국내로 가정해 값 · 차트를 그리지 않는다.
-    // 검색은 실패를 던지는 쪽을 쓴다(자산의 종목 추가가 쓰는 swallow 판은 실패를 빈 결과로 삼킨다).
-    final searchAsync = ref.watch(stockSearchResultProvider(symbol));
+    // 검색은 실패를 던진다 — 못 받았으면 시장을 모르는 채로 두고 실패 한 벌을 보인다.
+    final searchAsync = ref.watch(stockSearchProvider(symbol));
     final master = findMasterBySymbol(
       searchAsync.value ?? const <StockMasterItem>[],
       symbol,
@@ -310,8 +310,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
                   StocksFailure(
                     title: l.stocksFailInfo,
                     retrying: searchAsync.isLoading,
-                    onRetry: () =>
-                        ref.invalidate(stockSearchResultProvider(symbol)),
+                    onRetry: () => ref.invalidate(stockSearchProvider(symbol)),
                   )
                 else if (!marketKnown)
                   loadingRegion(

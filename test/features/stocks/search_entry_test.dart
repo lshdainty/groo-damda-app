@@ -24,7 +24,7 @@ Future<void> _pump(
 }) => t.pumpWidget(
   ProviderScope(
     overrides: [
-      stockSearchResultProvider.overrideWith(
+      stockSearchProvider.overrideWith(
         (ref, q) => q.trim().isEmpty
             ? Future.value(<StockMasterItem>[])
             : search?.call(q) ?? pending ?? Future.value(results),

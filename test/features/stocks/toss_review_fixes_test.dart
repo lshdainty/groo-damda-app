@@ -762,7 +762,7 @@ void main() {
     testWidgets('M2 첫 글자를 친 직후(300ms 안)에는 "결과 없음" 이 뜨지 않는다', (tester) async {
       await open(tester, [
         ..._base(),
-        stockSearchResultProvider.overrideWith((ref, q) async => found()),
+        stockSearchProvider.overrideWith((ref, q) async => found()),
       ]);
       await tester.enterText(find.byType(EditableText).last, '가');
       await tester.pump(const Duration(milliseconds: 100));
@@ -775,7 +775,7 @@ void main() {
       final gate = Completer<List<StockMasterItem>>();
       await open(tester, [
         ..._base(),
-        stockSearchResultProvider.overrideWith(
+        stockSearchProvider.overrideWith(
           (ref, q) => q == '가' ? Future.value(found()) : gate.future,
         ),
       ]);
@@ -802,7 +802,7 @@ void main() {
     testWidgets('실패는 실패 한 벌 + 다시 시도', (tester) async {
       await open(tester, [
         ..._base(),
-        stockSearchResultProvider.overrideWith(
+        stockSearchProvider.overrideWith(
           (ref, q) async => throw StateError('x'),
         ),
       ]);

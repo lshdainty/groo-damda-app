@@ -39,8 +39,12 @@ CardSearchKey defaultCardSearchKey({
 );
 
 /// 한 페이지 검색 결과 (메타 포함).
-final cardCatalogPageProvider =
-    FutureProvider.family<CardCatalogPage, CardSearchKey>((ref, key) async {
+///
+/// autoDispose 다 — 보는 화면이 없으면 받은 값 · 실패를 버린다. 카드 상품 시트가 오프라인 때 받은 실패를 들고 있어, 망을
+/// 되살린 뒤 시트를 다시 열어도 요청 없이 실패가 바로 뜨던 것을 막는다(데이터 신선도 — keep_alive_refresh 대상 아님).
+/// 카드 혜택 화면은 쪽마다 `ref.read(..future)` 로 한 번 받아 제 목록에 쌓는다.
+final cardCatalogPageProvider = FutureProvider.autoDispose
+    .family<CardCatalogPage, CardSearchKey>((ref, key) async {
       final repo = await ref.watch(cardRepositoryProvider.future);
       return repo.searchPage(
         keyword: key.keyword,
@@ -50,16 +54,6 @@ final cardCatalogPageProvider =
         page: key.page,
         size: key.size,
       );
-    });
-
-/// 호환용 — content 만 반환.
-final cardCatalogSearchProvider =
-    FutureProvider.family<List<CardCatalogSummary>, CardSearchKey>((
-      ref,
-      key,
-    ) async {
-      final p = await ref.watch(cardCatalogPageProvider(key).future);
-      return p.content;
     });
 
 final cardCatalogDetailProvider = FutureProvider.autoDispose
