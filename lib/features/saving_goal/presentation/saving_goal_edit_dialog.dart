@@ -493,8 +493,9 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     final c = context.colors;
     final colorName = colorPickName(context, _color);
     final iconEntry = findCategoryIcon(_icon);
-    final iconName =
-        iconEntry?.name ?? PIconPickerTexts.of(context).currentIconName;
+    final iconName = iconEntry != null
+        ? PCategoryIconLabels.of(context).name(iconEntry)
+        : PIconPickerTexts.of(context).currentIconName;
 
     const gutter = EdgeInsets.symmetric(horizontal: PSpacing.globalGutter);
     return PBottomSheetContent(

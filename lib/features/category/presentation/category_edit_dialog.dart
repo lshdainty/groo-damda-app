@@ -536,8 +536,9 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
     final color = _color;
     final previewFg = resolveChartColor(context, color, fallback: c.fgBrand);
     final iconEntry = findCategoryIcon(_icon);
-    final iconName =
-        iconEntry?.name ?? PIconPickerTexts.of(context).currentIconName;
+    final iconName = iconEntry != null
+        ? PCategoryIconLabels.of(context).name(iconEntry)
+        : PIconPickerTexts.of(context).currentIconName;
 
     return PBottomSheetContent(
       title: _isEdit ? l.categoryEdit : l.categoryAdd,
