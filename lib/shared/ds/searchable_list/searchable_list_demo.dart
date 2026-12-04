@@ -439,10 +439,12 @@ class _BankSheetState extends State<_BankSheet> {
             placeholder: '은행 이름 검색',
             semanticLabel: '검색',
           ),
+          // 끝 흐림은 결과가 있을 때만 — 0건 안내에는 걸지 않는다(searchable-list.md 「끝 흐림은 결과에만」)
           if (groups.isEmpty)
             PSearchableListEmpty(titleBuilder: (q) => "'$q'에 대한 검색 결과가 없어요")
           else
             PSearchableListResults(
+              scrollFog: true,
               semanticLabel: '은행',
               children: [
                 for (final g in groups)
@@ -659,6 +661,7 @@ class _WorstCaseState extends State<_WorstCase> {
               placeholder: '종목 검색',
               semanticLabel: '검색',
             ),
+            // 높이를 고정한 시트 견본 — 결과에만 끝 흐림, 0건에는 걸지 않는다
             if (shown.isEmpty)
               PSearchableListEmpty(
                 titleBuilder: (q) =>
@@ -666,6 +669,7 @@ class _WorstCaseState extends State<_WorstCase> {
               )
             else
               PSearchableListResults(
+                scrollFog: true,
                 semanticLabel: '종목',
                 children: [
                   for (final n in shown)

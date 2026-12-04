@@ -118,6 +118,8 @@ class _CardProductSheetState extends ConsumerState<CardProductSheet> {
       result = PSearchableListSkeleton(
         key: ValueKey('wait:$key#$_attempt'),
         prefix: PSearchableListSkeletonPrefix.cardArt,
+        // 줄 스켈레톤도 결과처럼 흐림을 건다(10초 실패로 바뀌면 걷는다). 0건 · 실패 안내에는 걸지 않는다
+        scrollFog: true,
         previous: _last.isEmpty ? null : list(_last),
         failure: PSearchableListError(
           title: l.assetSearchFailed,

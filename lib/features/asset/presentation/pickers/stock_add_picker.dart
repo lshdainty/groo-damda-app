@@ -90,8 +90,10 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
       title: l.assetHoldingAddManual(query),
       prefix: const Icon(LucideIcons.plus, size: 20),
     );
+    // 끝 흐림은 결과가 있을 때만(받는 동안 남긴 이전 결과 포함) — 0건 · 실패 안내 아래 직접 추가 줄만 남으면 흐림 없이
+    // 스크롤만 한다. 키보드로 결과 자리가 짧아지면 직접 추가 줄이 아래 흐림에 덮인다(searchable-list.md 「끝 흐림은 결과에만」)
     Widget list(List<StockMasterItem> items) => PSearchableListResults(
-      scrollFog: true,
+      scrollFog: items.isNotEmpty,
       semanticLabel: l.assetHoldings,
       children: [
         for (final s in items)
@@ -117,6 +119,8 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
             PSearchableListSkeleton(
               // 보낸 검색어마다 시계를 새로 잰다(1초 · 5초 · 10초)
               key: ValueKey('wait:$_sent#$_attempt'),
+              // 줄 스켈레톤도 결과처럼 흐림을 건다(10초 실패로 바뀌면 걷는다)
+              scrollFog: true,
               previous: previous.isEmpty ? null : list(previous),
               failure: PSearchableListError(
                 title: l.assetSearchFailed,
