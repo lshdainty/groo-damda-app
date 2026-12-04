@@ -378,7 +378,7 @@ class PLoadingRegion extends StatefulWidget {
   final Widget? failure;
 
   /// 5초에 오래 걸림 글을 화면에 더하는가. false 여도 보조 기술 알림([PLoadingAnnouncer])은 그대로 읽는다 —
-  /// 화면에 보이는 5초 글은 주요 화면(홈 · 가계부 · 자산 · 통계 · 예산 · 캘린더)만 켜고 나머지는 B6 에서 정한다.
+  /// 화면에 보이는 5초 글은 한 화면에 한 번, 화면의 첫 영역에 켠다 — 고르기 시트도 열려 있는 동안은 시트가 곧 화면이다(skeleton.md).
   final bool showSlowText;
 
   /// 스켈레톤이 화면 끝까지 그려지는 자리(캘린더 달 격자처럼 화면 여백 없이 그리는 영역)인가 — 그러면 5초 글은 첫 스켈레톤이
