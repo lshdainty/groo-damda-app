@@ -695,7 +695,8 @@ class _PIconPickerPanelState extends State<PIconPickerPanel> {
 }
 
 /// 아이콘 고르기 시트 — 트리거가 Input Button 이 아닌 자리(폼 안 "아이콘" 줄)가 같은 시트를 연다. 고르면 [onChanged] 를
-/// 부르고 바로 닫는다("완료" 없음). 고르지 않고 닫으면 부르지 않는다. 세트 밖 저장 값은 고른 칸이 없다.
+/// 부르고 바로 닫는다("완료" 없음). 고르지 않고 닫으면 부르지 않는다. 세트 밖 저장 값은 고른 칸이 없다. 높이는 검색 시트와
+/// 같이 처음부터 화면 높이의 90% 고정이고(손잡이 없음), 키보드가 올라오면 그 위로 줄어든다.
 Future<void> showPIconPickerSheet(
   BuildContext context, {
   required String? value,
@@ -707,22 +708,23 @@ Future<void> showPIconPickerSheet(
   final selectedId =
       entry?.id ?? (stored.isEmpty ? kDefaultCategoryIcon : null);
   final t = texts ?? PIconPickerTexts.of(context);
+  // 검색 시트와 같이 화면 높이의 90% 로 고정한다(fixedHeight — 손잡이 없음). 본문은 시트가 남긴 높이를 그대로 받아 찾기 칸
+  // 아래를 격자 스크롤이 채운다 — 키보드가 올라오면 시트가 그 위로 줄고 격자 스크롤 상자도 함께 줄어 마지막 줄 · 끝 흐림이
+  // 키보드 위에 남는다. 찾지 않음 · 결과 · 0건 사이에 찾기 칸이 움직이지 않는다
   return PBottomSheet.show<void>(
     context,
+    fixedHeight: true,
     builder: (sheetContext) => PBottomSheetContent(
       title: t.title,
       closeLabel: t.closeLabel,
       flushBody: true,
-      body: SizedBox(
-        height: MediaQuery.sizeOf(sheetContext).height * 0.6,
-        child: PIconPickerPanel(
-          selectedId: selectedId,
-          texts: t,
-          onSelect: (id) {
-            onChanged(id);
-            PBottomSheet.of(sheetContext).close();
-          },
-        ),
+      body: PIconPickerPanel(
+        selectedId: selectedId,
+        texts: t,
+        onSelect: (id) {
+          onChanged(id);
+          PBottomSheet.of(sheetContext).close();
+        },
       ),
     ),
   );
@@ -736,7 +738,8 @@ Future<void> showPIconPickerSheet(
 /// 트리거 — Input Button large: 앞에 지금 아이콘, 값에 그 한국어 이름("커피"), 뒤 chevron-down. 이름은 "{Field 라벨} 커피".
 ///   아이콘이 없는 항목([value] 이 null · "")은 태그 + "태그", 세트 밖에 저장된 아이콘은 그 아이콘 + "지금 아이콘" — 지우지도
 ///   바꾸지도 않는다(격자에 고른 칸이 없고, 고르지 않고 닫으면 알리지 않는다). 서버 시드의 home 은 세트의 house(집)로 본다.
-/// 여는 자리 — Bottom Sheet("아이콘", 앱은 시트만 쓴다). 고르면 바로 닫힌다("완료" 없음) — 초점은 트리거로.
+/// 여는 자리 — Bottom Sheet("아이콘", 앱은 시트만 쓴다 — 처음부터 화면 높이의 90% 고정). 고르면 바로 닫힌다("완료" 없음)
+///   — 초점은 트리거로.
 class PIconPicker extends StatefulWidget {
   const PIconPicker({
     super.key,
