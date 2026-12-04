@@ -485,7 +485,7 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
     // 친 글자와 서버로 보낸 글자가 다르면(마지막 입력 뒤 300ms — 한글 조합으로 글자가 바뀌는 것도 입력이다) 받는 중이다 —
     // 질의가 아직 안 나갔으니 "없음" 이 아니다.
     final pending = query != _sent.trim();
-    final async = ref.watch(stockSearchResultProvider(_sent));
+    final async = ref.watch(stockSearchProvider(_sent));
     final fresh = pending ? null : async.value;
     if (fresh != null) _prev = fresh;
     final failed = !pending && async.hasError && !async.hasValue;
@@ -552,7 +552,7 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
                 title: l.stocksFailSearch,
                 retryLabel: l.actionRetry,
                 retrying: async.isLoading,
-                onRetry: () => ref.invalidate(stockSearchResultProvider(_sent)),
+                onRetry: () => ref.invalidate(stockSearchProvider(_sent)),
               )
             // 받는 동안 — 이전 결과가 있으면 1초까지만, 없으면 빈 자리, 1초가 넘으면 줄 스켈레톤 · 5초 글 · 10초 실패.
             // 보낸 검색어마다 시계를 새로 잰다
@@ -564,7 +564,7 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
                   title: l.stocksFailSearch,
                   retryLabel: l.actionRetry,
                   onRetry: () {
-                    ref.invalidate(stockSearchResultProvider(_sent));
+                    ref.invalidate(stockSearchProvider(_sent));
                     setState(() => _attempt++);
                   },
                 ),

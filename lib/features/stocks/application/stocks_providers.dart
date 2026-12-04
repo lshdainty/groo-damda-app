@@ -235,24 +235,16 @@ final tossMarketCalendarUsProvider = FutureProvider<TossUsMarketCalendar>((
   return repo.getMarketCalendarUs();
 }, retry: securitiesNoRetry);
 
-/// 종목 마스터 검색 (서버 stock_master — 국내 + 해외 6개국). 검색어별 캐시.
-/// 에러(미기동 등) 시 빈 목록 → 화면은 코드 직접입력 폴백으로 동작.
-final stockSearchProvider =
-    FutureProvider.family<List<StockMasterItem>, String>((ref, query) async {
-      final q = query.trim();
-      if (q.isEmpty) return const [];
-      try {
-        final repo = await ref.watch(stocksRepositoryProvider.future);
-        return await repo.searchStocks(q);
-      } catch (_) {
-        return const [];
-      }
-    });
-
-/// 종목 찾기 시트의 검색 — 오류를 던진다(시트가 "검색 결과를 불러오지 못했어요" 를 보인다).
-/// 자산의 종목 추가는 오류를 삼키는 [stockSearchProvider] 를 그대로 쓴다.
-final stockSearchResultProvider =
-    FutureProvider.family<List<StockMasterItem>, String>((ref, query) async {
+/// 종목 마스터 검색 (서버 stock_master — 국내 + 해외 6개국). 오류는 던진다 — 받지 못한 것은 0건이 아니다.
+///
+/// 검색 시트 둘(자산의 종목 추가 · 증권의 종목 찾기)은 실패를 실패 갈래 + [다시 시도]로 보인다(searchable-list.md
+/// 실패). 종목 상세는 시장 · 통화를 읽는다 — 나무는 실패면 실패 한 벌, 토스는 `.value` 만 본다
+/// (못 받으면 시세 · 보유의 통화로 메운다).
+///
+/// autoDispose 다 — 시트를 닫으면 받은 값 · 실패를 버린다. 오프라인 때 받은 실패가 남아 망을 되살린 뒤 다시 열어도
+/// 요청 없이 실패가 바로 뜨던 것을 막는다(데이터 신선도: 화면이 안 볼 때는 들고 있지 않는다 — keep_alive_refresh 대상 아님).
+final stockSearchProvider = FutureProvider.autoDispose
+    .family<List<StockMasterItem>, String>((ref, query) async {
       final q = query.trim();
       if (q.isEmpty) return const [];
       final repo = await ref.watch(stocksRepositoryProvider.future);

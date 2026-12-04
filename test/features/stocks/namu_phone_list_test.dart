@@ -199,7 +199,7 @@ Future<void> _pump(
         ),
         if (masked) hideCardProvider.overrideWith((ref, card) => true),
         // 상세는 실패를 던지는 검색을 쓴다(H5) — 시장을 알 때까지 기다리고, 실패는 안내로 보인다
-        stockSearchResultProvider.overrideWith(
+        stockSearchProvider.overrideWith(
           (ref, q) async => search != null
               ? search(q)
               : const [
