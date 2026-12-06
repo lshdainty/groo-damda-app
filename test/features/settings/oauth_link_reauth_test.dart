@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
@@ -561,6 +562,8 @@ void main() {
   });
 
   testWidgets('계정 화면 — Google [연결] 은 본인 확인 시트부터 연다', (tester) async {
+    // 계정 화면은 금액 가리기 수를 설정(SharedPreferences)에서 읽는다 — 시험에도 저장소를 둔다
+    SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(360 * 3, 780 * 3);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -602,6 +605,8 @@ void main() {
 
   // 웹 translations.csv `account.unlinkReauth.*` 와 글자 그대로 같다 — 한쪽만 고치지 마라.
   testWidgets('계정 화면 — Google [해제] 도 본인 확인 시트부터 연다(S-2 잔여)', (tester) async {
+    // 계정 화면은 금액 가리기 수를 설정(SharedPreferences)에서 읽는다 — 시험에도 저장소를 둔다
+    SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(360 * 3, 780 * 3);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);

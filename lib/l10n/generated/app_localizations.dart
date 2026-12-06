@@ -8161,6 +8161,12 @@ abstract class AppLocalizations {
   /// **'전체 진행률'**
   String get savingGoalOverallProgress;
 
+  /// No description provided for @savingGoalListTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 목록'**
+  String get savingGoalListTitle;
+
   /// No description provided for @savingGoalListCount.
   ///
   /// In ko, this message translates to:
@@ -12817,7 +12823,7 @@ abstract class AppLocalizations {
   /// **'태그'**
   String get dsIconTagFallback;
 
-  /// Icon Picker 묶음 머리 — category-icons.yaml groups 의 키(식비 → food). 케이스는 _categoryIconGroupKeys
+  /// Icon Picker 묶음 머리 — category-icons.yaml groups 의 키(식비 → food). 케이스는 kCategoryIconGroupKeys
   ///
   /// In ko, this message translates to:
   /// **'{group, select, food{식비} cafe{카페} transport{교통} housing{주거} living{생활} shopping{쇼핑} health{건강} finance{금융} leisure{여가} travel{여행} education{교육} occasions{경조사} misc{기타} other{}}'**

@@ -4454,6 +4454,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get savingGoalOverallProgress => '전체 진행률';
 
   @override
+  String get savingGoalListTitle => '목표 목록';
+
+  @override
   String savingGoalListCount(int n) {
     return '목표 목록 · $n개';
   }

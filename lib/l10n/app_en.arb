@@ -2563,6 +2563,7 @@
   "recurringAssetCard": "Account / Card",
   "savingGoalFailTitle": "Couldn't load the saving goals",
   "savingGoalOverallProgress": "Overall progress",
+  "savingGoalListTitle": "Goals",
   "savingGoalListCount": "Goals · {n}",
   "@savingGoalListCount": {
     "placeholders": {

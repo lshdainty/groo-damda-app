@@ -483,9 +483,11 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                   (tr.transferDate ?? '').startsWith(monthPrefix)),
         )
         .toList();
-    // 머리 수 · 빈 판정은 이체까지 센다(웹 relatedItems).
-    final relatedCount =
-        (recentAsync.value?.length ?? 0) + assetTransfers.length;
+    // 머리 수 · 빈 판정은 이체까지 센다(웹 relatedItems). 거래 · 이체를 둘 다 받은 뒤에만 센다 — 한쪽을 받는 중 · 못 받음이면
+    // 그쪽을 0 으로 쳐 모자란 수를 말하게 된다(content-placeholder.md "숫자 자리를 0 으로 채우지 않는다"). 그동안은 이름만.
+    final relatedCount = recentAsync.hasValue && transfersAsync.hasValue
+        ? recentAsync.requireValue.length + assetTransfers.length
+        : 0;
     // CREDIT_CARD 는 신판 카드 상세 본문(_CardDetailBody) — 회차 히어로가 금액 담당.
     final isCredit = asset.assetType == 'CREDIT_CARD';
 

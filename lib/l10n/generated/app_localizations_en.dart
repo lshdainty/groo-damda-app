@@ -4742,6 +4742,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savingGoalOverallProgress => 'Overall progress';
 
   @override
+  String get savingGoalListTitle => 'Goals';
+
+  @override
   String savingGoalListCount(int n) {
     return 'Goals · $n';
   }

@@ -50,8 +50,9 @@ class NightSkyScreen extends ConsumerWidget {
     final todayIso =
         '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     // completedAt 은 서버가 준 `[UTC]` 라 로컬 날짜로 바꿔 비교한다(KST 새벽 완료가 전날로 밀리지 않게).
-    final doneToday = (todos ?? const [])
-        .where((x) => x.done && localDateKey(x.completedAt) == todayIso)
+    // 할 일을 받기 전(받는 중 · 실패)에는 수를 모른다 — 0 으로 치지 않는다
+    final doneToday = todos
+        ?.where((x) => x.done && localDateKey(x.completedAt) == todayIso)
         .length;
 
     final today = todayQ.hasValue ? todayQ.requireValue : null;

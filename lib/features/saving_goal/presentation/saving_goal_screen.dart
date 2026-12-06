@@ -234,9 +234,10 @@ class _SavingGoalSkeleton extends StatelessWidget {
           ],
         ),
         const SizedBox(height: PSpacing.x2),
-        // 목록 제목의 동작은 정적 UI 라 로딩에도 진짜를 쓴다.
+        // 목록 제목의 동작은 정적 UI 라 로딩에도 진짜를 쓴다. 개수는 아직 모른다 — "0개" 로 채우지 않고 이름만
+        // (content-placeholder.md "숫자 자리를 0 으로 채우지 않는다").
         PListHeader(
-          title: l.savingGoalListCount(0),
+          title: l.savingGoalListTitle,
           variant: PListHeaderVariant.boldSolid,
           action: PTextButton(
             label: l.savingGoalAddAction,

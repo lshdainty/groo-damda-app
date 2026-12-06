@@ -183,8 +183,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen>
         (ref.watch(appLockSupportedProvider).asData?.value == false ||
             ref.watch(appLockUnavailableNowProvider));
     final captureBlockOn = ref.watch(screenCaptureBlockEnabledProvider);
-    final hiddenCount =
-        ref.watch(settingsProvider).value?.hideCards.length ?? 0;
+    // 가린 수는 설정을 읽은 뒤에만 안다 — 읽기 전 · 못 읽음에 "0 / 37" 로 채우지 않는다(content-placeholder.md)
+    final settingsAsync = ref.watch(settingsProvider);
+    final int? hiddenCount = settingsAsync.value?.hideCards.length;
     final hiddenTotal = kAllHideCards.length;
     final isSubscribed = subscription?.isActive ?? false;
     // currentPeriodEnd 는 서버 UTC 시각 — 자르면 KST 밤 결제분의 갱신일이 하루
@@ -298,15 +299,24 @@ class _AccountScreenState extends ConsumerState<AccountScreen>
                 // 금액 가리기 — 화면·카드 37장을 훑는 목록이라 자기 화면으로 보낸다. 몇 장을 가렸는지 줄에서 보인다.
                 PListButtonItem(
                   prefix: _icon(
-                    hiddenCount == 0 ? LucideIcons.eye : LucideIcons.eyeOff,
+                    (hiddenCount ?? 0) == 0
+                        ? LucideIcons.eye
+                        : LucideIcons.eyeOff,
                   ),
                   title: l.hideAmountsTitle,
                   suffix: PListSuffix(
                     children: [
-                      Text(
-                        '$hiddenCount / $hiddenTotal',
-                        textAlign: TextAlign.end,
-                      ),
+                      if (hiddenCount != null)
+                        Text(
+                          '$hiddenCount / $hiddenTotal',
+                          key: const ValueKey('account-hidden-count'),
+                          textAlign: TextAlign.end,
+                        )
+                      else if (settingsAsync.isLoading)
+                        SizedBox(
+                          width: 40,
+                          child: loadingInline(PSkeleton.text(PTypography.t4)),
+                        ),
                       const Icon(LucideIcons.chevronRight),
                     ],
                   ),

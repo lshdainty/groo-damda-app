@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:local_auth/local_auth.dart';
@@ -45,6 +48,12 @@ class _FakeAuth extends AppLockAuth {
   }
 }
 
+/// 설정을 끝내 읽지 못한 채 머문다(받는 중).
+class _PendingSettings extends SettingsNotifier {
+  @override
+  Future<AppSettings> build() => Completer<AppSettings>().future;
+}
+
 final _appLockRow = find.byKey(const ValueKey('account-app-lock'));
 final _captureRow = find.byKey(const ValueKey('account-screen-capture-block'));
 
@@ -65,11 +74,13 @@ void main() {
     WidgetTester tester, {
     required _FakeAuth auth,
     Locale locale = const Locale('ko'),
+    List<Override> extra = const [],
   }) async {
     final container = ProviderContainer(
       overrides: [
         appLockAuthProvider.overrideWithValue(auth),
         authProvider.overrideWith(_FakeAuthUser.new),
+        ...extra,
       ],
     );
     addTearDown(container.dispose);
@@ -126,6 +137,19 @@ void main() {
       expect(findText('Apple ID'), findsNothing);
       expect(findText('카카오'), findsNothing);
       expect(findText('네이버'), findsNothing);
+    });
+
+    testWidgets('설정을 읽기 전 — 가린 수를 "0 / 전체" 로 채우지 않는다', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await pumpAccount(
+        tester,
+        auth: _FakeAuth(AppLockAuthResult.success),
+        extra: [settingsProvider.overrideWith(_PendingSettings.new)],
+      );
+
+      expect(findText('금액 가리기'), findsOneWidget);
+      expect(findTextContaining('/ ${kAllHideCards.length}'), findsNothing);
+      expect(find.byKey(const ValueKey('account-hidden-count')), findsNothing);
     });
 
     testWidgets('2단계 인증 행은 메뉴에 없다', (tester) async {
