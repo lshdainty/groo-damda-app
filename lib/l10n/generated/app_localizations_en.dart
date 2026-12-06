@@ -251,7 +251,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notiPrefsSaveFailed =>
-      'Couldn\'t save notification settings. Try again later.';
+      'Couldn\'t save the notification settings. Please try again in a moment.';
 
   @override
   String get notiSettingsLoadFailedDesc => 'Please try again in a moment.';
@@ -1510,7 +1510,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calFormNoReminder => 'No reminder';
 
   @override
-  String get calFormCalendarLoadFailed => 'Could not load';
+  String get calFormCalendarLoadFailed => 'Couldn\'t load';
 
   @override
   String get calFormCalendarSharedLocked =>
@@ -1831,10 +1831,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calManageSaveFailed =>
-      'Could not save. Please try again in a moment.';
+      'Couldn\'t save. Please try again in a moment.';
 
   @override
-  String get calCreateFailed => 'Could not save. Please try again in a moment.';
+  String get calCreateFailed => 'Couldn\'t save. Please try again in a moment.';
 
   @override
   String get calJoinInvalidCode => 'Please check the invite code.';
@@ -1890,7 +1890,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calLabelSaveFailed =>
-      'Could not save. Please try again in a moment.';
+      'Couldn\'t save. Please try again in a moment.';
 
   @override
   String get calMeSuffix => '(me)';
@@ -3007,7 +3007,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dutchPayerSelect => 'Paid by';
 
   @override
-  String get dutchLoadFailedTitle => 'Could not load splits';
+  String get dutchLoadFailedTitle => 'Couldn\'t load Dutch Pay';
 
   @override
   String get dutchLoadFailedDesc => 'Please try again in a moment.';
@@ -3755,7 +3755,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hideAmountsSaveFailedToast =>
-      'Couldn\'t save the amount hiding. Try again later.';
+      'Couldn\'t save the amount hiding. Please try again in a moment.';
 
   @override
   String get hideAmountsDiscardTitle => 'Leave without saving';
@@ -4524,7 +4524,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Transactions already recorded stay as they are. A deleted preset cannot be restored.';
 
   @override
-  String get presetDeleteFailed => 'Could not delete the preset.';
+  String get presetDeleteFailed => 'Couldn\'t delete the preset.';
 
   @override
   String get presetSortUsed => 'Frequent';
@@ -4561,10 +4561,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presetSortLabel => 'Sort';
 
   @override
-  String get presetLoadFailed => 'Could not load presets';
+  String get presetLoadFailed => 'Couldn\'t load presets';
 
   @override
-  String get presetCategoryLoadFailed => 'Could not load categories';
+  String get presetCategoryLoadFailed => 'Couldn\'t load categories';
 
   @override
   String presetDeleteConfirmTitle(String name) {
@@ -4617,7 +4617,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get presetSaveFailed =>
-      'Could not save. Please try again in a moment.';
+      'Couldn\'t save. Please try again in a moment.';
 
   @override
   String get presetAmountLabel => 'Amount';
@@ -5679,7 +5679,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoEditTitle => 'Edit memo';
 
   @override
-  String get memoLoadError => 'Could not load memos';
+  String get memoLoadError => 'Couldn\'t load memos';
 
   @override
   String memoSectionPinned(int count) {
@@ -5743,13 +5743,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoSaved => 'Saved.';
 
   @override
-  String get memoSaveFailed => 'Could not save. Please try again in a moment.';
+  String get memoSaveFailed => 'Couldn\'t save. Please try again in a moment.';
 
   @override
-  String get memoSaveFailedToast => 'Couldn\'t save.';
+  String get memoSaveFailedToast => 'Couldn\'t save the memo.';
 
   @override
-  String get memoDeleteFailed => 'Couldn\'t delete.';
+  String get memoDeleteFailed => 'Couldn\'t delete the memo.';
 
   @override
   String get memoPinFailed => 'Couldn\'t change the pin. Try again later.';
@@ -5768,18 +5768,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoSwipeUnpin => 'Unpin';
 
   @override
-  String get mtagSaveFailed => 'Could not save. Please try again in a moment.';
+  String get mtagSaveFailed => 'Couldn\'t save. Please try again in a moment.';
 
   @override
-  String get mtagDeleteFailed =>
-      'Could not delete. Please try again in a moment.';
+  String get mtagDeleteFailed => 'Couldn\'t delete the tag.';
 
   @override
-  String get ttagSaveFailed => 'Could not save. Please try again in a moment.';
+  String get ttagSaveFailed => 'Couldn\'t save. Please try again in a moment.';
 
   @override
-  String get ttagDeleteFailed =>
-      'Could not delete. Please try again in a moment.';
+  String get ttagDeleteFailed => 'Couldn\'t delete the tag.';
 
   @override
   String get memoNewTag => 'Add tag';
@@ -5802,7 +5800,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get memoTagLoadError => 'Could not load tags';
+  String get memoTagLoadError => 'Couldn\'t load tags';
 
   @override
   String get mtagTitle => 'Memo tags';
@@ -8904,7 +8902,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recDeleteFailed => 'Couldn\'t delete the recurring setting.';
 
   @override
-  String get recLoadFailed => 'Could not load recurring transactions';
+  String get recLoadFailed => 'Couldn\'t load recurring transactions';
 
   @override
   String get recEmptyTitle => 'No recurring transactions';
@@ -9052,7 +9050,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recErrCountMin => 'Enter 1 or more.';
 
   @override
-  String get recSaveFailed => 'Could not save. Please try again in a moment.';
+  String get recSaveFailed => 'Couldn\'t save. Please try again in a moment.';
 
   @override
   String get recNoAssets => 'There is no account to choose.';
@@ -9086,7 +9084,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expLinked => 'Linked';
 
   @override
-  String get expSplitLoadFailed => 'Could not load the split items';
+  String get expSplitLoadFailed => 'Couldn\'t load the split items';
 
   @override
   String get expSplitLoadFailedDesc => 'Please try again in a moment.';
@@ -9740,7 +9738,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The notice has changed. Please read it and agree again.';
 
   @override
-  String get assistantErrNetwork => 'You\'re offline.';
+  String get assistantErrNetwork =>
+      'Couldn\'t connect to the server. Please try again in a moment.';
+
+  @override
+  String get assistantErrOffline => 'You\'re offline.';
 
   @override
   String get assistantErrUnknown =>

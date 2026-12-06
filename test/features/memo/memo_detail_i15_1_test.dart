@@ -250,7 +250,7 @@ void main() {
     expect(row.checked, isTrue);
   });
 
-  testWidgets('삭제 실패 — 확인창이 닫히고 스낵바 "삭제하지 못했어요…" + [다시 시도], 누르면 다시 지운다', (
+  testWidgets('삭제 실패 — 확인창이 닫히고 스낵바 "메모를 삭제하지 못했어요." + [다시 시도], 누르면 다시 지운다', (
     tester,
   ) async {
     final repo = await _open(tester, _memo(), snackbarHost: true);
@@ -265,7 +265,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(findPlain('삭제하지 못했어요.'), findsOneWidget);
+    expect(findPlain('메모를 삭제하지 못했어요.'), findsOneWidget);
     expect(findPlain('다시 시도'), findsOneWidget);
     repo.failDelete = false;
     await tester.tap(findPlain('다시 시도'));

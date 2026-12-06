@@ -102,7 +102,7 @@ AssistantFailureView assistantFailureView(
       crit,
       retry,
     ),
-    'NETWORK' => AssistantFailureView(l.assistantErrNetwork, crit, retry),
+    'NETWORK' => AssistantFailureView(assistantNetworkText(l), crit, retry),
     // 잠시 뒤
     'ASSIST_011' => AssistantFailureView(
       l.assistantChatErrAssist011,

@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:groo_damda_app/app/app.dart';
 import 'package:groo_damda_app/app/session_scope.dart';
 import 'package:groo_damda_app/core/diagnostics/global_error_hooks.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/core/update/update_notification.dart';
 
 Future<void> main() async {
@@ -18,6 +19,8 @@ Future<void> main() async {
   // 새 버전 알림 — 실패해도 던지지 않는다. 알림을 못 걸었다고 앱을 막을 이유가 없다.
   // await 하지 않는다. 채널 생성과 작업 등록이 첫 화면을 늦출 이유가 없다.
   unawaited(initUpdateNotifications());
+  // 기기 연결 상태를 따라간다 — 망 오류를 "오프라인" · "서버에 연결하지 못함" 으로 가를 때 쓴다(웹 navigator.onLine).
+  DeviceConnectivity.start();
   // 로그인한 사람마다 컨테이너를 새로 만든다 — 앞사람 몫으로 받아 둔 값이 다음
   // 사람에게 넘어가지 않게(SessionScope).
   runApp(const SessionScope(child: GrooDamdaApp()));

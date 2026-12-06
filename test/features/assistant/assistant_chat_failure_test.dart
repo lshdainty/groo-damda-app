@@ -2,10 +2,14 @@
 // 답 글 해석(문단 · 글머리 · 굵게, 주소를 링크로 만들지 않음)도 여기서 본다.
 import 'dart:ui';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/core/network/api_exception.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/features/assistant/domain/assistant_answer_blocks.dart';
 import 'package:groo_damda_app/features/assistant/presentation/assistant_chat_failure.dart';
+import 'package:groo_damda_app/features/assistant/presentation/assistant_error_text.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 
@@ -93,6 +97,46 @@ void main() {
       expect(got.tone, w.$2, reason: code);
       expect(got.action, w.$3, reason: code);
     }
+  });
+
+  group('망 오류는 두 갈래 — 오프라인 · 서버 연결 실패(사용자 결정 2026-12-07)', () {
+    tearDown(() => DeviceConnectivity.debugOffline = false);
+    final net = ApiException(code: 'NETWORK', message: '');
+
+    test('기기가 오프라인 — 인터넷에 연결돼 있지 않아요', () {
+      DeviceConnectivity.debugOffline = true;
+      expect(v('NETWORK').text, '인터넷에 연결돼 있지 않아요.');
+      expect(v('NETWORK', en).text, "You're offline.");
+      expect(v('NETWORK').action, AssistantFailureAction.retry);
+      expect(assistantErrorText(l, net), '인터넷에 연결돼 있지 않아요.');
+    });
+
+    test('온라인인데 연결만 실패 — 서버에 연결하지 못했어요', () {
+      DeviceConnectivity.debugOffline = false;
+      expect(v('NETWORK').text, '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
+      expect(
+        v('NETWORK', en).text,
+        "Couldn't connect to the server. Please try again in a moment.",
+      );
+      expect(v('NETWORK').action, AssistantFailureAction.retry);
+      expect(
+        assistantErrorText(en, net),
+        "Couldn't connect to the server. Please try again in a moment.",
+      );
+    });
+
+    test('연결 결과 — "연결 없음" 뿐일 때만 오프라인', () {
+      expect(isOfflineResult(const [ConnectivityResult.none]), isTrue);
+      expect(isOfflineResult(const [ConnectivityResult.wifi]), isFalse);
+      expect(
+        isOfflineResult(const [
+          ConnectivityResult.none,
+          ConnectivityResult.mobile,
+        ]),
+        isFalse,
+      );
+      expect(isOfflineResult(const []), isFalse);
+    });
   });
 
   test('[다시 묻기] 는 요금 안내가 든 문장과만 같이 나온다', () {

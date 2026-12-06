@@ -373,7 +373,7 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
           key: const ValueKey('assistant-status-error'),
           tone: PCalloutTone.critical,
           description: e is ApiException && e.code == 'NETWORK'
-              ? l.assistantErrNetwork
+              ? assistantNetworkText(l)
               : l.assistantSettingsLoadError,
           actions: [
             PButton(
