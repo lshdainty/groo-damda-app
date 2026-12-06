@@ -7471,6 +7471,18 @@ abstract class AppLocalizations {
   /// **'캘린더 관리에서 다른 멤버에게 소유자를 넘기고 나가면 해지할 수 있어요.'**
   String get withdrawBlockedSharedCalendarHint;
 
+  /// 앱을 켤 때 세션 확인(/auth/check)이 연결 오류 등으로 실패했을 때 스플래시 자리 Result Section(large · failure) 제목 — 로그인 화면으로 보내지 않는다(사용자 결정 2026-12-07 3, QA D4). 버튼은 actionRetry
+  ///
+  /// In ko, this message translates to:
+  /// **'연결할 수 없어요'**
+  String get splashCheckFailedTitle;
+
+  /// splashCheckFailedTitle 아래 설명 한 문장
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷 연결을 확인하고 다시 시도해주세요.'**
+  String get splashCheckFailedDesc;
+
   /// No description provided for @withdrawnTitle.
   ///
   /// In ko, this message translates to:

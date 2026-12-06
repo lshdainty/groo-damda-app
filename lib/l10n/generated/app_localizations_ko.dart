@@ -4085,6 +4085,12 @@ class AppLocalizationsKo extends AppLocalizations {
       '캘린더 관리에서 다른 멤버에게 소유자를 넘기고 나가면 해지할 수 있어요.';
 
   @override
+  String get splashCheckFailedTitle => '연결할 수 없어요';
+
+  @override
+  String get splashCheckFailedDesc => '인터넷 연결을 확인하고 다시 시도해주세요.';
+
+  @override
   String get withdrawnTitle => '이용 해지가 끝났어요';
 
   @override

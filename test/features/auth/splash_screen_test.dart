@@ -1,14 +1,25 @@
 // 첫 화면(I-05 13 · 85) — 나무 + 이름 한 묶음이 화면 정중앙, 원 40 brand 는 묶음 아래 32.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/core/auth/auth_notifier.dart';
+import 'package:groo_damda_app/core/auth/user.dart';
 import 'package:groo_damda_app/features/auth/presentation/splash_screen.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/brand/groo_tree.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import '../../support/plain_text.dart';
+
+/// 세션 확인 중 — 끝나지 않는다(스플래시가 보이는 동안).
+class _Checking extends AuthNotifier {
+  @override
+  Future<User?> build() => Completer<User?>().future;
+}
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -19,18 +30,21 @@ Future<void> _pump(
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: dark ? GrooTheme.dark() : GrooTheme.light(),
-      locale: const Locale('ko'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(scale)),
-        child: child!,
+    ProviderScope(
+      overrides: [authProvider.overrideWith(_Checking.new)],
+      child: MaterialApp(
+        theme: dark ? GrooTheme.dark() : GrooTheme.light(),
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: const SplashScreen(),
       ),
-      home: const SplashScreen(),
     ),
   );
   await tester.pump();

@@ -239,11 +239,7 @@ void main() {
       throwsA(isA<DioException>()),
     );
     expect(m.adapter.calls, 1);
-    for (final path in [
-      '/namu/accounts',
-      '/securities/prices',
-      '/stock-watch/groups',
-    ]) {
+    for (final path in ['/namu/accounts', '/securities/prices']) {
       final x = _make([503, 200], noRetry: kSecuritiesPathPrefixes);
       await expectLater(
         x.dio.get<dynamic>(path),
@@ -252,8 +248,9 @@ void main() {
       );
       expect(x.adapter.calls, 1, reason: path);
     }
-    // 종목 마스터 검색(/stocks)은 서버 DB 만 읽는 일반 읽기다 — 증권사에 닿지 않아 다시 보낸다(QA 2026-12-06 D1)
-    for (final path in ['/assets', '/stocks']) {
+    // 종목 마스터 검색(/stocks)·관심목록(/stock-watch)은 서버 DB 만 읽는 일반 읽기다 — 증권사에 닿지 않아 다시 보낸다
+    // (QA 2026-12-06 D1, 사용자 결정 2026-12-07 4)
+    for (final path in ['/assets', '/stocks', '/stock-watch/groups']) {
       final other = _make([503, 200], noRetry: kSecuritiesPathPrefixes);
       final res = await other.dio.get<dynamic>(path);
       expect(res.statusCode, 200, reason: path);

@@ -2383,6 +2383,8 @@
     }
   },
   "withdrawBlockedSharedCalendarHint": "In calendar settings, hand over ownership to another member and leave — then you can stop using 그루 담다.",
+  "splashCheckFailedTitle": "Can't connect",
+  "splashCheckFailedDesc": "Check your internet connection and try again.",
   "withdrawnTitle": "Your 그루 담다 account is closed",
   "withdrawnBody": "Thank you for using 그루 담다. Remaining data is kept and then destroyed under our privacy policy.",
   "withdrawnToLogin": "Go to sign in",

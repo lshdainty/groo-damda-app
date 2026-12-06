@@ -94,7 +94,11 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
               ref.invalidate(recurringListProvider);
               try {
                 await ref.read(recurringListProvider.future);
-              } catch (_) {}
+              } catch (_) {
+                // 보던 목록이 있으면 당긴 자리가 "새로 고치지 못했어요." 로 알린다 — 당길 때마다(사용자 결정 2026-12-07).
+                // 목록이 없으면 실패 화면이 이미 말한다
+                if (ref.read(recurringListProvider).hasValue) rethrow;
+              }
             },
             child: loading
                 ? loadingRegionScroll(const _RecurringSkeleton())

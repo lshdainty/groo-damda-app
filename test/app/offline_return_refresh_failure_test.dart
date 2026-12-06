@@ -230,4 +230,69 @@ void main() {
       },
     );
   }
+
+  // 사용자 결정 2026-12-07 2 · groo-design #293 — "새로 고치지 못했어요." 는 지금 보는 화면 기준. QA: 성공한 뒤 오프라인 → 달력 →
+  // 홈. 달력 참조의 다시 받기 실패가 홈 실패보다 1초 먼저 알림을 띄웠다.
+  testWidgets(
+    '성공한 뒤 오프라인 → 달력 → 1초 만에 홈 — 달력의 다시 받기 실패로는 뜨지 않고, 홈 실패(약 3초) 때 하나',
+    (tester) async {
+      final h = await _pumpApp(tester);
+      await h.go('/calendar');
+      await h.wait(const Duration(seconds: 4));
+      await h.go('/home');
+      await h.wait(const Duration(seconds: 1));
+      expect(findText(_refresh), findsNothing, reason: '전제 — 온라인');
+      h.now = h.now.add(const Duration(seconds: 61));
+      h.server.offline = true;
+
+      await h.go('/calendar');
+      await h.wait(const Duration(seconds: 1));
+      expect(
+        h.server.asked,
+        contains('/calendar/calendars'),
+        reason: '전제 — 달력이 받아 둔 참조를 다시 받는다(60초 규칙)',
+      );
+      await h.go('/home');
+      final at = await h.firstNotice();
+      expect(findText(_reference), findsNothing);
+      expect(findText(_refresh), findsOneWidget);
+      // 달력이 실패하는 때(돌아와서 약 2초)가 아니라 홈이 실패하는 때(약 3초)
+      expect(at, inInclusiveRange(3000, 3600), reason: '알림이 뜬 때 ${at}ms');
+      await h.drain();
+    },
+  );
+
+  testWidgets('떠난 화면만 실패하면 조용하다 — 홈은 방금 받아 다시 받지 않는다', (tester) async {
+    final h = await _pumpApp(tester);
+    await h.go('/calendar');
+    await h.wait(const Duration(seconds: 4));
+    // 61초 뒤 홈을 온라인으로 다시 받는다 — 홈은 새것, 달력은 낡았다
+    h.now = h.now.add(const Duration(seconds: 61));
+    await h.go('/home');
+    await h.wait(const Duration(seconds: 2));
+    h.server.offline = true;
+
+    await h.go('/calendar');
+    await h.wait(const Duration(seconds: 1));
+    h.server.asked.clear();
+    await h.go('/home');
+    int? noticed;
+    for (var t = 100; t <= 6000; t += 100) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (t == 3500) await offlineShot(tester, 'leave_screen_quiet');
+      if (findText(_refresh).evaluate().isNotEmpty ||
+          findText(_reference).evaluate().isNotEmpty) {
+        noticed ??= t;
+      }
+    }
+    expect(noticed, isNull, reason: '알림이 뜬 때 ${noticed}ms');
+    expect(
+      h.server.asked.where((p) => p.startsWith('/dashboard')),
+      isEmpty,
+      reason: '전제 — 홈은 다시 받지 않았다',
+    );
+    // 알림 폴링(30초)이 끝 무렵 다시 시도 타이머를 남기지 않게 망을 돌려 둔다
+    h.server.offline = false;
+    await h.drain();
+  });
 }

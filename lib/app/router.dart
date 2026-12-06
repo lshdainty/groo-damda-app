@@ -97,7 +97,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         return atGate ? null : '/update-gate';
       }
       // 알릴 게 없어졌는데 게이트에 남아 있으면(취소 직후 등) 내보낸다.
-      if (atGate) return loggedIn ? '/home' : '/login';
+      if (atGate) {
+        if (loggedIn) return '/home';
+        return authCheckFailed(auth) ? '/' : '/login';
+      }
 
       if (!loggedIn) {
         // 해지한 계정으로 로그인하려 했다(USER_021) — 로그인 화면의 에러 글이 아니라 해지
@@ -108,6 +111,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (e is ApiException && e.isWithdrawn) {
           return atWithdrawn ? null : '/withdrawn';
         }
+        // 앱을 켤 때의 세션 확인이 실패했다(연결 오류 · 서버 오류) — 로그인이 풀린 게 아니라 확인을 못 한 것이다. 로그인
+        // 화면으로 보내지 않고 스플래시 자리에 머문다 — 스플래시가 실패 + [다시 시도] 를 보이고, 망이 돌아오면 저절로 다시
+        // 확인한다. 로그인 화면은 401 · 인증 만료(로그아웃 상태 = 값 null)일 때만이다(사용자 결정 2026-12-07 3, QA D4).
+        if (authCheckFailed(auth)) return atSplash ? null : '/';
         // 해지 완료 화면은 로그아웃 상태에서 보는 화면이다 — 해지 직후의 로그아웃이
         // 로그인 화면으로 튕기지 않게 둔다. 떠날 때는 화면의 버튼이 /login 으로 보낸다.
         if (atWithdrawn) return null;

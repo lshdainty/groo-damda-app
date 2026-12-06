@@ -4346,6 +4346,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'In calendar settings, hand over ownership to another member and leave — then you can stop using 그루 담다.';
 
   @override
+  String get splashCheckFailedTitle => 'Can\'t connect';
+
+  @override
+  String get splashCheckFailedDesc =>
+      'Check your internet connection and try again.';
+
+  @override
   String get withdrawnTitle => 'Your 그루 담다 account is closed';
 
   @override
