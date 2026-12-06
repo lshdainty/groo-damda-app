@@ -243,7 +243,6 @@ void main() {
       '/namu/accounts',
       '/securities/prices',
       '/stock-watch/groups',
-      '/stocks',
     ]) {
       final x = _make([503, 200], noRetry: kSecuritiesPathPrefixes);
       await expectLater(
@@ -253,9 +252,12 @@ void main() {
       );
       expect(x.adapter.calls, 1, reason: path);
     }
-    final other = _make([503, 200], noRetry: kSecuritiesPathPrefixes);
-    final res = await other.dio.get<dynamic>('/assets');
-    expect(res.statusCode, 200);
-    expect(other.adapter.calls, 2);
+    // 종목 마스터 검색(/stocks)은 서버 DB 만 읽는 일반 읽기다 — 증권사에 닿지 않아 다시 보낸다(QA 2026-12-06 D1)
+    for (final path in ['/assets', '/stocks']) {
+      final other = _make([503, 200], noRetry: kSecuritiesPathPrefixes);
+      final res = await other.dio.get<dynamic>(path);
+      expect(res.statusCode, 200, reason: path);
+      expect(other.adapter.calls, 2, reason: path);
+    }
   });
 }

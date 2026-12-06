@@ -15,12 +15,16 @@ import 'package:groo_damda_app/core/network/secure_cookie_storage.dart';
 import 'package:groo_damda_app/core/network/user_agent.dart';
 
 /// 증권 조회 경로 — 읽기 10초 한도는 받지만 저절로 다시 보내지 않는다(`securitiesNoRetry` 와 같다).
+///
+/// 종목 마스터 검색(`/stocks?keyword=`)은 넣지 않는다 — 서버가 자기 DB(stock_master, 하루 한 번 마스터파일로 채운다)만 읽고
+/// 증권사 API 를 부르지 않는다(groo-damda-back `StockMasterServiceImpl.search`). 다시 보내도 증권사 유량(429)에 닿지 않으니
+/// 다른 읽기처럼 연결 오류에 1초 · 2초 뒤 다시 보내고 약 3초에 실패한다(skeleton.md 시간표 — 예전엔 오프라인에서 바로 실패해
+/// 1초 스켈레톤 없이 0.2초 만에 실패 + 다시 시도로 바뀌었다, QA 2026-12-06 D1).
 const List<String> kSecuritiesPathPrefixes = [
   '/namu',
   '/toss',
   '/securities',
   '/stock-watch',
-  '/stocks',
 ];
 
 /// 영속 cookie_jar (`desk_access_token` 보존) — OS 보안 저장소(Keystore/Keychain)에
