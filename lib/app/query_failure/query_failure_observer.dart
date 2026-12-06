@@ -33,13 +33,18 @@ const Duration kQueryFailureGather = Duration(milliseconds: 300);
 ///    - 인증 상태([authProvider]) — 그 실패는 로그인 흐름이 말한다(로그인 화면 Callout · 해지 완료 화면). 로그아웃 상태도
 ///      값(null)을 들고 있고 riverpod 3 은 `state = AsyncError(..)` 에 앞 값을 이어 붙여, 인가코드 교환 거절(403 AUTH_003 ·
 ///      USER_021 등)이 "값이 있는 채 다시 받기 실패" 로 보인다 — 거절 안내 아래 이 스낵바가 함께 떴다(QA, PR #592 뒤)
-///    - 참조 조회([isReferenceProvider] — 아래 2 가 맡는다, 둘이 함께 뜨지 않게)
-/// 2. 참조 조회가 값 없이 실패했다 → [ReferenceFailureNotice] 가 "일부 정보를 불러오지 못했어요." + [다시 시도].
+///    참조 조회([isReferenceProvider])도 받아 둔 값이 있으면 여기다 — 보던 내용의 다시 받기 실패는 참조든 아니든
+///    "새로 고치지 못했어요." 한 번으로 모은다(QA 2026-12-06 D3, skeleton.md 175 · 176행). 예전엔 참조의 다시 받기 실패를
+///    알리지 않았다.
+/// 2. 참조 조회가 값 없이(처음 받기) 실패했다 → [ReferenceFailureNotice] 가 "일부 정보를 불러오지 못했어요." + [다시 시도]
+///    (snackbar.md "참조 알림"). 떠난 화면(탭)이 받던 참조가 떠난 뒤에 실패한 것은 알리지 않는다 — 오프라인으로 달력에 들렀다
+///    홈으로 돌아오면 달력의 첫 받기 실패가 홈 위에 이 알림으로 떠, 홈의 "새로 고치지 못했어요." 를 가렸다(D3).
 ///
 /// 값 없는 처음 받기 실패(참조가 아닌 것)는 여기서 말하지 않는다 — 그 자리 Result Section 이 맡는다.
 ///
 /// 같은 조회(provider · family 인자 단위)가 연달아 실패하면 첫 실패만 알린다 — 한 번 성공하면 다시 센다(디자인시스템 판단 가,
-/// 웹과 같은 규칙). 폴링은 지금처럼 빠진다(단계 4 띠가 맡는다).
+/// 웹과 같은 규칙). 탭을 옮겨도 이어 센다 — 오프라인 동안 탭을 오갈 때마다 같은 알림이 다시 뜨지 않게(D3). 폴링은 지금처럼
+/// 빠진다(단계 4 띠가 맡는다).
 ///
 /// 한 조회의 실패를 받아 만드는 조회(`ref.watch(x.future)`)는 같은 오류를 [ProviderException] 으로 감싸 한 번 더 실패한다 —
 /// 감싼 원래 오류로 보고, 원래 조회가 폴링 · 참조였으면 그 갈래를 따른다(폴링 값으로 만든 평가액이 스낵바를 띄우지 않게).
@@ -75,6 +80,15 @@ final class QueryFailureObserver extends ProviderObserver {
     reference.dispose();
   }
 
+  // 처음 만들어진 조회의 첫 상태(받는 중)는 didUpdateProvider 가 아니라 여기로 온다 — 참조가 받는 중인지 알아야 탭을 떠날 때
+  // 떠난 화면 몫으로 둘 수 있다(D3)
+  @override
+  void didAddProvider(ProviderObserverContext context, Object? value) {
+    if (value is! AsyncValue<Object?> || !value.isLoading) return;
+    if (!isReferenceProvider(context.provider)) return;
+    reference.update(context.container, context.provider, value);
+  }
+
   @override
   void didUpdateProvider(
     ProviderObserverContext context,
@@ -82,9 +96,10 @@ final class QueryFailureObserver extends ProviderObserver {
     Object? newValue,
   ) {
     // 탭(화면)이 바뀌었다 — 앞 화면에서 붙잡은 참조 실패를 버린다(검수 M1: 지켜보는 조회만 다시 알린다, 구독자 수를 묻는
-    // 공개 API 가 없어 화면이 바뀌는 때로 대신한다)
+    // 공개 API 가 없어 화면이 바뀌는 때로 대신한다). 앞 화면이 받는 중이던 참조는 떠난 뒤에 실패해도 알리지 않는다 — 셸이 처음
+    // 화면을 적을 때(null → 경로)는 떠난 화면이 없다
     if (identical(context.provider, activeShellRouteProvider)) {
-      reference.clearPending();
+      reference.leaveScreen(orphanLoading: previousValue != null);
       return;
     }
     if (newValue is! AsyncValue<Object?>) return;
@@ -93,14 +108,20 @@ final class QueryFailureObserver extends ProviderObserver {
     if (!newValue.hasError && !newValue.isLoading) _failing.remove(provider);
     final error = newValue.hasError ? _origin(newValue.error) : null;
     if (isReferenceProvider(provider)) {
-      _markQuiet(newValue);
       // 401 은 로그인 흐름이 맡는다 — 참조 알림도 거른다(검수 L1)
       if (error is ApiException && error.isUnauthorized) {
+        _markQuiet(newValue);
         reference.forget(provider);
         return;
       }
       reference.update(context.container, provider, newValue);
-      return;
+      // 값 없이 실패(처음 받기) — 참조 알림이 맡는다
+      if (!newValue.hasValue) {
+        _markQuiet(newValue);
+        return;
+      }
+      // 받아 둔 값이 있는 채 다시 받기에 실패 — 보던 내용이다. 아래 새로 고침 알림으로 함께 모은다(QA 2026-12-06 D3,
+      // skeleton.md "같은 내용을 다시 받을 때")
     }
     // 인증 상태의 실패는 로그인 흐름이 말한다(위 1 의 빼는 것)
     if (identical(provider, authProvider)) return;
@@ -198,8 +219,9 @@ class RefreshFailureNotice {
 /// - 떠 있는 동안([PSnackbar.durationWithAction] 6초)은 다시 띄우지 않는다. 그 창 안에 새 실패가 있었으면 창이 닫힐 때 한 번
 ///   다시 판단한다.
 /// - 시트가 열려 있거나 화면에 실패 Result Section 이 보이면 쉰다(그 자리가 맡는다) — 모두 사라지면 그동안 들어온 새 실패가
-///   있을 때만 띄운다. 탭(화면)이 바뀌면 붙잡은 실패를 버린다(검수 M1).
-/// - 같은 조회가 연달아 실패하면 첫 실패만(판단 가). 401 은 거른다(검수 L1).
+///   있을 때만 띄운다. 탭(화면)이 바뀌면 아직 알리지 않은 실패를 버리고, 앞 화면이 받는 중이던 참조가 떠난 뒤 실패해도
+///   알리지 않는다(검수 M1 · D3).
+/// - 같은 조회가 연달아 실패하면 첫 실패만(판단 가) — 탭을 옮겨도 이어 센다(D3). 401 은 거른다(검수 L1).
 /// - [다시 시도] 는 값 없이 실패해 있는 참조 조회만 다시 받는다(지켜보는 화면이 없는 것은 비워 두기만 하고 다음에 읽을 때 받는다).
 class ReferenceFailureNotice {
   ReferenceFailureNotice({
@@ -226,6 +248,12 @@ class ReferenceFailureNotice {
   /// 앞서 알린 · 다른 화면의 실패로 시트를 닫을 때마다 다시 뜨지 않게). 같은 조회가 연달아 실패해도 처음 한 번만 들어온다
   /// (판단 가 — 성공하면 [_failed] 에서 빠져 다시 센다).
   final Set<ProviderBase<Object?>> _pending = {};
+
+  /// 값 없이 받는 중인 참조 조회 — 탭을 떠날 때 [_orphaned] 로 옮긴다.
+  final Set<ProviderBase<Object?>> _loading = {};
+
+  /// 떠난 화면이 받던 참조 — 떠난 뒤에 실패하면 실패로 세기만 하고 알리지 않는다(D3). 그 받기가 끝나면(값 · 실패) 뺀다.
+  final Set<ProviderBase<Object?>> _orphaned = {};
   Timer? _gather;
   Timer? _shown;
 
@@ -243,17 +271,24 @@ class ReferenceFailureNotice {
     if (value.hasValue) {
       _failed.remove(provider);
       _pending.remove(provider);
+      _loading.remove(provider);
+      _orphaned.remove(provider);
       return;
     }
-    if (!value.hasError) return;
-    // 다시 받는 중(앞 오류를 든 로딩)은 새 실패가 아니다
     if (value.isLoading) {
-      _failed[provider] = container;
+      _loading.add(provider);
+      // 다시 받는 중(앞 오류를 든 로딩)은 새 실패가 아니다
+      if (value.hasError) _failed[provider] = container;
       return;
     }
+    _loading.remove(provider);
+    final orphaned = _orphaned.remove(provider);
+    if (!value.hasError) return;
     // 이미 실패해 있던 조회가 또 실패했다 — 첫 실패만 알린다(판단 가)
     if (_failed.containsKey(provider)) return;
     _failed[provider] = container;
+    // 떠난 화면의 첫 받기 실패 — 보이지 않는 화면의 일이다. 세기만 한다(D3)
+    if (orphaned) return;
     _pending.add(provider);
     if (_shown != null || _held) return;
     _gather ??= Timer(kQueryFailureGather, _show);
@@ -262,12 +297,21 @@ class ReferenceFailureNotice {
   void forget(ProviderBase<Object?> provider) {
     _failed.remove(provider);
     _pending.remove(provider);
+    _loading.remove(provider);
+    _orphaned.remove(provider);
   }
 
-  /// 화면(탭)이 바뀌었다 — 앞 화면의 실패는 다시 알리지 않는다(검수 M1).
-  void clearPending() {
+  /// 화면(탭)이 바뀌었다 — 앞 화면의 실패는 알리지 않는다(검수 M1).
+  ///
+  /// - 아직 알리지 않은 실패를 버린다.
+  /// - [orphanLoading] 이면 지금 받는 중인 참조를 떠난 화면 몫으로 둔다 — 떠난 뒤에 실패해도 알리지 않는다. 오프라인으로 달력에
+  ///   들렀다 3초 안에 홈으로 돌아오면 달력이 처음 받던 참조(내 캘린더 · 공휴일 · 라벨)가 홈에서 실패해 "일부 정보를 불러오지
+  ///   못했어요." 가 뜨고, 홈의 "새로 고치지 못했어요." 를 가렸다(D3).
+  /// - 실패해 있는 조회([_failed])는 그대로 둔다 — "첫 실패만" 셈을 탭을 옮겨도 이어 간다. 예전엔 여기서 비워, 달력에 다시
+  ///   들를 때마다 같은 참조의 같은 실패가 새 실패로 세어져 알림이 또 떴다(D3). 성공하면 빠진다.
+  void leaveScreen({bool orphanLoading = true}) {
     _pending.clear();
-    _failed.clear();
+    if (orphanLoading) _orphaned.addAll(_loading);
     _gather?.cancel();
     _gather = null;
   }
@@ -317,6 +361,8 @@ class ReferenceFailureNotice {
     _recent = null;
     _failed.clear();
     _pending.clear();
+    _loading.clear();
+    _orphaned.clear();
   }
 
   void dispose() {

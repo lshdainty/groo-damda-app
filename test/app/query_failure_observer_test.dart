@@ -17,6 +17,8 @@ import 'package:groo_damda_app/core/auth/user.dart';
 import 'package:groo_damda_app/core/lifecycle/screen_visibility.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
+import 'package:groo_damda_app/features/calendar/application/calendar_providers.dart';
+import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/stocks/application/securities_retry.dart';
@@ -361,20 +363,49 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 7));
     });
 
-    testWidgets('받아 둔 값이 있는 채 다시 받기에 실패하면 값을 두고 아무것도 띄우지 않는다', (tester) async {
-      final h = await _pump(
-        tester,
-        watch: [categoriesProvider],
-        overrides: overrides,
-      );
-      catsFail = _api(500);
-      h.container.invalidate(categoriesProvider);
-      await tester.pump();
-      await tester.pump(kQueryFailureGather);
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(findText(_reference), findsNothing);
-      expect(findText(_refresh), findsNothing);
-    });
+    // QA 2026-12-06 D3 — 보던 내용의 다시 받기 실패는 참조든 아니든 "새로 고치지 못했어요." 하나다(skeleton.md 175 · 176행).
+    // 예전엔 참조의 다시 받기 실패를 알리지 않았다
+    testWidgets(
+      '받아 둔 값이 있는 채 다시 받기에 실패하면 값을 두고 "새로 고치지 못했어요." — 연달아 실패하면 다시 안 뜬다',
+      (tester) async {
+        final a = _Q('a');
+        final h = await _pump(
+          tester,
+          watch: [categoriesProvider, a.provider],
+          overrides: overrides,
+        );
+        catsFail = _api(500);
+        a.fail = _api(500);
+        h.container.invalidate(categoriesProvider);
+        h.container.invalidate(a.provider);
+        await tester.pump();
+        await tester.pump(kQueryFailureGather);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(h.container.read(categoriesProvider).hasValue, isTrue);
+        expect(findText(_refresh), findsOneWidget);
+        expect(findText(_reference), findsNothing);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        // 참조만 또 실패 — 첫 실패만
+        h.container.invalidate(categoriesProvider);
+        await tester.pump();
+        await tester.pump(kQueryFailureGather);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(findText(_refresh), findsNothing);
+        expect(findText(_reference), findsNothing);
+        // 한 번 성공하면 다시 센다
+        catsFail = null;
+        h.container.invalidate(categoriesProvider);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 10));
+        catsFail = _api(500);
+        h.container.invalidate(categoriesProvider);
+        await tester.pump();
+        await tester.pump(kQueryFailureGather);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(findText(_refresh), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+      },
+    );
 
     testWidgets('시트가 열린 동안은 쉬고, 모두 닫히면 한 번 다시 판단해 띄운다', (tester) async {
       final open = ValueNotifier<int>(1);
@@ -544,6 +575,117 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('p-bottom-sheet-close')));
       await tester.pumpAndSettle();
       expect(pBottomSheetOpenCount.value, 0);
+    });
+  });
+
+  // QA 2026-12-06 D3 — 홈을 받고 60초 뒤 오프라인으로 달력에 들렀다 홈으로 돌아오면, 홈 조회 7개가 약 3초에 실패하는데
+  // "새로 고치지 못했어요." 가 아니라 "일부 정보를 불러오지 못했어요." + [다시 시도] 가 떴다. 달력이 처음 받던 참조(내 캘린더 등)가
+  // 홈으로 돌아온 뒤 실패해 참조 알림이 되고, 그 4초 창이 홈의 새로 고침 알림을 가렸다. 돌아올 때마다 또 떴다 — 탭을 옮길 때
+  // 실패 기록을 지워 같은 실패를 새 실패로 셌다.
+  group('탭을 오가는 동안(D3)', () {
+    late int calBuilds;
+    late Object? calFail;
+    late List<Override> overrides;
+    setUp(() {
+      calBuilds = 0;
+      calFail = _api(500);
+      overrides = [
+        // 오프라인 — 1초 · 2초 뒤 다시 시도한 끝(약 3초)에 실패한다
+        userCalendarListProvider.overrideWith((ref) async {
+          calBuilds++;
+          await Future<void>.delayed(const Duration(seconds: 3));
+          final f = calFail;
+          if (f != null) throw f;
+          return const <UserCalendar>[];
+        }),
+      ];
+    });
+
+    Future<void> go(_Harness h, WidgetTester tester, String path) async {
+      h.container.read(activeShellRouteProvider.notifier).setPath(path);
+      await tester.pump();
+    }
+
+    testWidgets(
+      '떠난 화면이 받던 참조가 떠난 뒤 실패해도 참조 알림은 없다 — 지금 화면의 다시 받기 실패는 "새로 고치지 못했어요." 하나',
+      (tester) async {
+        final home = _Q('home');
+        final h = await _pump(
+          tester,
+          watch: [home.provider, activeShellRouteProvider],
+          overrides: overrides,
+        );
+        await go(h, tester, '/home');
+        // 달력 — 처음 받는 참조가 받는 중인 채 1초 만에 홈으로 돌아온다
+        await go(h, tester, '/calendar');
+        final sub = h.container.listen(userCalendarListProvider, (_, _) {});
+        addTearDown(sub.close);
+        await tester.pump(const Duration(seconds: 1));
+        await go(h, tester, '/home');
+        home.fail = _api(500);
+        h.container.invalidate(home.provider);
+        await tester.pump();
+        // 약 3초 — 둘 다 실패했다
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pump(kQueryFailureGather);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(h.container.read(userCalendarListProvider).hasError, isTrue);
+        expect(findText(_reference), findsNothing);
+        expect(findText(_refresh), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 7));
+      },
+    );
+
+    testWidgets(
+      '달력에 다시 들렀다 돌아온 뒤 같은 참조가 또 실패해도 다시 안 뜬다 — 첫 실패만 셈은 탭을 옮겨도 이어진다',
+      (tester) async {
+        final h = await _pump(
+          tester,
+          watch: [activeShellRouteProvider],
+          overrides: overrides,
+        );
+        await go(h, tester, '/home');
+        await go(h, tester, '/calendar');
+        final sub = h.container.listen(userCalendarListProvider, (_, _) {});
+        addTearDown(sub.close);
+        // 달력에서 처음 받기 실패 — 참조 알림(첫 실패)
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pump(kQueryFailureGather);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(findText(_reference), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 7));
+        expect(findText(_reference), findsNothing);
+        // 홈에 갔다가 달력으로 — 같은 참조를 다시 받다가 1초 만에 홈으로 돌아오고, 그 뒤 또 실패한다
+        await go(h, tester, '/home');
+        await go(h, tester, '/calendar');
+        h.container.invalidate(userCalendarListProvider);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await go(h, tester, '/home');
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pump(kQueryFailureGather);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(calBuilds, 2);
+        expect(findText(_reference), findsNothing);
+        await tester.pumpAndSettle(const Duration(seconds: 7));
+      },
+    );
+
+    testWidgets('앱을 켤 때(셸이 처음 화면을 적을 때) 받는 중이던 참조의 첫 실패는 그대로 알린다', (
+      tester,
+    ) async {
+      final h = await _pump(
+        tester,
+        watch: [activeShellRouteProvider, userCalendarListProvider],
+        overrides: overrides,
+      );
+      // 첫 화면을 적는다(null → /home) — 떠난 화면이 없다
+      await go(h, tester, '/home');
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(kQueryFailureGather);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(findText(_reference), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 7));
     });
   });
 }
