@@ -21,7 +21,10 @@ class NightSkyHero extends StatelessWidget {
   });
 
   final ConstellationToday today;
-  final int doneToday;
+
+  /// 오늘 끝낸 할 일 수. `null` 은 할 일 목록을 아직 못 받았다(받는 중 · 실패) — 그때는 "오늘 0건 완료" 로 채우지 않고 그 조각을
+  /// 뺀다(content-placeholder.md "숫자 자리를 0 으로 채우지 않는다").
+  final int? doneToday;
 
   /// 카드 전체 · 썸네일을 누르면 — 오늘의 목표 별자리 상세 시트(P2, 10-29 사용자 결정).
   final VoidCallback? onOpen;
@@ -60,11 +63,16 @@ class NightSkyHero extends StatelessWidget {
     final done = today.collected;
     final name = constellationName(today.constellation);
 
+    final doneN = doneToday;
+    // 수를 모르면(받는 중 · 실패) 서버가 준 할 일 별빛으로 진행 중인지만 본다
+    final progressing = doneN == null
+        ? today.todoPoints > 0 || today.memoPoints > 0
+        : doneN > 0 || today.memoPoints > 0;
     final caption = done
         ? l.constHeroCaptionDone
-        : (doneToday > 0 || today.memoPoints > 0)
+        : progressing
         ? [
-            l.constHeroCaptionProgress(doneToday),
+            if (doneN != null) l.constHeroCaptionProgress(doneN),
             if (today.memoPoints > 0) l.constHeroCaptionMemo(today.memoPoints),
             l.constHeroCaptionRemain(today.goal - lit),
           ].join(' · ')

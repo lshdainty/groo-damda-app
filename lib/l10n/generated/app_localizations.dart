@@ -8161,6 +8161,12 @@ abstract class AppLocalizations {
   /// **'전체 진행률'**
   String get savingGoalOverallProgress;
 
+  /// No description provided for @savingGoalListTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 목록'**
+  String get savingGoalListTitle;
+
   /// No description provided for @savingGoalListCount.
   ///
   /// In ko, this message translates to:

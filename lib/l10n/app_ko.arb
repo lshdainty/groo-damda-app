@@ -2614,6 +2614,7 @@
   "recurringAssetCard": "계좌 · 카드",
   "savingGoalFailTitle": "저축 목표를 불러오지 못했어요",
   "savingGoalOverallProgress": "전체 진행률",
+  "savingGoalListTitle": "목표 목록",
   "savingGoalListCount": "목표 목록 · {n}개",
   "@savingGoalListCount": {
     "placeholders": {
