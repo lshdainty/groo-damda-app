@@ -5430,10 +5430,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get memoSaveFailed => '저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
-  String get memoSaveFailedToast => '저장하지 못했어요.';
+  String get memoSaveFailedToast => '메모를 저장하지 못했어요.';
 
   @override
-  String get memoDeleteFailed => '삭제하지 못했어요.';
+  String get memoDeleteFailed => '메모를 삭제하지 못했어요.';
 
   @override
   String get memoPinFailed => '고정을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.';
@@ -5455,13 +5455,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mtagSaveFailed => '저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
-  String get mtagDeleteFailed => '삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+  String get mtagDeleteFailed => '태그를 삭제하지 못했어요.';
 
   @override
   String get ttagSaveFailed => '저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
-  String get ttagDeleteFailed => '삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+  String get ttagDeleteFailed => '태그를 삭제하지 못했어요.';
 
   @override
   String get memoNewTag => '태그 추가';
@@ -9174,7 +9174,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantErrAssist012 => '안내가 바뀌었어요. 다시 읽고 동의해주세요.';
 
   @override
-  String get assistantErrNetwork => '인터넷에 연결돼 있지 않아요.';
+  String get assistantErrNetwork => '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
+  String get assistantErrOffline => '인터넷에 연결돼 있지 않아요.';
 
   @override
   String get assistantErrUnknown => '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';

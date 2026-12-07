@@ -9958,13 +9958,13 @@ abstract class AppLocalizations {
   /// No description provided for @memoSaveFailedToast.
   ///
   /// In ko, this message translates to:
-  /// **'저장하지 못했어요.'**
+  /// **'메모를 저장하지 못했어요.'**
   String get memoSaveFailedToast;
 
   /// No description provided for @memoDeleteFailed.
   ///
   /// In ko, this message translates to:
-  /// **'삭제하지 못했어요.'**
+  /// **'메모를 삭제하지 못했어요.'**
   String get memoDeleteFailed;
 
   /// No description provided for @memoPinFailed.
@@ -10000,7 +10000,7 @@ abstract class AppLocalizations {
   /// No description provided for @mtagDeleteFailed.
   ///
   /// In ko, this message translates to:
-  /// **'삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  /// **'태그를 삭제하지 못했어요.'**
   String get mtagDeleteFailed;
 
   /// No description provided for @ttagSaveFailed.
@@ -10012,7 +10012,7 @@ abstract class AppLocalizations {
   /// No description provided for @ttagDeleteFailed.
   ///
   /// In ko, this message translates to:
-  /// **'삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  /// **'태그를 삭제하지 못했어요.'**
   String get ttagDeleteFailed;
 
   /// No description provided for @memoNewTag.
@@ -12817,7 +12817,7 @@ abstract class AppLocalizations {
   /// **'태그'**
   String get dsIconTagFallback;
 
-  /// Icon Picker 묶음 머리 — category-icons.yaml groups 의 키(식비 → food). 케이스는 _categoryIconGroupKeys
+  /// Icon Picker 묶음 머리 — category-icons.yaml groups 의 키(식비 → food). 케이스는 kCategoryIconGroupKeys
   ///
   /// In ko, this message translates to:
   /// **'{group, select, food{식비} cafe{카페} transport{교통} housing{주거} living{생활} shopping{쇼핑} health{건강} finance{금융} leisure{여가} travel{여행} education{교육} occasions{경조사} misc{기타} other{}}'**
@@ -15763,11 +15763,17 @@ abstract class AppLocalizations {
   /// **'안내가 바뀌었어요. 다시 읽고 동의해주세요.'**
   String get assistantErrAssist012;
 
-  /// No description provided for @assistantErrNetwork.
+  /// 담다 챗봇 망 오류(Dio connectionError 등 — 서버에 닿지 못함) 중 기기는 온라인일 때. 오프라인이면 assistantErrOffline — 웹 assistant:error.network 와 같은 글
+  ///
+  /// In ko, this message translates to:
+  /// **'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get assistantErrNetwork;
+
+  /// 담다 챗봇 망 오류 중 기기가 오프라인일 때(연결 상태 none). 온라인인데 연결만 못 했으면 assistantErrNetwork — 웹 assistant:error.offline 과 같은 글
   ///
   /// In ko, this message translates to:
   /// **'인터넷에 연결돼 있지 않아요.'**
-  String get assistantErrNetwork;
+  String get assistantErrOffline;
 
   /// No description provided for @assistantErrUnknown.
   ///

@@ -243,7 +243,9 @@ void main() {
     }
   });
 
-  testWidgets('삭제 실패 — 스낵바 "삭제하지 못했어요…" + [다시 시도], 누르면 다시 지운다', (tester) async {
+  testWidgets('삭제 실패 — 스낵바 "태그를 삭제하지 못했어요." + [다시 시도], 누르면 다시 지운다', (
+    tester,
+  ) async {
     final repo = await _open(
       tester,
       tags: [_tag(11, '회의록')],
@@ -261,7 +263,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(findPlain('삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.'), findsOneWidget);
+    expect(findPlain('태그를 삭제하지 못했어요.'), findsOneWidget);
     repo.fail = false;
     await tester.tap(findPlain('다시 시도'));
     await tester.pumpAndSettle();
