@@ -197,12 +197,16 @@ class PPullToRefreshState extends State<PPullToRefresh>
   /// 가벼운 실패 — ds Snackbar critical 한 문장 "새로 고치지 못했어요."([다시 시도] 없음 — 다시 당기면 된다). 앱 공용
   /// 다시 받기 실패 스낵바와 같은 모양 · 같은 글이다(I-wrap-b2b 중간 검수 3). 고정 문구만(서버 글 금지). 호스트가 없는
   /// 자리(일부 테스트)는 조용히 둔다.
+  ///
+  /// 사용자가 직접 당긴 것이라 연달아 실패해도 당길 때마다 알린다("연달아 실패하면 첫 실패만" 은 저절로 받는 조회의 규칙,
+  /// 사용자 결정 2026-12-07). 단 같은 글이 아직 떠 있는 동안 또 당겨 실패하면 새로 띄우지 않는다(skeleton.md 175행 —
+  /// "이미 떠 있으면 다시 띄우지 않습니다").
   void _notifyFailed() {
-    final l = dsL(context);
-    PSnackbar.maybeOf(context)?.show(
-      message: l?.dsPullToRefreshFailed ?? '새로 고치지 못했어요.',
-      tone: PSnackbarTone.critical,
-    );
+    final snack = PSnackbar.maybeOf(context);
+    if (snack == null) return;
+    final message = dsL(context)?.dsPullToRefreshFailed ?? '새로 고치지 못했어요.';
+    if (snack.isShowing(message)) return;
+    snack.show(message: message, tone: PSnackbarTone.critical);
   }
 
   @override

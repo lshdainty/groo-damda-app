@@ -23,6 +23,16 @@ final authProvider = AsyncNotifierProvider<AuthNotifier, User?>(
   AuthNotifier.new,
 );
 
+/// 앱을 켤 때의 세션 확인(`/auth/check`)이 실패했는가 — 연결 오류(NETWORK · NO_RESPONSE) · 서버 오류처럼 **로그인이 풀렸는지
+/// 알 수 없는** 실패다. 401(세션 없음 · 만료)은 [AuthNotifier.build] 가 로그아웃 상태(값 null)로 바꾸므로 여기 들지 않는다.
+///
+/// 값 없이 실패한 것만 센다 — 로그아웃 상태(값 null)에서 인가코드 교환이 거절되면 riverpod 3 이 앞 값(null)을 이어 붙여
+/// `hasValue` 가 참이다. 그 실패는 로그인 화면이 말한다. [다시 시도] 로 다시 확인하는 동안(받는 중 + 앞 오류)도 실패로 본다.
+///
+/// 라우터는 이때 로그인 화면이 아니라 스플래시 자리에 머물고, 스플래시가 실패 + [다시 시도] 를 보인다(사용자 결정
+/// 2026-12-07 3, QA D4 — 오프라인 첫 실행이 로그인 화면으로 가서 쿠키가 살아 있는데 로그인이 풀린 것처럼 보였다).
+bool authCheckFailed(AsyncValue<User?> auth) => auth.hasError && !auth.hasValue;
+
 class AuthNotifier extends AsyncNotifier<User?> {
   @override
   Future<User?> build() async {

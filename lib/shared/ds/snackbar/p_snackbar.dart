@@ -37,6 +37,10 @@ abstract interface class PSnackbarApi {
 
   /// 떠 있는 띠를 닫는다(기다리는 띠도 버린다).
   void dismiss();
+
+  /// [message] 띠가 떠 있거나 뜨려고 기다리는가 — 같은 알림을 거듭 띄우지 않을 자리가 묻는다("새로 고치지 못했어요." 는 이미
+  /// 떠 있으면 다시 띄우지 않는다, skeleton.md "같은 내용을 다시 받을 때").
+  bool isShowing(String message);
 }
 
 /// Snackbar 를 띄우는 길 — 앱 맨 위에 [PSnackbarHost] 를 한 번 두고, 화면에서는 `PSnackbar.of(context).show(...)`.
@@ -227,6 +231,13 @@ class PSnackbarHostState extends State<PSnackbarHost>
     });
     // 새 띠가 뜰 때도 다시 잰다 — 크기는 그대로 자리만 옮긴 바닥 요소가 있을 수 있다
     _scheduleMeasure();
+  }
+
+  @override
+  bool isShowing(String message) {
+    final entry = _entry;
+    return (entry != null && entry.open && entry.options.message == message) ||
+        _pending?.message == message;
   }
 
   @override

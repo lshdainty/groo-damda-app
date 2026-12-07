@@ -29,6 +29,7 @@ import 'package:groo_damda_app/shared/ds/pull_to_refresh/p_pull_to_refresh.dart'
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import '../support/memory_secure_storage.dart';
+import '../support/offline_shot.dart';
 import '../support/plain_text.dart';
 
 const _refresh = '새로 고치지 못했어요.';
@@ -135,6 +136,10 @@ Future<void> _refetch(WidgetTester tester, _Harness h, List<_Q> qs) async {
 }
 
 void main() {
+  setUpAll(loadOfflineShotFonts);
+  _screenBasis();
+  _pullEveryTime();
+
   group('새로 고치지 못했어요(값이 있는 채 다시 받기 실패)', () {
     testWidgets('두 질의가 함께 실패해도 스낵바는 하나 — 한 문장 · [다시 시도] 없음', (tester) async {
       final a = _Q('a');
@@ -686,6 +691,311 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(findText(_reference), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 7));
+    });
+  });
+}
+
+// 사용자 결정 2026-12-07 2 · groo-design #293 — "새로 고치지 못했어요." 는 지금 보는 화면이 그리는 내용(그 화면이 그리는 참조
+// 포함)이 실패했을 때만. 떠난 화면에서 시작한 다시 받기가 떠난 뒤 실패하면 조용하다. QA: 성공한 뒤 오프라인 → 달력 → 홈. 달력
+// 참조의 다시 받기 실패가 홈 실패보다 1초 먼저 알림을 띄웠다.
+void _screenBasis() {
+  group('지금 보는 화면 기준', () {
+    late Object? calFail;
+    late List<Override> overrides;
+    setUp(() {
+      calFail = null;
+      overrides = [
+        // 받는 데 3초(오프라인이면 1초 · 2초 뒤 다시 시도한 끝)
+        userCalendarListProvider.overrideWith((ref) async {
+          await Future<void>.delayed(const Duration(seconds: 3));
+          final f = calFail;
+          if (f != null) throw f;
+          return const <UserCalendar>[];
+        }),
+      ];
+    });
+
+    Future<void> go(_Harness h, WidgetTester tester, String path) async {
+      h.container.read(activeShellRouteProvider.notifier).setPath(path);
+      await tester.pump();
+    }
+
+    /// 달력에서 참조(내 캘린더)를 받아 둔다 — 달력이 그리는 참조.
+    Future<_Harness> calendarWithValue(
+      WidgetTester tester, {
+      List<ProviderListenable<Object?>> watch = const [],
+    }) async {
+      final h = await _pump(
+        tester,
+        watch: [activeShellRouteProvider, ...watch],
+        overrides: overrides,
+      );
+      await go(h, tester, '/home');
+      await go(h, tester, '/calendar');
+      final sub = h.container.listen(userCalendarListProvider, (_, _) {});
+      addTearDown(sub.close);
+      await tester.pump(const Duration(seconds: 3));
+      expect(h.container.read(userCalendarListProvider).hasValue, isTrue);
+      return h;
+    }
+
+    testWidgets('지금 화면이 그리는 참조의 다시 받기 실패는 알린다', (tester) async {
+      final h = await calendarWithValue(tester);
+      calFail = _api(500);
+      h.container.invalidate(userCalendarListProvider);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(kQueryFailureGather);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(findText(_refresh), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('떠난 화면에서 시작한 다시 받기가 떠난 뒤 실패하면 조용하다', (tester) async {
+      final h = await calendarWithValue(tester);
+      calFail = _api(500);
+      // 달력에 들어와 다시 받기 시작 → 1초 만에 홈으로(홈은 다시 받지 않는다)
+      h.container.invalidate(userCalendarListProvider);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await go(h, tester, '/home');
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(kQueryFailureGather);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(h.container.read(userCalendarListProvider).hasError, isTrue);
+      expect(findText(_refresh), findsNothing);
+      expect(findText(_reference), findsNothing);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('QA — 달력 참조가 1초 먼저 실패해도 알림은 홈 실패 때 하나', (tester) async {
+      Object? homeFail;
+      final slowHome = FutureProvider<int>((ref) async {
+        await Future<void>.delayed(const Duration(seconds: 3));
+        final f = homeFail;
+        if (f != null) throw f;
+        return 1;
+      });
+      final h = await calendarWithValue(tester, watch: [slowHome]);
+      calFail = _api(500);
+      h.container.invalidate(userCalendarListProvider);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      // 홈으로 — 홈에 들어올 때의 60초 규칙이 홈을 다시 받는다
+      await go(h, tester, '/home');
+      homeFail = _api(500);
+      h.container.invalidate(slowHome);
+      await tester.pump();
+      // 달력 참조가 실패한 때(+2초) + 모으는 0.3초 — 아직 없다
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(kQueryFailureGather);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(h.container.read(userCalendarListProvider).hasError, isTrue);
+      expect(findText(_refresh), findsNothing, reason: '떠난 달력의 실패로 뜨면 안 된다');
+      // 홈이 실패한 때(+3초) — 뜬다
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(kQueryFailureGather);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(findText(_refresh), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('떠났다가 그 화면으로 되돌아온 뒤 실패하면 지금 화면 몫이라 알린다', (tester) async {
+      final h = await calendarWithValue(tester);
+      calFail = _api(500);
+      h.container.invalidate(userCalendarListProvider);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await go(h, tester, '/home');
+      await tester.pump(const Duration(milliseconds: 500));
+      await go(h, tester, '/calendar');
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pump(kQueryFailureGather);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(findText(_refresh), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('떠난 화면의 조용한 실패는 셈에 넣지 않는다 — 그 화면에서 또 실패하면 처음으로 알린다', (
+      tester,
+    ) async {
+      final h = await calendarWithValue(tester);
+      calFail = _api(500);
+      h.container.invalidate(userCalendarListProvider);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await go(h, tester, '/home');
+      await tester.pump(const Duration(seconds: 3));
+      expect(findText(_refresh), findsNothing);
+      await go(h, tester, '/calendar');
+      h.container.invalidate(userCalendarListProvider);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(kQueryFailureGather);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(findText(_refresh), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+  });
+}
+
+// 사용자 결정 2026-12-07 1 · groo-design #293 — 직접 당긴 새로 고침은 당길 때마다 알린다(띠가 떠 있는 동안 또 당겨 실패하면 다시
+// 띄우지 않는다). 저절로 받는 조회는 연달아 실패하면 첫 실패만. 두 셈은 따로 — 직접 당긴 실패는 저절로 셈에 넣지도 빼지도 않고,
+// 어느 쪽이든 한 번 성공하면 처음부터 다시 센다.
+void _pullEveryTime() {
+  group('직접 당겨서 새로 고침', () {
+    late _Q a;
+    late _Harness h;
+
+    Future<void> pumpPull(WidgetTester tester) async {
+      a = _Q('a');
+      final host = GlobalKey<PSnackbarHostState>();
+      h = _Harness();
+      final observer = QueryFailureObserver(
+        refresh: RefreshFailureNotice(host: host),
+        reference: ReferenceFailureNotice(
+          host: host,
+          openSheets: ValueNotifier(0),
+          shownFailures: ValueNotifier(0),
+        ),
+      );
+      addTearDown(observer.dispose);
+      h.observer = observer;
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: offlineShotKey,
+          child: ProviderScope(
+            retry: (_, _) => null,
+            observers: [observer],
+            child: MaterialApp(
+              theme: GrooTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('ko'),
+              builder: (context, child) =>
+                  PSnackbarHost(key: host, closeLabel: '닫기', child: child!),
+              home: Scaffold(
+                body: Consumer(
+                  builder: (context, ref, _) {
+                    h.container = ProviderScope.containerOf(context);
+                    ref.watch(a.provider);
+                    return PPullToRefresh(
+                      onRefresh: () async {
+                        ref.invalidate(a.provider);
+                        await ref.read(a.provider.future);
+                      },
+                      child: ListView(
+                        children: [
+                          for (var i = 0; i < 20; i++)
+                            SizedBox(height: 56, child: Text('줄 $i')),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// 문턱을 넘겨 당겼다 놓는다 — 새로 고침이 끝나 원이 제자리로 갈 때까지.
+    Future<void> pull(WidgetTester tester) async {
+      final g = await tester.startGesture(const Offset(200, 200));
+      await g.moveBy(const Offset(0, 24));
+      await tester.pump();
+      await g.moveBy(const Offset(0, 140));
+      await tester.pump();
+      await g.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    /// 저절로 받기(돌아오기 · 60초) — 비우고 모으는 시간이 지날 때까지.
+    Future<void> auto(WidgetTester tester) => _refetch(tester, h, [a]);
+
+    Future<void> gone(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(findText(_refresh), findsNothing);
+    }
+
+    testWidgets('연달아 실패해도 당길 때마다 뜬다', (tester) async {
+      await pumpPull(tester);
+      a.fail = _api(500);
+      await pull(tester);
+      expect(findText(_refresh), findsOneWidget, reason: '첫 당김');
+      await offlineShot(tester, 'pull_fail_1st');
+      await gone(tester);
+      await pull(tester);
+      expect(findText(_refresh), findsOneWidget, reason: '둘째 당김 — 연달아 실패해도');
+      await offlineShot(tester, 'pull_fail_2nd');
+      await gone(tester);
+      await pull(tester);
+      expect(findText(_refresh), findsOneWidget, reason: '셋째 당김');
+      await gone(tester);
+    });
+
+    testWidgets('띠가 떠 있는 동안 또 당겨 실패하면 새로 띄우지 않는다', (tester) async {
+      await pumpPull(tester);
+      a.fail = _api(500);
+      await pull(tester); // 0.8초 — 첫 띠가 떠 있다
+      expect(findText(_refresh), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 700));
+      await pull(tester); // 2.3초 — 떠 있는 동안 또 실패
+      expect(findText(_refresh), findsOneWidget);
+      // 첫 띠의 4초가 끝나면(+ 나가는 움직임) 사라진다 — 새 띠가 이어 뜨지 않는다
+      await tester.pump(const Duration(milliseconds: 2500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(findText(_refresh), findsNothing);
+    });
+
+    testWidgets('직접 당긴 실패는 저절로 셈에 넣지 않는다 — 뒤이은 저절로 받기의 첫 실패는 알린다', (
+      tester,
+    ) async {
+      await pumpPull(tester);
+      a.fail = _api(500);
+      await pull(tester);
+      expect(findText(_refresh), findsOneWidget);
+      await gone(tester);
+      await auto(tester);
+      expect(findText(_refresh), findsOneWidget, reason: '저절로 받기의 첫 실패');
+      await gone(tester);
+      await auto(tester);
+      expect(findText(_refresh), findsNothing, reason: '저절로 받기가 연달아 실패');
+    });
+
+    testWidgets('직접 당긴 실패는 저절로 셈에서 빼지도 않는다 — 당긴 뒤에도 저절로 받기는 연달아 실패로 조용', (
+      tester,
+    ) async {
+      await pumpPull(tester);
+      a.fail = _api(500);
+      await auto(tester);
+      expect(findText(_refresh), findsOneWidget, reason: '저절로 받기의 첫 실패');
+      await gone(tester);
+      await pull(tester);
+      expect(findText(_refresh), findsOneWidget, reason: '당기면 당길 때마다');
+      await gone(tester);
+      await auto(tester);
+      expect(findText(_refresh), findsNothing, reason: '저절로 받기는 여전히 연달아 실패');
+    });
+
+    testWidgets('당겨서 한 번 성공하면 저절로 셈도 처음부터 다시 센다', (tester) async {
+      await pumpPull(tester);
+      a.fail = _api(500);
+      await auto(tester);
+      expect(findText(_refresh), findsOneWidget);
+      await gone(tester);
+      a.fail = null;
+      await pull(tester);
+      expect(findText(_refresh), findsNothing, reason: '당겨서 성공');
+      a.fail = _api(500);
+      await auto(tester);
+      expect(findText(_refresh), findsOneWidget, reason: '성공 뒤 첫 실패 — 다시 센다');
+      await gone(tester);
     });
   });
 }

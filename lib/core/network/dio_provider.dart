@@ -20,12 +20,12 @@ import 'package:groo_damda_app/core/network/user_agent.dart';
 /// 증권사 API 를 부르지 않는다(groo-damda-back `StockMasterServiceImpl.search`). 다시 보내도 증권사 유량(429)에 닿지 않으니
 /// 다른 읽기처럼 연결 오류에 1초 · 2초 뒤 다시 보내고 약 3초에 실패한다(skeleton.md 시간표 — 예전엔 오프라인에서 바로 실패해
 /// 1초 스켈레톤 없이 0.2초 만에 실패 + 다시 시도로 바뀌었다, QA 2026-12-06 D1).
-const List<String> kSecuritiesPathPrefixes = [
-  '/namu',
-  '/toss',
-  '/securities',
-  '/stock-watch',
-];
+///
+/// 관심목록(`/stock-watch`)도 같은 까닭으로 넣지 않는다 — 서버는 자기 DB(stock_watch_group · stock_watch_item 에
+/// stock_master 를 붙인 것)만 읽고 증권사 API 를 부르지 않는다(groo-damda-back `StockWatchServiceImpl.getGroups`). 쓰기
+/// (그룹 만들기 · 이름 바꾸기 · 지우기 · 종목 담기 · 빼기)도 DB 만 만지고 종목은 `StockMasterResolver` 로 마스터에서 찾는다 —
+/// 어차피 쓰기는 저절로 다시 보내지 않는다(GET 만). 시세는 따로 `/toss` 로 받는다(사용자 결정 2026-12-07 4).
+const List<String> kSecuritiesPathPrefixes = ['/namu', '/toss', '/securities'];
 
 /// 영속 cookie_jar (`desk_access_token` 보존) — OS 보안 저장소(Keystore/Keychain)에
 /// 암호화 저장(SecureCookieStorage). 단일 인스턴스를 dio 와 로그아웃 헬퍼가 공유.

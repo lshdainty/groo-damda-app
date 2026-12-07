@@ -33,6 +33,7 @@ const Duration kQueryFailureGather = Duration(milliseconds: 300);
 ///    - 인증 상태([authProvider]) — 그 실패는 로그인 흐름이 말한다(로그인 화면 Callout · 해지 완료 화면). 로그아웃 상태도
 ///      값(null)을 들고 있고 riverpod 3 은 `state = AsyncError(..)` 에 앞 값을 이어 붙여, 인가코드 교환 거절(403 AUTH_003 ·
 ///      USER_021 등)이 "값이 있는 채 다시 받기 실패" 로 보인다 — 거절 안내 아래 이 스낵바가 함께 떴다(QA, PR #592 뒤)
+///    - 떠난 화면의 다시 받기 — 아래 "지금 보는 화면 기준"
 ///    참조 조회([isReferenceProvider])도 받아 둔 값이 있으면 여기다 — 보던 내용의 다시 받기 실패는 참조든 아니든
 ///    "새로 고치지 못했어요." 한 번으로 모은다(QA 2026-12-06 D3, skeleton.md 175 · 176행). 예전엔 참조의 다시 받기 실패를
 ///    알리지 않았다.
@@ -44,7 +45,26 @@ const Duration kQueryFailureGather = Duration(milliseconds: 300);
 ///
 /// 같은 조회(provider · family 인자 단위)가 연달아 실패하면 첫 실패만 알린다 — 한 번 성공하면 다시 센다(디자인시스템 판단 가,
 /// 웹과 같은 규칙). 탭을 옮겨도 이어 센다 — 오프라인 동안 탭을 오갈 때마다 같은 알림이 다시 뜨지 않게(D3). 폴링은 지금처럼
-/// 빠진다(단계 4 띠가 맡는다).
+/// 빠진다(단계 4 띠가 맡는다). 이 셈은 저절로 받는 조회(돌아오기 · 60초)에만 쓴다 — 사용자가 직접 당겨서 새로 고친 실패는
+/// 당길 때마다 그 자리([PPullToRefresh])가 알린다(사용자 결정 2026-12-07 1). 떠 있는 동안 또 당기면 새로 띄우지 않는다.
+/// 두 셈은 따로다 — 직접 당긴 실패는 이 셈에 넣지도 빼지도 않고, 당겨서든 저절로든 한 번 성공하면 처음부터 다시 센다
+/// (groo-design #293, skeleton.md "같은 내용을 다시 받을 때").
+///
+/// **지금 보는 화면 기준**(사용자 결정 2026-12-07 2) — "새로 고치지 못했어요." 는 지금 보는 화면이 그리는 내용(그 화면이 그리는
+/// 참조 포함)의 다시 받기가 실패했을 때만 띄운다. 떠난 화면의 실패와 지금 화면이 그리지 않는 참조의 실패는 조용히 넘긴다.
+/// 가려내는 법은 "그 다시 받기가 어느 화면에서 시작됐나" 다([_startedOn]).
+/// - riverpod 3 은 보이지 않는 위젯(가려진 탭 — `IndexedStack` 의 TickerMode 꺼짐, 위에 덮인 경로)의 구독을 멈춰 두고
+///   (flutter_riverpod `ConsumerStatefulElement` 가 TickerMode 로 pause), 지켜보는 위젯이 모두 멈춘 조회는 비워도 다시
+///   받지 않는다 — 다시 보일 때 받는다. 그래서 화면 S 가 앞인 동안 **시작된** 다시 받기는 S 가(또는 S 위에 늘 보이는 머리 ·
+///   탭 바가) 그리는 조회다.
+/// - S 에서 시작해 아직 받는 중에 다른 화면으로 옮기면 그 받기는 떠난 화면 몫이다 — 뒤에 실패해도 알리지 않는다(QA
+///   2026-12-07: 성공 뒤 오프라인 → 달력 → 홈. 달력 참조의 다시 받기 실패가 홈 실패보다 1초 먼저 알림을 띄웠다).
+/// - 새 화면도 그 조회를 그리면, 그 화면에 들어올 때의 60초 규칙(`invalidateKeepAliveForRoute`)이 낡은 그 조회를 다시
+///   비워 새 화면에서 다시 시작한다 — 그 실패는 새 화면 몫이라 알린다. 떠난 화면으로 되돌아오면 그 화면에서 시작한 받기는 다시
+///   지금 화면 몫이다(시작한 화면 = 지금 화면).
+/// - 구독자 수를 묻는 공개 API 는 없다(`ProviderElement.isActive` 는 @internal) — 그래서 시작한 화면으로 가린다.
+/// - 화면은 셸이 적는 [activeShellRouteProvider] 다. 셸 밖(맨 위에 쌓인 경로)에서 시작해 셸로 돌아온 뒤 실패한 받기는 가리지
+///   못한다(남는 틈).
 ///
 /// 한 조회의 실패를 받아 만드는 조회(`ref.watch(x.future)`)는 같은 오류를 [ProviderException] 으로 감싸 한 번 더 실패한다 —
 /// 감싼 원래 오류로 보고, 원래 조회가 폴링 · 참조였으면 그 갈래를 따른다(폴링 값으로 만든 평가액이 스낵바를 띄우지 않게).
@@ -68,11 +88,27 @@ final class QueryFailureObserver extends ProviderObserver {
   /// 지금 실패해 있는 조회 — 한 번 알린 조회는 성공할 때까지 다시 알리지 않는다(판단 가).
   final Set<ProviderBase<Object?>> _failing = {};
 
+  /// 지금 보는 화면(셸 경로) — 셸이 처음 적기 전에는 null.
+  String? _screen;
+
+  /// 받는 중인 조회 → 그 받기를 시작한 화면. 실패하면 지금 화면과 견준다(지금 보는 화면 기준).
+  final Map<ProviderBase<Object?>, String?> _startedOn = {};
+
   /// 컨테이너를 갈 때(계정 전환 · 세션 재생성) — 떠 있는 타이머 · 붙잡은 실패를 끊는다(검수 L5).
   void reset() {
     _failing.clear();
+    _startedOn.clear();
+    _screen = null;
     refresh.cancel();
     reference.cancel();
+  }
+
+  void _onScreen(String? next) {
+    if (_screen == null && next != null) {
+      // 셸이 처음 화면을 적는다 — 앱을 켤 때 받기 시작한 것은 그 첫 화면 몫이다(떠난 화면이 없다)
+      _startedOn.updateAll((_, screen) => screen ?? next);
+    }
+    _screen = next;
   }
 
   void dispose() {
@@ -85,6 +121,7 @@ final class QueryFailureObserver extends ProviderObserver {
   @override
   void didAddProvider(ProviderObserverContext context, Object? value) {
     if (value is! AsyncValue<Object?> || !value.isLoading) return;
+    _startedOn[context.provider] = _screen;
     if (!isReferenceProvider(context.provider)) return;
     reference.update(context.container, context.provider, value);
   }
@@ -100,10 +137,21 @@ final class QueryFailureObserver extends ProviderObserver {
     // 화면을 적을 때(null → 경로)는 떠난 화면이 없다
     if (identical(context.provider, activeShellRouteProvider)) {
       reference.leaveScreen(orphanLoading: previousValue != null);
+      // 앞 화면에서 모으던 새로 고침 알림도 버린다 — 떠난 화면의 실패다
+      if (previousValue != null) refresh.leaveScreen();
+      _onScreen(newValue is String ? newValue : null);
       return;
     }
     if (newValue is! AsyncValue<Object?>) return;
     final provider = context.provider;
+    // 다시 받기가 시작됐다 — 지금 화면 몫으로 적는다(같은 조회를 다른 화면이 다시 비우면 그 화면 몫으로 바뀐다). 끝났으면
+    // 시작한 화면을 꺼낸다 — 받는 중을 못 본 상태 바꿈(`state = AsyncError(..)`)은 지금 화면 몫이다
+    var startedOn = _screen;
+    if (newValue.isLoading) {
+      _startedOn[provider] = _screen;
+    } else if (_startedOn.containsKey(provider)) {
+      startedOn = _startedOn.remove(provider);
+    }
     // 성공하면 다시 센다(판단 가)
     if (!newValue.hasError && !newValue.isLoading) _failing.remove(provider);
     final error = newValue.hasError ? _origin(newValue.error) : null;
@@ -134,7 +182,13 @@ final class QueryFailureObserver extends ProviderObserver {
     // 값이 없는 처음 받기 실패는 그 자리 Result Section 이 맡는다
     if (!newValue.hasValue) return;
     if (error is ApiException && error.isUnauthorized) return;
-    // 같은 조회가 연달아 실패하면 첫 실패만(판단 가)
+    // 떠난 화면에서 시작한 다시 받기 — 지금 화면이 그리는 것이 아니다. 조용히 넘기고 세지도 않는다(그 화면에 돌아가 또
+    // 실패하면 그때 처음으로 알린다)
+    if (startedOn != _screen) return;
+    // 직접 당긴 새로 고침의 실패 — 그 자리가 당길 때마다 알린다. 저절로 받기의 "첫 실패" 셈에 넣지도 빼지도 않는다(두 셈은
+    // 따로, skeleton.md "같은 내용을 다시 받을 때"). 성공은 위에서 어느 쪽이든 셈을 처음으로 돌린다
+    if (refresh.pulling) return;
+    // 저절로 받는 조회가 연달아 실패하면 첫 실패만(판단 가)
     if (!_failing.add(provider)) return;
     refresh.notify();
   }
@@ -184,10 +238,19 @@ class RefreshFailureNotice {
   bool Function() quietWhen = _never;
   static bool _never() => false;
 
+  /// 직접 당긴 새로 고침이 도는 중인가 — 그동안의 실패는 그 자리가 알린다.
+  bool get pulling => _pullToRefresh.value > 0;
+
   void notify() {
-    if (_pullToRefresh.value > 0 || quietWhen()) return;
+    if (pulling || quietWhen()) return;
     if (_gather != null || _shown != null) return;
     _gather = Timer(kQueryFailureGather, _show);
+  }
+
+  /// 화면(탭)이 바뀌었다 — 앞 화면에서 모으던 알림을 버린다(떠 있는 띠는 그대로).
+  void leaveScreen() {
+    _gather?.cancel();
+    _gather = null;
   }
 
   /// 떠 있는 타이머를 끊는다(컨테이너를 갈 때 · 끝낼 때).
@@ -204,11 +267,11 @@ class RefreshFailureNotice {
     final host = _host.currentState;
     final ctx = _host.currentContext;
     if (host == null || ctx == null || !ctx.mounted) return;
+    final message = AppLocalizations.of(ctx).queryRefreshFailed;
+    // 같은 글이 이미 떠 있으면(직접 당겨서 새로 고침이 띄운 것) 다시 띄우지 않는다(skeleton.md 175행)
+    if (host.isShowing(message)) return;
     _shown = Timer(PSnackbar.duration, () => _shown = null);
-    host.show(
-      message: AppLocalizations.of(ctx).queryRefreshFailed,
-      tone: PSnackbarTone.critical,
-    );
+    host.show(message: message, tone: PSnackbarTone.critical);
   }
 }
 

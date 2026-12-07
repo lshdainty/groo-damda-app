@@ -1,0 +1,294 @@
+// 오프라인으로 앱을 처음 켠다(QA D4) — 세션 확인(`/auth/check`)이 연결 오류로 실패해도 로그인 화면으로 가지 않는다.
+// 약 3초(읽기 다시 시도 1초 · 2초)까지는 스플래시 그대로, 그 뒤 스플래시 자리에 실패("연결할 수 없어요") + 바닥 [다시 시도].
+// 로그인 화면은 401 · 인증 만료일 때만이다(사용자 결정 2026-12-07 3).
+//
+// 진짜 `GrooDamdaApp` 을 `SessionScope` 아래 띄우고 세션 확인도 진짜 `AuthNotifier` · `AuthRepository` 가 한다. 가짜 서버가
+// 망을 끊으면 dio 연결 오류를 낸다. 읽기 다시 시도(1초 · 2초)는 앱과 같은 인터셉터다. 시간은 가짜 시계로 잰다.
+//
+// 연결 상태는 플러그인 채널(`dev.fluttercommunity.plus/connectivity_status`)을 가짜로 받아 흘린다 — 앱의 연결 감시 배선을
+// 그대로 탄다.
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:groo_damda_app/app/app.dart';
+import 'package:groo_damda_app/app/router.dart';
+import 'package:groo_damda_app/app/session_scope.dart';
+import 'package:groo_damda_app/core/auth/oauth_link_listener.dart';
+import 'package:groo_damda_app/core/network/dio_provider.dart';
+import 'package:groo_damda_app/core/network/interceptors/read_retry_interceptor.dart';
+import 'package:groo_damda_app/core/storage/prefs_provider.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import '../support/offline_shot.dart';
+import '../support/plain_text.dart';
+
+const _title = '연결할 수 없어요';
+const _desc = '인터넷 연결을 확인하고 다시 시도해주세요.';
+const _retry = '다시 시도';
+
+/// 세션 확인 — [offline] 이면 연결 오류, [unauthorized] 면 401, 아니면 로그인한 사람.
+class _Server implements HttpClientAdapter {
+  bool offline = true;
+  bool unauthorized = false;
+  int checks = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final path = options.uri.path.replaceFirst('/api/v1', '');
+    if (path == '/auth/check') checks++;
+    if (offline) {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'Failed host lookup: api.hangroo.io',
+      );
+    }
+    if (path == '/auth/check' && unauthorized) {
+      return _json({
+        'success': false,
+        'code': 'AUTH_001',
+        'message': '로그인이 필요해요',
+      }, 401);
+    }
+    final Object? data = switch (path) {
+      '/auth/check' => {
+        'rowId': 1,
+        'userId': 'me',
+        'userName': '나',
+        'userEmail': 'me@example.com',
+      },
+      // 들어간 뒤 홈이 받는 것 — 빈 값
+      '/expense/categories' => {'categories': <Object>[]},
+      '/expenses' => {'expenses': <Object>[]},
+      '/expense/budgets' => {'budgets': <Object>[]},
+      '/expenses/summary/range' => {
+        'startDate': '2026-12-01',
+        'endDate': '2026-12-31',
+      },
+      '/notifications' => {'notifications': <Object>[]},
+      '/notifications/unread-count' => {'count': 0},
+      _ => <String, Object>{},
+    };
+    return _json({'success': true, 'data': data}, 200);
+  }
+
+  ResponseBody _json(Object body, int status) => ResponseBody.fromString(
+    jsonEncode(body),
+    status,
+    headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    },
+  );
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// 플러그인의 연결 상태 흐름 — [emit] 으로 상태를 흘린다(`['none']` · `['wifi']`).
+class _Connectivity {
+  MockStreamHandlerEventSink? _sink;
+  void emit(String state) => _sink?.success([state]);
+}
+
+class _Harness {
+  _Harness(this.tester, this.server, this.connectivity);
+  final WidgetTester tester;
+  final _Server server;
+  final _Connectivity connectivity;
+
+  String get location => ProviderScope.containerOf(
+    tester.element(find.byType(GrooDamdaApp)),
+    listen: false,
+  ).read(routerProvider).state.matchedLocation;
+
+  Future<void> wait(Duration d) async {
+    for (var t = 0; t < d.inMilliseconds; t += 100) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+}
+
+Future<_Harness> _launch(WidgetTester tester, {bool offline = true}) async {
+  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({PrefsKeys.locale: 'ko'});
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    'flutter/lifecycle',
+    const StringCodec().encodeMessage(AppLifecycleState.resumed.toString()),
+    (_) {},
+  );
+  final connectivity = _Connectivity();
+  tester.binding.defaultBinaryMessenger.setMockStreamHandler(
+    const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+    MockStreamHandler.inline(
+      onListen: (_, sink) {
+        connectivity._sink = sink;
+        // 들을 때 지금 상태를 한 번 흘린다(플러그인과 같다)
+        sink.success([offline ? 'none' : 'wifi']);
+      },
+      onCancel: (_) => connectivity._sink = null,
+    ),
+  );
+  final server = _Server()..offline = offline;
+  final h = _Harness(tester, server, connectivity);
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: offlineShotKey,
+      child: SessionScope(
+        overrides: [
+          // 딥링크 플러그인이 없다
+          oauthLinkListenerProvider.overrideWithValue(null),
+          dioProvider.overrideWith((ref) async {
+            final dio = Dio(BaseOptions(baseUrl: 'https://api.invalid/api/v1'))
+              ..httpClientAdapter = server;
+            // 앱과 같은 읽기 다시 시도 — 연결 오류면 1초 · 2초 뒤 다시 보내고 약 3초에 실패한다
+            dio.interceptors.insert(
+              0,
+              ReadRetryInterceptor(
+                dio,
+                noRetryPathPrefixes: kSecuritiesPathPrefixes,
+              ),
+            );
+            return dio;
+          }),
+        ],
+        child: const GrooDamdaApp(),
+      ),
+    ),
+  );
+  await tester.pump();
+  return h;
+}
+
+/// 스플래시(로고 + 원) — 실패 화면 · 로그인 화면이 아니다.
+void _expectSplash(_Harness h) {
+  expect(h.location, '/');
+  expect(findText(_title), findsNothing);
+  expect(find.byKey(const ValueKey('splash-check-failed')), findsNothing);
+}
+
+void main() {
+  setUpAll(loadOfflineShotFonts);
+
+  testWidgets(
+    '오프라인 첫 실행 — 3초까지 스플래시, 그 뒤 스플래시 자리에 "연결할 수 없어요" + [다시 시도], 로그인 화면으로 가지 않는다',
+    (tester) async {
+      final h = await _launch(tester);
+      await offlineShot(tester, 'd4_offline_first_launch_0s');
+      await h.wait(const Duration(seconds: 1));
+      await offlineShot(tester, 'd4_offline_first_launch_1s');
+      // 실패 화면으로 넘어가는 때 — 처음 · 1초 · 2초 뒤 다시 보낸 끝(약 3초)
+      int? at;
+      for (var t = 1100; t <= 6000; t += 100) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (t < 2900) _expectSplash(h);
+        // 3초 앞뒤 — 바로 앞은 스플래시, 바로 뒤는 실패 화면(150ms 로 나타난 뒤)
+        if (t == 2900)
+          await offlineShot(tester, 'd4_offline_first_launch_2_9s');
+        if (t == 3300)
+          await offlineShot(tester, 'd4_offline_first_launch_3_3s');
+        if (at == null && findText(_title).evaluate().isNotEmpty) at = t;
+        if (t == 3500) {
+          // 3.5초 — 띠 · 원이 다 그려진 뒤 찍는다
+          await offlineShot(tester, 'd4_offline_first_launch_3_5s');
+        }
+      }
+      expect(h.server.checks, 3, reason: '처음 · 1초 · 2초 뒤 다시');
+      expect(at, inInclusiveRange(2900, 3400), reason: '실패 화면이 뜬 때 ${at}ms');
+      expect(h.location, '/', reason: '로그인 화면이 아니다 — 로그인이 풀린 게 아니다');
+      expect(findText(_title), findsOneWidget);
+      expect(findText(_desc), findsOneWidget);
+      expect(findText(_retry), findsOneWidget);
+      expect(findText('그루로 로그인'), findsNothing);
+
+      // 계속 머문다 — 저절로 로그인 화면으로 넘어가지 않는다
+      await h.wait(const Duration(seconds: 10));
+      expect(h.location, '/');
+      expect(findText(_title), findsOneWidget);
+
+      // 망이 돌아왔다 — [다시 시도] 를 누르면 다시 확인해 들어간다
+      h.server.offline = false;
+      await tester.tap(findText(_retry));
+      await h.wait(const Duration(seconds: 2));
+      expect(h.location, '/home');
+      expect(findText(_title), findsNothing);
+      await h.wait(const Duration(seconds: 15));
+    },
+  );
+
+  testWidgets('[다시 시도] 로 다시 확인하는 동안은 실패를 둔 채 버튼에 진행 원 — 또 실패하면 그대로 실패 화면', (
+    tester,
+  ) async {
+    final h = await _launch(tester);
+    await h.wait(const Duration(milliseconds: 3500));
+    expect(findText(_title), findsOneWidget);
+    final before = h.server.checks;
+    await tester.tap(findText(_retry));
+    await h.wait(const Duration(milliseconds: 1500));
+    expect(h.location, '/');
+    expect(findText(_title), findsOneWidget, reason: '스플래시로 돌아가지 않는다');
+    expect(
+      tester
+          .widget<PButton>(find.byKey(const ValueKey('splash-check-retry')))
+          .loading,
+      isTrue,
+      reason: '다시 확인하는 동안 버튼에 진행 원',
+    );
+    await h.wait(const Duration(seconds: 3));
+    expect(h.server.checks, before + 3);
+    expect(h.location, '/');
+    expect(findText(_title), findsOneWidget);
+    expect(
+      tester
+          .widget<PButton>(find.byKey(const ValueKey('splash-check-retry')))
+          .loading,
+      isFalse,
+    );
+  });
+
+  testWidgets('망이 돌아오면 저절로 다시 확인해 들어간다(연결 상태 감시)', (tester) async {
+    final h = await _launch(tester);
+    await h.wait(const Duration(milliseconds: 3500));
+    expect(findText(_title), findsOneWidget);
+    final before = h.server.checks;
+    h.server.offline = false;
+    h.connectivity.emit('wifi');
+    await h.wait(const Duration(seconds: 2));
+    expect(h.server.checks, before + 1);
+    expect(h.location, '/home');
+    await h.wait(const Duration(seconds: 2));
+    await offlineShot(tester, 'd4_online_again_auto_home');
+    await h.wait(const Duration(seconds: 15));
+  });
+
+  testWidgets('세션이 없으면(401) 로그인 화면 — 실패 화면이 아니다', (tester) async {
+    final h = await _launch(tester, offline: false);
+    h.server.unauthorized = true;
+    await h.wait(const Duration(seconds: 2));
+    expect(h.location, '/login');
+    expect(findText(_title), findsNothing);
+  });
+
+  testWidgets('망이 있는데 세션 확인이 401 이 되면(오프라인 → 온라인 → 만료) 로그인 화면으로 간다', (
+    tester,
+  ) async {
+    final h = await _launch(tester);
+    await h.wait(const Duration(milliseconds: 3500));
+    expect(findText(_title), findsOneWidget);
+    h.server
+      ..offline = false
+      ..unauthorized = true;
+    await tester.tap(findText(_retry));
+    await h.wait(const Duration(seconds: 2));
+    expect(h.location, '/login');
+  });
+}
