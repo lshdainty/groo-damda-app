@@ -1244,7 +1244,7 @@ void main() {
       expect(find.byType(PResultSection), findsOneWidget);
       expect(r.kind, PResultKind.failure);
       expect(r.title, '할 일을 불러오지 못했어요');
-      expect(r.description, '잠시 후 다시 시도해주세요.');
+      expect(r.description, '잠시 뒤 다시 시도해주세요.');
       expect(findTextContaining('RAW_SERVER_TEXT_9137'), findsNothing);
       final before = repo.listReads;
       await tester.tap(findText('다시 시도'));

@@ -692,7 +692,7 @@ void main() {
     expect(ko.linkReauthFailed, '본인 확인을 하지 못했어요. 잠시 뒤 다시 시도해주세요.');
     expect(
       en.linkReauthFailed,
-      "Couldn't confirm it's you. Please try again shortly.",
+      "Couldn't confirm it's you. Please try again in a moment.",
     );
     expect(ko.linkReauthStartFailed, '계정을 연결하지 못했어요. 본인 확인부터 다시 해주세요.');
     expect(

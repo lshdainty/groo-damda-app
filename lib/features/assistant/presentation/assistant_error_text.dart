@@ -6,7 +6,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 /// "$0.30" — 금액 글자에 달러 기호를 붙인다(웹과 같은 꼴, 문구의 {amount} · {min} · {max} 자리).
 String assistantDollars(String amount) => '\$$amount';
 
-/// 망 오류(`NETWORK` — 서버에 닿지 못함) 글 — 기기가 오프라인이면 "인터넷에 연결돼 있지 않아요.", 온라인인데 연결만 못 했으면
+/// 망 오류(`NETWORK` — 서버에 닿지 못함) 글 — 기기가 오프라인이면 "인터넷에 연결돼 있지 않아요. 연결을 …", 온라인인데 연결만 못 했으면
 /// "서버에 연결하지 못했어요. …". 웹 `assistant:error.offline` · `error.network` 와 같은 두 갈래다.
 String assistantNetworkText(AppLocalizations l) => DeviceConnectivity.isOffline
     ? l.assistantErrOffline

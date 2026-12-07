@@ -6041,6 +6041,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importFileInvalid => 'CSV 또는 Excel 파일만 올릴 수 있어요.';
 
   @override
+  String get importAnalyzeFailed => '파일을 읽지 못했어요.';
+
+  @override
+  String get importAnalyzeOffline => '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.';
+
+  @override
+  String get importAnalyzeNetwork => '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
   String get importBadgeError => '오류';
 
   @override
@@ -7780,7 +7789,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get tdmLoadFailedDesc => '잠시 후 다시 시도해주세요.';
+  String get tdmLoadFailedDesc => '잠시 뒤 다시 시도해주세요.';
 
   @override
   String get todoToggleFailed => '할 일 상태를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.';
@@ -8584,7 +8593,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get expRefundFailed => '환불하지 못했어요. 잠시 뒤에 다시 시도해주세요.';
+  String get expRefundFailed => '환불하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
   String get expRefundCancelFailed => '환불을 취소하지 못했어요.';
@@ -9186,7 +9195,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantErrNetwork => '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
-  String get assistantErrOffline => '인터넷에 연결돼 있지 않아요.';
+  String get assistantErrOffline => '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.';
 
   @override
   String get assistantErrUnknown => '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';

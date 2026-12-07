@@ -10909,6 +10909,24 @@ abstract class AppLocalizations {
   /// **'CSV 또는 Excel 파일만 올릴 수 있어요.'**
   String get importFileInvalid;
 
+  /// No description provided for @importAnalyzeFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일을 읽지 못했어요.'**
+  String get importAnalyzeFailed;
+
+  /// No description provided for @importAnalyzeOffline.
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.'**
+  String get importAnalyzeOffline;
+
+  /// No description provided for @importAnalyzeNetwork.
+  ///
+  /// In ko, this message translates to:
+  /// **'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get importAnalyzeNetwork;
+
   /// No description provided for @importBadgeError.
   ///
   /// In ko, this message translates to:
@@ -13312,7 +13330,7 @@ abstract class AppLocalizations {
   /// No description provided for @tdmLoadFailedDesc.
   ///
   /// In ko, this message translates to:
-  /// **'잠시 후 다시 시도해주세요.'**
+  /// **'잠시 뒤 다시 시도해주세요.'**
   String get tdmLoadFailedDesc;
 
   /// No description provided for @todoToggleFailed.
@@ -14734,7 +14752,7 @@ abstract class AppLocalizations {
   /// No description provided for @expRefundFailed.
   ///
   /// In ko, this message translates to:
-  /// **'환불하지 못했어요. 잠시 뒤에 다시 시도해주세요.'**
+  /// **'환불하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
   String get expRefundFailed;
 
   /// No description provided for @expRefundCancelFailed.
@@ -15790,7 +15808,7 @@ abstract class AppLocalizations {
   /// 담다 챗봇 망 오류 중 기기가 오프라인일 때(연결 상태 none). 온라인인데 연결만 못 했으면 assistantErrNetwork — 웹 assistant:error.offline 과 같은 글
   ///
   /// In ko, this message translates to:
-  /// **'인터넷에 연결돼 있지 않아요.'**
+  /// **'인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.'**
   String get assistantErrOffline;
 
   /// No description provided for @assistantErrUnknown.

@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 /// 기기가 지금 오프라인인가 — 웹 `navigator.onLine === false` 와 같은 자리.
 ///
 /// 망 오류(Dio connectionError 등, 코드 `NETWORK`)를 두 갈래로 가를 때 쓴다 — 기기가 오프라인이면
-/// "인터넷에 연결돼 있지 않아요.", 온라인인데 서버에 닿지 못했으면 "서버에 연결하지 못했어요. …".
+/// "인터넷에 연결돼 있지 않아요. 연결을 …", 온라인인데 서버에 닿지 못했으면 "서버에 연결하지 못했어요. …".
 /// 오류 글은 그리는 순간 골라야 해서 기다릴 수 없다 — 마지막으로 들은 연결 상태를 쥐고 동기로 답한다.
 /// 모르면(듣기 전 · 플러그인이 없는 시험) 온라인으로 본다.
 abstract final class DeviceConnectivity {

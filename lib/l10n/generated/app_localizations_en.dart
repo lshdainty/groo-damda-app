@@ -1847,7 +1847,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calColorChangeFailed =>
-      'Couldn\'t change the color. Try again later.';
+      'Couldn\'t change the color. Please try again in a moment.';
 
   @override
   String get calRoleChangeFailed => 'Couldn\'t change the permission.';
@@ -1869,7 +1869,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calStopSharing => 'Turn off';
 
   @override
-  String get calStopSharingFailed => 'Could not turn off the invite code.';
+  String get calStopSharingFailed => 'Couldn\'t turn off the invite code.';
 
   @override
   String get calSharingStopped =>
@@ -1877,7 +1877,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calJoinRateLimited =>
-      'Too many incorrect invite codes. Please try again later.';
+      'Too many incorrect invite codes. Please try again in a moment.';
 
   @override
   String get calJoinCodeRequired => 'Please enter the invite code.';
@@ -1910,11 +1910,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calAdd => 'Add';
 
   @override
-  String get calJoinFailed => 'Could not join. Please try again in a moment.';
+  String get calJoinFailed => 'Couldn\'t join. Please try again in a moment.';
 
   @override
   String get calUpdateFailed =>
-      'Couldn\'t change the calendar visibility. Try again later.';
+      'Couldn\'t change the calendar visibility. Please try again in a moment.';
 
   @override
   String get importExecuteFailed => 'Couldn\'t import the data.';
@@ -2835,7 +2835,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryReorderFailed =>
-      'Couldn\'t change the order. Try again later.';
+      'Couldn\'t change the order. Please try again in a moment.';
 
   @override
   String get todoSaveFailed => 'Couldn\'t save the to-do.';
@@ -2904,14 +2904,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSsoLogin => 'Sign in with 그루';
 
   @override
-  String get authLoginFailed => 'Could not sign in.';
+  String get authLoginFailed => 'Couldn\'t sign in.';
 
   @override
   String get authLoginAccessDenied =>
       'We couldn\'t verify your sign-in. Sign in again with a 그루 account that can use 그루 담다.';
 
   @override
-  String get authLoginError => 'Could not complete sign-in.';
+  String get authLoginError => 'Couldn\'t complete sign-in.';
 
   @override
   String get authSecurityNotHttps =>
@@ -3693,7 +3693,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPrivacyOpenFailed =>
-      'Couldn\'t open the privacy policy. Try again later.';
+      'Couldn\'t open the privacy policy. Please try again in a moment.';
 
   @override
   String get settingsGroupHelp => 'Help';
@@ -3703,7 +3703,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsGuideOpenFailed =>
-      'Couldn\'t open the user guide. Try again later.';
+      'Couldn\'t open the user guide. Please try again in a moment.';
 
   @override
   String get appearanceTitle => 'Display settings';
@@ -3961,14 +3961,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appearanceSaveFailed =>
-      'Couldn\'t change the setting. Try again later.';
+      'Couldn\'t change the setting. Please try again in a moment.';
 
   @override
   String get passwordChanged => 'Changed your password.';
 
   @override
   String get passwordChangeFailed =>
-      'Couldn\'t change your password. Please try again shortly.';
+      'Couldn\'t change your password. Please try again in a moment.';
 
   @override
   String get passwordCurrent => 'Current password';
@@ -4059,7 +4059,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get devicesLoadError => 'Couldn\'t load your devices';
 
   @override
-  String get devicesLoadErrorHint => 'Try again in a moment.';
+  String get devicesLoadErrorHint => 'Please try again in a moment.';
 
   @override
   String devicesLogoutLabel(String device) {
@@ -4134,7 +4134,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkReauthFailed =>
-      'Couldn\'t confirm it\'s you. Please try again shortly.';
+      'Couldn\'t confirm it\'s you. Please try again in a moment.';
 
   @override
   String get linkReauthStartFailed =>
@@ -4311,7 +4311,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get withdrawFailed =>
-      'Could not stop your 그루 담다 account. Please try again shortly.';
+      'Couldn\'t stop your 그루 담다 account. Please try again in a moment.';
 
   @override
   String get withdrawBlockedSubscription =>
@@ -5422,14 +5422,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stocksWatchAddFail =>
-      'Couldn\'t add it to your watchlist. Try again later.';
+      'Couldn\'t add it to your watchlist. Please try again in a moment.';
 
   @override
   String get stocksWatchGroupDeleteFail => 'Couldn\'t delete the group.';
 
   @override
   String get stocksWatchRemoveFail =>
-      'Couldn\'t remove it from your watchlist. Try again later.';
+      'Couldn\'t remove it from your watchlist. Please try again in a moment.';
 
   @override
   String get stocksMarketToggleKr => 'KR';
@@ -5762,7 +5762,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoDeleteFailed => 'Couldn\'t delete the memo.';
 
   @override
-  String get memoPinFailed => 'Couldn\'t change the pin. Try again later.';
+  String get memoPinFailed =>
+      'Couldn\'t change the pin. Please try again in a moment.';
 
   @override
   String memoModifiedAt(String time) {
@@ -6429,6 +6430,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFileInvalid => 'Only CSV or Excel files can be uploaded.';
 
   @override
+  String get importAnalyzeFailed => 'Couldn\'t read the file.';
+
+  @override
+  String get importAnalyzeOffline =>
+      'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get importAnalyzeNetwork =>
+      'Couldn\'t connect to the server. Please try again in a moment.';
+
+  @override
   String get importBadgeError => 'Error';
 
   @override
@@ -6895,7 +6907,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smsParseFailed =>
-      'We could not read the text. Please try again in a moment.';
+      'We couldn\'t read the text. Please try again in a moment.';
 
   @override
   String get smsNotRecognized =>
@@ -6907,7 +6919,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smsLowConfidence =>
-      'Some fields could not be read. Please review and fill them in.';
+      'Some fields couldn\'t be read. Please review and fill them in.';
 
   @override
   String get smsRememberCard =>
@@ -7502,7 +7514,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$n items',
       one: '1 item',
     );
-    return '$_temp0 could not be uploaded.';
+    return '$_temp0 couldn\'t be uploaded.';
   }
 
   @override
@@ -8279,7 +8291,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tdmLoadFailedDesc => 'Please try again in a moment.';
 
   @override
-  String get todoToggleFailed => 'Couldn\'t update the to-do. Try again later.';
+  String get todoToggleFailed =>
+      'Couldn\'t update the to-do. Please try again in a moment.';
 
   @override
   String get todoDetailOverdue => 'Overdue';
@@ -8393,7 +8406,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unlockVerifyFailed =>
-      'Could not verify. Please try again in a moment.';
+      'Couldn\'t verify. Please try again in a moment.';
 
   @override
   String get unlockViewAmounts => 'View amounts';
@@ -9736,7 +9749,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantErrAssist007 =>
-      'We couldn\'t check the key right now. Please try again shortly.';
+      'We couldn\'t check the key right now. Please try again in a moment.';
 
   @override
   String assistantErrAssist008(String min, String max) {
@@ -9752,11 +9765,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t connect to the server. Please try again in a moment.';
 
   @override
-  String get assistantErrOffline => 'You\'re offline.';
+  String get assistantErrOffline =>
+      'You\'re offline. Check your connection and try again.';
 
   @override
   String get assistantErrUnknown =>
-      'Something went wrong. Please try again shortly.';
+      'Something went wrong. Please try again in a moment.';
 
   @override
   String get assistantConsentReview => 'Review notice';
@@ -9810,7 +9824,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantChatCopied => 'Answer copied.';
 
   @override
-  String get assistantChatCopyFailed => 'Couldn\'t copy. Try again later.';
+  String get assistantChatCopyFailed =>
+      'Couldn\'t copy. Please try again in a moment.';
 
   @override
   String get assistantChatLoading => 'Loading the chat';
@@ -9897,15 +9912,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantChatErrAssist011 =>
-      'There are too many open chats right now. Please try again shortly.';
+      'There are too many open chats right now. Please try again in a moment.';
 
   @override
   String get assistantChatErrTooMany =>
-      'You\'re asking too quickly. Please try again shortly.';
+      'You\'re asking too quickly. Please try again in a moment.';
 
   @override
   String get assistantChatErrBusy =>
-      'Damda Chatbot is busy right now. Please try again shortly.';
+      'Damda Chatbot is busy right now. Please try again in a moment.';
 
   @override
   String get assistantChatErrConversationBusy =>
@@ -9917,7 +9932,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantChatErrRequest =>
-      'We couldn\'t send your question. Please try again shortly.';
+      'We couldn\'t send your question. Please try again in a moment.';
 
   @override
   String get assistantChatRetry => 'Ask again';

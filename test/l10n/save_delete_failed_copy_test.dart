@@ -2,7 +2,9 @@
 //
 // - en 은 "Couldn't …" 꼴 — "Could not" 은 쓰지 않는다.
 // - 꼬리가 붙으면 ko "잠시 뒤 다시 시도해주세요."(레포에서 더 많이 쓰는 쪽 — "잠시 뒤에" 아님) · en "Please try again in a moment."
-//   ("Try again later." 와 섞지 않는다).
+//   ("… later." · "… shortly." 와 섞지 않는다).
+// - 저장 · 삭제가 아닌 실패 글도 같다 — 레포 전체 en 에 "Try again later" · "try again shortly" · "Could not" 0건,
+//   ko 꼬리 "잠시 뒤 다시 시도해주세요." 인 글은 en 꼬리 "Please try again in a moment."(사용자 결정 2026-12-07 "모두 같은 꼬리로").
 // - 대상(the event · the notification settings …)을 밝히는 글은 대상을 남기고 꼴만 맞춘다.
 import 'dart:convert';
 import 'dart:io';
@@ -117,12 +119,53 @@ void main() {
   });
 
   test('망 오류 글 두 갈래 — 웹 assistant:error.offline · error.network 와 같다', () {
-    expect(ko['assistantErrOffline'], '인터넷에 연결돼 있지 않아요.');
-    expect(en['assistantErrOffline'], "You're offline.");
+    // 할 일을 붙인다 — "연결을 확인하고 다시 시도"(디자인시스템 요청 2026-12-07)
+    expect(ko['assistantErrOffline'], '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.');
+    expect(
+      en['assistantErrOffline'],
+      "You're offline. Check your connection and try again.",
+    );
     expect(ko['assistantErrNetwork'], '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
     expect(
       en['assistantErrNetwork'],
       "Couldn't connect to the server. Please try again in a moment.",
     );
+  });
+
+  group('실패 글 꼬리 — 레포 전체 하나(사용자 결정 2026-12-07 "모두 같은 꼬리로")', () {
+    test("en 에 'Try again later' · 'try again shortly' · 'Could not' 이 없다", () {
+      final bad = RegExp(
+        'try again later|try again shortly|could not',
+        caseSensitive: false,
+      );
+      expect([
+        for (final e in en.entries)
+          if (bad.hasMatch(e.value)) '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test(
+      "ko 꼬리 '잠시 뒤 다시 시도해주세요.' 인 글은 en 꼬리 'Please try again in a moment.'",
+      () {
+        final tails = [
+          for (final e in ko.entries)
+            if (e.value.endsWith('잠시 뒤 다시 시도해주세요.')) e.key,
+        ];
+        expect(tails.length, greaterThan(50));
+        expect([
+          for (final k in tails)
+            if (!en[k]!.endsWith('Please try again in a moment.'))
+              '$k: ${en[k]}',
+        ], isEmpty);
+      },
+    );
+
+    test("ko 에 '잠시 뒤에 다시' · '잠시 후 다시 시도' · '나중에 다시 시도' 가 없다", () {
+      final bad = RegExp('잠시 뒤에 다시|잠시 후 다시 시도|나중에 다시 시도');
+      expect([
+        for (final e in ko.entries)
+          if (bad.hasMatch(e.value)) '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
   });
 }
