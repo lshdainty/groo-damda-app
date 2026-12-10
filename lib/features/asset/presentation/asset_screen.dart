@@ -167,9 +167,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
     // 폰 구역 화면 — 순자산 요약 · 자산 묶음마다 화면 폭 흰 띠, 사이 8 은 회색 바닥(I-01 결정 3).
     // 첫 띠 위 · 마지막 띠 아래 틈은 없다(74) — 띠 사이에만 [PScreenBands.children] 이 8 을 낀다.
     final bands = <Widget>[
-      if (empty)
-        budgetBand([const AssetEmpty()])
-      else ...[
+      if (!empty) ...[
         budgetBand([
           AssetSummarySection(
             loading: assetsLoading || summaryLoading,
@@ -277,13 +275,33 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
             ref.read(savingGoalListProvider.future),
           ]);
         },
-        child: ListView(
-          padding: EdgeInsets.only(
-            // 떠 있는 하단 바 보상
-            bottom: bottomNavigationInset(context),
-          ),
-          children: PScreenBands.children(bands),
-        ),
+        child: empty
+            // 결과만 남은 화면 — 띠 하나 + 그 아래 회색 바닥이 아니라 흰 면 하나가 남은 높이를 채우고 결과는 그 세로
+            // 가운데(result-section.md "결과만 남은 화면 — 흰 면 위에" · 밤하늘 실패와 같다). 당겨서 새로 고침은 그대로 된다
+            ? PScreenBandBody(
+                key: const ValueKey('asset-empty-fill'),
+                child: CustomScrollView(
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        // 떠 있는 하단 바 보상 — 결과는 바 위 남은 자리의 가운데
+                        padding: EdgeInsets.only(
+                          bottom: bottomNavigationInset(context),
+                        ),
+                        child: const Center(child: AssetEmpty()),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : ListView(
+                padding: EdgeInsets.only(
+                  // 떠 있는 하단 바 보상
+                  bottom: bottomNavigationInset(context),
+                ),
+                children: PScreenBands.children(bands),
+              ),
       ),
     );
   }

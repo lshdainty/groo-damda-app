@@ -1778,10 +1778,17 @@ class TossPortfolioPage extends ConsumerWidget {
     final items = holdingsAsync.value?.items ?? const [];
     final comp = compositionOf(items, fx);
 
+    // 결과(실패 · 보유 0 · 환율 없음)만 남았다 — 흰 면이 남은 높이를 채운다(받아 둔 값이 있는 채 다시 받기 실패는 띠 한 줄 + 내용)
+    final resultOnly =
+        !holdingsAsync.refreshFailed &&
+        ((holdingsAsync.hasError && !holdingsAsync.hasValue) ||
+            (!(holdingsAsync.isLoading && !holdingsAsync.hasValue) &&
+                (items.isEmpty || comp == null)));
     Widget content;
     if (holdingsAsync.hasError && !holdingsAsync.hasValue) {
       content = StocksFailure(
-        title: l.stocksFailInvest,
+        title: l.stocksFailPortfolio,
+        size: PResultSize.large,
         retrying: holdingsAsync.isLoading,
         onRetry: () {
           ref.invalidate(tossAccountsProvider);
@@ -1804,7 +1811,7 @@ class TossPortfolioPage extends ConsumerWidget {
     } else if (items.isEmpty) {
       content = PResultSection(
         kind: PResultKind.empty,
-        size: PResultSize.medium,
+        size: PResultSize.large,
         icon: LucideIcons.wallet,
         title: l.stocksNoHoldings,
         headingLevel: 2,
@@ -1812,7 +1819,7 @@ class TossPortfolioPage extends ConsumerWidget {
     } else if (comp == null) {
       content = PResultSection(
         kind: PResultKind.empty,
-        size: PResultSize.medium,
+        size: PResultSize.large,
         icon: LucideIcons.chartPie,
         title: l.stocksPortfolioNeedsFx,
         headingLevel: 2,
@@ -1851,9 +1858,7 @@ class TossPortfolioPage extends ConsumerWidget {
           ),
         ),
       ),
-      body: ListView(
-        children: [PScreenSection(padding: EdgeInsets.zero, child: content)],
-      ),
+      body: portfolioPageBody(resultOnly: resultOnly, content: content),
     );
   }
 }

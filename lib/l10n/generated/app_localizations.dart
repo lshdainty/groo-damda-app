@@ -13699,6 +13699,12 @@ abstract class AppLocalizations {
   /// **'내 투자를 불러오지 못했어요'**
   String get stocksFailInvest;
 
+  /// No description provided for @stocksFailPortfolio.
+  ///
+  /// In ko, this message translates to:
+  /// **'포트폴리오 구성을 불러오지 못했어요'**
+  String get stocksFailPortfolio;
+
   /// No description provided for @stocksFailMarket.
   ///
   /// In ko, this message translates to:

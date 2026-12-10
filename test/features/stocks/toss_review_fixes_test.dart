@@ -31,6 +31,9 @@ import 'package:groo_damda_app/features/subscription/data/subscription_repositor
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations_ko.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart_donut.dart';
+import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
+import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
+import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import '../../support/overrides.dart';
 import '../../support/plain_text.dart';
@@ -512,6 +515,62 @@ void main() {
       expect(donut.valueFormatter!(8568000), '••••');
       expect(_tc('%'), findsNothing, reason: '범례 비중이 보이면 안 된다');
       expect(_t('••••'), findsWidgets);
+    });
+
+    // 판정 4 — 결과만 남은 화면은 띠 하나 + 회색 바닥이 아니라 흰 면이 남은 높이를 채우고 결과는 세로 가운데(large).
+    // 실패 제목은 웹과 같은 "포트폴리오 구성을 불러오지 못했어요"
+    Future<void> expectFilledResult(WidgetTester tester) async {
+      final body = find.byType(PScreenBandBody);
+      expect(body, findsOneWidget, reason: '흰 면 하나 — 띠 하나 + 바닥이 아니다');
+      final scaffold = tester.getRect(find.byType(Scaffold));
+      final top = PTopNavigation.heightOf(tester.element(body));
+      final rect = tester.getRect(body);
+      expect(rect.top, closeTo(scaffold.top + top, 0.5));
+      expect(rect.bottom, closeTo(scaffold.bottom, 0.5), reason: '남은 높이를 채운다');
+      final result = find.byType(PResultSection);
+      expect(tester.widget<PResultSection>(result).size, PResultSize.large);
+      expect(
+        tester.getCenter(result).dy,
+        closeTo(rect.center.dy, 1),
+        reason: '세로 가운데',
+      );
+    }
+
+    testWidgets('실패 — 흰 면이 남은 높이를 채우고 "포트폴리오 구성을 불러오지 못했어요"(large)', (
+      tester,
+    ) async {
+      await _tall(tester, h: 800);
+      await tester.pumpWidget(
+        _app(const TossPortfolioPage(), [
+          ..._base(),
+          tossHoldingsProvider.overrideWith(
+            (ref) async => throw Exception('서버 원문'),
+          ),
+        ]),
+      );
+      await _settle(tester);
+      expect(_t('포트폴리오 구성을 불러오지 못했어요'), findsOneWidget);
+      expect(_t('내 투자를 불러오지 못했어요'), findsNothing);
+      await expectFilledResult(tester);
+    });
+
+    testWidgets('보유 0 — 같은 꼴(흰 면 채움 · 세로 가운데 · large)', (tester) async {
+      await _tall(tester, h: 800);
+      await tester.pumpWidget(
+        _app(const TossPortfolioPage(), _base(holdings: _holdings(const []))),
+      );
+      await _settle(tester);
+      await expectFilledResult(tester);
+    });
+
+    testWidgets('도넛이 있으면 띠 하나(내용만큼) 그대로', (tester) async {
+      await _tall(tester, h: 800);
+      await tester.pumpWidget(
+        _app(const TossPortfolioPage(), _base(holdings: two())),
+      );
+      await _settle(tester);
+      expect(find.byType(PScreenBandBody), findsNothing);
+      expect(find.byType(PDonutChart), findsOneWidget);
     });
 
     testWidgets('가리지 않으면 비중이 보이고 도넛 가운데는 N종목', (tester) async {

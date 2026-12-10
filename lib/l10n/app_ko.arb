@@ -4543,6 +4543,7 @@
   },
   "stocksPortfolioNeedsFx": "환율을 불러오면 구성 비중을 볼 수 있어요",
   "stocksFailInvest": "내 투자를 불러오지 못했어요",
+  "stocksFailPortfolio": "포트폴리오 구성을 불러오지 못했어요",
   "stocksFailMarket": "시장 정보를 불러오지 못했어요",
   "stocksFailHoldings": "보유 종목을 불러오지 못했어요",
   "stocksFailWatch": "관심 종목을 불러오지 못했어요",

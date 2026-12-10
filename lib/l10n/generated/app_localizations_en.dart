@@ -8513,6 +8513,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stocksFailInvest => 'Couldn\'t load your investments';
 
   @override
+  String get stocksFailPortfolio => 'Couldn\'t load the portfolio breakdown';
+
+  @override
   String get stocksFailMarket => 'Couldn\'t load market info';
 
   @override
