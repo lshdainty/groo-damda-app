@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:dio/dio.dart';
 
 import 'package:groo_damda_app/core/format/format_locale.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
 /// 백엔드/네트워크 에러를 사용자 메시지로 변환할 수 있는 단일 형태.
@@ -87,13 +88,15 @@ class ApiException implements Exception {
         cause: e,
       );
     }
-    // 네트워크 무응답 — 서버 응답 자체가 없어 서버 메시지 불가, 로케일 문구.
+    // 네트워크 무응답 — 서버 응답 자체가 없어 서버 메시지 불가, 로케일 문구. 글은 망 오류 두 갈래([networkErrorText]) —
+    // 오프라인이면 "인터넷에 연결돼 있지 않아요. …", 아니면 "서버에 연결하지 못했어요. …". code 로 따로 글을 고르는 곳
+    // (쓰기 NO_RESPONSE 의 "확인하지 못했어요" 등)은 이 기본값을 쓰지 않는다.
     // 요청은 나갔는데 응답 전에 끊겼으면(응답 기다리다 시간 초과 · 받는 중 연결 끊김) 서버가 처리했을 수 있다 —
     // [kApiNoResponseCode] 로 가른다(쓰기는 "확인하지 못했어요" 쪽, 검수 M3 확장). 연결 자체를 못 했으면(연결 실패 ·
     // 연결 시간 초과 · 보내는 중 시간 초과) 서버에 닿지 않았다 — NETWORK(실패).
     return ApiException(
       code: _sentButNoResponse(e) ? kApiNoResponseCode : 'NETWORK',
-      message: _l().apiErrorNetwork,
+      message: networkErrorText(_l()),
       cause: e,
     );
   }
@@ -143,6 +146,18 @@ Never throwAsApiException(Object error, StackTrace stack) {
   }
   Error.throwWithStackTrace(error, stack);
 }
+
+/// 망 오류(서버에 닿지 못함 · 응답을 못 받음) 글 — 두 갈래. 기기가 오프라인이면([DeviceConnectivity.isOffline])
+/// "인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.", 아니면 "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.".
+/// 웹 offline · network 글과 같다. [ApiException.fromDio] 의 기본 message · 챗봇 · 가져오기 분석이 함께 쓴다.
+String networkErrorText(AppLocalizations l) =>
+    DeviceConnectivity.isOffline ? l.networkErrOffline : l.networkErrServer;
+
+/// [networkErrorText] 의 앞 문장만 — [다시 시도] 가 붙은 스낵바용(snackbar.md 글: 액션이 있으면 한 문장, 버튼과 같은 말을
+/// 되풀이하지 않는다). Callout + 액션은 두 문장 그대로 [networkErrorText] 를 쓴다.
+String networkErrorShortText(AppLocalizations l) => DeviceConnectivity.isOffline
+    ? l.networkErrOfflineShort
+    : l.networkErrServerShort;
 
 /// 지금 로케일의 문구 — 컨텍스트가 없는 곳이라 앱 로케일 설정으로 고른다(영어를 고른 경우만 en, 아니면 ko).
 AppLocalizations _l() =>

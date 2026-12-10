@@ -105,7 +105,7 @@ class LedgerMonthNav extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPick,
-    required this.onOpenFilter,
+    this.onOpenFilter,
     this.onAddTx,
     this.showMonth = true,
     this.filterOn = false,
@@ -116,7 +116,9 @@ class LedgerMonthNav extends StatelessWidget {
 
   /// 달 글을 누르면 — 연 | 월 휠 시트(‹ › 는 없다, 10-29).
   final VoidCallback onPick;
-  final VoidCallback onOpenFilter;
+
+  /// 거르기 시트 — 비우면 단추를 두지 않는다(목록을 받지 못했으면 거를 것이 없다 — 할 일 실패).
+  final VoidCallback? onOpenFilter;
 
   /// 오른쪽 [+] — 비우면 두지 않는다(할 일은 떠 있는 [+] 가 맡는다).
   final VoidCallback? onAddTx;
@@ -208,27 +210,28 @@ class LedgerMonthNav extends StatelessWidget {
             else
               const Spacer(),
             // 걸린 조건의 개수는 배지로 말하지 않는다 — 가계부는 아래 칩 줄이, 할 일은 알림 점 하나가 말한다.
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                PButton.icon(
-                  icon: LucideIcons.slidersHorizontal,
-                  semanticLabel: filterOn ? l.tdmFilterOn : l.expFilter,
-                  variant: PButtonVariant.ghost,
-                  onPressed: onOpenFilter,
-                ),
-                if (filterOn)
-                  const Positioned.fill(
-                    child: IgnorePointer(
-                      child: Center(
-                        child: PNotificationBadge(
-                          child: SizedBox.square(dimension: PSpacing.x4_5),
+            if (onOpenFilter != null)
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  PButton.icon(
+                    icon: LucideIcons.slidersHorizontal,
+                    semanticLabel: filterOn ? l.tdmFilterOn : l.expFilter,
+                    variant: PButtonVariant.ghost,
+                    onPressed: onOpenFilter,
+                  ),
+                  if (filterOn)
+                    const Positioned.fill(
+                      child: IgnorePointer(
+                        child: Center(
+                          child: PNotificationBadge(
+                            child: SizedBox.square(dimension: PSpacing.x4_5),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
             if (onAddTx != null)
               PButton.icon(
                 icon: LucideIcons.plus,

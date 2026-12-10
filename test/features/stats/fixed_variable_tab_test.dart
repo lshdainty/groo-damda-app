@@ -18,8 +18,10 @@ import 'package:groo_damda_app/features/stats/domain/stats_models.dart';
 import 'package:groo_damda_app/features/stats/presentation/fixed_bulk_page.dart';
 import 'package:groo_damda_app/features/stats/presentation/fixed_variable_tab.dart';
 import 'package:groo_damda_app/features/stats/presentation/stats_model.dart';
+import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 
 const _range = (startDate: '2026-10-01', endDate: '2026-10-31');
 final _period = StatsPeriod(
@@ -67,8 +69,10 @@ Future<void> _pump(
   RangeSummary summary, {
   double width = 360,
   bool dark = false,
+  bool trendFail = false,
+  double height = 2000,
 }) async {
-  tester.view.physicalSize = Size(width * 3, 6000);
+  tester.view.physicalSize = Size(width * 3, height * 3);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -76,17 +80,19 @@ Future<void> _pump(
       overrides: [
         rangeSummaryProvider(_range).overrideWith((ref) async => summary),
         monthlyTrendProvider(6).overrideWith(
-          (ref) async => [
-            for (final m in [5, 6, 7, 8, 9, 10])
-              MonthlyTrend(
-                year: 2026,
-                month: m,
-                totalIncome: 3200000,
-                totalExpense: 1400000 + m * 1000,
-                fixedIncome: 3200000,
-                fixedExpense: 892000,
-              ),
-          ],
+          (ref) async => trendFail
+              ? throw Exception('x')
+              : [
+                  for (final m in [5, 6, 7, 8, 9, 10])
+                    MonthlyTrend(
+                      year: 2026,
+                      month: m,
+                      totalIncome: 3200000,
+                      totalExpense: 1400000 + m * 1000,
+                      fixedIncome: 3200000,
+                      fixedExpense: 892000,
+                    ),
+                ],
         ),
         categoriesProvider.overrideWith(
           (ref) async => const [
@@ -116,7 +122,29 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// 지출 · 수입 고르기(고정 추이 머리 오른쪽).
+final _kindSegmented = find.byWidgetPredicate(
+  (w) => w is PSegmentedControl && w.semanticLabel == '지출 또는 수입',
+);
+
 void main() {
+  setUpAll(loadOfflineShotFonts);
+
+  testWidgets('고정 추이를 받지 못하면 지출 · 수입 고르기도 걷는다 — 실패 한 벌 + [다시 시도] 만', (
+    tester,
+  ) async {
+    await _pump(tester, _summary(), trendFail: true, height: 1100);
+    await offlineShotScreen(tester, 'app_stats_fixed_trend_failed');
+    expect(findText('고정 · 변동 내용을 불러오지 못했어요'), findsOneWidget);
+    expect(_kindSegmented, findsNothing, reason: '실패한 추이만 나누는 고르기가 남았다');
+    expect(findText('다시 시도'), findsOneWidget);
+  });
+
+  testWidgets('고정 추이를 받으면 지출 · 수입 고르기가 있다', (tester) async {
+    await _pump(tester, _summary());
+    expect(_kindSegmented, findsOneWidget);
+  });
+
   testWidgets('지출·수입의 전체 · 고정 · 고정 제외 금액과 비율이 나온다', (tester) async {
     await _pump(tester, _summary());
 

@@ -177,24 +177,25 @@ class _MemoScreenState extends ConsumerState<MemoScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // 검색칸 — 밑줄형 large. 흰 면 안 위 4 · 좌우 24
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              PSpacing.globalGutter,
-                              PSpacing.x1,
-                              PSpacing.globalGutter,
-                              0,
+                          // 검색칸 — 밑줄형 large. 흰 면 안 위 4 · 좌우 24. 메모를 받지 못했으면 찾을 목록이 없다 — 실패 한 벌만 남긴다
+                          if (!failed)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                PSpacing.globalGutter,
+                                PSpacing.x1,
+                                PSpacing.globalGutter,
+                                0,
+                              ),
+                              child: PInput(
+                                variant: PInputVariant.underline,
+                                placeholder: l.memoSearchHint,
+                                semanticLabel: l.memoSearchHint,
+                                prefixIcon: LucideIcons.search,
+                                clearable: true,
+                                textInputAction: TextInputAction.search,
+                                onChanged: (v) => setState(() => _query = v),
+                              ),
                             ),
-                            child: PInput(
-                              variant: PInputVariant.underline,
-                              placeholder: l.memoSearchHint,
-                              semanticLabel: l.memoSearchHint,
-                              prefixIcon: LucideIcons.search,
-                              clearable: true,
-                              textInputAction: TextInputAction.search,
-                              onChanged: (v) => setState(() => _query = v),
-                            ),
-                          ),
                           if (!failed && !loading && all!.isNotEmpty)
                             // 칩 줄 — 위 12 · 아래 4. 한 줄로 가로로 밀린다
                             Padding(

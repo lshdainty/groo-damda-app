@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart' show Scaffold;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -47,4 +48,28 @@ Future<void> loadOfflineShotFonts() async {
     final bytes = await rootBundle.load('$pkg/$asset');
     await (FontLoader('$pkg/$family')..addFont(Future.value(bytes))).load();
   }
+}
+
+/// 화면 한 장 — [of](기본: 맨 앞 [Scaffold])를 담은 가장 가까운 그림 경계(길 하나)를 찍는다. 시험 화면을
+/// [offlineShotKey] 로 감싸지 않은 하네스(`pumpApp` 등)에서도 쓴다. 이름 · 폴더 규칙은 [offlineShot] 과 같다.
+Future<void> offlineShotScreen(
+  WidgetTester tester,
+  String name, {
+  Finder? of,
+}) async {
+  final out = offlineShotOut;
+  if (out == null) return;
+  Directory(out).createSync(recursive: true);
+  RenderObject? ro = tester.renderObject((of ?? find.byType(Scaffold)).first);
+  while (ro != null && ro is! RenderRepaintBoundary) {
+    ro = ro.parent;
+  }
+  final boundary = ro! as RenderRepaintBoundary;
+  await tester.runAsync(() async {
+    final img = await boundary.toImage(pixelRatio: 2);
+    final bytes = (await img.toByteData(format: ui.ImageByteFormat.png))!;
+    File(
+      '$out/${name}_$offlineShotTag.png',
+    ).writeAsBytesSync(bytes.buffer.asUint8List());
+  });
 }

@@ -6439,14 +6439,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importAnalyzeFailed => 'Couldn\'t read the file.';
 
   @override
-  String get importAnalyzeOffline =>
-      'You\'re offline. Check your connection and try again.';
-
-  @override
-  String get importAnalyzeNetwork =>
-      'Couldn\'t connect to the server. Please try again in a moment.';
-
-  @override
   String get importBadgeError => 'Error';
 
   @override
@@ -8104,6 +8096,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t complete the request. Please try again in a moment.';
 
   @override
+  String get networkErrOffline =>
+      'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get networkErrServer =>
+      'Couldn\'t connect to the server. Please try again in a moment.';
+
+  @override
+  String get networkErrOfflineShort => 'You\'re offline.';
+
+  @override
+  String get networkErrServerShort => 'Couldn\'t connect to the server.';
+
+  @override
   String get dsInfiniteListError => 'Couldn\'t load more.';
 
   @override
@@ -8123,10 +8129,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardListEnd => 'You\'ve seen all the cards.';
-
-  @override
-  String get apiErrorNetwork =>
-      'The network connection is unstable. Please try again in a moment.';
 
   @override
   String get txmCalendarToggle => 'Month calendar';
@@ -9768,14 +9770,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantErrAssist012 =>
       'The notice has changed. Please read it and agree again.';
-
-  @override
-  String get assistantErrNetwork =>
-      'Couldn\'t connect to the server. Please try again in a moment.';
-
-  @override
-  String get assistantErrOffline =>
-      'You\'re offline. Check your connection and try again.';
 
   @override
   String get assistantErrUnknown =>

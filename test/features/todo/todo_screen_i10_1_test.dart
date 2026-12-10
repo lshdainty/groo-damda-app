@@ -41,6 +41,7 @@ import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/widgets/p_day_group.dart';
 import 'package:groo_damda_app/shared/ds/divider/p_divider.dart';
 import 'package:groo_damda_app/shared/scroll/hold_ids.dart';
+import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
 import 'todo_test_support.dart';
 
@@ -111,6 +112,7 @@ Future<void> _pickMonth(
 
 void main() {
   setUpAll(loadRealFonts);
+  setUpAll(loadOfflineShotFonts);
 
   test('시험 날짜 규칙 — 어느 날 돌려도 같은 달 · 오늘과 다른 주 · 달 안(말일 · 첫날 포함)', () {
     for (
@@ -1250,6 +1252,31 @@ void main() {
       await tester.tap(findText('다시 시도'));
       await tester.pumpAndSettle();
       expect(repo.listReads, greaterThan(before));
+    });
+
+    testWidgets('실패 — 거르기 단추도 걷는다(받아 온 할 일을 거른다), 달 이동은 남는다', (tester) async {
+      await pumpApp(
+        tester,
+        const TodoScreen(),
+        overrides: todoOverrides(listError: true),
+      );
+      await offlineShotScreen(tester, 'app_todo_failed');
+      expect(
+        find.byIcon(LucideIcons.slidersHorizontal),
+        findsNothing,
+        reason: '실패한 목록만 거르는 단추가 남았다',
+      );
+      expect(findText('${_now.year}년 ${_now.month}월'), findsOneWidget);
+      expect(findText('다시 시도'), findsOneWidget);
+    });
+
+    testWidgets('받아 오면 거르기 단추가 있다', (tester) async {
+      await pumpApp(
+        tester,
+        const TodoScreen(),
+        overrides: todoOverrides(todos: _basic()),
+      );
+      expect(find.byIcon(LucideIcons.slidersHorizontal), findsOneWidget);
     });
   });
 

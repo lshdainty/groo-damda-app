@@ -24,9 +24,11 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_parent_item.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
+import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import '../../support/line_breaks.dart';
+import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
 
 class _FakeRepo extends ExpenseRepository {
@@ -214,6 +216,8 @@ Finder get _sheetField => find.descendant(
 String? _focusLabel() => FocusManager.instance.primaryFocus?.debugLabel;
 
 void main() {
+  setUpAll(loadOfflineShotFonts);
+
   testWidgets('목록 — 탭 개수 · 목록 제목 · 줄 어디에도 ⋮ 가 없고 꺾쇠 단추 이름은 고정', (tester) async {
     await _open(tester);
     // 탭 글은 이름만 — 개수는 목록 제목이 말한다
@@ -582,6 +586,16 @@ void main() {
     expect(find.byType(PResultSection), findsOneWidget);
     expect(_t('카테고리를 불러오지 못했어요'), findsOneWidget);
     expect(_tc('boom'), findsNothing);
+    expect(_t('다시 시도'), findsOneWidget);
+  });
+
+  testWidgets('실패 — 지출 · 수입 탭과 검색칸도 걷는다(받아 온 카테고리를 나누고 거르는 컨트롤)', (
+    tester,
+  ) async {
+    await _open(tester, loader: () async => throw Exception('boom'));
+    await offlineShotScreen(tester, 'app_category_failed');
+    expect(find.byType(PTabs<int>), findsNothing, reason: '실패한 목록을 나누는 탭이 남았다');
+    expect(find.byType(PInput), findsNothing, reason: '실패한 목록을 거르는 검색칸이 남았다');
     expect(_t('다시 시도'), findsOneWidget);
   });
 

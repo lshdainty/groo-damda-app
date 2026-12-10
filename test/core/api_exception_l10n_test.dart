@@ -1,9 +1,12 @@
 // 서버 문장이 없을 때의 폴백 — 영어 상수 · 코드가 섞인 문장 대신 로케일 문구(03F-011a). 코드는 code 에만 있다.
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/core/network/api_exception.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 
 DioException _e({Response<dynamic>? res}) => DioException(
   requestOptions: RequestOptions(path: '/x'),
@@ -11,13 +14,17 @@ DioException _e({Response<dynamic>? res}) => DioException(
 );
 
 void main() {
-  tearDown(() => Intl.defaultLocale = null);
+  tearDown(() {
+    Intl.defaultLocale = null;
+    DeviceConnectivity.debugOffline = false;
+  });
 
   test('한국어 — 네트워크 · 비JSON 502 · message 없는 JSON', () {
     Intl.defaultLocale = 'ko';
     final net = ApiException.fromDio(_e());
     expect(net.code, 'NETWORK');
-    expect(net.message, '네트워크 연결이 불안정해요. 잠시 뒤 다시 시도해주세요.');
+    // 기기는 온라인인데 서버에 닿지 못했다 — 망 오류 서버 갈래
+    expect(net.message, '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
     final bad = ApiException.fromDio(
       _e(
         res: Response(
@@ -65,8 +72,59 @@ void main() {
     Intl.defaultLocale = 'en';
     expect(
       ApiException.fromDio(_e()).message,
-      'The network connection is unstable. Please try again in a moment.',
+      "Couldn't connect to the server. Please try again in a moment.",
     );
+    DeviceConnectivity.debugOffline = true;
+    expect(
+      ApiException.fromDio(_e()).message,
+      "You're offline. Check your connection and try again.",
+    );
+  });
+
+  group('응답 없음(NETWORK · NO_RESPONSE)의 기본 글은 망 오류 두 갈래', () {
+    DioException timeout() => DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      type: DioExceptionType.receiveTimeout,
+    );
+
+    test('오프라인이면 오프라인 글 — 연결 실패 · 응답 기다리다 끊김 모두', () {
+      Intl.defaultLocale = 'ko';
+      DeviceConnectivity.debugOffline = true;
+      for (final e in [_e(), timeout()]) {
+        final x = ApiException.fromDio(e);
+        expect(x.message, '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.');
+      }
+    });
+
+    test(
+      '온라인인데 서버에 닿지 못했거나 응답을 못 받았으면 서버 글 — code 는 그대로(NETWORK · NO_RESPONSE)',
+      () {
+        Intl.defaultLocale = 'ko';
+        final net = ApiException.fromDio(_e());
+        final noResponse = ApiException.fromDio(timeout());
+        expect(net.code, 'NETWORK');
+        expect(noResponse.code, kApiNoResponseCode);
+        for (final x in [net, noResponse]) {
+          expect(x.message, '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
+        }
+      },
+    );
+
+    test('옛 키(네트워크 불안정 글)는 arb · 생성 파일 · 코드 어디에도 없다', () {
+      // 이 파일에 이름이 그대로 적히지 않게 이어 붙인다
+      const old =
+          'apiError'
+          'Network';
+      final hits = <String>[];
+      for (final dir in ['lib', 'test']) {
+        for (final f in Directory(dir).listSync(recursive: true)) {
+          if (f is! File) continue;
+          if (!f.path.endsWith('.dart') && !f.path.endsWith('.arb')) continue;
+          if (f.readAsStringSync().contains(old)) hits.add(f.path);
+        }
+      }
+      expect(hits, isEmpty);
+    });
   });
 
   test('서버가 준 문장은 그대로', () {

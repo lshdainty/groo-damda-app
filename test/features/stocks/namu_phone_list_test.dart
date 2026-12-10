@@ -1,11 +1,15 @@
 // 나무 폰 화면(I-13 13-3) — 토스와 같은 띠 틀, 국내 · 해외 한 목록, 상세 · 포트폴리오 페이지, 관심 시세 호출.
 import 'dart:async';
 
+import 'package:dio/dio.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/core/network/dio_provider.dart';
 import 'package:groo_damda_app/features/stocks/application/namu_providers.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
@@ -20,6 +24,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/features/stocks/presentation/chart_web_view.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart_donut.dart';
+import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
@@ -110,6 +115,7 @@ Future<void> _pump(
   bool quotesFail = false,
   bool executionsFail = false,
   Future<List<StockMasterItem>> Function(String q)? search,
+  List<Override> extra = const [],
 }) async {
   quotesAsked.clear();
   detailAsked.clear();
@@ -215,6 +221,7 @@ Future<void> _pump(
                   ),
                 ],
         ),
+        ...extra,
       ],
       child: MaterialApp(
         theme: GrooTheme.light(),
@@ -237,6 +244,44 @@ Future<void> _pump(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
+}
+
+/// 차트 기간 칩(1일 · 1주 · 1개월 · 3개월 · 1년).
+final _periodChips = find.byWidgetPredicate(
+  (w) => w is PSegmentedControl && w.semanticLabel == '종목 상세',
+);
+
+ResponseBody _status(int code) => ResponseBody.fromString(
+  '{}',
+  code,
+  headers: {
+    Headers.contentTypeHeader: [Headers.jsonContentType],
+  },
+);
+
+/// 차트 토큰을 받는 Dio — [respond] 가 null 이면 답하지 않는다(여는 중에 머문다).
+Override _chartDio(ResponseBody Function(RequestOptions)? respond) =>
+    dioProvider.overrideWith(
+      (ref) async => Dio()..httpClientAdapter = _ChartAdapter(respond),
+    );
+
+class _ChartAdapter implements HttpClientAdapter {
+  _ChartAdapter(this.respond);
+  final ResponseBody Function(RequestOptions)? respond;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    final r = respond;
+    if (r == null) return Completer<ResponseBody>().future;
+    return Future.value(r(options));
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 void main() {
@@ -641,6 +686,47 @@ void main() {
         expect(findTextContaining('—'), findsNothing);
       },
     );
+
+    testWidgets('H5 검색이 실패하면 기간 칩(1일 · 1주 …)도 걷는다 — 바꿀 차트가 없다, [다시 시도] 하나만', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        home: const NamuStockDetailPage(symbol: 'ZZUS'),
+        size: const Size(360, 1200),
+        search: (_) async => throw StateError('x'),
+      );
+      await tester.pump(const Duration(seconds: 11));
+      await offlineShot(tester, 'app_namu_detail_market_failed');
+      expect(_t('기본 정보를 불러오지 못했어요'), findsOneWidget);
+      expect(_periodChips, findsNothing, reason: '실패 안내 아래 기간 칩이 홀로 남았다');
+      expect(_t('1주'), findsNothing);
+      expect(_t('다시 시도'), findsOneWidget);
+    });
+
+    testWidgets('차트가 열리지 못하면 기간 칩도 걷는다 — 차트 실패 한 문장 + [다시 시도]', (tester) async {
+      await _pump(
+        tester,
+        home: const NamuStockDetailPage(symbol: 'ZZ0001'),
+        size: const Size(360, 1200),
+        extra: [_chartDio((_) => _status(500))],
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await offlineShot(tester, 'app_namu_detail_chart_failed');
+      expect(_t('차트를 불러오지 못했어요.'), findsOneWidget);
+      expect(_periodChips, findsNothing, reason: '차트 실패 아래 기간 칩이 홀로 남았다');
+    });
+
+    testWidgets('차트를 여는 중이면 기간 칩이 있다', (tester) async {
+      await _pump(
+        tester,
+        home: const NamuStockDetailPage(symbol: 'ZZ0001'),
+        size: const Size(360, 1200),
+        extra: [_chartDio(null)],
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(_periodChips, findsOneWidget);
+    });
 
     testWidgets('M4 시세 실패는 실패 한 벌 + [다시 시도]', (tester) async {
       await _pump(

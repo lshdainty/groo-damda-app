@@ -477,8 +477,9 @@ class _MonthlyStackState extends ConsumerState<_MonthlyStack> {
     final trendAsync = useRange ? null : ref.watch(monthlyTrendProvider(6));
     final isExpense = _kind == _Kind.expense;
     if (trendAsync != null && trendAsync.hasError && trendAsync.value == null) {
+      // 지출 · 수입 고르기는 실패한 이 추이만 나눠 보인다 — 실패면 함께 걷고 [다시 시도] 하나만 남긴다
       return statsFailureSection(
-        header: head,
+        header: BudgetHead(title: l.statsFixedTrendTitle),
         title: l.statsLoadFailedFixed,
         retrying: trendAsync.isLoading,
         onRetry: () => ref.invalidate(monthlyTrendProvider(6)),

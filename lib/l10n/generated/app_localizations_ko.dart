@@ -6050,12 +6050,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importAnalyzeFailed => '파일을 읽지 못했어요.';
 
   @override
-  String get importAnalyzeOffline => '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.';
-
-  @override
-  String get importAnalyzeNetwork => '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.';
-
-  @override
   String get importBadgeError => '오류';
 
   @override
@@ -7610,6 +7604,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get apiErrorServer => '요청을 처리하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
+  String get networkErrOffline => '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.';
+
+  @override
+  String get networkErrServer => '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
+  String get networkErrOfflineShort => '인터넷에 연결돼 있지 않아요.';
+
+  @override
+  String get networkErrServerShort => '서버에 연결하지 못했어요.';
+
+  @override
   String get dsInfiniteListError => '더 불러오지 못했어요.';
 
   @override
@@ -7629,9 +7635,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cardListEnd => '카드를 모두 봤어요.';
-
-  @override
-  String get apiErrorNetwork => '네트워크 연결이 불안정해요. 잠시 뒤 다시 시도해주세요.';
 
   @override
   String get txmCalendarToggle => '월 달력';
@@ -9199,12 +9202,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get assistantErrAssist012 => '안내가 바뀌었어요. 다시 읽고 동의해주세요.';
-
-  @override
-  String get assistantErrNetwork => '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.';
-
-  @override
-  String get assistantErrOffline => '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.';
 
   @override
   String get assistantErrUnknown => '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';

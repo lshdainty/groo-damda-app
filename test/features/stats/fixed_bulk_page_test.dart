@@ -13,11 +13,13 @@ import 'package:groo_damda_app/features/expense/data/expense_repository.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/stats/presentation/fixed_bulk_page.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 
+import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
 
 const _range = (startDate: '2026-10-01', endDate: '2026-10-31');
@@ -86,6 +88,8 @@ class _ApplyRepo extends ExpenseRepository {
 }
 
 void main() {
+  setUpAll(loadOfflineShotFonts);
+
   testWidgets('상단 바 ← + 제목, 바닥 버튼 하나(0건이면 막힘), 시트가 아니다', (tester) async {
     await _pump(tester);
     expect(tester.takeException(), isNull);
@@ -124,6 +128,27 @@ void main() {
     expect(findText('다시 시도'), findsOneWidget);
     expect(findTextContaining('정리할 거래가 없어요'), findsNothing);
     expect(findTextContaining('server error'), findsNothing);
+  });
+
+  testWidgets('불러오지 못하면 지출 · 수입 / 고정 · 변동 고르기도 걷는다 — 실패 상자 + [다시 시도] 만', (
+    tester,
+  ) async {
+    await _pump(tester, fail: true);
+    await offlineShotScreen(tester, 'app_stats_fixed_bulk_failed');
+    expect(
+      find.byWidgetPredicate((w) => w is PSegmentedControl),
+      findsNothing,
+      reason: '실패한 거래 목록만 바꾸는 고르기가 남았다',
+    );
+    expect(findText('다시 시도'), findsOneWidget);
+  });
+
+  testWidgets('받으면 고르기 둘이 있다', (tester) async {
+    await _pump(tester);
+    expect(
+      find.byWidgetPredicate((w) => w is PSegmentedControl),
+      findsNWidgets(2),
+    );
   });
 
   testWidgets('적용이 실패하면 페이지는 그대로, 맨 위에 우리 글 Callout, 요청은 silent', (
