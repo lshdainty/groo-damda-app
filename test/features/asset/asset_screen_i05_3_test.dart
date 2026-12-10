@@ -30,6 +30,8 @@ import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/progress/p_progress.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
+import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
+import 'package:groo_damda_app/shared/ds/bottom_navigation/p_bottom_navigation.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
 
@@ -487,7 +489,31 @@ void main() {
       expect(rs.primaryAction?.label, '계좌 · 카드 관리로 가기');
       expect(findPlain('아직 등록된 자산이 없어요'), findsOneWidget);
       expect(findPlain('설정 → 계좌 · 카드 관리에서 추가할 수 있어요.'), findsOneWidget);
-      expect(_bands, findsOneWidget);
+    });
+
+    // 판정 4 — 결과만 남은 화면은 띠 하나 + 그 아래 회색 바닥이 아니라 흰 면 하나가 남은 높이를 채우고 결과는 세로 가운데
+    testWidgets('흰 면 하나가 남은 높이를 채우고 결과는 그 세로 가운데 — 띠 하나 + 바닥이 아니다', (
+      tester,
+    ) async {
+      await _pump(tester, assets: () async => const []);
+      expect(_bands, findsNothing, reason: '띠를 쌓지 않는다');
+      final body = find.byType(PScreenBandBody);
+      expect(body, findsOneWidget);
+      final screen = tester.getRect(find.byType(AssetScreen));
+      final rect = tester.getRect(body);
+      expect(rect.top, closeTo(screen.top, 0.5));
+      expect(rect.bottom, closeTo(screen.bottom, 0.5), reason: '남은 높이를 채운다');
+      final surface = tester.widget<ColoredBox>(
+        find.descendant(of: body, matching: find.byType(ColoredBox)).first,
+      );
+      final ctx = tester.element(body);
+      expect(surface.color, ctx.colors.bgLayerDefault);
+      final inset = bottomNavigationInset(ctx);
+      expect(
+        tester.getCenter(find.byType(PResultSection)).dy,
+        closeTo((rect.top + rect.bottom - inset) / 2, 1),
+        reason: '떠 있는 하단 바 위 남은 자리의 세로 가운데',
+      );
     });
   });
 

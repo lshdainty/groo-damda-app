@@ -4237,6 +4237,7 @@
   },
   "stocksPortfolioNeedsFx": "Load the exchange rate to see the breakdown",
   "stocksFailInvest": "Couldn't load your investments",
+  "stocksFailPortfolio": "Couldn't load the portfolio breakdown",
   "stocksFailMarket": "Couldn't load market info",
   "stocksFailHoldings": "Couldn't load your holdings",
   "stocksFailWatch": "Couldn't load your watchlist",

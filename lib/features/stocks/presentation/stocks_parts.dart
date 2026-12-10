@@ -19,6 +19,7 @@ import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
+import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
@@ -189,9 +190,13 @@ class StocksFailure extends StatelessWidget {
     required this.onRetry,
     this.description,
     this.retrying = false,
+    this.size = PResultSize.medium,
   });
   final String title;
   final VoidCallback onRetry;
+
+  /// 구역 안은 medium(기본). 결과만 남은 화면(포트폴리오 구성 페이지)은 화면 전체 결과라 large(result-section.md).
+  final PResultSize size;
 
   /// 실패 뒤 다시 받는 중 — [다시 시도] 에 진행 원(skeleton.md:139).
   final bool retrying;
@@ -206,7 +211,7 @@ class StocksFailure extends StatelessWidget {
       color: context.colors.bgLayerDefault,
       child: PResultSection(
         kind: PResultKind.failure,
-        size: PResultSize.medium,
+        size: size,
         title: title,
         description: description ?? l.stocksFailDesc,
         primaryAction: PResultAction(
@@ -617,3 +622,23 @@ class _StocksKeepAliveState extends State<StocksKeepAlive>
     return widget.child;
   }
 }
+
+/// 포트폴리오 구성 페이지 본문 — 결과(실패 · 보유 0 · 환율 없음)만 남으면 띠 하나 + 그 아래 회색 바닥이 아니라 흰 면 하나가
+/// 남은 높이를 채우고 결과는 그 세로 가운데에 선다(result-section.md "결과만 남은 화면 — 흰 면 위에" · 밤하늘 실패와 같다).
+/// 도넛이 있으면 띠 하나(내용만큼) 그대로다.
+Widget portfolioPageBody({required bool resultOnly, required Widget content}) =>
+    resultOnly
+    ? PScreenBandBody(
+        key: const ValueKey('portfolio-result-only'),
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: content),
+            ),
+          ],
+        ),
+      )
+    : ListView(
+        children: [PScreenSection(padding: EdgeInsets.zero, child: content)],
+      );

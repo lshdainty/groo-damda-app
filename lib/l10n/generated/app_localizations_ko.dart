@@ -7998,6 +7998,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksFailInvest => '내 투자를 불러오지 못했어요';
 
   @override
+  String get stocksFailPortfolio => '포트폴리오 구성을 불러오지 못했어요';
+
+  @override
   String get stocksFailMarket => '시장 정보를 불러오지 못했어요';
 
   @override

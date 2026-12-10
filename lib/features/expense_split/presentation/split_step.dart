@@ -575,6 +575,62 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
     final showReconcile = _reconcileMode && remainder != 0;
     final over = remainder < 0;
 
+    final source = PList(
+      semanticLabel: l.expSplitSourceNote,
+      children: [
+        PListItem(
+          key: const ValueKey('split-source'),
+          title: srcName,
+          prefix: _tile(context, srcCat, srcFg),
+          detail: _reconcileMode && _totalChanged ? null : l.expSplitSourceNote,
+          detailChild: _reconcileMode && _totalChanged
+              ? Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: txMoney(_recordedTotal, masked),
+                        style: const TextStyle(
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                      TextSpan(text: ' → ${txMoney(_totalAbs, masked)}'),
+                    ],
+                  ),
+                  semanticsLabel:
+                      '${l.expSplitOldTotal(txMoney(_recordedTotal, masked))} → ${txMoney(_totalAbs, masked)}',
+                )
+              : null,
+          suffix: PListValue.amount(
+            krwSigned(_totalAbs, masked, sign: sign, unit: true),
+            style: TextStyle(
+              color: c.fgNeutral,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    );
+
+    // 카테고리를 받지 못하면 줄마다 이름 · 아이콘을 그릴 수 없다 — 줄을 "…" 로 남기지 않고 이 단계 본문 자리를 실패로
+    // 바꾼다. 머리(← · 원 거래 줄)는 남기고, 나눈 금액 · 입력한 값은 상태로 들고 있다가 다시 시도가 성공하면 그대로
+    // 보인다. 그동안 [저장] 은 누를 수 없다.
+    if (catsAsync.loadFailed) {
+      return _frame(
+        l,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [source, _categoryFailure(l, catsAsync.loadRetrying)],
+        ),
+        footerRow: PButton(
+          key: const ValueKey('split-save'),
+          label: l.actionSave,
+          size: PButtonSize.large,
+          onPressed: null,
+        ),
+      );
+    }
+
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -590,44 +646,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
               ),
             ),
           ),
-        PList(
-          semanticLabel: l.expSplitSourceNote,
-          children: [
-            PListItem(
-              key: const ValueKey('split-source'),
-              title: srcName,
-              prefix: _tile(context, srcCat, srcFg),
-              detail: _reconcileMode && _totalChanged
-                  ? null
-                  : l.expSplitSourceNote,
-              detailChild: _reconcileMode && _totalChanged
-                  ? Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: txMoney(_recordedTotal, masked),
-                            style: const TextStyle(
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                          TextSpan(text: ' → ${txMoney(_totalAbs, masked)}'),
-                        ],
-                      ),
-                      semanticsLabel:
-                          '${l.expSplitOldTotal(txMoney(_recordedTotal, masked))} → ${txMoney(_totalAbs, masked)}',
-                    )
-                  : null,
-              suffix: PListValue.amount(
-                krwSigned(_totalAbs, masked, sign: sign, unit: true),
-                style: TextStyle(
-                  color: c.fgNeutral,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ],
-        ),
+        source,
         if (showReconcile)
           TxStatusSlot(
             child: PCallout(
@@ -731,6 +750,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
               ),
             ),
           PButton(
+            key: const ValueKey('split-save'),
             label: l.actionSave,
             size: PButtonSize.large,
             loading: _submitting,
@@ -740,6 +760,20 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
       ),
     );
   }
+
+  /// 카테고리 질의 실패 — 목록 단계 · 항목 단계가 같은 질의라 같은 실패를 보인다. 다시 시도는 그 질의만 다시 받는다.
+  Widget _categoryFailure(AppLocalizations l, bool retrying) => PResultSection(
+    key: const ValueKey('split-category-failure'),
+    kind: PResultKind.failure,
+    size: PResultSize.medium,
+    title: l.presetCategoryLoadFailed,
+    description: l.dashFailDesc,
+    primaryAction: PResultAction(
+      label: l.actionRetry,
+      loading: retrying,
+      onPressed: () => ref.invalidate(categoriesProvider),
+    ),
+  );
 
   /// 바닥 버튼 바로 위 한 줄 — 0 이면 확인 아이콘 + "0원", 모자라면 경고 + "{금액}원 모자라요", 넘치면 "{금액}원 넘쳐요".
   Widget _remainRow(AppLocalizations l, int remainder, bool masked) {
@@ -844,7 +878,8 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
     final masked = ref
         .watch(maskFlagsProvider('ledger.txDetail'))
         .ofType(_e.expenseType);
-    final cats = ref.watch(categoriesProvider).value;
+    final catsAsync = ref.watch(categoriesProvider);
+    final cats = catsAsync.value;
     final index = _item!;
     final catName = _itemCat == null
         ? null
@@ -868,83 +903,88 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
       headerAction: StepDoneButton(label: l.actionDone, onPressed: _doneItem),
       flushBody: true,
       scrollFog: true,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PickerRow(
-            title: l.expCategory,
-            prefix: const Icon(LucideIcons.tag),
-            value: catName,
-            placeholder: l.recSelectOf(l.expCategory),
-            errorMessage: catErr,
-            onTap: _pickItemCategory,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PSpacing.globalGutter,
-              PSpacing.x3,
-              PSpacing.globalGutter,
-              PSpacing.x2,
-            ),
-            child: PField(
-              label: l.expSplitItemName,
-              indicator: PFieldIndicator.optional,
-              maxGraphemeCount: kSplitLabelMax,
-              child: PInput(
-                controller: _nameCtrl,
-                focusNode: _nameFocus,
-                semanticLabel: l.expSplitItemName,
-                placeholder: l.expSplitItemNamePh,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PSpacing.globalGutter,
-              PSpacing.x2,
-              PSpacing.globalGutter,
-              PSpacing.x4,
-            ),
-            child: PField(
-              label: l.expAmount,
-              invalid: amountErr != null || _amountLimit.over,
-              errorMessage: _amountLimit.over ? l.amountTooLarge : amountErr,
-              description: amountErr != null || _amountLimit.over
-                  ? null
-                  : l.expSplitItemHelp(
-                      txMoney(others, masked),
-                      txMoney(_totalAbs, masked),
-                    ),
-              child: PInput(
-                controller: _amountCtrl,
-                focusNode: _amountFocus,
-                variant: PInputVariant.underline,
-                semanticLabel: l.expAmount,
-                placeholder: '0',
-                suffixText: wonUnit(),
-                tabularFigures: true,
-                keyboardType: TextInputType.number,
-                inputFormatters: _amountLimit.formatters,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _doneItem(),
-              ),
-            ),
-          ),
-          if (index >= 0)
-            PList(
-              semanticLabel: l.expSplitDropItem,
+      // 목록 단계와 같은 질의 — 실패하면 카테고리 값을 "…" 로 두지 않고 본문을 실패로. 입력값은 컨트롤러에 그대로 있다
+      body: catsAsync.loadFailed
+          ? _categoryFailure(l, catsAsync.loadRetrying)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PListButtonItem(
-                  key: const ValueKey('split-drop-item'),
-                  title: l.expSplitDropItem,
-                  titleColor: c.fgCritical,
-                  onTap: _dropItem,
+                PickerRow(
+                  title: l.expCategory,
+                  prefix: const Icon(LucideIcons.tag),
+                  value: catName,
+                  placeholder: l.recSelectOf(l.expCategory),
+                  errorMessage: catErr,
+                  onTap: _pickItemCategory,
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PSpacing.globalGutter,
+                    PSpacing.x3,
+                    PSpacing.globalGutter,
+                    PSpacing.x2,
+                  ),
+                  child: PField(
+                    label: l.expSplitItemName,
+                    indicator: PFieldIndicator.optional,
+                    maxGraphemeCount: kSplitLabelMax,
+                    child: PInput(
+                      controller: _nameCtrl,
+                      focusNode: _nameFocus,
+                      semanticLabel: l.expSplitItemName,
+                      placeholder: l.expSplitItemNamePh,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PSpacing.globalGutter,
+                    PSpacing.x2,
+                    PSpacing.globalGutter,
+                    PSpacing.x4,
+                  ),
+                  child: PField(
+                    label: l.expAmount,
+                    invalid: amountErr != null || _amountLimit.over,
+                    errorMessage: _amountLimit.over
+                        ? l.amountTooLarge
+                        : amountErr,
+                    description: amountErr != null || _amountLimit.over
+                        ? null
+                        : l.expSplitItemHelp(
+                            txMoney(others, masked),
+                            txMoney(_totalAbs, masked),
+                          ),
+                    child: PInput(
+                      controller: _amountCtrl,
+                      focusNode: _amountFocus,
+                      variant: PInputVariant.underline,
+                      semanticLabel: l.expAmount,
+                      placeholder: '0',
+                      suffixText: wonUnit(),
+                      tabularFigures: true,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: _amountLimit.formatters,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _doneItem(),
+                    ),
+                  ),
+                ),
+                if (index >= 0)
+                  PList(
+                    semanticLabel: l.expSplitDropItem,
+                    children: [
+                      PListButtonItem(
+                        key: const ValueKey('split-drop-item'),
+                        title: l.expSplitDropItem,
+                        titleColor: c.fgCritical,
+                        onTap: _dropItem,
+                      ),
+                    ],
+                  ),
               ],
             ),
-        ],
-      ),
     );
   }
 }

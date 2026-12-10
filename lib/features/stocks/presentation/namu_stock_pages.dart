@@ -834,10 +834,14 @@ class NamuPortfolioPage extends ConsumerWidget {
     // 금액 가리기 — 도넛 조각 금액도, 범례 비중도 가린다(13-1 H5 와 같게)
     final masked = ref.watch(hideCardProvider('stocks.summary'));
 
+    // 결과(실패 · 보유 0 · 환율 없음)만 남았다 — 흰 면이 남은 높이를 채운다
+    final resultOnly =
+        failed || (!loading && (view.count == 0 || comp == null));
     Widget content;
     if (failed) {
       content = StocksFailure(
-        title: l.stocksFailInvest,
+        title: l.stocksFailPortfolio,
+        size: PResultSize.large,
         description: l.namuFailDesc,
         retrying: anyLoadRetrying([krwAsync, usdAsync]),
         onRetry: () {
@@ -861,7 +865,7 @@ class NamuPortfolioPage extends ConsumerWidget {
     } else if (view.count == 0) {
       content = PResultSection(
         kind: PResultKind.empty,
-        size: PResultSize.medium,
+        size: PResultSize.large,
         icon: LucideIcons.wallet,
         title: l.stocksNoHoldings,
         headingLevel: 2,
@@ -869,7 +873,7 @@ class NamuPortfolioPage extends ConsumerWidget {
     } else if (comp == null) {
       content = PResultSection(
         kind: PResultKind.empty,
-        size: PResultSize.medium,
+        size: PResultSize.large,
         icon: LucideIcons.chartPie,
         title: l.namuDonutNeedsFx,
         headingLevel: 2,
@@ -891,9 +895,7 @@ class NamuPortfolioPage extends ConsumerWidget {
           ),
         ),
       ),
-      body: ListView(
-        children: [PScreenSection(padding: EdgeInsets.zero, child: content)],
-      ),
+      body: portfolioPageBody(resultOnly: resultOnly, content: content),
     );
   }
 }
