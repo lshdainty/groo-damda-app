@@ -389,7 +389,9 @@ class StocksInvestorBand extends StatelessWidget {
   return null;
 }
 
-/// 주문 가능 금액 줄 — 값이 null 이면 호출부가 줄을 안 만든다. 불러오는 중이면 Skeleton, 실패면 "—".
+/// 주문 가능 금액 줄 — 값이 null 이면 호출부가 줄을 안 만든다. 불러오는 중이면 Skeleton(0 ~ 1초 빈 자리), 실패면 이름만 두고 값
+/// 자리를 비운다("—" 를 두지 않는다 — content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다").
+/// 실패를 먼저 본다 — 실패 뒤 다시 받는 동안(Riverpod 3 은 오류를 든 채 로딩)에도 스켈레톤으로 돌아가지 않는다.
 Widget stocksBuyingPowerRow(
   BuildContext context, {
   required String title,
@@ -398,12 +400,12 @@ Widget stocksBuyingPowerRow(
   required String Function(double) format,
 }) {
   final c = context.colors;
-  final Widget value;
-  if (state.loading) {
+  final Widget? value;
+  if (state.failed) {
+    value = null;
+  } else if (state.loading) {
     // 값 글(stocksMoneyStyle = t5) 줄 높이
     value = loadingInline(PSkeleton.text(PTypography.t5, width: 96));
-  } else if (state.failed) {
-    value = Text('—', style: stocksMoneyStyle(context));
   } else {
     value = Text(
       masked ? kHideMask : keepAllAmount(format(state.amount!)),
@@ -414,7 +416,7 @@ Widget stocksBuyingPowerRow(
   return PListItem(
     title: title,
     titleColor: c.fgNeutralSubtle,
-    suffix: PListValue(child: value),
+    suffix: value == null ? null : PListValue(child: value),
   );
 }
 

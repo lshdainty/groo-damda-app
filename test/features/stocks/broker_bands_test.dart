@@ -630,7 +630,7 @@ void main() {
   });
 
   group('주문 가능 줄', () {
-    testWidgets('값 · 가리기 · 실패 "—" · 불러오는 중', (tester) async {
+    testWidgets('값 · 가리기 · 실패는 이름만(값 비움) · 불러오는 중', (tester) async {
       await _pump(
         tester,
         (c) => PList(
@@ -661,7 +661,9 @@ void main() {
       );
       expect(_t('200000000원'), findsOneWidget);
       expect(_t('••••'), findsOneWidget);
-      expect(_t('—'), findsOneWidget);
+      // 실패면 이름만 두고 값 자리를 비운다 — "—" 를 두지 않는다(content-placeholder.md 113)
+      expect(_t('예수금 · 달러'), findsOneWidget);
+      expect(_t('—'), findsNothing);
       expect(
         const AsyncValue3().hasRow,
         isFalse,

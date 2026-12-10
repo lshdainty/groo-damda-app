@@ -1237,16 +1237,24 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
                   style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
                 ),
                 const SizedBox(height: PSpacing.x4),
-                Text(
-                  keepAllAmount(
-                    last != null ? fmtByCurrency(last, currency) : '—',
+                // 가격 자리 — 받는 중이면 스켈레톤(0 ~ 1초 빈 자리), 받지 못했거나 값이 없으면 비운다("—" 를 두지 않는다 —
+                // content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다"). 실패는 아래 실패 한 벌이 말한다
+                if (last != null)
+                  Text(
+                    keepAllAmount(fmtByCurrency(last, currency)),
+                    style: PTypography.t12.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: c.fgNeutral,
+                      fontFeatures: kStocksTnum,
+                    ),
+                  )
+                else if (!pricesAsync.hasValue && !pricesAsync.hasError)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: loadingInline(
+                      PSkeleton.text(PTypography.t12, width: 160),
+                    ),
                   ),
-                  style: PTypography.t12.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: c.fgNeutral,
-                    fontFeatures: kStocksTnum,
-                  ),
-                ),
                 if (changePct != null && last != null && prevClose != null) ...[
                   const SizedBox(height: PSpacing.x1),
                   // "▲ 45,200원 · 0.30%" — 금액(전일 종가 대비)과 등락률(M5)

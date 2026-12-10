@@ -20,6 +20,8 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/features/stocks/presentation/chart_web_view.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart_donut.dart';
+import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
+import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
 
 NamuHoldingItem _item(
@@ -219,13 +221,16 @@ Future<void> _pump(
         locale: const Locale('ko'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: MediaQuery(
-          data: MediaQueryData(
-            size: size,
-            devicePixelRatio: 3,
-            textScaler: TextScaler.linear(textScale),
+        home: RepaintBoundary(
+          key: offlineShotKey,
+          child: MediaQuery(
+            data: MediaQueryData(
+              size: size,
+              devicePixelRatio: 3,
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: home,
           ),
-          child: home,
         ),
       ),
     ),
@@ -235,6 +240,8 @@ Future<void> _pump(
 }
 
 void main() {
+  setUpAll(loadOfflineShotFonts);
+
   testWidgets('띠 차례 — 내 투자 → 시장 → 종목, 띠 사이 8, 시장 띠는 장 상태 + 환율 줄', (
     tester,
   ) async {
@@ -587,7 +594,9 @@ void main() {
       );
       expect(_t('KRW'), findsNothing, reason: '시장을 모르는데 통화를 KRW 로 지어냈다');
       expect(find.byType(ChartWebView), findsNothing);
-      expect(_t('—'), findsOneWidget);
+      // 가격 자리는 "—" 가 아니라 기다리는 자리(스켈레톤 — 0 ~ 1초 빈 자리, content-placeholder.md 113)
+      expect(_t('—'), findsNothing);
+      expect(find.byType(PSkeleton), findsWidgets);
       expect(_t('현재가가 없는 종목이에요'), findsNothing);
 
       gate.complete(const [usMaster]);
@@ -614,6 +623,24 @@ void main() {
       await tester.pump(const Duration(seconds: 25));
       expect(detailAsked, isEmpty, reason: '검색이 실패했는데 국내 경로를 10초마다 불렀다');
     });
+
+    testWidgets(
+      'H5 검색이 실패하면 시세 · 투자자별 · 기본 정보 · 일별 시세 스켈레톤을 걷는다 — 가격 자리도 "—" 없이 비운다',
+      (tester) async {
+        await _pump(
+          tester,
+          home: const NamuStockDetailPage(symbol: 'ZZUS'),
+          size: const Size(360, 3000),
+          search: (_) async => throw StateError('x'),
+        );
+        // 실패 뒤 10초가 지나도 반짝이는 띠가 없다 — 시장을 모르면 그 띠들은 영영 오지 않는다
+        await tester.pump(const Duration(seconds: 11));
+        await offlineShot(tester, 'namu_detail_market_failed');
+        expect(_t('기본 정보를 불러오지 못했어요'), findsOneWidget);
+        expect(find.byType(PSkeleton), findsNothing);
+        expect(findTextContaining('—'), findsNothing);
+      },
+    );
 
     testWidgets('M4 시세 실패는 실패 한 벌 + [다시 시도]', (tester) async {
       await _pump(
@@ -730,13 +757,14 @@ void main() {
       expect(detailAsked.length, greaterThan(asked));
     });
 
-    testWidgets('M5 국내 잔고만 실패해도 "주문 가능 · 원화" 줄은 "—" 로 남는다', (tester) async {
+    testWidgets('M5 국내 잔고만 실패해도 "주문 가능 · 원화" 줄은 이름만 남는다(값 자리는 "—" 없이 비운다)', (
+      tester,
+    ) async {
       await _pump(tester, krwFail: true);
+      await offlineShot(tester, 'namu_buying_power_failed');
       expect(_t('주문 가능 · 원화'), findsOneWidget);
-      expect(
-        tester.getTopLeft(_t('—').first).dy,
-        greaterThan(tester.getTopLeft(_t('주문 가능 · 원화')).dy - 30),
-      );
+      // 실패면 라벨만 두고 값 자리를 비운다 — "—" · "0원" 을 두지 않는다(content-placeholder.md 113)
+      expect(_t('—'), findsNothing);
       expect(_t('0원'), findsNothing, reason: '실패가 0 원처럼 읽히면 안 된다');
     });
 
