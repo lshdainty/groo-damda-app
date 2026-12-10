@@ -325,6 +325,110 @@ void main() {
     },
   );
 
+  group('망 복귀 직후 확인이 연결 갈래로 실패하면 저절로 몇 번 더(QA 1c 간헐)', () {
+    /// 오프라인 실패 화면에서 망이 붙는다 — 붙은 직후 확인은 응답이 없다(이름 풀이가 불안정한 10초).
+    Future<_Harness> restoredButHanging(WidgetTester tester) async {
+      final h = await _launch(tester, deviceWatch: true);
+      await h.wait(const Duration(milliseconds: 3500));
+      expect(findText(_title), findsOneWidget);
+      h.server
+        ..offline = false
+        ..hang = true;
+      h.connectivity.emit('wifi');
+      return h;
+    }
+
+    /// 다시 확인이 끝날 때까지(버튼 진행 원이 걷힐 때까지) 100ms 씩 흘린다 — 걸린 시간(ms).
+    Future<int> settleCheck(WidgetTester tester) async {
+      bool loading() => tester
+          .widget<PButton>(find.byKey(const ValueKey('splash-check-retry')))
+          .loading;
+      var t = 0;
+      // 확인이 막 시작했으면 진행 원이 걸린 뒤부터 잰다
+      while (!loading() && t < 1000) {
+        await tester.pump(const Duration(milliseconds: 100));
+        t += 100;
+      }
+      while (loading() && t < 20000) {
+        await tester.pump(const Duration(milliseconds: 100));
+        t += 100;
+      }
+      return t;
+    }
+
+    testWidgets('복귀 직후 확인이 10초 한도로 실패해도 2 · 4초 뒤 저절로 다시 확인해 들어간다', (
+      tester,
+    ) async {
+      final h = await restoredButHanging(tester);
+      final before = h.server.checks;
+      // 복귀 직후 한 번 — 10초 한도로 끝나 연결 갈래 실패 화면 그대로
+      final first = await settleCheck(tester);
+      expect(first, inInclusiveRange(9900, 10600));
+      expect(h.server.checks, before + 1);
+      expect(findText(_title), findsOneWidget);
+      // 2초 뒤 저절로 — 또 응답이 없다
+      await h.wait(const Duration(milliseconds: 1800));
+      expect(h.server.checks, before + 1, reason: '2초가 되기 전에는 다시 확인하지 않는다');
+      await h.wait(const Duration(milliseconds: 400));
+      expect(h.server.checks, before + 2, reason: '실패 2초 뒤 저절로 다시 확인');
+      await settleCheck(tester);
+      expect(findText(_title), findsOneWidget);
+      // 이름 풀이가 자리 잡았다 — 4초 뒤 저절로 확인해 들어간다(사용자는 아무것도 누르지 않는다)
+      h.server.hang = false;
+      await h.wait(const Duration(milliseconds: 3800));
+      expect(h.server.checks, before + 2, reason: '둘째 기다림은 4초');
+      await h.wait(const Duration(milliseconds: 1500));
+      expect(h.server.checks, before + 3);
+      expect(h.location, '/home');
+      await offlineShot(tester, 'splash_restore_hang_auto_home');
+      await h.wait(const Duration(seconds: 15));
+    });
+
+    testWidgets('앱이 백그라운드로 가면 저절로 확인하기를 멈춘다', (tester) async {
+      final h = await restoredButHanging(tester);
+      await h.wait(const Duration(milliseconds: 10500));
+      expect(findText(_title), findsOneWidget);
+      final after = h.server.checks;
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'flutter/lifecycle',
+          const StringCodec().encodeMessage(s.toString()),
+          (_) {},
+        );
+      }
+      await h.wait(const Duration(seconds: 40));
+      expect(h.server.checks, after, reason: '백그라운드에서는 저절로 확인하지 않는다');
+    });
+
+    testWidgets('[다시 시도] 를 누르면 사용자가 맡는다 — 그 뒤로는 저절로 확인하지 않는다', (tester) async {
+      final h = await restoredButHanging(tester);
+      await h.wait(const Duration(milliseconds: 10500));
+      await tester.tap(findText(_retry));
+      await h.wait(const Duration(milliseconds: 10500));
+      final after = h.server.checks;
+      expect(findText(_title), findsOneWidget);
+      await h.wait(const Duration(seconds: 40));
+      expect(h.server.checks, after);
+    });
+
+    testWidgets('서버 갈래(5xx)로 실패하면 저절로 다시 확인하지 않는다 — [다시 시도] 몫', (tester) async {
+      final h = await _launch(tester, deviceWatch: true);
+      await h.wait(const Duration(milliseconds: 3500));
+      expect(findText(_title), findsOneWidget);
+      h.server
+        ..offline = false
+        ..serverError = true;
+      h.connectivity.emit('wifi');
+      // 복귀 직후 한 번(읽기 다시 시도 1초 · 2초 포함 약 3초)에 서버 갈래 실패
+      await h.wait(const Duration(seconds: 4));
+      expect(findText(_serverTitle), findsOneWidget);
+      final after = h.server.checks;
+      await h.wait(const Duration(seconds: 60));
+      expect(h.server.checks, after, reason: '서버 갈래는 저절로 다시 확인하지 않는다');
+      expect(findText(_serverTitle), findsOneWidget);
+    });
+  });
+
   testWidgets('세션이 없으면(401) 로그인 화면 — 실패 화면이 아니다', (tester) async {
     final h = await _launch(tester, offline: false);
     h.server.unauthorized = true;
