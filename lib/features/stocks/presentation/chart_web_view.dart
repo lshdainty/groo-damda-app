@@ -45,7 +45,12 @@ class ChartWebView extends ConsumerStatefulWidget {
     required this.range,
     required this.height,
     this.broker,
+    this.onFailedChanged,
   });
+
+  /// 차트를 열지 못했는가가 바뀌면 알린다 — 아래 기간 칩(1일 · 1주 …)은 이 차트만 바꾸므로, 실패면 부모가 칩을 걷는다
+  /// (실패 화면에는 [다시 시도] 하나만 남긴다). 다시 시도로 열리면 false 로 다시 알린다.
+  final ValueChanged<bool>? onFailedChanged;
 
   /// 이 탭의 증권사('toss' | 'namu') — 임베드 차트가 그 증권사 캔들을 부르게 할 자리.
   /// 주소에 실리는지는 `kEmbedBrokerQueryEnabled` 가 정한다.
@@ -64,6 +69,8 @@ class _ChartWebViewState extends ConsumerState<ChartWebView> {
   bool _loading = true;
   // 실패 — 화면에는 한 문장 + [다시 시도] 뿐이다. 원인(오류 코드 · 서버 글 · 예외)은 사용자에게 내지 않고 디버그 로그로만 남긴다.
   bool _failed = false;
+  // 부모에 마지막으로 알린 실패 여부 — 바뀔 때만 알린다
+  bool _reportedFailed = false;
   Timer? _tokenTimer; // embed_token 만료 전 in-place 갱신 주기 타이머
 
   /// embed_token 갱신 주기 — 토큰(60s)이 만료되기 전에 새 토큰을 push.
@@ -270,6 +277,8 @@ class _ChartWebViewState extends ConsumerState<ChartWebView> {
       _bridge.pushTheme(resolved);
     });
 
+    _reportFailed();
+
     Widget body;
     if (_failed) {
       // 카드 안 결과 — 화면용 한 문장 + [다시 시도](토큰부터 다시 받아 연다)
@@ -307,6 +316,16 @@ class _ChartWebViewState extends ConsumerState<ChartWebView> {
       );
     }
     return SizedBox(height: widget.height, child: body);
+  }
+
+  /// 실패 여부가 바뀌었으면 부모에 알린다 — 그리는 중에 부모를 다시 그리게 할 수 없어 이 프레임이 끝난 뒤 알린다.
+  void _reportFailed() {
+    final cb = widget.onFailedChanged;
+    if (cb == null || _failed == _reportedFailed) return;
+    final failed = _reportedFailed = _failed;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onFailedChanged?.call(failed);
+    });
   }
 
   @override

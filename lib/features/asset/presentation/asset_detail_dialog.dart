@@ -2902,32 +2902,33 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
             onPressed: () => context.go('/expense?assetId=${asset.rowId}'),
           ),
         ),
-        // 정렬 — ds Segmented Control(최근순 · 고액순 · 카테고리별)
-        Padding(
-          padding: gutter.copyWith(top: PSpacing.x1, bottom: PSpacing.x1),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: PSegmentedControl<_UsageSort>(
-              semanticLabel: l.assetSortAria,
-              value: _sort,
-              onChanged: (v) => setState(() => _sort = v),
-              items: [
-                PSegmentedItem(
-                  value: _UsageSort.recent,
-                  label: l.assetSortRecent,
-                ),
-                PSegmentedItem(
-                  value: _UsageSort.amount,
-                  label: l.assetSortAmount,
-                ),
-                PSegmentedItem(
-                  value: _UsageSort.category,
-                  label: l.assetSortCategory,
-                ),
-              ],
+        // 정렬 — ds Segmented Control(최근순 · 고액순 · 카테고리별). 받지 못했으면 정렬할 목록이 없다 — 실패 한 벌만 남긴다
+        if (!usageAsync.loadFailed)
+          Padding(
+            padding: gutter.copyWith(top: PSpacing.x1, bottom: PSpacing.x1),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: PSegmentedControl<_UsageSort>(
+                semanticLabel: l.assetSortAria,
+                value: _sort,
+                onChanged: (v) => setState(() => _sort = v),
+                items: [
+                  PSegmentedItem(
+                    value: _UsageSort.recent,
+                    label: l.assetSortRecent,
+                  ),
+                  PSegmentedItem(
+                    value: _UsageSort.amount,
+                    label: l.assetSortAmount,
+                  ),
+                  PSegmentedItem(
+                    value: _UsageSort.category,
+                    label: l.assetSortCategory,
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
         Padding(
           padding: gutter,
           child: _sort == _UsageSort.recent

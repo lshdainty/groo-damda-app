@@ -1106,6 +1106,8 @@ class TossStockDetailPage extends ConsumerStatefulWidget {
 
 class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
   String _range = '1D';
+  // 차트가 열리지 못했다 — 기간 칩을 걷는다([ChartWebView.onFailedChanged])
+  bool _chartFailed = false;
   Timer? _timer;
   Timer? _todayTimer;
 
@@ -1319,24 +1321,31 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
                   range: _range,
                   height: kStockChartWebViewHeight,
                   broker: 'toss',
+                  onFailedChanged: (f) {
+                    if (mounted && f != _chartFailed) {
+                      setState(() => _chartFailed = f);
+                    }
+                  },
                 ),
                 const SizedBox(height: PSpacing.x3),
               ],
             ),
           ),
           // 차트 기간 5칸 — 전용 Segmented(칸 좌우 4). 글은 static 16 이라 글자 200% 에서도 안 꺾인다.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: PSpacing.x6),
-            child: PSegmentedControl<String>.chartPeriod(
-              value: _range,
-              onChanged: (v) => setState(() => _range = v),
-              semanticLabel: l.stocksDetailTitle,
-              items: [
-                for (final r in kStockRanges)
-                  PSegmentedItem(value: r, label: stockRangeLabel(l, r)),
-              ],
+          // 기간은 차트만 바꾼다 — 차트가 열리지 못했으면 바꿀 것이 없어 함께 걷는다([다시 시도] 하나만 남는다).
+          if (!_chartFailed)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: PSpacing.x6),
+              child: PSegmentedControl<String>.chartPeriod(
+                value: _range,
+                onChanged: (v) => setState(() => _range = v),
+                semanticLabel: l.stocksDetailTitle,
+                items: [
+                  for (final r in kStockRanges)
+                    PSegmentedItem(value: r, label: stockRangeLabel(l, r)),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

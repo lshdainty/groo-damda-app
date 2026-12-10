@@ -285,6 +285,8 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     // 탭 글은 이름만 — 개수는 바로 아래 목록 제목이 말한다(tabs.md)
     String tabLabel(int i) => i == 0 ? l.expTypeExpense : l.expTypeIncome;
 
+    // 받지 못했다 — 지출 · 수입 탭과 검색은 받아 온 카테고리를 화면에서 나누고 거른다. 실패면 함께 걷는다(실패 한 벌만)
+    final failed = allCats == null && categoriesAsync.hasError;
     final Widget body;
     if (allCats != null) {
       final effective = _withOptimistic(allCats);
@@ -310,7 +312,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
             ),
         ],
       );
-    } else if (categoriesAsync.hasError) {
+    } else if (failed) {
       body = ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -349,18 +351,19 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // 탭(지출 · 수입) — 머리 밖, 본문 맨 위. 화면 폭 끝까지(T1 0)
-            PTabs<int>(
-              value: _tabIndex,
-              onChanged: (v) => setState(() => _tabIndex = v),
-              semanticLabel: l.expCategory,
-              size: PTabsSize.medium,
-              items: [
-                for (var i = 0; i < _kindValues.length; i++)
-                  PTab(value: i, label: tabLabel(i)),
-              ],
-            ),
+            if (!failed)
+              PTabs<int>(
+                value: _tabIndex,
+                onChanged: (v) => setState(() => _tabIndex = v),
+                semanticLabel: l.expCategory,
+                size: PTabsSize.medium,
+                items: [
+                  for (var i = 0; i < _kindValues.length; i++)
+                    PTab(value: i, label: tabLabel(i)),
+                ],
+              ),
             // 순서 모드는 검색칸 자리에 안내 한 줄 / 평시는 밑줄 검색칸(탭 아래 8 · 목록 제목 위 8 — T2 · T3)
-            if (_editMode)
+            if (!failed && _editMode)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   PSpacing.globalGutter,
@@ -374,7 +377,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                   style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
                 ),
               )
-            else
+            else if (!failed)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   PSpacing.globalGutter,

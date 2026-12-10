@@ -25,6 +25,7 @@ import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/swipe_actions/p_swipe_actions.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
+import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
 import '../todo/todo_test_support.dart';
 
@@ -135,6 +136,7 @@ Future<void> _pump(
 
 void main() {
   setUpAll(loadRealFonts);
+  setUpAll(loadOfflineShotFonts);
 
   testWidgets(
     '흰 면 하나 — bg-layer-default · 상단 바 56 · AppBar 0 · 띠 0 · 흰 면이 화면 끝까지',
@@ -413,6 +415,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(findPlain('결과가 없어요'), findsOneWidget);
     expect(findPlain('다른 검색어를 입력해보세요.'), findsOneWidget);
+  });
+
+  testWidgets('실패 — 검색칸도 걷는다(찾을 목록이 없다), [다시 시도] 하나만', (tester) async {
+    await _pump(tester, error: true);
+    await offlineShotScreen(tester, 'app_memo_failed');
+    expect(find.byType(PInput), findsNothing, reason: '실패한 목록만 거르는 검색칸이 남았다');
+    expect(findText('다시 시도'), findsOneWidget);
   });
 
   testWidgets('실패 — Result Section failure · 서버 원문 0 · 다시 시도', (tester) async {

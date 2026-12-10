@@ -110,8 +110,10 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
       l.statsFixedBulkUntitled,
     );
 
+    // 거래를 받지 못했다 — 지출 · 수입 / 고정 · 변동 고르기는 실패한 이 목록만 바꾸므로 함께 걷는다(실패 한 벌만 남긴다)
+    final failed = expenses == null && expensesAsync.hasError;
     Widget body;
-    if (expenses == null && expensesAsync.hasError) {
+    if (failed) {
       // 실패는 빈 목록이 아니다 — 불러오지 못했다고 말하고 다시 시도
       body = Padding(
         padding: const EdgeInsets.symmetric(horizontal: PSpacing.x6),
@@ -227,52 +229,55 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
                 style: PTypography.t3.copyWith(color: c.fgNeutralMuted),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                PSpacing.x6,
-                PSpacing.x4,
-                PSpacing.x6,
-                PSpacing.x3,
+            if (failed)
+              const SizedBox(height: PSpacing.x4)
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PSpacing.x6,
+                  PSpacing.x4,
+                  PSpacing.x6,
+                  PSpacing.x3,
+                ),
+                child: Column(
+                  spacing: PSpacing.x2_5,
+                  children: [
+                    PSegmentedControl<String>(
+                      value: _type,
+                      semanticLabel: l.statsFixedTrendKindAria,
+                      onChanged: (v) => setState(() {
+                        _type = v;
+                        _picked = {};
+                      }),
+                      items: [
+                        PSegmentedItem(
+                          value: 'EXPENSE',
+                          label: l.statsFixedKindExpense,
+                        ),
+                        PSegmentedItem(
+                          value: 'INCOME',
+                          label: l.statsFixedKindIncome,
+                        ),
+                      ],
+                    ),
+                    PSegmentedControl<bool>(
+                      value: _toFixed,
+                      semanticLabel: l.statsFixedBulkTargetAria,
+                      onChanged: (v) => setState(() => _toFixed = v),
+                      items: [
+                        PSegmentedItem(
+                          value: true,
+                          label: l.statsFixedBulkToFixed,
+                        ),
+                        PSegmentedItem(
+                          value: false,
+                          label: l.statsFixedBulkToVariable,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                spacing: PSpacing.x2_5,
-                children: [
-                  PSegmentedControl<String>(
-                    value: _type,
-                    semanticLabel: l.statsFixedTrendKindAria,
-                    onChanged: (v) => setState(() {
-                      _type = v;
-                      _picked = {};
-                    }),
-                    items: [
-                      PSegmentedItem(
-                        value: 'EXPENSE',
-                        label: l.statsFixedKindExpense,
-                      ),
-                      PSegmentedItem(
-                        value: 'INCOME',
-                        label: l.statsFixedKindIncome,
-                      ),
-                    ],
-                  ),
-                  PSegmentedControl<bool>(
-                    value: _toFixed,
-                    semanticLabel: l.statsFixedBulkTargetAria,
-                    onChanged: (v) => setState(() => _toFixed = v),
-                    items: [
-                      PSegmentedItem(
-                        value: true,
-                        label: l.statsFixedBulkToFixed,
-                      ),
-                      PSegmentedItem(
-                        value: false,
-                        label: l.statsFixedBulkToVariable,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
             body,
           ],
         ),
