@@ -2,11 +2,15 @@
 // 약 3초(읽기 다시 시도 1초 · 2초)까지는 스플래시 그대로, 그 뒤 스플래시 자리에 실패("연결할 수 없어요") + 바닥 [다시 시도].
 // 로그인 화면은 401 · 인증 만료일 때만이다(사용자 결정 2026-12-07 3).
 //
+// 서버 쪽 실패(5xx — 응답은 왔는데 실패)는 글을 나눈다: "서버에 연결할 수 없어요" / "잠시 뒤 다시 시도해주세요.", 읽기 다시
+// 시도(1초 · 2초 뒤)를 마친 약 3초에. 온라인인데 응답이 아예 없으면 10초 한도에 연결 글이다(groo-design #295).
+//
 // 진짜 `GrooDamdaApp` 을 `SessionScope` 아래 띄우고 세션 확인도 진짜 `AuthNotifier` · `AuthRepository` 가 한다. 가짜 서버가
 // 망을 끊으면 dio 연결 오류를 낸다. 읽기 다시 시도(1초 · 2초)는 앱과 같은 인터셉터다. 시간은 가짜 시계로 잰다.
 //
 // 연결 상태는 플러그인 채널(`dev.fluttercommunity.plus/connectivity_status`)을 가짜로 받아 흘린다 — 앱의 연결 감시 배선을
 // 그대로 탄다.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -20,6 +24,7 @@ import 'package:groo_damda_app/app/app.dart';
 import 'package:groo_damda_app/app/router.dart';
 import 'package:groo_damda_app/app/session_scope.dart';
 import 'package:groo_damda_app/core/auth/oauth_link_listener.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/core/network/dio_provider.dart';
 import 'package:groo_damda_app/core/network/interceptors/read_retry_interceptor.dart';
 import 'package:groo_damda_app/core/storage/prefs_provider.dart';
@@ -30,11 +35,16 @@ import '../support/plain_text.dart';
 const _title = '연결할 수 없어요';
 const _desc = '인터넷 연결을 확인하고 다시 시도해주세요.';
 const _retry = '다시 시도';
+const _serverTitle = '서버에 연결할 수 없어요';
+const _serverDesc = '잠시 뒤 다시 시도해주세요.';
 
-/// 세션 확인 — [offline] 이면 연결 오류, [unauthorized] 면 401, 아니면 로그인한 사람.
+/// 세션 확인 — [offline] 이면 연결 오류, [unauthorized] 면 401, [serverError] 면 500, [hang] 이면 답하지 않는다(끊길 때까지),
+/// 아니면 로그인한 사람.
 class _Server implements HttpClientAdapter {
   bool offline = true;
   bool unauthorized = false;
+  bool serverError = false;
+  bool hang = false;
   int checks = 0;
 
   @override
@@ -50,6 +60,21 @@ class _Server implements HttpClientAdapter {
         requestOptions: options,
         reason: 'Failed host lookup: api.hangroo.io',
       );
+    }
+    if (path == '/auth/check' && hang) {
+      // 10초 한도(ReadDeadlineAdapter)가 끊을 때까지 답하지 않는다
+      await (cancelFuture ?? Completer<void>().future);
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'cancelled by deadline',
+      );
+    }
+    if (path == '/auth/check' && serverError) {
+      return _json({
+        'success': false,
+        'code': 'COMMON_500',
+        'message': '서버 글은 내지 않는다',
+      }, 500);
     }
     if (path == '/auth/check' && unauthorized) {
       return _json({
@@ -116,7 +141,11 @@ class _Harness {
   }
 }
 
-Future<_Harness> _launch(WidgetTester tester, {bool offline = true}) async {
+Future<_Harness> _launch(
+  WidgetTester tester, {
+  bool offline = true,
+  bool deviceWatch = false,
+}) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
@@ -140,6 +169,8 @@ Future<_Harness> _launch(WidgetTester tester, {bool offline = true}) async {
   );
   final server = _Server()..offline = offline;
   final h = _Harness(tester, server, connectivity);
+  // 앱처럼(main.dart) 기기 연결 감시를 먼저 켠다 — 플러그인 흐름의 첫 값("연결 없음")은 이 감시가 받는다
+  if (deviceWatch) DeviceConnectivity.start();
   await tester.pumpWidget(
     RepaintBoundary(
       key: offlineShotKey,
@@ -148,14 +179,17 @@ Future<_Harness> _launch(WidgetTester tester, {bool offline = true}) async {
           // 딥링크 플러그인이 없다
           oauthLinkListenerProvider.overrideWithValue(null),
           dioProvider.overrideWith((ref) async {
+            // 가짜 시계 — 10초 한도 · 다시 시도 판단이 시험 시간을 본다
+            DateTime now() => tester.binding.clock.now();
             final dio = Dio(BaseOptions(baseUrl: 'https://api.invalid/api/v1'))
-              ..httpClientAdapter = server;
-            // 앱과 같은 읽기 다시 시도 — 연결 오류면 1초 · 2초 뒤 다시 보내고 약 3초에 실패한다
+              ..httpClientAdapter = ReadDeadlineAdapter(server, now: now);
+            // 앱과 같은 읽기 다시 시도 · 10초 한도 — 연결 오류면 1초 · 2초 뒤 다시 보내고 약 3초에 실패한다
             dio.interceptors.insert(
               0,
               ReadRetryInterceptor(
                 dio,
                 noRetryPathPrefixes: kSecuritiesPathPrefixes,
+                now: now,
               ),
             );
             return dio;
@@ -178,6 +212,8 @@ void _expectSplash(_Harness h) {
 
 void main() {
   setUpAll(loadOfflineShotFonts);
+  // 연결 감시는 앱 전체 하나(정적)다 — 시험마다 새 가짜 흐름을 듣게 걷는다
+  tearDown(DeviceConnectivity.debugReset);
 
   testWidgets(
     '오프라인 첫 실행 — 3초까지 스플래시, 그 뒤 스플래시 자리에 "연결할 수 없어요" + [다시 시도], 로그인 화면으로 가지 않는다',
@@ -208,6 +244,7 @@ void main() {
       expect(findText(_title), findsOneWidget);
       expect(findText(_desc), findsOneWidget);
       expect(findText(_retry), findsOneWidget);
+      expect(findText(_serverTitle), findsNothing, reason: '연결 갈래 — 서버 글이 아니다');
       expect(findText('그루로 로그인'), findsNothing);
 
       // 계속 머문다 — 저절로 로그인 화면으로 넘어가지 않는다
@@ -270,6 +307,24 @@ void main() {
     await h.wait(const Duration(seconds: 15));
   });
 
+  testWidgets(
+    '앱처럼 연결 감시가 먼저 켜져 첫 "연결 없음" 을 가져가도, 망이 돌아오면 저절로 다시 확인해 들어간다(QA 1c)',
+    (tester) async {
+      final h = await _launch(tester, deviceWatch: true);
+      await h.wait(const Duration(milliseconds: 3500));
+      expect(findText(_title), findsOneWidget);
+      final before = h.server.checks;
+      h.server.offline = false;
+      h.connectivity.emit('wifi');
+      await h.wait(const Duration(seconds: 2));
+      expect(h.server.checks, before + 1, reason: '망이 돌아오면 세션을 다시 확인한다');
+      expect(h.location, '/home');
+      await h.wait(const Duration(seconds: 2));
+      await offlineShot(tester, 'splash_device_watch_online_again_home');
+      await h.wait(const Duration(seconds: 15));
+    },
+  );
+
   testWidgets('세션이 없으면(401) 로그인 화면 — 실패 화면이 아니다', (tester) async {
     final h = await _launch(tester, offline: false);
     h.server.unauthorized = true;
@@ -290,5 +345,52 @@ void main() {
     await tester.tap(findText(_retry));
     await h.wait(const Duration(seconds: 2));
     expect(h.location, '/login');
+  });
+
+  group('서버 쪽 실패 · 응답 없음(groo-design #295)', () {
+    testWidgets('5xx 가 세 번 오면 약 3초 뒤 "서버에 연결할 수 없어요" — 다시 시도(1초 · 2초)는 그대로', (
+      tester,
+    ) async {
+      final h = await _launch(tester, offline: false);
+      h.server.serverError = true;
+      int? at;
+      for (var t = 100; t <= 5000; t += 100) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (t < 2900) _expectSplash(h);
+        if (at == null && findText(_serverTitle).evaluate().isNotEmpty) at = t;
+      }
+      expect(at, inInclusiveRange(2900, 3400), reason: '실패 화면이 뜬 때 ${at}ms');
+      expect(h.server.checks, 3, reason: '처음 · 1초 · 2초 뒤 다시');
+      expect(h.location, '/', reason: '로그인 화면이 아니다');
+      expect(findText(_serverDesc), findsOneWidget);
+      expect(findText(_title), findsNothing);
+      expect(findText(_desc), findsNothing);
+      expect(findText(_retry), findsOneWidget);
+      expect(findTextContaining('서버 글은 내지 않는다'), findsNothing);
+      await offlineShot(tester, 'splash_server_failed');
+
+      // [다시 시도] — 서버가 살아나면 들어간다
+      h.server.serverError = false;
+      await tester.tap(findText(_retry));
+      await h.wait(const Duration(seconds: 2));
+      expect(h.location, '/home');
+      await h.wait(const Duration(seconds: 15));
+    });
+
+    testWidgets('온라인인데 응답이 없으면 10초까지 스플래시, 그 뒤 연결 글', (tester) async {
+      final h = await _launch(tester, offline: false);
+      h.server.hang = true;
+      int? at;
+      for (var t = 100; t <= 12000; t += 100) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (t < 9900) _expectSplash(h);
+        if (at == null && findText(_title).evaluate().isNotEmpty) at = t;
+      }
+      expect(at, inInclusiveRange(9900, 10400), reason: '실패 화면이 뜬 때 ${at}ms');
+      expect(h.server.checks, 1, reason: '10초 한도를 넘겨 다시 보내지 않는다');
+      expect(findText(_desc), findsOneWidget);
+      expect(findText(_serverTitle), findsNothing);
+      expect(h.location, '/');
+    });
   });
 }

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
-import 'package:groo_damda_app/core/network/connectivity.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/brand/groo_wordmark.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
@@ -21,16 +21,18 @@ const double kSplashCircleGap = PSpacing.x8;
 /// 원이 묶음을 위로 밀지 않는다 — 묶음의 위치는 원과 상관없이 정중앙이다(로고 결정 4A).
 ///
 /// 세션 검증이 실패하면([authCheckFailed] — 연결 오류 · 서버 오류, 401 은 아니다) 같은 자리에 실패 화면을 보인다
-/// ([_CheckFailed]). 연결이 없으면 검증은 약 3초에 실패한다(읽기 다시 시도 1초 · 2초) — 그때까지는 이 스플래시 그대로다
-/// (사용자 결정 2026-12-07 3, QA D4).
+/// ([_CheckFailed]). 글은 갈래([AuthCheckFailure])마다 다르다 — 연결이면 "연결할 수 없어요", 서버 쪽 실패면 "서버에 연결할 수
+/// 없어요". 연결이 없거나 서버가 실패로 답하면 검증은 읽기 다시 시도(1초 · 2초 뒤)를 마친 약 3초에, 응답이 아예 없으면 10초에
+/// 실패한다 — 그때까지는 이 스플래시 그대로다(사용자 결정 2026-12-07 3, QA D4 · groo-design #295).
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
-    if (authCheckFailed(auth)) {
-      return _CheckFailed(retrying: auth.isLoading);
+    final failure = authCheckFailure(auth);
+    if (failure != null) {
+      return _CheckFailed(failure: failure, retrying: auth.isLoading);
     }
     return Scaffold(
       // 셸 밖 화면은 흰 면 하나(Q11 11B) — OS 시작 화면 바탕과 같다
@@ -72,11 +74,14 @@ class SplashScreen extends ConsumerWidget {
 ///
 /// - [다시 시도] 는 세션을 다시 확인한다(`authProvider` 를 비운다). 다시 확인하는 동안은 실패를 그대로 두고 버튼에 진행 원
 ///   (skeleton.md — Result Section 실패의 [다시 시도]).
-/// - 망이 없다가 생기면 저절로 다시 확인한다([connectivityOnlineProvider]).
+/// - 망이 없다가 생기면 저절로 다시 확인한다([DeviceConnectivity.listenRestored] — 앱을 켤 때부터 오프라인이었어도).
 /// - 로그인 화면으로 나가는 길은 두지 않는다 — 로그인이 풀린 게 아니고, 로그인도 망이 있어야 된다. 401 이면 라우터가 로그인
 ///   화면으로 보낸다.
 class _CheckFailed extends ConsumerStatefulWidget {
-  const _CheckFailed({required this.retrying});
+  const _CheckFailed({required this.failure, required this.retrying});
+
+  /// 실패 갈래 — 글만 다르다(틀 · [다시 시도] 는 같다).
+  final AuthCheckFailure failure;
 
   /// 다시 확인하는 중(받는 중 + 앞 오류).
   final bool retrying;
@@ -91,12 +96,12 @@ class _CheckFailedState extends ConsumerState<_CheckFailed> {
   @override
   void initState() {
     super.initState();
-    _online = listenConnectionRestored(
-      ref.read(connectivityOnlineProvider),
-      () {
-        if (mounted) _retry();
-      },
-    );
+    // 앱이 켤 때 이미 감시를 켰다(main.dart) — 켜져 있지 않은 자리(시험)에서도 듣게 한 번 더 부른다(두 번째부터는 아무것도
+    // 하지 않는다)
+    DeviceConnectivity.start();
+    _online = DeviceConnectivity.listenRestored(() {
+      if (mounted) _retry();
+    });
   }
 
   @override
@@ -114,6 +119,7 @@ class _CheckFailedState extends ConsumerState<_CheckFailed> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final server = widget.failure == AuthCheckFailure.server;
     return Scaffold(
       key: const ValueKey('splash-check-failed'),
       // 셸 밖 화면은 흰 면 하나(Q11 11B)
@@ -131,8 +137,12 @@ class _CheckFailedState extends ConsumerState<_CheckFailed> {
                         kind: PResultKind.failure,
                         // 화면 제목이라 머리말 1단계
                         headingLevel: 1,
-                        title: l.splashCheckFailedTitle,
-                        description: l.splashCheckFailedDesc,
+                        title: server
+                            ? l.splashServerFailedTitle
+                            : l.splashCheckFailedTitle,
+                        description: server
+                            ? l.splashServerFailedDesc
+                            : l.splashCheckFailedDesc,
                       ),
                     ),
                   ),

@@ -4353,6 +4353,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Check your internet connection and try again.';
 
   @override
+  String get splashServerFailedTitle => 'Can\'t connect to the server';
+
+  @override
+  String get splashServerFailedDesc => 'Please try again in a moment.';
+
+  @override
   String get withdrawnTitle => 'Your 그루 담다 account is closed';
 
   @override

@@ -7483,6 +7483,18 @@ abstract class AppLocalizations {
   /// **'인터넷 연결을 확인하고 다시 시도해주세요.'**
   String get splashCheckFailedDesc;
 
+  /// 앱을 켤 때 세션 확인이 서버 쪽 실패(5xx · 형식 오류 등 — 응답은 왔는데 실패)일 때 스플래시 자리 Result Section 제목. 연결 오류 · 오프라인은 splashCheckFailedTitle. 읽기 다시 시도(1초 · 2초)를 마친 뒤 보인다(groo-design #295)
+  ///
+  /// In ko, this message translates to:
+  /// **'서버에 연결할 수 없어요'**
+  String get splashServerFailedTitle;
+
+  /// splashServerFailedTitle 아래 설명 한 문장
+  ///
+  /// In ko, this message translates to:
+  /// **'잠시 뒤 다시 시도해주세요.'**
+  String get splashServerFailedDesc;
+
   /// No description provided for @withdrawnTitle.
   ///
   /// In ko, this message translates to:

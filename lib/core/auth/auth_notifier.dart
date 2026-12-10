@@ -5,6 +5,7 @@ import 'package:groo_damda_app/core/auth/auth_events.dart';
 import 'package:groo_damda_app/core/auth/oauth_link_listener.dart';
 import 'package:groo_damda_app/core/auth/oauth_login_launcher.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/core/network/dio_provider.dart';
 import 'package:groo_damda_app/core/auth/auth_repository.dart';
 import 'package:groo_damda_app/core/auth/user.dart';
@@ -32,6 +33,29 @@ final authProvider = AsyncNotifierProvider<AuthNotifier, User?>(
 /// 라우터는 이때 로그인 화면이 아니라 스플래시 자리에 머물고, 스플래시가 실패 + [다시 시도] 를 보인다(사용자 결정
 /// 2026-12-07 3, QA D4 — 오프라인 첫 실행이 로그인 화면으로 가서 쿠키가 살아 있는데 로그인이 풀린 것처럼 보였다).
 bool authCheckFailed(AsyncValue<User?> auth) => auth.hasError && !auth.hasValue;
+
+/// 세션 확인 실패의 갈래 — 실패 화면의 글이 다르다(groo-design #295 result-section.md "찾을 수 없는 페이지 · 화면 오류").
+enum AuthCheckFailure {
+  /// 서버에 닿지 못했다 — 연결 오류(NETWORK) · 응답 없음(NO_RESPONSE, 상태 코드 없음) · 기기 오프라인. "연결할 수 없어요".
+  /// 오프라인이면 읽기 다시 시도(1초 · 2초) 끝인 약 3초, 응답이 없으면 10초에 온다.
+  connection,
+
+  /// 응답은 왔는데 실패했다 — 5xx · 형식 오류 등. "서버에 연결할 수 없어요". 읽기 다시 시도(1초 · 2초 뒤)를 다 마친 끝(약
+  /// 3초)에 온다(groo-design #295, skeleton.md "요청 제한 10초 · 다시 시도는 그 안에서").
+  server,
+}
+
+/// [authCheckFailed] 이면 어느 갈래인가, 아니면 null.
+AuthCheckFailure? authCheckFailure(AsyncValue<User?> auth) {
+  if (!authCheckFailed(auth)) return null;
+  final e = auth.error;
+  final connection =
+      DeviceConnectivity.isOffline ||
+      (e is ApiException &&
+          (e.code == 'NETWORK' ||
+              (e.code == kApiNoResponseCode && e.statusCode == null)));
+  return connection ? AuthCheckFailure.connection : AuthCheckFailure.server;
+}
 
 class AuthNotifier extends AsyncNotifier<User?> {
   @override

@@ -4091,6 +4091,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get splashCheckFailedDesc => '인터넷 연결을 확인하고 다시 시도해주세요.';
 
   @override
+  String get splashServerFailedTitle => '서버에 연결할 수 없어요';
+
+  @override
+  String get splashServerFailedDesc => '잠시 뒤 다시 시도해주세요.';
+
+  @override
   String get withdrawnTitle => '이용 해지가 끝났어요';
 
   @override
