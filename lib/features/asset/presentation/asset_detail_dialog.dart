@@ -1627,6 +1627,16 @@ class _RecentExpenses extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = async.value ?? const <Expense>[];
+    // 실패가 빈 글로 보이면 안 된다 — 값이 없는 실패는 띠 + 다시 시도. 스켈레톤보다 먼저 본다 — 실패 뒤 다시 받는 동안
+    // (Riverpod 3 은 오류를 든 채 로딩)에도 띠는 그대로 두고 [다시 시도] 에만 진행 원을 건다(실패면 스켈레톤을 걷는다).
+    final transfersFailed = transfersAsync?.loadFailed ?? false;
+    if (async.loadFailed || transfersFailed) {
+      return BudgetFailure(
+        title: AppLocalizations.of(context).assetTxLoadFailed,
+        retrying: async.loadRetrying || (transfersAsync?.loadRetrying ?? false),
+        onRetry: onRetry,
+      );
+    }
     // 빈 목록도 받아 온 값이다 — 스켈레톤은 값이 아예 없을 때만.
     // 값이 있으면 다시 받는 중에도 그 값을 그대로 그린다.
     if (async.isLoading && !async.hasValue) {
@@ -1654,15 +1664,6 @@ class _RecentExpenses extends StatelessWidget {
             ],
           ],
         ),
-      );
-    }
-    // 실패가 빈 글로 보이면 안 된다 — 값이 없는 실패는 띠 + 다시 시도.
-    final transfersFailed = transfersAsync?.loadFailed ?? false;
-    if (async.loadFailed || transfersFailed) {
-      return BudgetFailure(
-        title: AppLocalizations.of(context).assetTxLoadFailed,
-        retrying: async.loadRetrying || (transfersAsync?.loadRetrying ?? false),
-        onRetry: onRetry,
       );
     }
     if (list.isEmpty && transfers.isEmpty) {
@@ -2955,7 +2956,15 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
     MaskFlags flags,
     PColors c,
   ) {
-    // 불러오는 중은 Skeleton, 실패는 띠 + 다시 시도 — 둘 다 빈 글로 보이면 안 된다.
+    // 불러오는 중은 Skeleton, 실패는 띠 + 다시 시도 — 둘 다 빈 글로 보이면 안 된다. 실패를 먼저 본다 — 다시 받는 동안에도
+    // 띠는 그대로 두고 [다시 시도] 에만 진행 원(실패면 스켈레톤을 걷는다).
+    if (usageAsync.loadFailed) {
+      return BudgetFailure(
+        title: l.assetTxLoadFailed,
+        retrying: usageAsync.loadRetrying,
+        onRetry: _retryUsage,
+      );
+    }
     if (usageAsync.isLoading && !usageAsync.hasValue) {
       // 실제 줄(ExpenseRow — 날짜 묶음 없이 늘어놓는 줄)과 같은 모양 두 줄
       return loadingRegion(
@@ -2965,13 +2974,6 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
             children: [_ExpenseRowSkeleton(), _ExpenseRowSkeleton()],
           ),
         ),
-      );
-    }
-    if (usageAsync.loadFailed) {
-      return BudgetFailure(
-        title: l.assetTxLoadFailed,
-        retrying: usageAsync.loadRetrying,
-        onRetry: _retryUsage,
       );
     }
     final list = [...(usageAsync.value ?? const <Expense>[])];

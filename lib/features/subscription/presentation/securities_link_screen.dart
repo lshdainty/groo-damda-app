@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/async/load_failure.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
 import 'package:groo_damda_app/features/subscription/data/subscription_repository.dart';
@@ -50,19 +51,19 @@ class SecuritiesLinkScreen extends ConsumerWidget {
           // 받아 둔 값이 있으면 다시 받기 실패에도 내용을 그린다 — 실패 화면은 값이 없을 때만(검수 M2, result-section.md:53)
           skipError: true,
           loading: () => loadingRegion(const _LoadingList()),
-          error: (_, _) => connectionsAsync.isLoading
-              // 다시 받는 중 — 오류를 들고 있어도 진행 표시(눌렀는데 아무 일도 없어 보이지 않게)
-              ? loadingRegion(const _LoadingList())
-              : PResultSection(
-                  key: const ValueKey('securities-list-failed'),
-                  kind: PResultKind.failure,
-                  title: l.securitiesLoadError,
-                  description: l.subLoadFailedDesc,
-                  primaryAction: PResultAction(
-                    label: l.actionRetry,
-                    onPressed: () => ref.invalidate(brokerConnectionsProvider),
-                  ),
-                ),
+          // 실패면 스켈레톤을 걷는다 — 다시 받는 동안에도 실패 화면은 그대로 두고 [다시 시도] 에만 진행 원을 건다
+          // (skeleton.md "다시 시도를 누르면 그동안 버튼에 로딩을 건다" · result-section.md)
+          error: (_, _) => PResultSection(
+            key: const ValueKey('securities-list-failed'),
+            kind: PResultKind.failure,
+            title: l.securitiesLoadError,
+            description: l.subLoadFailedDesc,
+            primaryAction: PResultAction(
+              label: l.actionRetry,
+              loading: connectionsAsync.loadRetrying,
+              onPressed: () => ref.invalidate(brokerConnectionsProvider),
+            ),
+          ),
           data: (connections) => _List(connections: connections),
         ),
       ),

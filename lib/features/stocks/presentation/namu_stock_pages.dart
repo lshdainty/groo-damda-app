@@ -222,6 +222,14 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
     final detailSettled =
         detailAsync != null && (!detailAsync.isLoading || detailAsync.hasValue);
 
+    // 가격을 아직 기다린다 — 시장을 알아내는 중이거나 상세 시세를 처음 받는 중(실패면 기다리지 않는다)
+    final priceWaiting =
+        last == null &&
+        !marketFailed &&
+        (detailAsync == null
+            ? true
+            : !detailAsync.hasValue && !detailAsync.hasError);
+
     final sub = master != null
         ? '$symbol · ${stockMarketLabel(l, master.marketCode)}'
         : symbol;
@@ -249,16 +257,24 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
                   style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
                 ),
                 const SizedBox(height: PSpacing.x4),
-                Text(
-                  keepAllAmount(
-                    last != null ? fmtByCurrency(last, currency) : '—',
+                // 가격 자리 — 받는 중이면 스켈레톤(0 ~ 1초 빈 자리), 받지 못했거나 값이 없으면 비운다("—" 를 두지 않는다 —
+                // content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다"). 실패는 아래 실패 한 벌이 말한다
+                if (last != null)
+                  Text(
+                    keepAllAmount(fmtByCurrency(last, currency)),
+                    style: PTypography.t12.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: c.fgNeutral,
+                      fontFeatures: kStocksTnum,
+                    ),
+                  )
+                else if (priceWaiting)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: loadingInline(
+                      PSkeleton.text(PTypography.t12, width: 160),
+                    ),
                   ),
-                  style: PTypography.t12.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: c.fgNeutral,
-                    fontFeatures: kStocksTnum,
-                  ),
-                ),
                 if (changePct != null && last != null && prevClose != null) ...[
                   const SizedBox(height: PSpacing.x1),
                   // "▲ 45,200원 · 0.30%" — 금액(전일 종가 대비)과 등락률(13-1 M5 와 같게)
@@ -350,7 +366,10 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
       StocksKeepAlive(child: head),
       if (holding != null) _NamuHoldingBand(holding: holding, masked: masked),
       // 시세 질의에 기대는 띠는 질의가 실패하면 그리지 않는다(머리에 "시세를 불러오지 못했어요" 한 번).
-      if (!detailFailed)
+      // 시장을 알아내는 검색이 실패해도(marketFailed) 같다 — 시장을 모르면 시세 · 투자자별 · 기본 정보 · 일별 시세를 부르지
+      // 않으므로 그 띠들의 스켈레톤은 끝나지 않는다. 스켈레톤은 "곧 온다" 라 실패면 걷는다(skeleton.md "기다리는 동안").
+      // 실패는 머리의 실패 한 벌(stocksFailInfo + 다시 시도)이 말한다.
+      if (!detailFailed && !marketFailed)
         ..._detailBands(
           context,
           detail,
@@ -359,7 +378,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
           changePct,
           marketKnown: marketKnown,
         ),
-      if (!isUs || !marketKnown)
+      if (!marketFailed && (!isUs || !marketKnown))
         detailSettled
             ? _NamuInvestorBand(symbol: symbol)
             : StocksInvestorBand(
@@ -377,7 +396,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
           isUs: isUs,
           fx: fx,
         )
-      else
+      else if (!marketFailed)
         PScreenSection(
           padding: const EdgeInsets.only(bottom: PSpacing.x2),
           child: Column(
@@ -396,9 +415,10 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
             ],
           ),
         ),
-      detailSettled
-          ? _NamuDailyBand(symbol: symbol, currency: currency)
-          : _NamuDailyPlaceholder(),
+      if (detailSettled)
+        _NamuDailyBand(symbol: symbol, currency: currency)
+      else if (!marketFailed)
+        _NamuDailyPlaceholder(),
     ];
 
     return Scaffold(

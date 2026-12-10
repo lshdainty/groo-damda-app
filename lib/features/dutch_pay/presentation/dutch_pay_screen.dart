@@ -131,8 +131,9 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
       };
     }
 
-    // 숫자 자리는 받기 전에는 Skeleton (금액 · 수가 아직 없다)
-    final waiting = items == null;
+    // 숫자 자리는 받기 전에는 Skeleton (금액 · 수가 아직 없다) — 0 ~ 1초는 빈 자리, 1초부터 스켈레톤(skeleton.md 시간표).
+    // 목록을 받지 못했으면(failed) 스켈레톤을 걷고 이름만 둔다 — 실패는 아래 목록의 Result Section 이 말한다
+    final waiting = items == null && !failed;
     return Scaffold(
       backgroundColor: context.colors.bgLayerBasement,
       appBar: PreferredSize(
@@ -169,6 +170,7 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
                           key: const ValueKey('dutch-receive'),
                           label: l.dutchToReceive,
                           loading: waiting,
+                          failed: failed,
                           sub: recv.count == 0
                               ? l.dutchNoReceivable
                               : l.dutchFromPeople(recv.count),
@@ -178,6 +180,7 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
                           key: const ValueKey('dutch-send'),
                           label: l.dutchToSend,
                           loading: waiting,
+                          failed: failed,
                           sub: l.dutchToPeople(0),
                           amount: txMoney(0, maskedSummary),
                         ),
@@ -213,17 +216,17 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
                                 PSegmentedItem(
                                   value: _DutchTab.active,
                                   label:
-                                      '${l.dutchTabActive}${waiting ? '' : ' ${active.length}'}',
+                                      '${l.dutchTabActive}${items == null ? '' : ' ${active.length}'}',
                                 ),
                                 PSegmentedItem(
                                   value: _DutchTab.past,
                                   label:
-                                      '${l.dutchTabPast}${waiting ? '' : ' ${past.length}'}',
+                                      '${l.dutchTabPast}${items == null ? '' : ' ${past.length}'}',
                                 ),
                                 PSegmentedItem(
                                   value: _DutchTab.friends,
                                   label:
-                                      '${l.dutchTabFriends}${waiting ? '' : ' ${friends.length}'}',
+                                      '${l.dutchTabFriends}${items == null ? '' : ' ${friends.length}'}',
                                 ),
                               ],
                             ),
@@ -294,6 +297,11 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
 
 /// 요약 한 줄 — 왼쪽 이름(t4) + 아래 "{n}명에게서"(t3), 오른쪽 금액(t9 24 / 32 · 700 · 고정폭). 금액은 줄이지 않고 쉼표 뒤에서만 줄바꿈하며,
 /// 이름 옆에 안 들어가면 이름 아래 줄로 내려간다.
+///
+/// 받는 중([loading])은 금액 · 아래 글 자리가 스켈레톤이다 — 0 ~ 1초는 보이지 않게 자리만, 1초부터 보인다([loadingInline]).
+/// 목록을 받지 못했으면([failed]) 스켈레톤을 걷고 이름만 둔다 — 금액 · 아래 글 자리는 비운다("—" · "0원" 도 두지 않는다 —
+/// groo-design content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다", skeleton.md "기다리는 동안". 웹 #714 와 같다).
+/// 실패는 아래 목록의 Result Section 이 말한다.
 class _SummaryLine extends StatelessWidget {
   const _SummaryLine({
     super.key,
@@ -301,8 +309,10 @@ class _SummaryLine extends StatelessWidget {
     required this.sub,
     required this.amount,
     this.loading = false,
+    this.failed = false,
   });
   final bool loading;
+  final bool failed;
   final String label;
   final String sub;
   final String amount;
@@ -310,6 +320,16 @@ class _SummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    if (failed) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          keepAll(label),
+          semanticsLabel: label,
+          style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
+        ),
+      );
+    }
     if (loading) {
       return Row(
         children: [
@@ -322,11 +342,11 @@ class _SummaryLine extends StatelessWidget {
                   label,
                   style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
                 ),
-                PSkeleton.text(PTypography.t3, width: 72),
+                loadingInline(PSkeleton.text(PTypography.t3, width: 72)),
               ],
             ),
           ),
-          PSkeleton.text(PTypography.t9, width: 128),
+          loadingInline(PSkeleton.text(PTypography.t9, width: 128)),
         ],
       );
     }
