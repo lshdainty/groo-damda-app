@@ -118,19 +118,22 @@ void main() {
     expect(en['dutchLoadFailedTitle'], "Couldn't load Dutch Pay");
   });
 
-  test('망 오류 글 두 갈래 — 웹 assistant:error.offline · error.network 와 같다', () {
-    // 할 일을 붙인다 — "연결을 확인하고 다시 시도"(디자인시스템 요청 2026-12-07)
-    expect(ko['assistantErrOffline'], '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.');
-    expect(
-      en['assistantErrOffline'],
-      "You're offline. Check your connection and try again.",
-    );
-    expect(ko['assistantErrNetwork'], '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
-    expect(
-      en['assistantErrNetwork'],
-      "Couldn't connect to the server. Please try again in a moment.",
-    );
-  });
+  test(
+    '망 오류 글 두 갈래(공용 networkErr*) — 웹 assistant:error.offline · error.network 와 같다',
+    () {
+      // 할 일을 붙인다 — "연결을 확인하고 다시 시도"(디자인시스템 요청 2026-12-07)
+      expect(ko['networkErrOffline'], '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.');
+      expect(
+        en['networkErrOffline'],
+        "You're offline. Check your connection and try again.",
+      );
+      expect(ko['networkErrServer'], '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
+      expect(
+        en['networkErrServer'],
+        "Couldn't connect to the server. Please try again in a moment.",
+      );
+    },
+  );
 
   group('실패 글 꼬리 — 레포 전체 하나(사용자 결정 2026-12-07 "모두 같은 꼬리로")', () {
     test("en 에 'Try again later' · 'try again shortly' · 'Could not' 이 없다", () {

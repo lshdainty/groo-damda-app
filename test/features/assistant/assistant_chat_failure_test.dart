@@ -88,7 +88,7 @@ void main() {
       'cut': (l.assistantChatErrCut, PCalloutTone.critical, r),
       'NO_RESPONSE': (l.assistantChatErrCut, PCalloutTone.critical, r),
       'HTTP_503': (l.assistantChatErrCut, PCalloutTone.critical, r),
-      'NETWORK': (l.assistantErrNetwork, PCalloutTone.critical, r),
+      'NETWORK': (l.networkErrServer, PCalloutTone.critical, r),
       'SOMETHING_NEW': (l.assistantErrUnknown, PCalloutTone.critical, n),
     };
     for (final MapEntry(key: code, value: w) in want.entries) {

@@ -13,11 +13,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/features/assistant/application/assistant_providers.dart';
 import 'package:groo_damda_app/features/assistant/data/assistant_settings_repository.dart';
 import 'package:groo_damda_app/features/assistant/domain/assistant_status.dart';
 import 'package:groo_damda_app/features/assistant/presentation/assistant_settings_section.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 
 import '../../support/plain_text.dart';
 import '../../support/real_fonts.dart';
@@ -45,8 +47,10 @@ AssistantStatus _status({
 );
 
 class _Repo extends AssistantSettingsRepository {
-  _Repo(this.status, {this.keyError, this.loadError = false}) : super(Dio());
+  _Repo(this.status, {this.keyError, this.loadError = false, this.updateError})
+    : super(Dio());
   AssistantStatus status;
+  final ApiException? updateError;
   final String? keyError;
   final bool loadError;
   final settings = <Map<String, Object?>>[];
@@ -72,6 +76,7 @@ class _Repo extends AssistantSettingsRepository {
       'dailyCostLimit': ?dailyCostLimit,
       if (resetDailyCostLimit) 'resetDailyCostLimit': true,
     });
+    if (updateError != null) throw updateError!;
     if (dailyCostLimit == '0.99') {
       throw ApiException(code: 'ASSIST_008', message: '', statusCode: 400);
     }
@@ -106,6 +111,7 @@ Future<(_Repo, ProviderContainer)> _pump(
   _Repo repo, {
   Brightness brightness = Brightness.light,
   String locale = 'ko',
+  bool snackbar = false,
 }) async {
   final container = ProviderContainer(
     // 앱과 같이 자동 다시 받기는 끈다(session_scope appProviderRetry)
@@ -129,8 +135,15 @@ Future<(_Repo, ProviderContainer)> _pump(
         supportedLocales: AppLocalizations.supportedLocales,
         locale: Locale(locale),
         // 시트 · 확인창(루트 길잡이)까지 담는다
-        builder: (context, child) =>
-            RepaintBoundary(key: _shotKey, child: child),
+        builder: (context, child) => RepaintBoundary(
+          key: _shotKey,
+          child: snackbar
+              ? Material(
+                  type: MaterialType.transparency,
+                  child: PSnackbarHost(closeLabel: '닫기', child: child!),
+                )
+              : child,
+        ),
         home: Scaffold(
           body: ListView(children: const [AssistantSettingsSection()]),
         ),
@@ -255,6 +268,45 @@ void main() {
     expect(repo.settings, [
       {'enabled': false},
     ]);
+  });
+
+  group('켜고 끄기가 망 오류로 실패 — [다시 시도] 띠는 한 문장(snackbar.md 글)', () {
+    tearDown(() => DeviceConnectivity.debugOffline = false);
+
+    Future<void> toggleFails(WidgetTester tester) async {
+      await _pump(
+        tester,
+        _Repo(
+          _status(
+            enabled: true,
+            consentAt: '2026-11-30T05:02:00',
+            consentRequired: false,
+          ),
+          updateError: ApiException(code: 'NETWORK', message: ''),
+        ),
+        snackbar: true,
+      );
+      await tester.tap(find.byKey(const ValueKey('assistant-switch')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('온라인 — "서버에 연결하지 못했어요." 앞 문장만 + [다시 시도]', (tester) async {
+      await toggleFails(tester);
+      expect(findPlain('서버에 연결하지 못했어요.'), findsOneWidget);
+      expect(findTextContaining('잠시 뒤 다시 시도'), findsNothing);
+      expect(findText(l.actionRetry), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+    });
+
+    testWidgets('오프라인 — "인터넷에 연결돼 있지 않아요." 앞 문장만 + [다시 시도]', (tester) async {
+      DeviceConnectivity.debugOffline = true;
+      await toggleFails(tester);
+      expect(findPlain('인터넷에 연결돼 있지 않아요.'), findsOneWidget);
+      expect(findTextContaining('연결을 확인하고'), findsNothing);
+      expect(findText(l.actionRetry), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+    });
   });
 
   testWidgets('켜짐 · 키 있음 — 등록 시각만, 바꾸기 · 지우기(확인창)', (tester) async {

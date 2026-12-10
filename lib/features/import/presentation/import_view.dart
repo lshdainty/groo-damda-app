@@ -10,7 +10,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
-import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/import/data/import_repository.dart';
@@ -114,9 +113,7 @@ String importAnalyzeErrorText(AppLocalizations l, ApiException e) {
       e.code == 'NETWORK' ||
       (e.code == kApiNoResponseCode && e.statusCode == null);
   if (!network) return l.importAnalyzeFailed;
-  return DeviceConnectivity.isOffline
-      ? l.importAnalyzeOffline
-      : l.importAnalyzeNetwork;
+  return networkErrorText(l);
 }
 
 enum _Step { upload, mapping, done }

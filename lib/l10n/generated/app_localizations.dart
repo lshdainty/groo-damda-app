@@ -10927,18 +10927,6 @@ abstract class AppLocalizations {
   /// **'파일을 읽지 못했어요.'**
   String get importAnalyzeFailed;
 
-  /// No description provided for @importAnalyzeOffline.
-  ///
-  /// In ko, this message translates to:
-  /// **'인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.'**
-  String get importAnalyzeOffline;
-
-  /// No description provided for @importAnalyzeNetwork.
-  ///
-  /// In ko, this message translates to:
-  /// **'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
-  String get importAnalyzeNetwork;
-
   /// No description provided for @importBadgeError.
   ///
   /// In ko, this message translates to:
@@ -13033,6 +13021,30 @@ abstract class AppLocalizations {
   /// **'요청을 처리하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
   String get apiErrorServer;
 
+  /// 망 오류(응답 없음 — 서버에 닿지 못했거나 응답을 못 받음) 중 기기가 오프라인일 때(DeviceConnectivity). ApiException.fromDio 의 기본 message · 챗봇 · 가져오기 분석이 함께 쓴다. 웹 offline 글과 같다
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.'**
+  String get networkErrOffline;
+
+  /// 망 오류 중 기기는 온라인일 때(서버에 닿지 못함 · 응답을 못 받음). 오프라인이면 networkErrOffline
+  ///
+  /// In ko, this message translates to:
+  /// **'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get networkErrServer;
+
+  /// networkErrOffline 의 앞 문장 — [다시 시도] 가 붙은 스낵바용(snackbar.md 글: 액션이 있으면 한 문장)
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷에 연결돼 있지 않아요.'**
+  String get networkErrOfflineShort;
+
+  /// networkErrServer 의 앞 문장 — [다시 시도] 가 붙은 스낵바용
+  ///
+  /// In ko, this message translates to:
+  /// **'서버에 연결하지 못했어요.'**
+  String get networkErrServerShort;
+
   /// 목록 끝(Infinite List)에서 다음 쪽을 못 받았을 때 글 — 이미 받은 줄은 그대로 두고 다시 시도 버튼이 붙는다
   ///
   /// In ko, this message translates to:
@@ -13074,12 +13086,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'카드를 모두 봤어요.'**
   String get cardListEnd;
-
-  /// No description provided for @apiErrorNetwork.
-  ///
-  /// In ko, this message translates to:
-  /// **'네트워크 연결이 불안정해요. 잠시 뒤 다시 시도해주세요.'**
-  String get apiErrorNetwork;
 
   /// No description provided for @txmCalendarToggle.
   ///
@@ -15810,18 +15816,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'안내가 바뀌었어요. 다시 읽고 동의해주세요.'**
   String get assistantErrAssist012;
-
-  /// 담다 챗봇 망 오류(Dio connectionError 등 — 서버에 닿지 못함) 중 기기는 온라인일 때. 오프라인이면 assistantErrOffline — 웹 assistant:error.network 와 같은 글
-  ///
-  /// In ko, this message translates to:
-  /// **'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
-  String get assistantErrNetwork;
-
-  /// 담다 챗봇 망 오류 중 기기가 오프라인일 때(연결 상태 none). 온라인인데 연결만 못 했으면 assistantErrNetwork — 웹 assistant:error.offline 과 같은 글
-  ///
-  /// In ko, this message translates to:
-  /// **'인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.'**
-  String get assistantErrOffline;
 
   /// No description provided for @assistantErrUnknown.
   ///

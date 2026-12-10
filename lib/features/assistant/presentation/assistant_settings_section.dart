@@ -120,7 +120,10 @@ class _AssistantSettingsSectionState
       showConfirmFailSnackbar(
         snack,
         error: e,
-        message: assistantErrorText(l, e),
+        // [다시 시도] 가 붙은 띠라 한 문장 — 망 오류는 앞 문장만(snackbar.md 글)
+        message: e is ApiException && e.code == 'NETWORK'
+            ? networkErrorShortText(l)
+            : assistantErrorText(l, e),
         retryLabel: l.actionRetry,
         retry: run,
         onRetried: done,

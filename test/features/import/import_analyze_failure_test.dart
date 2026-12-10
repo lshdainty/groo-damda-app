@@ -87,14 +87,14 @@ void main() {
   tearDown(() => DeviceConnectivity.debugOffline = false);
 
   test('글은 웹 export:import.analyze* 와 같다(ko · en)', () {
-    expect(_ko.importAnalyzeOffline, '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.');
+    expect(_ko.networkErrOffline, '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.');
     expect(
-      _en.importAnalyzeOffline,
+      _en.networkErrOffline,
       "You're offline. Check your connection and try again.",
     );
-    expect(_ko.importAnalyzeNetwork, '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
+    expect(_ko.networkErrServer, '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
     expect(
-      _en.importAnalyzeNetwork,
+      _en.networkErrServer,
       "Couldn't connect to the server. Please try again in a moment.",
     );
     expect(_ko.importAnalyzeFailed, '파일을 읽지 못했어요.');
@@ -108,8 +108,8 @@ void main() {
       ApiException(code: 'NETWORK', message: 'network'),
     );
     await offlineShot(tester, 'import_analyze_offline');
-    expect(_fieldError(tester), _ko.importAnalyzeOffline);
-    expect(findTextContaining(_ko.importAnalyzeOffline), findsOneWidget);
+    expect(_fieldError(tester), _ko.networkErrOffline);
+    expect(findTextContaining(_ko.networkErrOffline), findsOneWidget);
   });
 
   testWidgets('온라인인데 서버에 닿지 못함 — 서버 연결 글', (tester) async {
@@ -118,8 +118,8 @@ void main() {
       ApiException(code: 'NETWORK', message: 'network'),
     );
     await offlineShot(tester, 'import_analyze_connect');
-    expect(_fieldError(tester), _ko.importAnalyzeNetwork);
-    expect(findTextContaining(_ko.importAnalyzeNetwork), findsOneWidget);
+    expect(_fieldError(tester), _ko.networkErrServer);
+    expect(findTextContaining(_ko.networkErrServer), findsOneWidget);
   });
 
   testWidgets('서버가 답한 실패(400) — 파일을 읽지 못했다는 글', (tester) async {
