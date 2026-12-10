@@ -648,7 +648,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('refund-step')), findsOneWidget);
-      expect(findText('환불하지 못했어요. 잠시 뒤에 다시 시도해주세요.'), findsOneWidget);
+      expect(findText('환불하지 못했어요. 잠시 뒤 다시 시도해주세요.'), findsOneWidget);
     });
   });
 

@@ -7483,6 +7483,18 @@ abstract class AppLocalizations {
   /// **'인터넷 연결을 확인하고 다시 시도해주세요.'**
   String get splashCheckFailedDesc;
 
+  /// 앱을 켤 때 세션 확인이 서버 쪽 실패(5xx · 형식 오류 등 — 응답은 왔는데 실패)일 때 스플래시 자리 Result Section 제목. 연결 오류 · 오프라인은 splashCheckFailedTitle. 읽기 다시 시도(1초 · 2초)를 마친 뒤 보인다(groo-design #295)
+  ///
+  /// In ko, this message translates to:
+  /// **'서버에 연결할 수 없어요'**
+  String get splashServerFailedTitle;
+
+  /// splashServerFailedTitle 아래 설명 한 문장
+  ///
+  /// In ko, this message translates to:
+  /// **'잠시 뒤 다시 시도해주세요.'**
+  String get splashServerFailedDesc;
+
   /// No description provided for @withdrawnTitle.
   ///
   /// In ko, this message translates to:
@@ -10909,6 +10921,24 @@ abstract class AppLocalizations {
   /// **'CSV 또는 Excel 파일만 올릴 수 있어요.'**
   String get importFileInvalid;
 
+  /// No description provided for @importAnalyzeFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일을 읽지 못했어요.'**
+  String get importAnalyzeFailed;
+
+  /// No description provided for @importAnalyzeOffline.
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.'**
+  String get importAnalyzeOffline;
+
+  /// No description provided for @importAnalyzeNetwork.
+  ///
+  /// In ko, this message translates to:
+  /// **'서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get importAnalyzeNetwork;
+
   /// No description provided for @importBadgeError.
   ///
   /// In ko, this message translates to:
@@ -13312,7 +13342,7 @@ abstract class AppLocalizations {
   /// No description provided for @tdmLoadFailedDesc.
   ///
   /// In ko, this message translates to:
-  /// **'잠시 후 다시 시도해주세요.'**
+  /// **'잠시 뒤 다시 시도해주세요.'**
   String get tdmLoadFailedDesc;
 
   /// No description provided for @todoToggleFailed.
@@ -14734,7 +14764,7 @@ abstract class AppLocalizations {
   /// No description provided for @expRefundFailed.
   ///
   /// In ko, this message translates to:
-  /// **'환불하지 못했어요. 잠시 뒤에 다시 시도해주세요.'**
+  /// **'환불하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
   String get expRefundFailed;
 
   /// No description provided for @expRefundCancelFailed.
@@ -15790,7 +15820,7 @@ abstract class AppLocalizations {
   /// 담다 챗봇 망 오류 중 기기가 오프라인일 때(연결 상태 none). 온라인인데 연결만 못 했으면 assistantErrNetwork — 웹 assistant:error.offline 과 같은 글
   ///
   /// In ko, this message translates to:
-  /// **'인터넷에 연결돼 있지 않아요.'**
+  /// **'인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.'**
   String get assistantErrOffline;
 
   /// No description provided for @assistantErrUnknown.

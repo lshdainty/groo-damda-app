@@ -105,10 +105,16 @@ void main() {
 
     test('기기가 오프라인 — 인터넷에 연결돼 있지 않아요', () {
       DeviceConnectivity.debugOffline = true;
-      expect(v('NETWORK').text, '인터넷에 연결돼 있지 않아요.');
-      expect(v('NETWORK', en).text, "You're offline.");
+      expect(v('NETWORK').text, '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.');
+      expect(
+        v('NETWORK', en).text,
+        "You're offline. Check your connection and try again.",
+      );
       expect(v('NETWORK').action, AssistantFailureAction.retry);
-      expect(assistantErrorText(l, net), '인터넷에 연결돼 있지 않아요.');
+      expect(
+        assistantErrorText(l, net),
+        '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.',
+      );
     });
 
     test('온라인인데 연결만 실패 — 서버에 연결하지 못했어요', () {

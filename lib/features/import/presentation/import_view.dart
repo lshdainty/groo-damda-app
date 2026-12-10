@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
+import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/import/data/import_repository.dart';
@@ -104,6 +105,20 @@ String importFailReasonText(AppLocalizations l, String reason) =>
       _ => l.importFailReasonUnknown,
     };
 
+/// 분석 실패 글 — 칸 아래 고정 글(웹 `DataImportSection` 과 같은 세 갈래, 같은 글). 망 오류면 파일 탓으로 읽히지 않게
+/// 연결 글이다 — 기기가 오프라인이면 "인터넷에 연결돼 있지 않아요. 연결을 …", 온라인인데 연결만 못 했으면 "서버에 연결하지
+/// 못했어요. …". 서버가 답한 실패(형식 등)는 "파일을 읽지 못했어요."
+@visibleForTesting
+String importAnalyzeErrorText(AppLocalizations l, ApiException e) {
+  final network =
+      e.code == 'NETWORK' ||
+      (e.code == kApiNoResponseCode && e.statusCode == null);
+  if (!network) return l.importAnalyzeFailed;
+  return DeviceConnectivity.isOffline
+      ? l.importAnalyzeOffline
+      : l.importAnalyzeNetwork;
+}
+
 enum _Step { upload, mapping, done }
 
 /// 가져오기 고르기 창 — 확장자를 CSV · Excel 로 좁힌다(앱은 카메라 · 갤러리가 없는 파일 하나 고르기).
@@ -187,13 +202,15 @@ class _ImportViewState extends ConsumerState<ImportView> {
         _step = _Step.mapping;
         _entries = const [];
       });
-    } on ApiException {
+    } on ApiException catch (err) {
       if (mounted) {
+        final l = AppLocalizations.of(context);
         setState(() {
           _entries = [
             for (final e in _entries)
               e.copyWith(status: PAttachmentStatus.error),
           ];
+          _fileError = importAnalyzeErrorText(l, err);
         });
       }
     }
@@ -377,10 +394,20 @@ class _ImportViewState extends ConsumerState<ImportView> {
                 pickFiles: widget.pickFiles,
                 onFilesAccept: _onAccept,
                 onFilesReject: _onReject,
-                onRetry: (_) => _analyze(),
+                onRetry: (_) {
+                  setState(() {
+                    _fileError = null;
+                    _entries = [
+                      for (final e in _entries)
+                        e.copyWith(status: PAttachmentStatus.uploading),
+                    ];
+                  });
+                  _analyze();
+                },
                 onRemove: (_) => setState(() {
                   _entries = const [];
                   _file = null;
+                  _fileError = null;
                 }),
               ),
             ),

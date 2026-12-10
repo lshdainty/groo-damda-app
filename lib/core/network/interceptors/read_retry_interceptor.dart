@@ -46,7 +46,9 @@ class ReadRetryInterceptor extends Interceptor {
     this.delays = PLoadingTiming.retryDelays,
     this.noRetryPathPrefixes = const [],
     Future<void> Function(Duration)? sleep,
-  }) : _sleep = sleep ?? Future<void>.delayed;
+    DateTime Function()? now,
+  }) : _sleep = sleep ?? Future<void>.delayed,
+       _now = now ?? DateTime.now;
 
   final Dio _dio;
   final Duration timeout;
@@ -57,11 +59,14 @@ class ReadRetryInterceptor extends Interceptor {
   final List<String> noRetryPathPrefixes;
   final Future<void> Function(Duration) _sleep;
 
+  /// 지금 시각 — 시험이 가짜 시계를 준다.
+  final DateTime Function() _now;
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     // 처음 시각 — 다시 시도 요청은 이 값을 이어 받는다(그래서 합쳐서 10초다)
     if (_isRead(options)) {
-      options.extra[_startedKey] ??= DateTime.now();
+      options.extra[_startedKey] ??= _now();
     }
     handler.next(options);
   }
@@ -84,10 +89,10 @@ class ReadRetryInterceptor extends Interceptor {
     }
     final attempt = (options.extra[_attemptKey] as int?) ?? 0;
     if (attempt >= delays.length) return handler.next(err);
-    final started = options.extra[_startedKey] as DateTime? ?? DateTime.now();
+    final started = options.extra[_startedKey] as DateTime? ?? _now();
     final delay = delays[attempt];
     // 기다린 뒤 보내면 10초를 넘기게 되는가
-    if (DateTime.now().difference(started) + delay >= timeout) {
+    if (_now().difference(started) + delay >= timeout) {
       return handler.next(err);
     }
     await _sleep(delay);
@@ -108,10 +113,17 @@ class ReadRetryInterceptor extends Interceptor {
 /// 시간 초과([DioExceptionType.receiveTimeout])로 올린다. 취소 토큰으로 끊으면 뒤 인터셉터가 이미 취소된 토큰과 경주해
 /// 오류 종류를 바꿔 버려서 어댑터에서 끊는다.
 class ReadDeadlineAdapter implements HttpClientAdapter {
-  ReadDeadlineAdapter(this._inner, {this.timeout = PLoadingTiming.timeout});
+  ReadDeadlineAdapter(
+    this._inner, {
+    this.timeout = PLoadingTiming.timeout,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   final HttpClientAdapter _inner;
   final Duration timeout;
+
+  /// 지금 시각 — 시험이 가짜 시계를 준다([ReadRetryInterceptor] 와 같은 시계).
+  final DateTime Function() _now;
 
   @override
   Future<ResponseBody> fetch(
@@ -123,7 +135,7 @@ class ReadDeadlineAdapter implements HttpClientAdapter {
     if (started == null || !_isRead(options)) {
       return _inner.fetch(options, requestStream, cancelFuture);
     }
-    final remaining = timeout - DateTime.now().difference(started);
+    final remaining = timeout - _now().difference(started);
     if (remaining <= Duration.zero) throw _timedOut(options, timeout);
     final deadline = Completer<void>();
     final timer = Timer(remaining, deadline.complete);
