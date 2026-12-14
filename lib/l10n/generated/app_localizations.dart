@@ -8848,7 +8848,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksChartLoadFailed.
   ///
   /// In ko, this message translates to:
-  /// **'차트를 불러오지 못했어요.'**
+  /// **'차트를 불러오지 못했어요'**
   String get stocksChartLoadFailed;
 
   /// No description provided for @stocksSearch.

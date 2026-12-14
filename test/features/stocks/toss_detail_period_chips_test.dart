@@ -88,10 +88,13 @@ Future<_ChartAdapter> _pump(WidgetTester tester, {required bool fail}) async {
 void main() {
   setUpAll(loadOfflineShotFonts);
 
-  testWidgets('차트가 열리지 못하면 기간 칩을 걷는다 — 차트 실패 한 문장 + [다시 시도]', (tester) async {
+  testWidgets('차트가 열리지 못하면 기간 칩을 걷는다 — 차트 실패 제목 · 설명 + [다시 시도]', (
+    tester,
+  ) async {
     await _pump(tester, fail: true);
     await offlineShot(tester, 'app_toss_detail_chart_failed');
-    expect(findText('차트를 불러오지 못했어요.'), findsOneWidget);
+    expect(findText('차트를 불러오지 못했어요'), findsOneWidget);
+    expect(findText('잠시 뒤 다시 시도해주세요.'), findsOneWidget);
     expect(_periodChips, findsNothing, reason: '차트 실패 아래 기간 칩이 홀로 남았다');
     expect(findText('1주'), findsNothing);
   });
@@ -112,7 +115,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(a.calls, greaterThan(before));
-    expect(findText('차트를 불러오지 못했어요.'), findsNothing);
+    expect(findText('차트를 불러오지 못했어요'), findsNothing);
     expect(_periodChips, findsOneWidget);
   });
 }

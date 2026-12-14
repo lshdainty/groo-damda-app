@@ -5128,7 +5128,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stocksChartLoadFailed => 'Couldn\'t load the chart.';
+  String get stocksChartLoadFailed => 'Couldn\'t load the chart';
 
   @override
   String get stocksSearch => 'Search stocks';

@@ -712,7 +712,9 @@ void main() {
       expect(_t('다시 시도'), findsOneWidget);
     });
 
-    testWidgets('차트가 열리지 못하면 기간 칩도 걷는다 — 차트 실패 한 문장 + [다시 시도]', (tester) async {
+    testWidgets('차트가 열리지 못하면 기간 칩도 걷는다 — 차트 실패 제목 · 설명 + [다시 시도]', (
+      tester,
+    ) async {
       await _pump(
         tester,
         home: const NamuStockDetailPage(symbol: 'ZZ0001'),
@@ -721,7 +723,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       await offlineShot(tester, 'app_namu_detail_chart_failed');
-      expect(_t('차트를 불러오지 못했어요.'), findsOneWidget);
+      expect(_t('차트를 불러오지 못했어요'), findsOneWidget);
+      expect(_t('잠시 뒤 다시 시도해주세요.'), findsOneWidget);
       expect(_periodChips, findsNothing, reason: '차트 실패 아래 기간 칩이 홀로 남았다');
     });
 
