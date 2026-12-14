@@ -235,18 +235,7 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
     ];
 
     if (failed) {
-      children.add(
-        BudgetSection(
-          topPadding: PSpacing.x3,
-          children: [
-            BudgetFailure(
-              title: l.budgetManagerLoadFailed,
-              retrying: anyLoadRetrying([budgetsAsync, summaryAsync]),
-              onRetry: retry,
-            ),
-          ],
-        ),
-      );
+      // 실패 한 벌은 아래 build 가 달 줄 아래 남은 본문의 세로 가운데에 둔다
     } else if (budgets == null || summary == null) {
       children.addAll([
         loadingRegion(const _TotalSkeleton()),
@@ -390,7 +379,39 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
               );
               await ref.read(monthBudgetsProvider(_key).future);
             },
-            child: ListView(padding: EdgeInsets.zero, children: children),
+            child: failed
+                // 실패 한 벌만 남는다(달 줄 아래) — 남은 본문의 세로 가운데(메모 화면 실패와 같다, result-section.md
+                // "놓인 자리의 가운데"). 달 줄은 다른 달을 받는 길이라 남긴다
+                ? CustomScrollView(
+                    key: const ValueKey('budget-settings-failed-body'),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: children,
+                        ),
+                      ),
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: PSpacing.globalGutter,
+                            ),
+                            child: BudgetFailure(
+                              title: l.budgetManagerLoadFailed,
+                              retrying: anyLoadRetrying([
+                                budgetsAsync,
+                                summaryAsync,
+                              ]),
+                              onRetry: retry,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView(padding: EdgeInsets.zero, children: children),
           ),
         ),
       ),
