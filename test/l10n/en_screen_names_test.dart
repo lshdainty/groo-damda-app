@@ -184,6 +184,26 @@ void main() {
     });
   });
 
+  // 낱말 철자는 하나 — 화면 이름이 "To-dos" 이니 단추 · 문장 안의 할 일도 to-do(문장 첫 낱말이면 To-do).
+  // 하이픈 없는 todo · todos 는 영어 값 어디에도 없다. 키 이름 · 코드 식별자 · 경로(/todo)는 값이 아니라 보지 않는다.
+  group('할 일은 to-do 한 철자', () {
+    final noHyphen = RegExp(r'\btodos?\b', caseSensitive: false);
+
+    test('영어 값에 하이픈 없는 todo 가 없다', () {
+      expect([
+        for (final e in en.entries)
+          if (noHyphen.hasMatch(e.value)) '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test('검사기가 todo · Todos 를 잡고 to-do 는 넘긴다', () {
+      expect(noHyphen.hasMatch('Add todo'), isTrue);
+      expect(noHyphen.hasMatch('Todos done'), isTrue);
+      expect(noHyphen.hasMatch('Add to-do'), isFalse);
+      expect(noHyphen.hasMatch('To-dos'), isFalse);
+    });
+  });
+
   group('영어 화면 글은 문장 꼴(Sentence case)', () {
     test('짧은 이름 글에 낱말마다 대문자가 없다(고유명사 · 약어만)', () {
       expect([
