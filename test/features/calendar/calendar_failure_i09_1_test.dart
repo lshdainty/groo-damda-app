@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/calendar/application/calendar_providers.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
+import 'package:groo_damda_app/features/calendar/domain/holiday.dart';
 import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_grid.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_month_row.dart';
@@ -16,9 +17,11 @@ import 'package:groo_damda_app/shared/ds/bottom_navigation/p_bottom_navigation.d
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 
+import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
 
 void main() {
+  setUpAll(loadOfflineShotFonts);
   const cal = UserCalendar(rowId: 1, calendarName: '개인', isDefault: true);
 
   Widget app(List<Override> overrides) => ProviderScope(
@@ -158,5 +161,77 @@ void main() {
     final below = bottom - r.bottom;
     expect(above, greaterThan(100), reason: '요일 줄 바로 아래에 붙지 않는다');
     expect(above, closeTo(below, 1));
+  });
+
+  // 실패하면 캘린더 고르기 칩을 걷는다 — 칩 안 토글(캘린더 표시 · 공휴일)은 받아 둔 일정을 화면에서 거르기만 해 실패한 일정 질의를
+  // 피해 가지 못한다(content-placeholder.md "실패하면 그 내용에만 딸린 버튼은 함께 걷습니다"). 그림: `OFFLINE_SHOT_OUT` · `OFFLINE_SHOT_TAG`.
+  group('캘린더 고르기 칩', () {
+    Future<void> pumpScreen(
+      WidgetTester tester,
+      Future<List<CalendarEvent>> Function() events,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        app([
+          userCalendarListProvider.overrideWith(
+            (ref) async => const [
+              cal,
+              UserCalendar(rowId: 2, calendarName: '가족', color: '#ef4444'),
+            ],
+          ),
+          monthEventsProvider.overrideWith((ref, key) => events()),
+          holidayListProvider.overrideWith(
+            (ref, key) async => const <Holiday>[],
+          ),
+        ]),
+      );
+    }
+
+    testWidgets('일정 질의가 실패하면 칩이 없다 — 달 줄 · 요일 줄은 남는다', (tester) async {
+      await pumpScreen(tester, () async => throw StateError('x'));
+      await tester.pumpAndSettle();
+      await offlineShotScreen(tester, 'app_calendar_failed');
+      expect(find.byType(PResultSection), findsOneWidget);
+      expect(find.byType(CalendarFilterChip), findsNothing);
+      expect(find.byType(CalendarMonthRow), findsOneWidget);
+      expect(find.byType(CalendarWeekdayRow), findsOneWidget);
+    });
+
+    testWidgets('일정을 받으면 칩이 있다', (tester) async {
+      await pumpScreen(tester, () async => const <CalendarEvent>[]);
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarMonthGrid), findsOneWidget);
+      expect(find.byType(CalendarFilterChip), findsOneWidget);
+    });
+
+    testWidgets('받는 중(스켈레톤)에는 칩을 둔다', (tester) async {
+      final never = Future<List<CalendarEvent>>.delayed(
+        const Duration(days: 1),
+        () => const <CalendarEvent>[],
+      );
+      await pumpScreen(tester, () => never);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(PSkeleton), findsWidgets);
+      expect(find.byType(CalendarFilterChip), findsOneWidget);
+      await tester.pump(const Duration(days: 2));
+    });
+
+    testWidgets('실패 뒤 다시 시도가 성공하면 칩이 돌아온다', (tester) async {
+      var fail = true;
+      await pumpScreen(tester, () async {
+        if (fail) throw StateError('x');
+        return const <CalendarEvent>[];
+      });
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarFilterChip), findsNothing);
+      fail = false;
+      await tester.tap(findText('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarMonthGrid), findsOneWidget);
+      expect(find.byType(CalendarFilterChip), findsOneWidget);
+      await offlineShotScreen(tester, 'app_calendar_retry_ok');
+    });
   });
 }

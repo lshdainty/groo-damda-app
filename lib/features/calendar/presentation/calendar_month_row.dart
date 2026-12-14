@@ -7,6 +7,9 @@ import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/forms/month_row.dart';
 
 /// 달 줄 — 흰 면 맨 위(I-09 6). 높이 52 · 왼쪽 달 글이 화면 여백 24 · 오른쪽 16, 달 글 + 꺾쇠(‹ › 없음)와 오른쪽 캘린더 고르기 칩.
+///
+/// 일정을 못 받았으면 칩을 걷는다([showFilter] false) — 칩 안 토글(캘린더 표시 · 공휴일)은 받아 둔 일정을 화면에서 거르기만 해
+/// 실패한 그 질의를 피해 가지 못한다(content-placeholder.md "실패하면 그 내용에만 딸린 버튼은 함께 걷습니다").
 class CalendarMonthRow extends StatelessWidget {
   const CalendarMonthRow({
     super.key,
@@ -15,6 +18,7 @@ class CalendarMonthRow extends StatelessWidget {
     required this.calendarCount,
     required this.dotColors,
     required this.onFilterTap,
+    this.showFilter = true,
   });
 
   final DateTime month;
@@ -22,6 +26,9 @@ class CalendarMonthRow extends StatelessWidget {
   final int calendarCount;
   final List<Color> dotColors;
   final VoidCallback onFilterTap;
+
+  /// 캘린더 고르기 칩을 둘지 — 일정 질의가 값 없이 실패하면 false.
+  final bool showFilter;
 
   /// 줄 높이.
   static const double height = 52;
@@ -38,11 +45,13 @@ class CalendarMonthRow extends StatelessWidget {
         right: PSpacing.x4,
       ),
       labelStyle: PTypography.t6,
-      trailing: CalendarFilterChip(
-        count: calendarCount,
-        dotColors: dotColors,
-        onPressed: onFilterTap,
-      ),
+      trailing: showFilter
+          ? CalendarFilterChip(
+              count: calendarCount,
+              dotColors: dotColors,
+              onPressed: onFilterTap,
+            )
+          : const SizedBox.shrink(),
     );
   }
 }
