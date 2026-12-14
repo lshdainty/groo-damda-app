@@ -481,5 +481,85 @@ void main() {
       expect(said, isEmpty);
       semantics.dispose();
     });
+
+    // 앱 안에서 언어를 바꾸면(같은 트리 · 같은 기다림) 숨은 라이브 영역 글도 바꾼 언어여야 한다. 옛 코드는 읽은 글을 글로 세어
+    // 되돌린 언어의 글이 "이미 읽음" 이라 라이브 영역이 앞 언어 글에 멈췄다(QA: en → ko 뒤 "Loading…" 남음).
+    for (final (from, to) in [('en', 'ko'), ('ko', 'en')]) {
+      testWidgets('언어를 $from → $to → $from → $to 로 바꾸면 라이브 영역 글도 그 언어다', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        final locale = ValueNotifier(Locale(from));
+        addTearDown(locale.dispose);
+        await tester.pumpWidget(
+          ValueListenableBuilder<Locale>(
+            valueListenable: locale,
+            builder: (context, l, _) => MaterialApp(
+              theme: GrooTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: l,
+              home: const MediaQuery(
+                data: MediaQueryData(supportsAnnounce: false),
+                child: Scaffold(
+                  body: PLoadingAnnouncer(
+                    // 끝나지 않는 기다림 — 실패 자리가 없어 10초 제한에도 기다린다
+                    child: PLoadingRegion(
+                      pending: true,
+                      fallback: PSkeleton(width: 200, height: 19),
+                      child: Text('내용'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final live = find.byWidgetPredicate(
+          (w) => w is Semantics && (w.properties.liveRegion ?? false),
+        );
+        Future<void> switchTo(String code) async {
+          locale.value = Locale(code);
+          await tester.pump();
+          await tester.pump(); // 라이브 영역은 프레임이 끝난 뒤 바꾼다
+        }
+
+        void expectLive(String code, PWaitPhase phase) {
+          final l10n = lookupAppLocalizations(Locale(code));
+          final other = lookupAppLocalizations(
+            Locale(code == 'ko' ? 'en' : 'ko'),
+          );
+          String text(AppLocalizations l) =>
+              phase == PWaitPhase.slow ? l.dsLoadingSlow : l.dsLoadingWaiting;
+          expect(live, findsOneWidget);
+          expect(
+            tester.getSemantics(live),
+            matchesSemantics(label: text(l10n), isLiveRegion: true),
+            reason: '$code 화면의 라이브 영역',
+          );
+          // 앞 언어 글이 숨은 노드에 남지 않는다
+          expect(find.bySemanticsLabel(text(other)), findsNothing);
+        }
+
+        await tester.pump(const Duration(milliseconds: 1001));
+        await tester.pump();
+        expectLive(from, PWaitPhase.waiting);
+        await switchTo(to);
+        expectLive(to, PWaitPhase.waiting);
+        await switchTo(from);
+        expectLive(from, PWaitPhase.waiting);
+        await switchTo(to);
+        expectLive(to, PWaitPhase.waiting);
+        // 5초 글도 같다
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pump();
+        expectLive(to, PWaitPhase.slow);
+        await switchTo(from);
+        expectLive(from, PWaitPhase.slow);
+        await switchTo(to);
+        expectLive(to, PWaitPhase.slow);
+        semantics.dispose();
+      });
+    }
   });
 }

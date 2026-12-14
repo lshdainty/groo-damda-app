@@ -234,21 +234,32 @@ class PLoadingAnnouncer extends StatefulWidget {
 
 class _PLoadingAnnouncerState extends State<PLoadingAnnouncer> {
   final Map<Object, PWaitPhase> _phases = {};
-  final Set<String> _said = {};
+
+  /// 이번 기다림에 이미 읽은 단계 — 글이 아니라 단계로 센다. 글로 세면 언어를 바꿨다가 되돌릴 때(ko → en → ko) 앞 언어의
+  /// 글이 "이미 읽음" 으로 남아 라이브 영역이 바뀐 언어의 글에 멈춘다.
+  final Set<PWaitPhase> _said = {};
 
   /// 값 조각([PLoadingRegion.inline])인 영역 — 알림에는 들지만 화면에 보이는 5초 글의 주인은 못 된다.
   final Set<Object> _inline = {};
 
-  /// 알림을 받지 않는 플랫폼(MediaQuery.supportsAnnounce 가 false — 안드로이드 등)에서 읽힐 글. 화면 밖 라이브
-  /// 영역에 두면 글이 바뀔 때 읽힌다(Field 의 오류와 같은 길).
-  String? _live;
+  /// 알림을 받지 않는 플랫폼(MediaQuery.supportsAnnounce 가 false — 안드로이드 등)에서 읽힐 단계. 화면 밖 라이브
+  /// 영역에 두면 글이 바뀔 때 읽힌다(Field 의 오류와 같은 길). 글은 [build] 에서 지금 로케일로 고른다 — 알린 때의 글을
+  /// 들고 있으면 앱 언어를 바꿔도 옛 언어 글이 숨은 노드에 남는다.
+  PWaitPhase? _live;
 
-  /// 라이브 영역 글을 바꾼다 — 영역의 빌드 · 정리 중에 불리므로 그 프레임이 끝난 뒤에 바꾼다.
-  void _setLive(String? text) {
+  /// 라이브 영역 단계를 바꾼다 — 영역의 빌드 · 정리 중에 불리므로 그 프레임이 끝난 뒤에 바꾼다.
+  void _setLive(PWaitPhase? phase) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _live != text) setState(() => _live = text);
+      if (mounted && _live != phase) setState(() => _live = phase);
     });
   }
+
+  /// 단계의 상태 글 — 알림 · 라이브 영역이 같이 쓴다. 늘 부르는 자리의 로케일로 고른다.
+  static String _textOf(AppLocalizations l10n, PWaitPhase phase) =>
+      switch (phase) {
+        PWaitPhase.slow => l10n.dsLoadingSlow,
+        _ => l10n.dsLoadingWaiting,
+      };
 
   /// 영역 하나가 기다리기를 멈췄다(다 왔다 · 실패 · 떠남). 모두 끝나면 다음 기다림은 처음부터 센다.
   /// 떠날 때는 새 글을 넣지 않는다 — 남은 영역의 글은 이미 읽혔다.
@@ -278,20 +289,19 @@ class _PLoadingAnnouncerState extends State<PLoadingAnnouncer> {
   }) {
     _phases[region] = phase;
     if (inline) _inline.add(region);
-    final l10n = AppLocalizations.of(context);
     final all = _phases.values;
     final next = all.contains(PWaitPhase.slow)
-        ? l10n.dsLoadingSlow
+        ? PWaitPhase.slow
         : all.contains(PWaitPhase.waiting)
-        ? l10n.dsLoadingWaiting
+        ? PWaitPhase.waiting
         : null;
-    // 같은 글은 한 번만
+    // 같은 단계는 한 번만
     if (next != null && _said.add(next)) {
       if (MediaQuery.supportsAnnounceOf(context)) {
         unawaited(
           SemanticsService.sendAnnouncement(
             View.of(context),
-            next,
+            _textOf(AppLocalizations.of(context), next),
             Directionality.of(context),
           ),
         );
@@ -320,7 +330,7 @@ class _PLoadingAnnouncerState extends State<PLoadingAnnouncer> {
             child: Semantics(
               container: true,
               liveRegion: true,
-              label: _live,
+              label: _textOf(AppLocalizations.of(context), _live!),
               child: const SizedBox.shrink(),
             ),
           ),
