@@ -4,35 +4,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/market_state.dart';
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
-TossHoldingsItem _item(
+import '../../support/securities_fixtures.dart';
+
+SecuritiesHolding _item(
   String symbol,
   String name,
   String currency,
-  String value,
-) => TossHoldingsItem(
-  symbol: symbol,
+  double value,
+) => holdingOf(
+  symbol,
   name: name,
-  marketCountry: currency == 'USD' ? 'US' : 'KR',
   currency: currency,
-  quantity: '3',
-  lastPrice: value,
-  averagePurchasePrice: value,
-  marketValueAmount: value,
-  profitLossAmount: '1000',
-  profitLossRate: '12.2345',
-  dailyProfitLossAmount: '0',
-  dailyProfitLossRate: '0',
-  purchaseAmount: value,
-  commission: '0',
-  tax: '0',
+  quantity: 3,
+  eval: value,
+  pnl: 1000,
+  rate: 12.2345,
 );
 
 StockWatchGroup _group(int id, String name, List<String> symbols) =>
@@ -55,17 +50,21 @@ StockWatchGroup _group(int id, String name, List<String> symbols) =>
       ],
     );
 
-final _holdings = TossHoldings(
-  totalPurchaseAmount: '1500000000',
-  marketValueAmount: '1834567890',
-  profitLossAmount: '334567890',
-  profitLossRate: '22.31',
-  dailyProfitLossAmount: '-12345678',
-  dailyProfitLossRate: '-0.67',
-  items: [
-    _item('A100', '가람전자 아주 긴 종목 이름 우선주 테스트', 'KRW', '8760000'),
-    _item('MOA', '모아 테크놀로지스', 'USD', '6185.55'),
+final _holdings = holdingsOf(
+  [
+    _item('A100', '가람전자 아주 긴 종목 이름 우선주 테스트', 'KRW', 8760000),
+    _item('MOA', '모아 테크놀로지스', 'USD', 6185.55),
   ],
+  totalKrw: const SecuritiesHoldingSummary(
+    currency: 'KRW',
+    count: 2,
+    purchaseAmount: 1500000000,
+    evalAmount: 1834567890,
+    profitLoss: 334567890,
+    profitRate: 22.31,
+    dailyProfitLoss: -12345678,
+    dailyProfitRate: -0.67,
+  ),
 );
 
 Future<void> _pump(
@@ -81,22 +80,21 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...securitiesQuietOverrides(
+          fx: 1385.2,
+          skip: {
+            securitiesHoldingsProvider,
+            securitiesPricesProvider,
+            securitiesCashProvider,
+          },
+        ),
         if (holdingsFail)
-          tossHoldingsProvider.overrideWith(
-            (ref) async => throw StateError('x'),
+          securitiesHoldingsProvider.overrideWith(
+            (ref, b) async => throw StateError('x'),
           )
         else
-          tossHoldingsProvider.overrideWith((ref) async => _holdings),
-        tossExchangeRateProvider.overrideWith(
-          (ref) async => const TossExchangeRate(rate: '1385.2'),
-        ),
+          securitiesHoldingsProvider.overrideWith((ref, b) async => _holdings),
         watchGroupsProvider.overrideWith((ref) async => groups),
-        tossMarketCalendarKrProvider.overrideWith(
-          (ref) async => TossKrMarketCalendar.fromJson(const {}),
-        ),
-        tossMarketCalendarUsProvider.overrideWith(
-          (ref) async => TossUsMarketCalendar.fromJson(const {}),
-        ),
         tossIndicatorPricesProvider.overrideWith(
           (ref) async => const [
             TossIndicatorPrice(symbol: 'KOSPI', lastPrice: '2650.5'),
@@ -106,17 +104,16 @@ Future<void> _pump(
         tossIndicatorClosesProvider.overrideWith(
           (ref, symbol) async => const [100.0, 101.0, 102.0],
         ),
-        tossPricesProvider.overrideWith(
+        securitiesPricesProvider.overrideWith(
           (ref, key) async => [
-            for (final s in key.split(',').where((e) => e.isNotEmpty))
-              TossPrice(symbol: s, lastPrice: '70000'),
+            for (final s in key.symbols.split(',').where((e) => e.isNotEmpty))
+              quoteOf(s, 70000, previousClose: 69000),
           ],
         ),
-        prevCloseProvider.overrideWith((ref, s) async => 69000.0),
-        tossBuyingPowerProvider.overrideWith(
-          (ref, cur) async => BuyingPower(
-            currency: cur,
-            amount: cur == 'KRW' ? 200000000 : 1234.56,
+        securitiesCashProvider.overrideWith(
+          (ref, k) async => SecuritiesCash(
+            currency: k.currency,
+            orderable: k.currency == 'KRW' ? 200000000 : 1234.56,
           ),
         ),
       ],
@@ -290,7 +287,7 @@ void main() {
 
 // ── 장 상태 · 시장 띠 실패 (I-13 9 · 12) ──
 void marketTests() {
-  testWidgets('장 상태 — 장 전 · 장 중 · 장 끝을 시각으로 가른다(분으로 견줌)', (tester) async {
+  testWidgets('장 상태 글 — 서버 상태를 그대로 옮긴다(개장 시각 · 장중 · 장마감 · 휴장)', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ko'),
@@ -300,43 +297,32 @@ void marketTests() {
       ),
     );
     final l = AppLocalizations.of(tester.element(find.byType(SizedBox)));
-    const session = TossMarketSession(
-      startTime: '09:00:00',
-      endTime: '15:30:00',
-    );
-    final before = marketStateAt(
-      session,
-      DateTime.utc(2026, 10, 29, 8, 59).subtract(const Duration(hours: 9)),
+    stocksNow = () => DateTime.utc(2026, 10, 29, 4); // 한국 오후 1:00
+    addTearDown(() => stocksNow = DateTime.now);
+    final before = marketStateText(
       l,
-    );
-    final during = marketStateAt(
-      session,
-      DateTime.utc(2026, 10, 29, 13, 0).subtract(const Duration(hours: 9)),
+      'BEFORE_OPEN',
+      date: '2026-10-29',
+      regularOpen: '2026-10-29T09:00:00+09:00',
+    )!;
+    final during = marketStateText(l, 'REGULAR')!;
+    final after = marketStateText(
       l,
-    );
-    final atEnd = marketStateAt(
-      session,
-      DateTime.utc(2026, 10, 29, 15, 30).subtract(const Duration(hours: 9)),
-      l,
-    );
-    final after = marketStateAt(
-      session,
-      DateTime.utc(2026, 10, 29, 15, 31).subtract(const Duration(hours: 9)),
-      l,
-    );
-    expect((before.open, before.detail), (false, '개장 오전 9:00'));
+      'CLOSED',
+      date: '2026-10-29',
+      regularOpen: '2026-10-29T09:00:00+09:00',
+    )!;
+    expect((before.open, before.text), (false, '개장 오전 9:00'));
     expect(during.open, isTrue);
-    expect(during.detail, contains('오후 1:00'));
-    expect(atEnd.open, isTrue);
-    expect((after.open, after.detail), (false, '장마감'));
-    expect(
-      marketStateAt(
-        null,
-        DateTime.utc(2026, 10, 29, 13, 0).subtract(const Duration(hours: 9)),
-        l,
-      ).detail,
-      '휴장',
-    );
+    expect(during.text, contains('오후 1:00'));
+    expect((after.open, after.text), (false, '장마감'));
+    expect(marketStateText(l, 'CLOSED', date: '2026-10-29')!.text, '휴장');
+    // 나무는 상태만 준다 — 거래일 · 개장 시각이 없으면 "장마감" · "개장 전"
+    expect(marketStateText(l, 'CLOSED')!.text, '장마감');
+    expect(marketStateText(l, 'BEFORE_OPEN')!.text, l.stocksMarketBeforeOpen);
+    expect(marketStateText(l, 'AFTER')!.text, l.stocksMarketAfter);
+    expect(marketStateText(l, null), isNull);
+    expect(marketStateText(l, 'UNKNOWN'), isNull);
   });
 
   testWidgets('시장 질의(지수 · 국내 · 미국)가 모두 실패하면 시장 띠에 실패 한 벌', (tester) async {
@@ -346,14 +332,10 @@ void marketTests() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          tossHoldingsProvider.overrideWith((ref) async => null),
-          tossExchangeRateProvider.overrideWith((ref) async => null),
+          ...securitiesQuietOverrides(skip: {securitiesMarketStatusProvider}),
           watchGroupsProvider.overrideWith((ref) async => <StockWatchGroup>[]),
-          tossMarketCalendarKrProvider.overrideWith(
-            (ref) async => throw StateError('x'),
-          ),
-          tossMarketCalendarUsProvider.overrideWith(
-            (ref) async => throw StateError('x'),
+          securitiesMarketStatusProvider.overrideWith(
+            (ref, k) async => throw StateError('x'),
           ),
           tossIndicatorPricesProvider.overrideWith(
             (ref) async => throw StateError('x'),

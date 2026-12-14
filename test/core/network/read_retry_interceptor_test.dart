@@ -235,11 +235,11 @@ void main() {
   test('증권 조회 경로는 한도만 받고 다시 보내지 않는다 — 다른 경로는 그대로 다시 보낸다', () async {
     final m = _make([503, 200], noRetry: kSecuritiesPathPrefixes);
     await expectLater(
-      m.dio.get<dynamic>('/toss/prices'),
+      m.dio.get<dynamic>('/securities/prices'),
       throwsA(isA<DioException>()),
     );
     expect(m.adapter.calls, 1);
-    for (final path in ['/namu/accounts', '/securities/prices']) {
+    for (final path in ['/toss/rankings', '/securities/holdings']) {
       final x = _make([503, 200], noRetry: kSecuritiesPathPrefixes);
       await expectLater(
         x.dio.get<dynamic>(path),

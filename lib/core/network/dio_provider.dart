@@ -14,7 +14,8 @@ import 'package:groo_damda_app/core/network/interceptors/read_retry_interceptor.
 import 'package:groo_damda_app/core/network/secure_cookie_storage.dart';
 import 'package:groo_damda_app/core/network/user_agent.dart';
 
-/// 증권 조회 경로 — 읽기 10초 한도는 받지만 저절로 다시 보내지 않는다(`securitiesNoRetry` 와 같다).
+/// 증권 조회 경로 — 읽기 10초 한도는 받지만 저절로 다시 보내지 않는다(`securitiesNoRetry` 와 같다). 증권 조회는 공통 경로
+/// `/securities` 이고, 토스에만 있는 랭킹 · 시장 지표만 `/toss` 다.
 ///
 /// 종목 마스터 검색(`/stocks?keyword=`)은 넣지 않는다 — 서버가 자기 DB(stock_master, 하루 한 번 마스터파일로 채운다)만 읽고
 /// 증권사 API 를 부르지 않는다(groo-damda-back `StockMasterServiceImpl.search`). 다시 보내도 증권사 유량(429)에 닿지 않으니
@@ -24,8 +25,8 @@ import 'package:groo_damda_app/core/network/user_agent.dart';
 /// 관심목록(`/stock-watch`)도 같은 까닭으로 넣지 않는다 — 서버는 자기 DB(stock_watch_group · stock_watch_item 에
 /// stock_master 를 붙인 것)만 읽고 증권사 API 를 부르지 않는다(groo-damda-back `StockWatchServiceImpl.getGroups`). 쓰기
 /// (그룹 만들기 · 이름 바꾸기 · 지우기 · 종목 담기 · 빼기)도 DB 만 만지고 종목은 `StockMasterResolver` 로 마스터에서 찾는다 —
-/// 어차피 쓰기는 저절로 다시 보내지 않는다(GET 만). 시세는 따로 `/toss` 로 받는다(사용자 결정 2026-12-07 4).
-const List<String> kSecuritiesPathPrefixes = ['/namu', '/toss', '/securities'];
+/// 어차피 쓰기는 저절로 다시 보내지 않는다(GET 만). 시세는 따로 `/securities` 로 받는다(사용자 결정 2026-12-07 4).
+const List<String> kSecuritiesPathPrefixes = ['/toss', '/securities'];
 
 /// 영속 cookie_jar (`desk_access_token` 보존) — OS 보안 저장소(Keystore/Keychain)에
 /// 암호화 저장(SecureCookieStorage). 단일 인스턴스를 dio 와 로그아웃 헬퍼가 공유.

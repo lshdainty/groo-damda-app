@@ -13,12 +13,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/stocks_repository.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/features/stocks/presentation/stock_market_label.dart';
@@ -37,6 +37,7 @@ import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import '../../support/overrides.dart';
 import '../../support/plain_text.dart';
+import '../../support/securities_fixtures.dart';
 import '../../support/semantics.dart';
 
 // ── 공용 ────────────────────────────────────────────────────────────────────
@@ -51,38 +52,39 @@ Finder _chip(String s) => find.byWidgetPredicate(
   (w) => w.runtimeType.toString() == 'ChipVisual' && (w as dynamic).label == s,
 );
 
-TossHoldingsItem _item(
+SecuritiesHolding _item(
   String symbol,
   String currency,
-  String mv, {
-  String pl = '685.55',
-  String day = '-12.5',
-}) => TossHoldingsItem(
-  symbol: symbol,
-  name: symbol,
-  marketCountry: currency == 'USD' ? 'US' : 'KR',
+  double eval, {
+  double pnl = 685.55,
+  double day = -12.5,
+}) => holdingOf(
+  symbol,
   currency: currency,
-  quantity: '24000',
-  lastPrice: '75000',
-  averagePurchasePrice: '68200',
-  marketValueAmount: mv,
-  profitLossAmount: pl,
-  profitLossRate: '12.46',
-  dailyProfitLossAmount: day,
-  dailyProfitLossRate: '-0.2',
-  purchaseAmount: '5500',
-  commission: '0',
-  tax: '0',
+  quantity: 24000,
+  eval: eval,
+  purchase: 5500,
+  pnl: pnl,
+  rate: 12.46,
+  avg: 68200,
+  price: 75000,
+  daily: day,
+  commission: 0,
+  tax: 0,
 );
 
-TossHoldings _holdings(List<TossHoldingsItem> items) => TossHoldings(
-  totalPurchaseAmount: '1000',
-  marketValueAmount: '2000',
-  profitLossAmount: '1000',
-  profitLossRate: '10',
-  dailyProfitLossAmount: '0',
-  dailyProfitLossRate: '0',
-  items: items,
+SecuritiesHoldings _holdings(List<SecuritiesHolding> items) => holdingsOf(
+  items,
+  totalKrw: const SecuritiesHoldingSummary(
+    currency: 'KRW',
+    count: 0,
+    purchaseAmount: 1000,
+    evalAmount: 2000,
+    profitLoss: 1000,
+    profitRate: 10,
+    dailyProfitLoss: 0,
+    dailyProfitRate: 0,
+  ),
 );
 
 StockWatchGroup _group(int id, String name, int n) => StockWatchGroup(
@@ -104,65 +106,60 @@ StockWatchGroup _group(int id, String name, int n) => StockWatchGroup(
   ],
 );
 
-final _emptyKr = TossKrMarketCalendar.fromJson(const {});
-final _emptyUs = TossUsMarketCalendar.fromJson(const {});
+/// 장 상태 — 거래일은 있는데 정규장이 없다(휴장). 예전 빈 달력과 같은 그림이다.
+const _holiday = SecuritiesMarketStatus(state: 'CLOSED', date: '2026-10-29');
 
 /// 상세 · 목록이 부르는 provider 를 전부 덮는다 — 빠뜨리면 저장소 시도로 시험이 깨진다.
 List<Override> _base({
-  TossHoldings? holdings,
+  SecuritiesHoldings? holdings,
   bool masked = false,
-  Future<TossOrderbook?> Function()? orderbook,
-  Future<List<TossTrade>?> Function()? trades,
-  Future<TossCandlePage?> Function()? candles,
-  Future<TossStockInfo?> Function()? info,
+  Future<SecuritiesOrderbook?> Function()? orderbook,
+  Future<List<SecuritiesTrade>> Function()? trades,
+  Future<SecuritiesCandlePage> Function()? candles,
+  Future<SecuritiesInstrument?> Function()? info,
   double? prevClose = 73500,
   double lastPrice = 75000,
   void Function(String)? onCall,
 }) => [
-  tossHoldingsProvider.overrideWith((ref) async {
+  ...securitiesQuietOverrides(),
+  securitiesHoldingsProvider.overrideWith((ref, b) async {
     onCall?.call('holdings');
-    return holdings;
+    return holdings ?? emptyHoldings;
   }),
-  tossExchangeRateProvider.overrideWith(
-    (ref) async => const TossExchangeRate(rate: '1385.2'),
-  ),
+  securitiesExchangeRateProvider.overrideWith((ref, b) async => 1385.2),
   watchGroupsProvider.overrideWith((ref) async => <StockWatchGroup>[]),
-  tossMarketCalendarKrProvider.overrideWith((ref) async => _emptyKr),
-  tossMarketCalendarUsProvider.overrideWith((ref) async => _emptyUs),
+  securitiesMarketStatusProvider.overrideWith((ref, k) async => _holiday),
   tossIndicatorPricesProvider.overrideWith((ref) async => const []),
   tossIndicatorClosesProvider.overrideWith((ref, s) async => const <double>[]),
-  tossPricesProvider.overrideWith((ref, key) async {
+  securitiesPricesProvider.overrideWith((ref, key) async {
     onCall?.call('prices');
     return [
-      for (final s in key.split(',').where((e) => e.isNotEmpty))
-        TossPrice(symbol: s, lastPrice: '$lastPrice', currency: 'KRW'),
+      for (final s in key.symbols.split(',').where((e) => e.isNotEmpty))
+        quoteOf(s, lastPrice, previousClose: prevClose),
     ];
   }),
-  prevCloseProvider.overrideWith((ref, s) async => prevClose),
-  tossOrderbookProvider.overrideWith((ref, s) async {
+  securitiesOrderbookProvider.overrideWith((ref, s) async {
     onCall?.call('orderbook');
     return orderbook == null ? null : await orderbook();
   }),
-  tossTradesProvider.overrideWith((ref, s) async {
+  securitiesTradesProvider.overrideWith((ref, s) async {
     onCall?.call('trades');
-    return trades == null ? null : await trades();
+    return trades == null ? const <SecuritiesTrade>[] : await trades();
   }),
-  tossCandlesProvider.overrideWith((ref, a) async {
-    onCall?.call('candles-${a.interval}');
-    return candles == null ? null : await candles();
+  securitiesDailyCandlesProvider.overrideWith((ref, a) async {
+    onCall?.call('candles-1d');
+    return candles == null
+        ? const SecuritiesCandlePage(candles: [])
+        : await candles();
   }),
-  tossStockInfoProvider.overrideWith((ref, s) async {
+  securitiesInstrumentProvider.overrideWith((ref, s) async {
     return info == null ? null : await info();
   }),
-  tossWarningsProvider.overrideWith((ref, s) async => <TossStockWarning>[]),
-  tossPriceLimitsProvider.overrideWith((ref, s) async => null),
-  // 13b-1 — 주문 가능 · 오늘 시세(일봉 3봉) · 투자자별. 빠뜨리면 저장소 길을 탄다.
-  tossBuyingPowerProvider.overrideWith((ref, cur) async {
+  // 13b-1 — 주문 가능 · 투자자별. 빠뜨리면 저장소 길을 탄다.
+  securitiesCashProvider.overrideWith((ref, k) async {
     onCall?.call('buyingPower');
-    return BuyingPower(currency: cur, amount: 1000);
+    return SecuritiesCash(currency: k.currency, orderable: 1000);
   }),
-  tossTodayCandlesProvider.overrideWith((ref, s) async => null),
-  tossInvestorProvider.overrideWith((ref, s) async => const []),
   stockSearchProvider.overrideWith((ref, q) async => const []),
   if (masked) hideCardProvider.overrideWith((ref, card) => true),
 ];
@@ -209,48 +206,50 @@ void main() {
     });
   });
 
-  group('장 상태 — 세션은 한국 시각 오프셋 ISO(토스 OpenAPI), 보이는 시각도 한국 시각 (M6)', () {
+  group('장 상태 — 서버 상태 + 개장 시각(오프셋 ISO), 보이는 시각은 한국 시각 (M6)', () {
     late AppLocalizationsKo l;
     setUp(() => l = AppLocalizationsKo());
-    // 미국 정규장 — 자정을 넘는다(UsRegularMarketSession example)
-    const us = TossMarketSession(
-      startTime: '2026-10-29T22:30:00+09:00',
-      endTime: '2026-10-30T05:00:00+09:00',
-    );
-    const kr = TossMarketSession(
-      startTime: '2026-10-29T09:00:00+09:00',
-      endTime: '2026-10-29T15:30:00+09:00',
-    );
-    // 한국 시각 → UTC 순간
-    DateTime kst(int d, int h, int m) =>
-        DateTime.utc(2026, 10, d, h, m).subtract(const Duration(hours: 9));
+    tearDown(() => stocksNow = DateTime.now);
 
     test('개장 전은 한국 시각 그대로 "개장 오후 10:30" — 이중 변환 없음', () {
-      expect(marketStateAt(us, kst(29, 13, 0), l).detail, '개장 오후 10:30');
+      expect(
+        marketStateText(
+          l,
+          'BEFORE_OPEN',
+          date: '2026-10-29',
+          regularOpen: '2026-10-29T22:30:00+09:00',
+        )!.text,
+        '개장 오후 10:30',
+      );
     });
-    test('자정을 넘기는 장중 — 한국 새벽 3시도 열려 있다', () {
-      final r = marketStateAt(us, kst(30, 3, 0), l);
+    test('미국 개장 시각이 다른 오프셋으로 와도 한국 시각으로 옮긴다', () {
+      expect(
+        marketStateText(
+          l,
+          'BEFORE_OPEN',
+          date: '2026-10-29',
+          regularOpen: '2026-10-29T09:30:00-04:00',
+        )!.text,
+        '개장 오후 10:30',
+      );
+    });
+    test('장중은 열림 + 지금 한국 시각 — 자정을 넘긴 새벽 3시도', () {
+      stocksNow = () => DateTime.utc(2026, 10, 29, 18); // 한국 10-30 03:00
+      final r = marketStateText(l, 'REGULAR')!;
       expect(r.open, isTrue);
-      expect(r.detail, contains('오전 3:00'));
+      expect(r.text, contains('오전 3:00'));
     });
-    test('경계 — 시작 정각 열림, 끝 정각까지 열림, 끝 1분 뒤 장마감', () {
-      expect(marketStateAt(us, kst(29, 22, 30), l).open, isTrue);
-      expect(marketStateAt(us, kst(30, 5, 0), l).open, isTrue);
-      expect(marketStateAt(us, kst(30, 5, 1), l).detail, '장마감');
-    });
-    test('국내 장 전 · 중 · 끝', () {
-      expect(marketStateAt(kr, kst(29, 8, 59), l).detail, '개장 오전 9:00');
-      expect(marketStateAt(kr, kst(29, 13, 0), l).detail, contains('오후 1:00'));
-      expect(marketStateAt(kr, kst(29, 15, 31), l).detail, '장마감');
-    });
-    test('옛 "HH:MM:SS" 글은 그날 한국 시각으로 읽는다(오프셋 없는 자정 넘김 포함)', () {
-      const old = TossMarketSession(startTime: '22:30:00', endTime: '05:00:00');
-      expect(marketStateAt(old, kst(29, 13, 0), l).detail, '개장 오후 10:30');
-      expect(marketStateAt(old, kst(29, 23, 0), l).open, isTrue);
-      expect(marketStateAt(old, kst(30, 3, 0), l).open, isTrue);
-    });
-    test('세션이 없으면 휴장', () {
-      expect(marketStateAt(null, kst(29, 13, 0), l).detail, '휴장');
+    test('정규장이 있는 날의 마감은 장마감, 없는 날은 휴장', () {
+      expect(
+        marketStateText(
+          l,
+          'CLOSED',
+          date: '2026-10-29',
+          regularOpen: '2026-10-29T09:00:00+09:00',
+        )!.text,
+        '장마감',
+      );
+      expect(marketStateText(l, 'CLOSED', date: '2026-10-29')!.text, '휴장');
     });
   });
 
@@ -261,7 +260,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const TossStockDetailPage(symbol: 'MOA'),
-          _base(holdings: _holdings([_item('MOA', 'USD', '6185.55')])),
+          _base(holdings: _holdings([_item('MOA', 'USD', 6185.55)])),
         ),
       );
       await _settle(tester);
@@ -290,9 +289,9 @@ void main() {
           const TossStockDetailPage(symbol: 'A1'),
           _base(
             prevClose: null,
-            orderbook: () async => const TossOrderbook(
-              asks: [TossOrderbookEntry(price: '75100', volume: '10')],
-              bids: [TossOrderbookEntry(price: '75000', volume: '20')],
+            orderbook: () async => const SecuritiesOrderbook(
+              asks: [SecuritiesOrderbookLevel(price: '75100', volume: '10')],
+              bids: [SecuritiesOrderbookLevel(price: '75000', volume: '20')],
             ),
           ),
         ),
@@ -348,12 +347,16 @@ void main() {
         _app(
           const TossStockDetailPage(symbol: 'A1'),
           _base(
-            orderbook: () async => const TossOrderbook(
-              asks: [TossOrderbookEntry(price: '75100', volume: '4259')],
-              bids: [TossOrderbookEntry(price: '75000', volume: '3986')],
+            orderbook: () async => const SecuritiesOrderbook(
+              asks: [SecuritiesOrderbookLevel(price: '75100', volume: '4259')],
+              bids: [SecuritiesOrderbookLevel(price: '75000', volume: '3986')],
             ),
             trades: () async => const [
-              TossTrade(price: '71150', volume: '7', timestamp: '13:00:05'),
+              SecuritiesTrade(
+                price: '71150',
+                volume: '7',
+                timestamp: '13:00:05',
+              ),
             ],
           ),
         ),
@@ -418,7 +421,8 @@ void main() {
       // 체결은 체결 탭을 고를 때만 지켜본다(I-13b 21) — 호가 탭에서는 0
       expect(calls['trades'] ?? 0, lessThanOrEqualTo(6));
       expect(calls['prices'], lessThanOrEqualTo(6));
-      expect(calls['candles-1d'] ?? 0, 0, reason: '일별 캔들(252봉)은 10초마다 받지 않는다');
+      // 일봉(최근 열 봉 — 오늘 시세 · 일별 시세가 같이 쓴다)은 60초 박자다 — 10초마다 받지 않는다
+      expect(calls['candles-1d'] ?? 0, lessThanOrEqualTo(1));
       expect(
         calls['buyingPower'] ?? 0,
         0,
@@ -499,10 +503,8 @@ void main() {
 
   // ── H5: 가리기 + 포트폴리오 ──────────────────────────────────────────────
   group('포트폴리오 구성', () {
-    TossHoldings two() => _holdings([
-      _item('KR1', 'KRW', '1000000'),
-      _item('MOA', 'USD', '1000'),
-    ]);
+    SecuritiesHoldings two() =>
+        _holdings([_item('KR1', 'KRW', 1000000), _item('MOA', 'USD', 1000)]);
 
     testWidgets('H5 가리기를 켜면 범례 비중도 도넛 툴팁 금액도 가린다', (tester) async {
       await _tall(tester);
@@ -543,8 +545,8 @@ void main() {
       await tester.pumpWidget(
         _app(const TossPortfolioPage(), [
           ..._base(),
-          tossHoldingsProvider.overrideWith(
-            (ref) async => throw Exception('서버 원문'),
+          securitiesHoldingsProvider.overrideWith(
+            (ref, b) async => throw Exception('서버 원문'),
           ),
         ]),
       );
@@ -593,16 +595,13 @@ void main() {
     Widget list(List<Override> o) =>
         _app(const Scaffold(body: TossStocksView()), o);
 
-    testWidgets('H4 달력이 오는 중이면 "휴장" 을 그리지 않고 Skeleton', (tester) async {
+    testWidgets('H4 장 상태가 오는 중이면 "휴장" 을 그리지 않고 Skeleton', (tester) async {
       await _tall(tester);
       await tester.pumpWidget(
         list([
           ..._base(),
-          tossMarketCalendarKrProvider.overrideWith(
-            (ref) => Completer<TossKrMarketCalendar>().future,
-          ),
-          tossMarketCalendarUsProvider.overrideWith(
-            (ref) => Completer<TossUsMarketCalendar>().future,
+          securitiesMarketStatusProvider.overrideWith(
+            (ref, k) => Completer<SecuritiesMarketStatus>().future,
           ),
         ]),
       );
@@ -611,19 +610,23 @@ void main() {
       expect(find.byType(PSkeleton), findsWidgets);
     });
 
-    testWidgets('H4 국내 달력만 실패하면 그 칸만 비우고 미국은 그대로, 한 벌 실패는 아님', (tester) async {
+    testWidgets('H4 국내 장 상태만 실패하면 그 칸만 비우고 미국은 그대로, 한 벌 실패는 아님', (
+      tester,
+    ) async {
       await _tall(tester);
       await tester.pumpWidget(
         list([
           ..._base(),
-          tossMarketCalendarKrProvider.overrideWith(
-            (ref) async => throw StateError('x'),
+          securitiesMarketStatusProvider.overrideWith(
+            (ref, k) async => k.market == SecuritiesMarket.kr
+                ? throw StateError('x')
+                : _holiday,
           ),
         ]),
       );
       await _settle(tester);
       expect(_t('시장 정보를 불러오지 못했어요'), findsNothing);
-      expect(_tc('휴장'), findsOneWidget, reason: '미국 칸만 — 달력이 휴장일이라고 말한 것');
+      expect(_tc('휴장'), findsOneWidget, reason: '미국 칸만 — 서버가 휴장일이라고 말한 것');
     });
 
     testWidgets('H4 지수 · 국내 · 미국이 모두 실패할 때만 한 벌', (tester) async {
@@ -634,11 +637,8 @@ void main() {
           tossIndicatorPricesProvider.overrideWith(
             (ref) async => throw StateError('x'),
           ),
-          tossMarketCalendarKrProvider.overrideWith(
-            (ref) async => throw StateError('x'),
-          ),
-          tossMarketCalendarUsProvider.overrideWith(
-            (ref) async => throw StateError('x'),
+          securitiesMarketStatusProvider.overrideWith(
+            (ref, k) async => throw StateError('x'),
           ),
         ]),
       );
@@ -692,14 +692,13 @@ void main() {
       _app(
         const TossStockDetailPage(symbol: 'AAPL'),
         _base(
-          info: () async => TossStockInfo.fromJson(const {
+          info: () async => SecuritiesInstrument.fromJson(const {
             'symbol': 'AAPL',
             'name': '애플',
-            'market': 'NAS',
+            'marketCode': 'NAS',
             'securityType': 'STOCK',
-            'status': 'NORMAL',
             'currency': 'USD',
-            'listDate': '2010-01-04',
+            'listingDate': '2010-01-04',
             'sharesOutstanding': '1000000',
           }),
         ),

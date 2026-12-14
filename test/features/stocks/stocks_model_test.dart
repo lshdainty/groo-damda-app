@@ -2,28 +2,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations_ko.dart';
 
-TossHoldingsItem item(String symbol, String currency, String value) =>
-    TossHoldingsItem(
-      symbol: symbol,
-      name: symbol,
-      marketCountry: currency == 'USD' ? 'US' : 'KR',
-      currency: currency,
-      quantity: '1',
-      lastPrice: value,
-      averagePurchasePrice: value,
-      marketValueAmount: value,
-      profitLossAmount: '0',
-      profitLossRate: '0',
-      dailyProfitLossAmount: '0',
-      dailyProfitLossRate: '0',
-      purchaseAmount: value,
-      commission: '0',
-      tax: '0',
-    );
+import '../../support/securities_fixtures.dart';
 
 StockWatchGroup group(int id, List<String> symbols) => StockWatchGroup(
   rowId: id,
@@ -48,23 +31,103 @@ void main() {
   test('미국 종목 금액은 달러 그대로, 원화는 원 — 환율이 있으면 원화로 환산해 줄 세운다(Q5-A)', () {
     expect(fmtByCurrency(6185.55, 'USD'), r'$6,185.55');
     expect(fmtByCurrency(8760000, 'KRW'), '8,760,000원');
-    final items = [
-      item('KR1', 'KRW', '1000000'),
-      item('US1', 'USD', '6185.55'),
-    ];
+    final h = holdingsOf([
+      holdingOf('KR1', eval: 1000000),
+      holdingOf('US1', currency: 'USD', eval: 6185.55),
+    ]);
     // 환율 1385.2 → 달러 종목 8,568,... 원 > 1,000,000 원
-    expect(sortHoldings(items, 1385.2).map((e) => e.symbol), ['US1', 'KR1']);
-    // 환율이 없으면 환산 못 한 달러 종목은 맨 뒤
-    expect(sortHoldings(items, null).map((e) => e.symbol), ['KR1', 'US1']);
+    expect(holdingsViewOf(h, 1385.2).rows.map((e) => e.symbol), ['US1', 'KR1']);
+    // 환율이 없으면 원화 → 외화 묶음 안에서만 큰 순
+    expect(holdingsViewOf(h, null).rows.map((e) => e.symbol), ['KR1', 'US1']);
+  });
+
+  test('환율이 없으면 원화 → 외화 묶음 안에서만 큰 순, 합계 · 비중은 내지 않는다', () {
+    final h = holdingsOf([
+      holdingOf('K1', eval: 1000000),
+      holdingOf('K2', eval: 3000000),
+      holdingOf('U1', currency: 'USD', eval: 5000, pnl: 500),
+    ]);
+    final v = holdingsViewOf(h, null);
+    expect([for (final r in v.rows) r.symbol], ['K2', 'K1', 'U1']);
+    expect(v.totalKrw, isNull);
+    expect(v.fxMissing, isTrue);
+    expect(compositionOf(v, null), isNull);
+  });
+
+  test('원화 합계는 서버가 센 값을 그대로 쓴다 — 외화가 없으면 원화 요약이 총액이다', () {
+    final mixed = holdingsViewOf(
+      holdingsOf([
+        holdingOf('K1', eval: 1000000),
+        holdingOf('U1', currency: 'USD', eval: 5000),
+      ], fx: 1400),
+      1400,
+    );
+    expect(mixed.totalKrw, 1000000 + 5000 * 1400);
+    expect(mixed.appliedFxRate, 1400);
+    expect(mixed.fxMissing, isFalse);
+    expect(mixed.mixed, isTrue);
+
+    final krwOnly = holdingsViewOf(
+      holdingsOf([holdingOf('K1', eval: 4000000)]).withoutTotal(),
+      null,
+    );
+    expect(krwOnly.totalKrw, 4000000);
+    expect(krwOnly.fxMissing, isFalse);
+    expect(krwOnly.mixed, isFalse);
+  });
+
+  test('내 투자 요약 — 서버 원화 합계 · 수익률(%) 그대로, 합계가 없으면 원화 요약', () {
+    final h = holdingsOf(
+      [holdingOf('K1', eval: 1100000, pnl: 100000)],
+      totalKrw: const SecuritiesHoldingSummary(
+        currency: 'KRW',
+        count: 1,
+        purchaseAmount: 1000000,
+        evalAmount: 1100000,
+        profitLoss: 100000,
+        profitRate: 10.77,
+        dailyProfitLoss: 10000,
+        dailyProfitRate: 0.92,
+      ),
+    );
+    final s = investSummaryOf(holdingsViewOf(h, null));
+    expect(s.evalAmount, 1100000);
+    expect(s.purchaseAmount, 1000000);
+    expect(s.pnlPct, 10.77);
+    expect(s.dailyPnl, 10000);
+    expect(s.dailyPnlPct, 0.92);
+    expect(s.count, 1);
   });
 
   test('구성 비중 — 원화 환산 합이 100, 환율 없이 달러 종목이 있으면 null', () {
-    final items = [item('KR1', 'KRW', '1000000'), item('US1', 'USD', '1000')];
-    final comp = compositionOf(items, 1500)!;
-    expect(comp.map((e) => e.symbol), ['US1', 'KR1']);
+    final v = holdingsViewOf(
+      holdingsOf([
+        holdingOf('KR1', eval: 1000000),
+        holdingOf('US1', currency: 'USD', eval: 1000),
+      ], fx: 1500),
+      1500,
+    );
+    final comp = compositionOf(v, 1500)!;
+    expect(comp.map((e) => e.name), ['US1', 'KR1']);
+    expect(comp.first.krwValue, 1500000);
     expect(comp.fold<double>(0, (s, e) => s + e.weightPct), closeTo(100, 1e-9));
-    expect(compositionOf(items, null), isNull);
-    expect(compositionOf([item('KR1', 'KRW', '5')], null), isNotNull);
+    expect(compositionOf(v, null), isNull);
+    final krwOnly = holdingsViewOf(
+      holdingsOf([holdingOf('KR1', eval: 5)]),
+      null,
+    );
+    expect(compositionOf(krwOnly, null), isNotNull);
+  });
+
+  test('같은 코드가 두 통화에 있어도 줄 키가 겹치지 않는다', () {
+    final v = holdingsViewOf(
+      holdingsOf([
+        holdingOf('X', eval: 10),
+        holdingOf('X', currency: 'USD', eval: 10),
+      ], fx: 1400),
+      1400,
+    );
+    expect({for (final r in v.rows) r.key}.length, 2);
   });
 
   test('모르는 지수 심볼은 이름이 없다 — "코스닥" 으로 나오지 않는다', () {
@@ -98,4 +161,10 @@ void main() {
     expect(directionOfPct(0.006), StockDirection.up);
     expect(directionOfPct(-12.3), StockDirection.down);
   });
+}
+
+extension on SecuritiesHoldings {
+  /// 서버가 원화 합계를 안 준 응답(외화가 없을 때 화면은 원화 요약을 총액으로 쓴다).
+  SecuritiesHoldings withoutTotal() =>
+      SecuritiesHoldings(items: items, byCurrency: byCurrency);
 }

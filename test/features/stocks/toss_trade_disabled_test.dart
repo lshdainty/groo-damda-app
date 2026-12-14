@@ -5,12 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import '../../support/plain_text.dart';
+import '../../support/securities_fixtures.dart';
 
 void main() {
   testWidgets('매도 · 매수는 막혀 있고 이유 줄과 읽기 힌트가 있다', (tester) async {
@@ -21,21 +21,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          tossHoldingsProvider.overrideWith((ref) async => null),
-          tossExchangeRateProvider.overrideWith((ref) async => null),
+          ...securitiesQuietOverrides(),
           watchGroupsProvider.overrideWith((ref) async => <StockWatchGroup>[]),
-          tossPricesProvider.overrideWith((ref, k) async => <TossPrice>[]),
-          prevCloseProvider.overrideWith((ref, s) async => null),
-          tossStockInfoProvider.overrideWith((ref, s) async => null),
-          tossWarningsProvider.overrideWith(
-            (ref, s) async => <TossStockWarning>[],
-          ),
-          tossOrderbookProvider.overrideWith((ref, s) async => null),
-          tossTradesProvider.overrideWith((ref, s) async => null),
-          tossCandlesProvider.overrideWith((ref, a) async => null),
-          tossPriceLimitsProvider.overrideWith((ref, s) async => null),
-          tossTodayCandlesProvider.overrideWith((ref, s) async => null),
-          tossInvestorProvider.overrideWith((ref, s) async => const []),
           stockSearchProvider.overrideWith((ref, q) async => const []),
         ],
         child: MaterialApp(

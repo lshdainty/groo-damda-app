@@ -1,14 +1,14 @@
 /// 증권 화면의 값 묶음 — 폰 화면과 상세 · 포트폴리오 페이지가 같은 셈을 쓴다(I-13 A.3).
 ///
 /// 화면이 build 안에서 직접 셈하던 것을 꺼냈다. 금액은 숫자로 들고, 글로 만드는 일(원 · 달러 · 가리기)은
-/// 화면이 한다. 웹 `pages/stocks/model/invest.ts` · `features/stock/lib/watch-prices.ts` 와 같은 셈이다.
+/// 화면이 한다. 토스 · 나무 탭이 같은 모양(`securities_dto.dart`)을 받으므로 셈도 하나다 — 통화별 합 · 원화 합계는 서버가 센다.
 library;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
@@ -45,45 +45,111 @@ class InvestSummary {
   final int count;
 }
 
-/// 토스 보유 응답 → 요약. 서버가 센 원화 합계를 그대로 쓴다.
-InvestSummary investSummaryOf(TossHoldings h) => InvestSummary(
-  evalAmount: h.marketValueAmountValue.round(),
-  purchaseAmount: h.totalPurchaseAmountValue.round(),
-  pnl: h.profitLossAmountValue.round(),
-  pnlPct: h.profitLossRateValue,
-  dailyPnl: (double.tryParse(h.dailyProfitLossAmount) ?? 0).round(),
-  dailyPnlPct: double.tryParse(h.dailyProfitLossRate) ?? 0,
-  count: h.items.length,
-);
+/// 내 투자 요약 — 서버가 센 원화 환산 합계([SecuritiesHoldings.totalKrw])를 그대로 쓴다. 수익률은 서버가 준 % 그대로다.
+///
+/// 원화 합계는 환율을 하나라도 못 구하면 서버가 null 로 준다 — 그때는 원화 종목 합계로 보인다(외화 종목이 빠진다는 것은
+/// 화면의 "지금 시세가 아니다" 띠가 아니라 비중 · 정렬의 환율 안내가 말한다).
+InvestSummary investSummaryOf(HoldingsView view) {
+  final s = view.totalSummary ?? view.krw;
+  return InvestSummary(
+    evalAmount: (s?.evalAmount ?? 0).round(),
+    purchaseAmount: (s?.purchaseAmount ?? 0).round(),
+    pnl: (s?.profitLoss ?? 0).round(),
+    pnlPct: s?.profitRate ?? 0,
+    dailyPnl: (s?.dailyProfitLoss ?? 0).round(),
+    dailyPnlPct: s?.dailyProfitRate ?? 0,
+    count: view.count,
+  );
+}
 
 // ---- 보유 줄 · 구성 -------------------------------------------------------------
 
-/// 종목 금액을 원화로 — 원화 종목은 그대로, 달러는 환율을 곱한다. 환율이 없으면 null(Q5-A).
-double? krwValueOf(TossHoldingsItem h, double? fxRate) {
-  final v = h.marketValueAmountValue;
-  if (h.currency.toUpperCase() == 'KRW' || h.currency.isEmpty) return v;
-  if (h.currency.toUpperCase() == 'USD') {
+/// 보유 한 줄의 원화 환산 평가금액 — 원화는 그대로, 달러는 환율을 곱한다. 환율이 없거나 그 밖의 통화면 null.
+double? holdingKrwValue(SecuritiesHolding h, double? fxRate) {
+  final v = h.evalAmount ?? 0;
+  if (h.currency == 'KRW' || h.currency.isEmpty) return v;
+  if (h.currency == 'USD') {
     return (fxRate != null && fxRate > 0) ? v * fxRate : null;
   }
   return null;
 }
 
-/// 평가금액이 큰 순(원화 환산) — 환산 못 한 종목은 맨 뒤로 보낸다. 같으면 들어온 차례 그대로.
-List<TossHoldingsItem> sortHoldings(
-  List<TossHoldingsItem> items,
-  double? fxRate,
-) {
-  final indexed = [for (var i = 0; i < items.length; i++) (i, items[i])];
-  indexed.sort((a, b) {
-    final va = krwValueOf(a.$2, fxRate);
-    final vb = krwValueOf(b.$2, fxRate);
-    if (va == null && vb == null) return a.$1.compareTo(b.$1);
-    if (va == null) return 1;
-    if (vb == null) return -1;
-    final c = vb.compareTo(va);
-    return c != 0 ? c : a.$1.compareTo(b.$1);
+/// 보유 화면 모델 — 토스 · 나무 탭과 상세 · 포트폴리오가 같은 셈을 쓴다. 합산(통화별 요약 · 원화 합계)은 서버가 했다.
+class HoldingsView {
+  const HoldingsView({
+    required this.rows,
+    required this.krw,
+    required this.usd,
+    required this.totalSummary,
+    required this.appliedFxRate,
   });
-  return [for (final e in indexed) e.$2];
+
+  static const empty = HoldingsView(
+    rows: [],
+    krw: null,
+    usd: null,
+    totalSummary: null,
+    appliedFxRate: null,
+  );
+
+  /// 보유 행 — 환율이 있으면 원화 환산 큰 순, 없으면 원화 → 외화 묶음 안에서만 큰 순.
+  final List<SecuritiesHolding> rows;
+  final SecuritiesHoldingSummary? krw;
+  final SecuritiesHoldingSummary? usd;
+
+  /// 서버가 센 원화 환산 합계 — 외화가 있는데 환율을 못 구했으면 null.
+  final SecuritiesHoldingSummary? totalSummary;
+
+  /// 외화 행을 원화로 셀 때 쓴 환율(달러) — 외화가 없거나 환율이 없으면 null.
+  final double? appliedFxRate;
+
+  int get count => rows.length;
+  bool get mixed => krw != null && usd != null;
+  bool get _hasForeign => rows.any((r) => r.currency != 'KRW');
+
+  /// 원화 환산 총액 — 외화가 없으면 원화 합계, 외화가 있는데 서버가 합계를 못 냈으면 null.
+  double? get totalKrw =>
+      totalSummary?.evalAmount ?? (_hasForeign ? null : krw?.evalAmount);
+
+  /// 외화 보유가 있는데 환율이 없어 총액 · 비중을 못 낸 상태.
+  bool get fxMissing =>
+      _hasForeign && (totalKrw == null || appliedFxRate == null);
+}
+
+/// 보유 응답과 환율을 화면 모델로. 응답이 없으면(받는 중 · 실패) 빈 모델.
+HoldingsView holdingsViewOf(SecuritiesHoldings? holdings, double? fxRate) {
+  if (holdings == null) return HoldingsView.empty;
+  final fx = (fxRate != null && fxRate.isFinite && fxRate > 0) ? fxRate : null;
+  final items = holdings.items;
+  int byEvalDesc(SecuritiesHolding a, SecuritiesHolding b) =>
+      (b.evalAmount ?? 0).compareTo(a.evalAmount ?? 0);
+  final List<SecuritiesHolding> rows;
+  if (fx != null) {
+    final indexed = [for (var i = 0; i < items.length; i++) (i, items[i])];
+    indexed.sort((a, b) {
+      final va = holdingKrwValue(a.$2, fx);
+      final vb = holdingKrwValue(b.$2, fx);
+      if (va == null && vb == null) return a.$1.compareTo(b.$1);
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      final c = vb.compareTo(va);
+      return c != 0 ? c : a.$1.compareTo(b.$1);
+    });
+    rows = [for (final e in indexed) e.$2];
+  } else {
+    rows = [
+      ...(items.where((r) => r.currency == 'KRW').toList()..sort(byEvalDesc)),
+      ...(items.where((r) => r.currency != 'KRW').toList()..sort(byEvalDesc)),
+    ];
+  }
+  final hasUsd = items.any((r) => r.currency == 'USD');
+  return HoldingsView(
+    rows: rows,
+    krw: holdings.summaryOf('KRW'),
+    usd: holdings.summaryOf('USD'),
+    totalSummary: holdings.totalKrw,
+    appliedFxRate: hasUsd ? fx : null,
+  );
 }
 
 class CompositionSlice {
@@ -100,14 +166,11 @@ class CompositionSlice {
   final double weightPct;
 }
 
-/// 구성 비중 — 원화 환산으로 센다. 달러 종목이 있는데 환율이 없으면 null(도넛 대신 안내).
-List<CompositionSlice>? compositionOf(
-  List<TossHoldingsItem> items,
-  double? fxRate,
-) {
-  final values = <(TossHoldingsItem, double)>[];
-  for (final h in items) {
-    final v = krwValueOf(h, fxRate);
+/// 구성 비중 — 원화 환산으로 센다. 원화로 셀 수 없는 종목이 있으면(환율 없음) null(도넛 대신 안내).
+List<CompositionSlice>? compositionOf(HoldingsView view, double? fxRate) {
+  final values = <(SecuritiesHolding, double)>[];
+  for (final h in view.rows) {
+    final v = holdingKrwValue(h, fxRate);
     if (v == null) return null;
     if (v > 0) values.add((h, v));
   }
@@ -117,12 +180,42 @@ List<CompositionSlice>? compositionOf(
   return [
     for (final e in values)
       CompositionSlice(
-        symbol: e.$1.symbol,
-        name: e.$1.name.isNotEmpty ? e.$1.name : e.$1.symbol,
+        symbol: e.$1.key,
+        name: e.$1.displayName,
         krwValue: e.$2,
         weightPct: e.$2 / total * 100,
       ),
   ];
+}
+
+/// 시장 띠의 장 상태를 읽을 대표 종목 — 시장마다 하나(보유 첫 종목, 없으면 관심 첫 종목).
+/// 대표가 없는 시장은 null(그 시장 항목을 그리지 않는다). 같은 종목이 관심 시세에 있으면 서버 캐시에 맞는다.
+///
+/// **한번 정한 대표는 그 종목이 후보에 남아 있는 동안 바꾸지 않는다**([prevKr] · [prevUs]) — 환율이 도착하거나 평가금액이 움직여
+/// 보유 정렬이 바뀌어도 키가 바뀌어 장 상태 줄이 Skeleton 으로 깜빡이고 새 키를 또 부르지 않게 한다(M14).
+({String? kr, String? us}) marketRepresentatives(
+  HoldingsView view,
+  List<StockWatchGroup> groups, {
+  String? prevKr,
+  String? prevUs,
+}) {
+  final krCands = <String>[
+    for (final r in view.rows)
+      if (r.currency == 'KRW') r.symbol,
+    for (final g in groups)
+      for (final i in g.items)
+        if (i.countryCode == 'KR') i.symbol,
+  ];
+  final usCands = <String>[
+    for (final r in view.rows)
+      if (r.currency == 'USD') r.symbol,
+    for (final g in groups)
+      for (final i in g.items)
+        if (i.countryCode == 'US') i.symbol,
+  ];
+  String? pick(List<String> cands, String? prev) =>
+      (prev != null && cands.contains(prev)) ? prev : cands.firstOrNull;
+  return (kr: pick(krCands, prevKr), us: pick(usCands, prevUs));
 }
 
 // ---- 표기 --------------------------------------------------------------------
@@ -234,36 +327,16 @@ String clock12Minutes(String raw) {
   return fmt(h, min);
 }
 
-/// 전일 종가 — 토스 봉은 **최신순(timestamp 내림차순)** 이다(OpenAPI `/candles`: "배열의 첫 요소가 가장 최근 봉"). 순서를 믿지
-/// 않고 봉 날짜로 정렬해, 그 시장의 "오늘"([marketToday])보다 앞선 가장 최근 봉의 종가를 돌려준다. 오프셋이 붙은 시각은 순간으로 읽어
-/// 시장 날짜로 옮기고(웹 `prevCloseOf` 와 같은 규칙), 날짜뿐인 글은 그 날짜가 시장의 영업일이다. 전부 오늘 봉이면 null.
-double? prevCloseFromCandles(
-  List<TossCandle> candles,
-  String marketToday, {
-  String symbol = '',
-}) {
-  if (candles.isEmpty) return null;
-  final keyed = [for (final c in candles) (candleDay(c.timestamp, symbol), c)]
-    ..sort((a, b) => b.$1.compareTo(a.$1));
-  for (final e in keyed) {
-    if (e.$1.compareTo(marketToday) < 0) {
-      final v = double.tryParse(e.$2.closePrice);
-      return (v != null && v > 0) ? v : null;
-    }
-  }
-  return null;
-}
-
 /// 오늘 시세의 오늘 봉 — **그 시장의 오늘**([marketToday])인 가장 최근 봉, 없으면 null(M11).
 /// 기기 날짜가 아니라 시장 날짜로 견준다 — 미국 종목은 한국 0~5시(미국 장중)에 일봉 날짜가 현지 날짜라 기기 날짜와 어긋나
 /// 시가 · 고가 · 저가 · 거래량 줄이 사라지던 것을 막는다. 봉 순서는 믿지 않는다(최신순으로 온다).
-TossCandle? todayBarOf(
-  List<TossCandle> candles,
+SecuritiesCandle? todayBarOf(
+  List<SecuritiesCandle> candles,
   String symbol,
   DateTime nowUtc,
 ) {
   final today = marketToday(symbol, nowUtc);
-  TossCandle? best;
+  SecuritiesCandle? best;
   var bestKey = '';
   for (final c in candles) {
     final key = candleDay(c.timestamp, symbol);
@@ -317,13 +390,3 @@ String _dateIn(String symbol, DateTime utc) {
 /// 계산한다). 한국 0~5시(미국 장중)에 오늘 봉을 전일로 읽지 않게 한다(H6).
 String marketToday(String symbol, DateTime nowUtc) =>
     _dateIn(symbol, nowUtc.toUtc());
-
-/// 전일 종가를 받아 둔 시장 날짜 중 **지금 시장 날짜와 달라진** 종목들(N3) — 앱을 끄지 않고 다음 날 보면 이 종목들의
-/// 전일 종가는 어제 기준이다. 호출부(타이머 · 앱 복귀)가 이 종목들의 [prevCloseProvider] 를 비운다.
-List<String> stalePrevCloseSymbols(
-  Map<String, String> fetchedDay,
-  DateTime nowUtc,
-) => [
-  for (final e in fetchedDay.entries)
-    if (e.value != marketToday(e.key, nowUtc)) e.key,
-];

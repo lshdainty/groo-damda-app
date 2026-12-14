@@ -1,12 +1,11 @@
-// 증권사 공통 맞춤 띠(I-13b 13b-1) — 오늘 시세 · 투자자별 · 나무 장 상태 글 · 주문 가능 줄 · 경고 이름표.
+// 증권사 공통 맞춤 띠(I-13b 13b-1) — 오늘 시세 · 투자자별 · 장 상태 글 · 주문 가능 줄 · 경고 이름표.
 // 결함을 잡는 단언: 값 없는 줄은 그리지 않는다 · 0 은 "0" 옅게 · null 은 "—" · 모르는 장 상태는 항목 없음.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart'
     show StocksQuotesCard;
 import 'package:groo_damda_app/features/stocks/presentation/market_state.dart';
@@ -57,18 +56,18 @@ void main() {
   setUpAll(loadRealFonts);
 
   group('호가 · 체결 줄은 큰 글자에서 글자를 따라 늘어난다(앱 검수)', () {
-    final book = TossOrderbook(
+    final book = SecuritiesOrderbook(
       currency: 'KRW',
       asks: [
         for (var i = 1; i <= 5; i++)
-          TossOrderbookEntry(
+          SecuritiesOrderbookLevel(
             price: '${75000 + i * 100}',
             volume: '${4000 + i}',
           ),
       ],
       bids: [
         for (var i = 1; i <= 5; i++)
-          TossOrderbookEntry(
+          SecuritiesOrderbookLevel(
             price: '${75000 - i * 100}',
             volume: '${3900 + i}',
           ),
@@ -80,10 +79,10 @@ void main() {
         currency: 'KRW',
         lastPrice: 75000,
         changePct: -3.85,
-        watchBook: (_) => AsyncData<TossOrderbook?>(book),
-        watchTrades: (_) => AsyncData<List<TossTrade>?>([
+        watchBook: (_) => AsyncData<SecuritiesOrderbook?>(book),
+        watchTrades: (_) => AsyncData<List<SecuritiesTrade>?>([
           for (var i = 0; i < 4; i++)
-            TossTrade(
+            SecuritiesTrade(
               price: '${75000 + i * 100}',
               volume: '${100 + i}',
               timestamp: '2026-10-29T13:0$i:00+09:00',
@@ -133,10 +132,14 @@ void main() {
         tester.view.physicalSize = const Size(320 * 3, 2400 * 3);
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
-        final worst = TossOrderbook(
+        final worst = SecuritiesOrderbook(
           currency: 'KRW',
-          asks: [const TossOrderbookEntry(price: '1234100', volume: '4259')],
-          bids: [const TossOrderbookEntry(price: '1233900', volume: '3986')],
+          asks: [
+            const SecuritiesOrderbookLevel(price: '1234100', volume: '4259'),
+          ],
+          bids: [
+            const SecuritiesOrderbookLevel(price: '1233900', volume: '3986'),
+          ],
         );
         await tester.pumpWidget(
           ProviderScope(
@@ -158,19 +161,20 @@ void main() {
                     currency: 'KRW',
                     lastPrice: 1234000,
                     changePct: 12.34,
-                    watchBook: (_) => AsyncData<TossOrderbook?>(worst),
-                    watchTrades: (_) => const AsyncData<List<TossTrade>?>([
-                      TossTrade(
-                        price: '1234000',
-                        volume: '123456',
-                        timestamp: '2026-10-29T12:59:00+09:00',
-                      ),
-                      TossTrade(
-                        price: '1234100',
-                        volume: '7',
-                        timestamp: '2026-10-29T13:00:00+09:00',
-                      ),
-                    ]),
+                    watchBook: (_) => AsyncData<SecuritiesOrderbook?>(worst),
+                    watchTrades: (_) =>
+                        const AsyncData<List<SecuritiesTrade>?>([
+                          SecuritiesTrade(
+                            price: '1234000',
+                            volume: '123456',
+                            timestamp: '2026-10-29T12:59:00+09:00',
+                          ),
+                          SecuritiesTrade(
+                            price: '1234100',
+                            volume: '7',
+                            timestamp: '2026-10-29T13:00:00+09:00',
+                          ),
+                        ]),
                   ),
                 ),
               ),
@@ -599,7 +603,7 @@ void main() {
     });
   });
 
-  group('나무 장 상태 글', () {
+  group('장 상태 글(토스 · 나무 같은 어휘)', () {
     testWidgets('여덟 가지 상태 + 모르는 값은 null', (tester) async {
       stocksNow = () => DateTime.utc(2026, 10, 29, 4, 5); // 한국 13:05
       addTearDown(() => stocksNow = DateTime.now);
@@ -608,8 +612,8 @@ void main() {
         l = AppLocalizations.of(c);
         return const SizedBox();
       });
-      expect(namuMarketStateText(l, 'REGULAR')!.open, isTrue);
-      expect(namuMarketStateText(l, 'REGULAR')!.text, '장중 · 오후 1:05');
+      expect(marketStateText(l, 'REGULAR')!.open, isTrue);
+      expect(marketStateText(l, 'REGULAR')!.text, '장중 · 오후 1:05');
       const expected = {
         'PRE': '프리마켓',
         'AFTER': '애프터마켓',
@@ -620,12 +624,12 @@ void main() {
         'CLOSED': '장마감',
       };
       expected.forEach((state, text) {
-        final r = namuMarketStateText(l, state)!;
+        final r = marketStateText(l, state)!;
         expect(r.text, text, reason: state);
         expect(r.open, isFalse, reason: '열려 있는 것은 정규장뿐');
       });
-      expect(namuMarketStateText(l, 'WHAT'), isNull);
-      expect(namuMarketStateText(l, null), isNull);
+      expect(marketStateText(l, 'WHAT'), isNull);
+      expect(marketStateText(l, null), isNull);
     });
   });
 

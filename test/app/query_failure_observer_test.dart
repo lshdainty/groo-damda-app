@@ -22,7 +22,8 @@ import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/stocks/application/securities_retry.dart';
-import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/pull_to_refresh/p_pull_to_refresh.dart';
@@ -344,8 +345,19 @@ void main() {
         isReferenceProvider(monthExpensesProvider((year: 1, month: 1))),
         isFalse,
       );
-      expect(isPollingProvider(tossPricesProvider('A,B')), isTrue);
-      expect(isPollingProvider(tossHoldingsProvider), isTrue);
+      expect(
+        isPollingProvider(
+          securitiesPricesProvider((
+            broker: SecuritiesBroker.toss,
+            symbols: 'A,B',
+          )),
+        ),
+        isTrue,
+      );
+      expect(
+        isPollingProvider(securitiesHoldingsProvider(SecuritiesBroker.toss)),
+        isTrue,
+      );
       expect(isPollingProvider(investmentValuationMapProvider), isTrue);
       expect(isPollingProvider(categoriesProvider), isFalse);
     });

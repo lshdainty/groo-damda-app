@@ -23,6 +23,7 @@ import 'package:groo_damda_app/features/saving_goal/application/saving_goal_prov
 import 'package:groo_damda_app/features/saving_goal/data/saving_goal_repository.dart';
 import 'package:groo_damda_app/features/saving_goal/domain/saving_goal.dart';
 import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
 import 'package:groo_damda_app/features/subscription/data/subscription_repository.dart';
@@ -42,12 +43,15 @@ class _Prices extends SecuritiesRepository {
   Duration delay = Duration.zero;
 
   @override
-  Future<List<BrokerQuote>> getPrices(List<String> symbols) async {
+  Future<List<SecuritiesQuote>> getPrices(
+    List<String> symbols, {
+    SecuritiesBroker? broker,
+  }) async {
     calls++;
     if (delay > Duration.zero) await Future<void>.delayed(delay);
     price += 100;
     return [
-      BrokerQuote(
+      SecuritiesQuote(
         symbol: '005930',
         price: price.toDouble(),
         currency: 'KRW',
@@ -60,6 +64,7 @@ class _Prices extends SecuritiesRepository {
   Future<double?> getExchangeRate({
     String base = 'USD',
     String quote = 'KRW',
+    SecuritiesBroker? broker,
   }) async => null;
 }
 

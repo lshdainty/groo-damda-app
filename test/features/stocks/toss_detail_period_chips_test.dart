@@ -11,13 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/dio_provider.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
+import '../../support/securities_fixtures.dart';
 
 /// 차트 토큰 — [fail] 이면 500, 아니면 답하지 않는다(여는 중에 머문다).
 class _ChartAdapter implements HttpClientAdapter {
@@ -64,21 +64,8 @@ Future<_ChartAdapter> _pump(WidgetTester tester, {required bool fail}) async {
         dioProvider.overrideWith(
           (ref) async => Dio()..httpClientAdapter = adapter,
         ),
-        tossHoldingsProvider.overrideWith((ref) async => null),
-        tossExchangeRateProvider.overrideWith((ref) async => null),
+        ...securitiesQuietOverrides(),
         watchGroupsProvider.overrideWith((ref) async => <StockWatchGroup>[]),
-        tossPricesProvider.overrideWith((ref, k) async => <TossPrice>[]),
-        prevCloseProvider.overrideWith((ref, s) async => null),
-        tossStockInfoProvider.overrideWith((ref, s) async => null),
-        tossWarningsProvider.overrideWith(
-          (ref, s) async => <TossStockWarning>[],
-        ),
-        tossOrderbookProvider.overrideWith((ref, s) async => null),
-        tossTradesProvider.overrideWith((ref, s) async => null),
-        tossCandlesProvider.overrideWith((ref, a) async => null),
-        tossPriceLimitsProvider.overrideWith((ref, s) async => null),
-        tossTodayCandlesProvider.overrideWith((ref, s) async => null),
-        tossInvestorProvider.overrideWith((ref, s) async => const []),
         stockSearchProvider.overrideWith((ref, q) async => const []),
       ],
       child: MaterialApp(

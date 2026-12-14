@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
 import 'package:groo_damda_app/features/subscription/data/subscription_repository.dart';
@@ -32,14 +33,15 @@ class _Prices extends SecuritiesRepository {
   int price = 70000;
 
   @override
-  Future<List<BrokerQuote>> getPrices(List<String> symbols) async {
+  Future<List<SecuritiesQuote>> getPrices(
+    List<String> symbols, {
+    SecuritiesBroker? broker,
+  }) async {
     calls++;
     if (failing) throw Exception('502 SEC_003');
     price += 100;
-    // 전일 종가를 같이 준다 — 토스 사용자는 안 주면 캔들 경로로 가는데, 여기서 재려는
-    // 것과 무관하고 그 경로는 쿠키 저장소를 물고 있다.
     return [
-      BrokerQuote(
+      SecuritiesQuote(
         symbol: '005930',
         price: price.toDouble(),
         currency: 'KRW',
@@ -52,6 +54,7 @@ class _Prices extends SecuritiesRepository {
   Future<double?> getExchangeRate({
     String base = 'USD',
     String quote = 'KRW',
+    SecuritiesBroker? broker,
   }) async => null;
 }
 

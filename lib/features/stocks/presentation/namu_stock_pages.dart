@@ -1,8 +1,9 @@
 /// 나무 종목 상세 · 포트폴리오 구성 — 화면(주소)이다(I-13 13-3 · 3-B).
 /// `/stocks/namu/:symbol` · `/stocks/namu/portfolio` 만으로 열린다(목록 상태를 넘겨받지 않는다).
 ///
-/// 13b-1: 상세 시세는 `/namu/{kr|gb}/quote` 하나(머리 · 오늘 시세 · 호가 · 경고 · 기본 정보), 체결은 `/namu/*/executions`,
-/// 투자자별은 `/namu/kr/investors`(국내만). 투자 지표 · ETF · 시간외 · 5년 차트는 13b-3 몫이다.
+/// 데이터는 증권사 무관 공통 경로를 나무로 부른다 — 상세 시세는 `/securities/quote`(머리 · 오늘 시세 · 호가가 한 응답),
+/// 경고 · 기본 정보는 `/securities/instruments`(서버가 상세 응답으로 채워 둔다), 체결은 `/securities/trades`, 투자자별은
+/// `/securities/investor-trading`(국내만). 투자 지표 · ETF · 시간외 · 5년 차트는 13b-3 몫이다.
 /// 나무 상세에는 매도 · 매수가 없다(읽기 전용).
 library;
 
@@ -19,13 +20,12 @@ import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/lifecycle/screen_visibility.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_model.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_providers.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/chart_web_view.dart';
 import 'package:groo_damda_app/features/stocks/presentation/namu_stocks_view.dart';
@@ -50,6 +50,10 @@ import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 
 /// 종목 상세 화면 — 폰 띠 차례(U3): 머리 · 차트 / 내 보유 / 오늘 시세 / 호가 · 체결 / 투자자별(국내) / 기본 정보 / 일별 시세.
 /// 보유 종목이 아니면 내 보유 띠가 없고, 미국 종목은 투자자별 띠가 없다.
+/// 나무 탭의 한 종목 키.
+SecuritiesSymbolKey _namuKey(String symbol) =>
+    (broker: namuBroker, symbol: symbol);
+
 class NamuStockDetailPage extends ConsumerStatefulWidget {
   const NamuStockDetailPage({super.key, required this.symbol});
   final String symbol;
@@ -85,10 +89,10 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      ref.invalidate(namuQuoteDetailProvider);
+      ref.invalidate(securitiesQuoteProvider(_namuKey(widget.symbol)));
       // 일별 시세는 하루 단위라 5분마다만 다시 받는다 — 열어 둔 채 굳지 않게(H3). 10초 박자 × 30.
       if (++_ticks % (kNamuDailyRefreshTicks * 3) == 0) {
-        ref.invalidate(namuDailyCandlesProvider(widget.symbol));
+        ref.invalidate(securitiesDailyCandlesProvider(_namuKey(widget.symbol)));
       }
     });
   }
@@ -102,14 +106,14 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
   /// 오늘 시세 · 호가 · 체결 띠 — 상세 시세 응답에 기댄다.
   List<Widget> _detailBands(
     BuildContext context,
-    NamuQuoteDetail? detail,
-    NamuDetailKey key,
+    SecuritiesQuoteDetail? detail,
+    String symbol,
+    String currency,
     double? last,
     double? changePct, {
     required bool marketKnown,
   }) {
     final l = AppLocalizations.of(context);
-    final currency = key.us ? 'USD' : 'KRW';
     final loading = detail == null;
     // 시장(국내 · 미국)을 모르는 동안은 호가 카드가 시세를 부르지 않는다 — 국내 경로로 가정해 부르면 미국 종목이
     // 실패하고, 검색이 실패하면 10초마다 계속 나간다(N4). 자리만 Skeleton 으로 둔다.
@@ -162,7 +166,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
             children: [
               StocksBandTitle(l.stocksOrderbookTrades),
               _NamuQuotesBand(
-                detailKey: key,
+                symbol: symbol,
                 currency: currency,
                 lastPrice: last,
                 changePct: changePct,
@@ -188,11 +192,13 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
       searchAsync.value ?? const <StockMasterItem>[],
       symbol,
     );
-    final krwAsync = ref.watch(namuHoldingsProvider('KRW'));
-    final usdAsync = ref.watch(namuHoldingsProvider('USD'));
-    final fx = ref.watch(namuExchangeRateProvider).value;
-    final view = mergeNamuHoldings(krwAsync.value, usdAsync.value, fx);
-    final holding = view.rows.where((r) => r.symbol == symbol).firstOrNull;
+    final fx = ref.watch(namuFx).value;
+    final holding = ref
+        .watch(namuHoldings)
+        .value
+        ?.items
+        .where((r) => r.symbol == symbol)
+        .firstOrNull;
     final groups =
         ref.watch(watchGroupsProvider).value ?? const <StockWatchGroup>[];
     final watched = groups.any((g) => g.items.any((i) => i.symbol == symbol));
@@ -200,7 +206,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
     final name = pickStockName(
       nameKr: master?.nameKr,
       nameEn: master?.nameEn,
-      holdingName: holding?.name,
+      holdingName: holding?.name.isNotEmpty == true ? holding!.name : null,
       symbol: symbol,
     );
     // 보유 종목이면 행이 자기 통화를 안다. 아니면 마스터가 안다.
@@ -213,23 +219,27 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
         holding != null || master != null || searchAsync.hasValue;
     final marketFailed = !marketKnown && searchAsync.hasError;
 
-    // 상세 시세 — 보유 종목도 부른다(오늘 시세 · 호가 · 기본 정보가 같은 응답). 시장(국내 · 미국)을 알 때까지는
-    // 부르지 않는다(H5) — 모르는 채 국내 경로로 가정하지 않는다. 머리 가격은 이 응답이 먼저, 아직 못 받았거나
-    // 실패했으면 보유 종목의 잔고 값을 임시로 쓴다.
-    final key = (symbol: symbol, us: isUs);
+    // 상세 시세 — 보유 종목도 부른다(오늘 시세 · 호가가 같은 응답). 시장(국내 · 미국)을 알 때까지는 부르지 않는다(H5) —
+    // 통화를 모르는 채 값을 그리지 않는다. 머리 가격은 이 응답이 먼저, 아직 못 받았거나 실패했으면 보유 종목의 잔고 값을
+    // 임시로 쓴다.
+    final key = _namuKey(symbol);
     final detailAsync = marketKnown
-        ? ref.watch(namuQuoteDetailProvider(key))
+        ? ref.watch(securitiesQuoteProvider(key))
         : null;
-    final detail = detailAsync?.value;
+    final detail = detailAsync?.value?.quote;
     final lastRaw = detail?.price ?? holding?.currentPrice;
     final last = (lastRaw != null && lastRaw > 0) ? lastRaw : null;
     final prevClose = detail?.previousClose;
     final changePct = changePctOf(last, prevClose);
     final detailFailed =
         detailAsync != null && detailAsync.hasError && !detailAsync.hasValue;
-    // 상세 시세 질의가 끝난 뒤(성공 · 실패 모두) 투자자별 · 일별 시세를 연다 — 나무 초당 5회 제한을 몰아치지 않는다.
+    // 상세 시세 질의가 끝난 뒤(성공 · 실패 모두) 투자자별 · 기본 정보 · 일별 시세를 연다 — 나무 초당 5회 제한을 몰아치지
+    // 않는다. 기본 정보는 서버가 상세 응답으로 채워 두므로 그 뒤에 부르면 상류를 또 부르지 않는다.
     final detailSettled =
         detailAsync != null && (!detailAsync.isLoading || detailAsync.hasValue);
+    final info = detailSettled
+        ? ref.watch(securitiesInstrumentProvider(key)).value
+        : null;
 
     // 가격을 아직 기다린다 — 시장을 알아내는 중이거나 상세 시세를 처음 받는 중(실패면 기다리지 않는다)
     final priceWaiting =
@@ -305,7 +315,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
                     stale: last != null,
                     gutter: false,
                     retrying: detailAsync.isLoading,
-                    onRetry: () => ref.invalidate(namuQuoteDetailProvider(key)),
+                    onRetry: () => ref.invalidate(securitiesQuoteProvider(key)),
                   )
                 else if (marketKnown &&
                     last == null &&
@@ -316,15 +326,15 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
                     style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
                   ),
                 ],
-                if ((detail?.warnings ?? const <String>[]).isNotEmpty) ...[
+                if ((info?.warnings ?? const []).isNotEmpty) ...[
                   const SizedBox(height: PSpacing.x2),
                   Wrap(
                     spacing: PSpacing.x1,
                     runSpacing: PSpacing.x1,
                     children: [
-                      for (final w in detail!.warnings)
+                      for (final w in info!.warnings)
                         PBadge(
-                          label: stocksWarningLabel(l, w),
+                          label: stocksWarningLabel(l, w.warningType),
                           tone: PBadgeTone.warning,
                         ),
                     ],
@@ -386,7 +396,8 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
         ..._detailBands(
           context,
           detail,
-          key,
+          symbol,
+          currency,
           last,
           changePct,
           marketKnown: marketKnown,
@@ -405,7 +416,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
         _NamuInfoBand(
           master: master,
           currency: currency,
-          detail: detail,
+          info: info,
           isUs: isUs,
           fx: fx,
         )
@@ -470,7 +481,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
 /// 띠 ② 내 보유 — 잔고 응답이 주는 여섯 줄 + 미국 종목의 매도가능(국내 잔고에는 수수료 · 세금 · 매도가능이 없다). 한 줄에 하나.
 class _NamuHoldingBand extends StatelessWidget {
   const _NamuHoldingBand({required this.holding, required this.masked});
-  final NamuMergedHolding holding;
+  final SecuritiesHolding holding;
   final bool masked;
 
   @override
@@ -478,6 +489,8 @@ class _NamuHoldingBand extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final h = holding;
     final cur = h.currency;
+    final rate = h.profitRate ?? 0;
+    final sellable = h.sellableQuantity;
     String money(double v) => masked ? kHideMask : fmtByCurrency(v, cur);
     return PScreenSection(
       padding: const EdgeInsets.only(bottom: PSpacing.x2),
@@ -487,17 +500,16 @@ class _NamuHoldingBand extends StatelessWidget {
           StocksBandTitle(l.stocksMyHoldings),
           PList(
             children: [
-              stocksKvLine(context, l.stocksEvalAmount, money(h.evalAmount)),
+              stocksKvLine(
+                context,
+                l.stocksEvalAmount,
+                money(h.evalAmount ?? 0),
+              ),
               stocksKvLine(
                 context,
                 l.stocksEvalPnl,
                 '',
-                valueWidget: namuPnlDelta(
-                  h.profitLoss,
-                  h.returnPct,
-                  cur,
-                  masked,
-                ),
+                valueWidget: namuPnlDelta(h.profitLoss ?? 0, rate, cur, masked),
               ),
               stocksKvLine(
                 context,
@@ -508,20 +520,20 @@ class _NamuHoldingBand extends StatelessWidget {
                 context,
                 l.stocksReturnRate,
                 '',
-                valueWidget: StocksPctDelta(h.returnPct),
+                valueWidget: StocksPctDelta(rate),
               ),
-              stocksKvLine(context, l.stocksAvgPrice, money(h.avgPrice)),
+              stocksKvLine(context, l.stocksAvgPrice, money(h.avgPrice ?? 0)),
               stocksKvLine(
                 context,
                 l.stocksPurchaseAmount,
-                money(h.costAmount),
+                money(h.purchaseAmount ?? 0),
               ),
               // 매도가능 — 미국 종목만(국내 잔고에는 이 칸이 없어 줄을 그리지 않는다).
-              if (h.sellable != null)
+              if (sellable != null)
                 stocksKvLine(
                   context,
                   l.stocksSellable,
-                  l.stocksSharesUnit(stocksQty(h.sellable!), h.sellable!),
+                  l.stocksSharesUnit(stocksQty(sellable), sellable),
                 ),
             ],
           ),
@@ -531,19 +543,19 @@ class _NamuHoldingBand extends StatelessWidget {
   }
 }
 
-/// 띠 — 기본 정보. 시장 · 유형 · 통화는 마스터, 업종 · 시가총액 · 상장일 · 상장(발행)주식수는 상세 시세 응답.
+/// 띠 — 기본 정보. 시장 · 유형 · 통화는 마스터, 업종 · 시가총액 · 상장일 · 상장(발행)주식수는 종목 정보(`/securities/instruments`).
 /// 시가총액 꼴은 토스와 같다(원으로 줄여 쓴다). 나무 현재가 응답에는 거래정지 칸이 없어 "거래상태" 줄은 없다.
 class _NamuInfoBand extends StatelessWidget {
   const _NamuInfoBand({
     required this.master,
     required this.currency,
-    required this.detail,
+    required this.info,
     required this.isUs,
     required this.fx,
   });
   final StockMasterItem? master;
   final String currency;
-  final NamuQuoteDetail? detail;
+  final SecuritiesInstrument? info;
   final bool isUs;
   final double? fx;
 
@@ -551,7 +563,7 @@ class _NamuInfoBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final m = master;
-    final d = detail;
+    final d = info;
     // 미국 시가총액은 달러로 온다 — 환율이 있으면 토스처럼 원으로, 없으면 달러 그대로.
     String? cap;
     if (d?.marketCap != null) {
@@ -592,11 +604,11 @@ class _NamuInfoBand extends StatelessWidget {
                   l.stocksListingDate,
                   fullDateOf(d!.listingDate!),
                 ),
-              if (d?.listedShares != null)
+              if (d?.sharesOutstanding != null)
                 stocksKvLine(
                   context,
                   isUs ? l.stocksSharesOutstanding : l.stocksListedShares,
-                  fmtShares(d!.listedShares!),
+                  fmtShares(d!.sharesOutstanding!),
                 ),
             ],
           ),
@@ -606,16 +618,16 @@ class _NamuInfoBand extends StatelessWidget {
   }
 }
 
-/// 띠 — 호가 · 체결. 호가는 상세 시세 응답의 `orderbook`(20초에 한 번 바뀐다), 체결은 `/namu/*/executions`
+/// 띠 — 호가 · 체결. 호가는 상세 시세 응답의 `orderbook`(20초에 한 번 바뀐다), 체결은 `/securities/trades`
 /// (5초 · **체결 탭이 골라져 있고 화면이 보일 때만**).
 class _NamuQuotesBand extends ConsumerStatefulWidget {
   const _NamuQuotesBand({
-    required this.detailKey,
+    required this.symbol,
     required this.currency,
     required this.lastPrice,
     required this.changePct,
   });
-  final NamuDetailKey detailKey;
+  final String symbol;
   final String currency;
   final double? lastPrice;
   final double? changePct;
@@ -638,7 +650,7 @@ class _NamuQuotesBandState extends ConsumerState<_NamuQuotesBand> {
             ModalRoute.of(context)?.isCurrent != true) {
           return;
         }
-        ref.invalidate(namuExecutionsProvider(widget.detailKey));
+        ref.invalidate(securitiesTradesProvider(_namuKey(widget.symbol)));
       });
     }
   }
@@ -651,18 +663,18 @@ class _NamuQuotesBandState extends ConsumerState<_NamuQuotesBand> {
 
   @override
   Widget build(BuildContext context) {
-    final key = widget.detailKey;
+    final key = _namuKey(widget.symbol);
     return StocksQuotesCard(
-      symbol: key.symbol,
+      symbol: widget.symbol,
       currency: widget.currency,
       lastPrice: widget.lastPrice,
       changePct: widget.changePct,
       onTabChanged: _onTab,
-      onRetryBook: (ref) => ref.invalidate(namuQuoteDetailProvider(key)),
-      onRetryTrades: (ref) => ref.invalidate(namuExecutionsProvider(key)),
+      onRetryBook: (ref) => ref.invalidate(securitiesQuoteProvider(key)),
+      onRetryTrades: (ref) => ref.invalidate(securitiesTradesProvider(key)),
       watchBook: (ref) =>
-          ref.watch(namuQuoteDetailProvider(key)).whenData((d) => d.orderbook),
-      watchTrades: (ref) => ref.watch(namuExecutionsProvider(key)),
+          ref.watch(securitiesQuoteProvider(key)).whenData((d) => d.orderbook),
+      watchTrades: (ref) => ref.watch(securitiesTradesProvider(key)),
     );
   }
 }
@@ -674,12 +686,17 @@ class _NamuInvestorBand extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(namuInvestorsProvider(symbol));
+    final async = ref.watch(
+      securitiesInvestorTradingProvider(_namuKey(symbol)),
+    );
+    // 증권사가 투자자별을 주지 않으면(409 SEC_013) 띠를 그리지 않는다.
+    if (isSecuritiesUnsupported(async.error)) return const SizedBox.shrink();
     return StocksInvestorBand(
       days: async.value,
       loading: async.isLoading,
       failed: async.hasError,
-      onRetry: () => ref.invalidate(namuInvestorsProvider(symbol)),
+      onRetry: () =>
+          ref.invalidate(securitiesInvestorTradingProvider(_namuKey(symbol))),
     );
   }
 }
@@ -711,7 +728,7 @@ class _NamuDailyPlaceholder extends StatelessWidget {
   }
 }
 
-/// 띠 — 일별 시세. 일봉(`/namu/candles`)에서 파생한다. 끝에 시세는 참고용 안내 한 줄(첫 증권사 안내는 없다).
+/// 띠 — 일별 시세. 일봉(`/securities/candles`)에서 파생한다. 끝에 시세는 참고용 안내 한 줄(첫 증권사 안내는 없다).
 class _NamuDailyBand extends ConsumerWidget {
   const _NamuDailyBand({required this.symbol, required this.currency});
   final String symbol;
@@ -721,10 +738,10 @@ class _NamuDailyBand extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final c = context.colors;
-    final async = ref.watch(namuDailyCandlesProvider(symbol));
+    final async = ref.watch(securitiesDailyCandlesProvider(_namuKey(symbol)));
     final page = async.value;
     final asc = page == null
-        ? const <TossCandle>[]
+        ? const <SecuritiesCandle>[]
         : ([...page.candles]
             ..sort((a, b) => a.timestamp.compareTo(b.timestamp)));
     final recent = asc.length > 9 ? asc.sublist(asc.length - 9) : asc;
@@ -749,7 +766,8 @@ class _NamuDailyBand extends ConsumerWidget {
       list = StocksFailure(
         title: l.stocksFailDaily,
         retrying: async.isLoading,
-        onRetry: () => ref.invalidate(namuDailyCandlesProvider(symbol)),
+        onRetry: () =>
+            ref.invalidate(securitiesDailyCandlesProvider(_namuKey(symbol))),
       );
     } else if (async.isLoading && !async.hasValue) {
       list = Semantics(
@@ -827,23 +845,13 @@ class NamuPortfolioPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final l = AppLocalizations.of(context);
-    final krwAsync = ref.watch(namuHoldingsProvider('KRW'));
-    final usdAsync = ref.watch(namuHoldingsProvider('USD'));
-    final fxAsync = ref.watch(namuExchangeRateProvider);
-    final view = mergeNamuHoldings(
-      krwAsync.value,
-      usdAsync.value,
-      fxAsync.value,
-    );
-    final loading =
-        (krwAsync.isLoading && !krwAsync.hasValue) ||
-        (usdAsync.isLoading && !usdAsync.hasValue);
-    final failed =
-        krwAsync.hasError &&
-        !krwAsync.hasValue &&
-        usdAsync.hasError &&
-        !usdAsync.hasValue;
-    final comp = namuCompositionOf(view);
+    final holdingsAsync = ref.watch(namuHoldings);
+    final fxRaw = ref.watch(namuFx).value;
+    final fx = (fxRaw != null && fxRaw > 0) ? fxRaw : null;
+    final view = holdingsViewOf(holdingsAsync.value, fx);
+    final loading = holdingsAsync.isLoading && !holdingsAsync.hasValue;
+    final failed = holdingsAsync.loadFailed;
+    final comp = compositionOf(view, fx);
     // 금액 가리기 — 도넛 조각 금액도, 범례 비중도 가린다(13-1 H5 와 같게)
     final masked = ref.watch(hideCardProvider('stocks.summary'));
 
@@ -856,11 +864,8 @@ class NamuPortfolioPage extends ConsumerWidget {
         title: l.stocksFailPortfolio,
         size: PResultSize.large,
         description: l.namuFailDesc,
-        retrying: anyLoadRetrying([krwAsync, usdAsync]),
-        onRetry: () {
-          ref.invalidate(namuHoldingsProvider('KRW'));
-          ref.invalidate(namuHoldingsProvider('USD'));
-        },
+        retrying: holdingsAsync.loadRetrying,
+        onRetry: () => ref.invalidate(namuHoldings),
       );
     } else if (loading) {
       content = Padding(

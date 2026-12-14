@@ -13,7 +13,10 @@ import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
@@ -41,11 +44,26 @@ import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 
-/// 증권 — 시세 · 보유 · 관심 · 호가 (토스증권 Open API 실연동).
+/// 증권 — 시세 · 보유 · 관심 · 호가 (토스증권 탭). 데이터는 증권사 무관 공통 경로(`/securities/**`)를 [_broker] 로 부른다 —
+/// 토스에만 있는 랭킹 · 시장 지표만 `/toss/**` 다.
 ///
 /// 폰 목록은 띠 셋이다 — 내 투자 → 시장 → 종목(I-13 B). 종목 상세와 포트폴리오 구성은 화면(주소)이다
 /// (`/stocks/toss/:symbol` · `/stocks/toss/portfolio` — 3-B).
 /// 상승 = 빨강(`fg-critical`) / 하락 = 파랑(`fg-informative`) — 국내 증권 통념, Delta 가 그대로 쓴다.
+/// 이 탭의 증권사.
+const _broker = SecuritiesBroker.toss;
+
+/// 이 탭의 보유 · 환율 키.
+final _holdings = securitiesHoldingsProvider(_broker);
+final _fx = securitiesExchangeRateProvider(_broker);
+
+/// 이 탭의 한 종목 키.
+SecuritiesSymbolKey _key(String symbol) => (broker: _broker, symbol: symbol);
+
+/// 이 탭의 시세 키(콤마로 이은 심볼).
+SecuritiesPricesKey _pricesKey(String symbols) =>
+    (broker: _broker, symbols: symbols);
+
 class TossStocksView extends ConsumerStatefulWidget {
   const TossStocksView({super.key});
 
@@ -62,20 +80,19 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
   _Seg _seg = _Seg.holdings;
   Timer? _priceTimer;
   Timer? _marketTimer;
-  Timer? _calendarTimer;
   Timer? _buyingPowerTimer;
 
   /// 화면에 들어와 300ms 머문 관심 그룹 — 이 그룹들의 심볼만 합쳐 시세를 부른다(I-13 22).
   final Set<int> _visible = {};
   final Map<int, Timer> _lingering = {};
 
-  /// 받은 시세 — 그룹이 화면 밖으로 나가 부르기를 멈춰도 받은 값은 남긴다.
-  final Map<String, double> _lastPrices = {};
+  /// 받은 시세(전일 종가가 딸려 온다) — 그룹이 화면 밖으로 나가 부르기를 멈춰도 받은 값은 남긴다.
+  final Map<String, SecuritiesQuote> _lastQuotes = {};
 
   @override
   void initState() {
     super.initState();
-    // 라이브 갱신 — 10초마다 지켜보는 키만 다시 부른다(family invalidate). prevClose 는 하루 단위라 제외.
+    // 라이브 갱신 — 10초마다 시세(전일 종가가 딸려 온다) · 보유를 다시 부른다.
     _priceTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       // 상세 · 포트폴리오가 위에 올라와 있으면 목록은 멈춘다(그 화면이 제 몫만 부른다 — 호출 두 배 방지, H3).
       // 앱이 뒤로 가 있으면(홈 · 화면 꺼짐) 받아도 아무도 안 본다 — 멈춘다(H4)
@@ -84,10 +101,10 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      ref.invalidate(tossPricesProvider);
-      ref.invalidate(tossHoldingsProvider);
+      ref.invalidate(securitiesPricesProvider);
+      ref.invalidate(_holdings);
     });
-    // 시장 띠는 웹과 같은 박자로 다시 받는다(H3): 지수 · 환율 · 순위 60초, 달력 5분. 처음 값으로 굳지 않게.
+    // 시장 띠는 웹과 같은 박자로 다시 받는다(H3): 지수 · 환율 · 순위 · 장 상태 60초. 처음 값으로 굳지 않게.
     _marketTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!mounted ||
           !ref.read(appForegroundProvider) ||
@@ -96,14 +113,9 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
       }
       ref.invalidate(tossIndicatorPricesProvider);
       ref.invalidate(tossIndicatorClosesProvider);
-      ref.invalidate(tossExchangeRateProvider);
+      ref.invalidate(_fx);
       ref.invalidate(tossRankingsProvider);
-      refreshStalePrevCloses(ref); // 날이 바뀌었으면 전일 종가를 다시(N3)
-    });
-    _calendarTimer = Timer.periodic(const Duration(minutes: 5), (_) {
-      if (!mounted || !ref.read(appForegroundProvider)) return;
-      ref.invalidate(tossMarketCalendarKrProvider);
-      ref.invalidate(tossMarketCalendarUsProvider);
+      ref.invalidate(securitiesMarketStatusProvider);
     });
     // 주문 가능 금액은 초 단위로 볼 값이 아니다 — 60초마다, 앱이 보일 때만(보유 10초와 따로). 상세 · 시트가
     // 위에 올라와 있으면 멈춘다(H4, 시장 띠 타이머와 같게).
@@ -113,7 +125,7 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      ref.invalidate(tossBuyingPowerProvider);
+      ref.invalidate(securitiesCashProvider);
     });
   }
 
@@ -122,7 +134,6 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
     _buyingPowerTimer?.cancel();
     _priceTimer?.cancel();
     _marketTimer?.cancel();
-    _calendarTimer?.cancel();
     for (final t in _lingering.values) {
       t.cancel();
     }
@@ -163,44 +174,40 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
     // 앱이 앞으로 돌아오면 멈춰 있던 동안 낡은 값을 바로 다시 받는다(H3 · H4)
     ref.listen<bool>(appForegroundProvider, (prev, next) {
       if (next && prev == false) {
-        ref.invalidate(tossHoldingsProvider);
-        ref.invalidate(tossPricesProvider);
+        ref.invalidate(_holdings);
+        ref.invalidate(securitiesPricesProvider);
         ref.invalidate(tossIndicatorPricesProvider);
-        ref.invalidate(tossMarketCalendarKrProvider);
-        ref.invalidate(tossMarketCalendarUsProvider);
-        refreshStalePrevCloses(ref);
+        ref.invalidate(securitiesMarketStatusProvider);
       }
     });
-    final holdingsAsync = ref.watch(tossHoldingsProvider);
-    final fxRaw = ref.watch(tossExchangeRateProvider).value?.rateValue;
+    final holdingsAsync = ref.watch(_holdings);
+    final fxRaw = ref.watch(_fx).value;
     final fx = (fxRaw != null && fxRaw > 0) ? fxRaw : null;
-    final holdings = holdingsAsync.value;
-    final holdingItems = sortHoldings(holdings?.items ?? const [], fx);
+    final view = holdingsViewOf(holdingsAsync.value, fx);
     final watchAsync = ref.watch(watchGroupsProvider);
     final groups = watchAsync.value ?? const <StockWatchGroup>[];
 
     // 보이는 그룹의 심볼을 합쳐 50 씩 한 번에 — 그룹마다 따로 부르지 않는다.
     final symbols = visibleSymbols(groups, _visible);
     // 관심 시세 — 처음부터 실패면 줄이 "—" 만, 받아 둔 값이 있으면 옛 값이라 조용히 틀린다. 어느 쪽이든 묶음 위에 띠 한 줄(I-wrap-b2b 4)
-    final watchPrices = <AsyncValue<List<TossPrice>>>[];
+    final watchPrices = <AsyncValue<List<SecuritiesQuote>>>[];
     for (final chunk in chunkSymbols(symbols)) {
-      final pricesAsync = ref.watch(tossPricesProvider(chunk.join(',')));
+      final pricesAsync = ref.watch(
+        securitiesPricesProvider(_pricesKey(chunk.join(','))),
+      );
       watchPrices.add(pricesAsync);
-      final prices = pricesAsync.value ?? const <TossPrice>[];
+      final prices = pricesAsync.value ?? const <SecuritiesQuote>[];
       for (final p in prices) {
-        final v = double.tryParse(p.lastPrice);
-        if (v != null && v > 0) _lastPrices[p.symbol] = v;
+        if (p.price > 0) _lastQuotes[p.symbol] = p;
       }
     }
 
     final head = <Widget>[
       _InvestBand(
         holdingsAsync: holdingsAsync,
+        view: view,
         masked: masked,
-        onRetry: () {
-          ref.invalidate(tossAccountsProvider);
-          ref.invalidate(tossHoldingsProvider);
-        },
+        onRetry: () => ref.invalidate(_holdings),
       ),
       const SizedBox(height: kScreenBandGap),
       const _MarketBand(),
@@ -291,7 +298,7 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
                 // 받아 둔 시세가 있으면 Callout(줄은 옛 값), 하나도 없으면(줄이 "—" 만) Result Section
                 stale: watchPrices.any((v) => v.hasValue),
                 retrying: watchPrices.any((v) => v.pollFailed && v.isLoading),
-                onRetry: () => ref.invalidate(tossPricesProvider),
+                onRetry: () => ref.invalidate(securitiesPricesProvider),
               ),
             ),
           );
@@ -328,7 +335,7 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
                 onHidden: () => _blockHidden(g.rowId),
                 lineBuilder: (item) => _WatchLine(
                   item: item,
-                  last: _lastPrices[item.symbol],
+                  quote: _lastQuotes[item.symbol],
                   onTap: () => _openDetail(item.symbol),
                 ),
               );
@@ -345,13 +352,10 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
                 ? _DiscoverPanel(onPick: _openDetail)
                 : _HoldingsList(
                     async: holdingsAsync,
-                    items: holdingItems,
+                    items: view.rows,
                     masked: masked,
                     onTap: _openDetail,
-                    onRetry: () {
-                      ref.invalidate(tossAccountsProvider);
-                      ref.invalidate(tossHoldingsProvider);
-                    },
+                    onRetry: () => ref.invalidate(_holdings),
                   ),
           ),
         ),
@@ -367,11 +371,13 @@ class _TossStocksViewState extends ConsumerState<TossStocksView> {
 class _InvestBand extends ConsumerWidget {
   const _InvestBand({
     required this.holdingsAsync,
+    required this.view,
     required this.masked,
     required this.onRetry,
   });
 
-  final AsyncValue<TossHoldings?> holdingsAsync;
+  final AsyncValue<SecuritiesHoldings> holdingsAsync;
+  final HoldingsView view;
   final bool masked;
   final VoidCallback onRetry;
 
@@ -423,18 +429,7 @@ class _InvestBand extends ConsumerWidget {
         ),
       );
     }
-    final h = holdingsAsync.value;
-    final s = h == null
-        ? const InvestSummary(
-            evalAmount: 0,
-            purchaseAmount: 0,
-            pnl: 0,
-            pnlPct: 0,
-            dailyPnl: 0,
-            dailyPnlPct: 0,
-            count: 0,
-          )
-        : investSummaryOf(h);
+    final s = investSummaryOf(view);
     String money(int v) => masked ? kHideMask : krwSigned(v, false, unit: true);
     return PScreenSection(
       padding: const EdgeInsets.only(top: PSpacing.x6, bottom: PSpacing.x2),
@@ -481,11 +476,15 @@ class _InvestBand extends ConsumerWidget {
               ),
               for (final cur in const ['KRW', 'USD']) ...[
                 () {
-                  final bp = ref.watch(tossBuyingPowerProvider(cur));
+                  final bp = ref.watch(
+                    securitiesCashProvider((broker: _broker, currency: cur)),
+                  );
+                  // 증권사가 이 통화 예수금을 주지 않으면(409 SEC_013) 줄을 그리지 않는다 — 실패가 아니다
+                  final unsupported = isSecuritiesUnsupported(bp.error);
                   final st = AsyncValue3(
                     loading: bp.isLoading && !bp.hasValue,
-                    failed: bp.hasError && !bp.hasValue,
-                    amount: bp.value?.amount,
+                    failed: bp.hasError && !bp.hasValue && !unsupported,
+                    amount: bp.value?.orderable,
                   );
                   if (!st.hasRow) return const SizedBox.shrink();
                   return stocksBuyingPowerRow(
@@ -541,8 +540,8 @@ class _MarketBand extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final pricesAsync = ref.watch(tossIndicatorPricesProvider);
-    final krAsync = ref.watch(tossMarketCalendarKrProvider);
-    final usAsync = ref.watch(tossMarketCalendarUsProvider);
+    final krAsync = ref.watch(_marketStatus(SecuritiesMarket.kr));
+    final usAsync = ref.watch(_marketStatus(SecuritiesMarket.us));
     bool failed(AsyncValue<Object?> v) => v.hasError && !v.hasValue;
     // 구역(지수 · 국내 장 · 미국 장 · 환율)별로 그린다 — 한 칸이 실패해도 나머지는 보이고 그 칸만 비운다.
     // 셋이 모두 실패일 때만 "시장 정보를 불러오지 못했어요" 한 벌(웹 `market-band` 와 같은 규칙: 결과표 H4).
@@ -558,8 +557,7 @@ class _MarketBand extends ConsumerWidget {
               retrying: anyLoadRetrying([pricesAsync, krAsync, usAsync]),
               onRetry: () {
                 ref.invalidate(tossIndicatorPricesProvider);
-                ref.invalidate(tossMarketCalendarKrProvider);
-                ref.invalidate(tossMarketCalendarUsProvider);
+                ref.invalidate(securitiesMarketStatusProvider);
               },
             ),
           ],
@@ -569,8 +567,8 @@ class _MarketBand extends ConsumerWidget {
     final indices = (pricesAsync.value ?? [])
         .where((i) => i.priceValue > 0 && indexNameOf(l, i.symbol) != null)
         .toList();
-    final fxAsync = ref.watch(tossExchangeRateProvider);
-    final fxRaw = fxAsync.value?.rateValue;
+    final fxAsync = ref.watch(_fx);
+    final fxRaw = fxAsync.value;
     // 지수 · 환율 시세 실패 — 처음이면 그 줄이 조용히 빠지고, 받아 둔 값이 있으면 옛 값이다. 섹션 머리 아래 띠 한 줄(I-wrap-b2b 4)
     final priceFailed = pricesAsync.pollFailed || fxAsync.pollFailed;
     return PScreenSection(
@@ -586,7 +584,7 @@ class _MarketBand extends ConsumerWidget {
               retrying: pricesAsync.isLoading || fxAsync.isLoading,
               onRetry: () {
                 ref.invalidate(tossIndicatorPricesProvider);
-                ref.invalidate(tossExchangeRateProvider);
+                ref.invalidate(_fx);
               },
             ),
           const _MarketStatusLine(),
@@ -615,7 +613,14 @@ class _MarketBand extends ConsumerWidget {
   }
 }
 
-/// 장 상태 줄 — "● 국내 장마감   ● 미국 개장 22:30". 줄바꿈 허용(항목 사이 16 · 줄 사이 4).
+/// 이 탭의 장 상태 키.
+FutureProvider<SecuritiesMarketStatus> _marketStatus(SecuritiesMarket market) =>
+    securitiesMarketStatusProvider((broker: _broker, market: market));
+
+/// 장 상태 줄 — "● 국내 장마감   ● 미국 오후 10:30 개장". 줄바꿈 허용(항목 사이 16 · 줄 사이 4).
+///
+/// 상태는 서버가 장 일정과 지금 시각으로 정한다(`/securities/market-status`) — 앱은 글만 만든다. 시장 띠 타이머가 60초마다
+/// 다시 받고, "장중 · {지금}" 의 시각은 30초마다 다시 그린다.
 class _MarketStatusLine extends ConsumerStatefulWidget {
   const _MarketStatusLine();
 
@@ -629,18 +634,9 @@ class _MarketStatusLineState extends ConsumerState<_MarketStatusLine> {
   @override
   void initState() {
     super.initState();
-    // 장 상태는 시각이 흐르면 바뀐다 — 30초마다 지금 시각으로 다시 판정한다. 달력의 "오늘" 이 한국 날짜와 다르면(앱을 켜 둔 채
-    // 다음 날) 달력을 새로 받는다. 안 그러면 어제 세션이라 하루 종일 장마감으로 보인다(H3).
+    // "장중 · 오후 1:05" 의 지금 시각이 흐른다 — 30초마다 다시 그린다.
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!mounted || !ref.read(appForegroundProvider)) return;
-      final kr = ref.read(tossMarketCalendarKrProvider).value;
-      final kst = stocksClock().toUtc().add(const Duration(hours: 9));
-      String two(int n) => n.toString().padLeft(2, '0');
-      final today = '${kst.year}-${two(kst.month)}-${two(kst.day)}';
-      if (kr != null && kr.today.date.isNotEmpty && kr.today.date != today) {
-        ref.invalidate(tossMarketCalendarKrProvider);
-        ref.invalidate(tossMarketCalendarUsProvider);
-      }
       setState(() {});
     });
   }
@@ -653,37 +649,37 @@ class _MarketStatusLineState extends ConsumerState<_MarketStatusLine> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final l = AppLocalizations.of(context);
-    // 달력이 오는 중이면 그 칸은 Skeleton, 실패면 칸을 비운다 — 모를 때 "휴장" 이라는 틀린 사실을 그리지 않는다(H4).
-    final krAsync = ref.watch(tossMarketCalendarKrProvider);
-    final usAsync = ref.watch(tossMarketCalendarUsProvider);
-    final markets = <({String name, bool open, String detail})?>[
-      krAsync.hasValue
-          ? () {
-              final r = marketStateNow(
-                krAsync.value!.today.regularMarket,
-                StockTz.kr,
-                l,
-              );
-              return (name: l.stocksMarketKr, open: r.open, detail: r.detail);
-            }()
-          : null,
-      usAsync.hasValue
-          ? () {
-              final r = marketStateNow(
-                usAsync.value!.today.regularMarket,
-                StockTz.us,
-                l,
-              );
-              return (name: l.stocksMarketUs, open: r.open, detail: r.detail);
-            }()
-          : null,
+    // 상태가 오는 중이면 그 칸은 Skeleton, 실패면 칸을 비운다 — 모를 때 "휴장" 이라는 틀린 사실을 그리지 않는다(H4).
+    // 증권사가 장 상태를 주지 않아도(409 SEC_013) 칸을 비운다.
+    final krAsync = ref.watch(_marketStatus(SecuritiesMarket.kr));
+    final usAsync = ref.watch(_marketStatus(SecuritiesMarket.us));
+    ({String name, bool open, String detail})? item(
+      String name,
+      AsyncValue<SecuritiesMarketStatus> async,
+    ) {
+      final v = async.value;
+      if (v == null) return null;
+      final r = marketStateText(
+        l,
+        v.state,
+        date: v.date,
+        regularOpen: v.regularOpen,
+      );
+      return r == null ? null : (name: name, open: r.open, detail: r.text);
+    }
+
+    final markets = [
+      item(l.stocksMarketKr, krAsync),
+      item(l.stocksMarketUs, usAsync),
     ];
     final loading = [
       krAsync.isLoading && !krAsync.hasValue,
       usAsync.isLoading && !usAsync.hasValue,
     ];
+    if (loading.every((v) => !v)) {
+      return StocksMarketStatusLine(markets: [...markets.nonNulls]);
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PSpacing.x6),
       child: Wrap(
@@ -697,46 +693,9 @@ class _MarketStatusLineState extends ConsumerState<_MarketStatusLine> {
                 child: PSkeleton.text(PTypography.t4, width: 110),
               )
             else if (markets[i] != null)
-              _statusItem(c, markets[i]!),
+              StocksMarketStatusLine.item(context, markets[i]!),
         ],
       ),
-    );
-  }
-
-  Widget _statusItem(PColors c, ({String name, bool open, String detail}) m) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: m.open ? c.fgPositive : c.strokeNeutralSolid,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: m.name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: c.fgNeutral,
-                  ),
-                ),
-                TextSpan(text: ' ${m.detail}'),
-              ],
-            ),
-            style: PTypography.t4.copyWith(
-              color: c.fgNeutralSubtle,
-              fontFeatures: kStocksTnum,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -875,8 +834,8 @@ class _HoldingsList extends StatelessWidget {
     required this.onRetry,
   });
 
-  final AsyncValue<TossHoldings?> async;
-  final List<TossHoldingsItem> items;
+  final AsyncValue<SecuritiesHoldings> async;
+  final List<SecuritiesHolding> items;
   final bool masked;
   final void Function(String symbol) onTap;
   final VoidCallback onRetry;
@@ -915,13 +874,14 @@ class _HoldingsList extends StatelessWidget {
       children: [
         for (final h in items)
           StocksLine(
-            name: h.name.isNotEmpty ? h.name : h.symbol,
+            key: ValueKey(h.key),
+            name: h.displayName,
             detail:
-                '${h.symbol} · ${l.stocksSharesUnit(stocksQty(h.quantityValue), h.quantityValue)}',
+                '${h.symbol} · ${l.stocksSharesUnit(stocksQty(h.quantity), h.quantity)}',
             amount: masked
                 ? kHideMask
-                : fmtByCurrency(h.marketValueAmountValue, h.currency),
-            pct: h.profitLossRateValue,
+                : fmtByCurrency(h.evalAmount ?? 0, h.currency),
+            pct: h.profitRate ?? 0,
             onTap: () => onTap(h.symbol),
           ),
       ],
@@ -932,24 +892,22 @@ class _HoldingsList extends StatelessWidget {
   }
 }
 
-/// 관심 줄 — 전일 종가는 이 줄이 지어졌을 때(= 보이는 묶음)만 부른다.
-class _WatchLine extends ConsumerWidget {
+/// 관심 줄 — 시세 응답에 전일 종가가 딸려 온다(서버가 일봉으로 채운다).
+class _WatchLine extends StatelessWidget {
   const _WatchLine({
     required this.item,
-    required this.last,
+    required this.quote,
     required this.onTap,
   });
 
   final WatchItem item;
-  final double? last;
+  final SecuritiesQuote? quote;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final prevClose = last == null
-        ? null
-        : ref.watch(prevCloseProvider(item.symbol)).value;
+    final last = quote?.price;
     return StocksLine(
       name: pickStockName(
         nameKr: item.nameKr,
@@ -957,8 +915,8 @@ class _WatchLine extends ConsumerWidget {
         symbol: item.symbol,
       ),
       detail: '${item.symbol} · ${stockMarketLabel(l, item.marketCode)}',
-      amount: last == null ? null : fmtByCurrency(last!, item.currency),
-      pct: changePctOf(last, prevClose),
+      amount: last == null ? null : fmtByCurrency(last, item.currency),
+      pct: changePctOf(last, quote?.previousClose),
       onTap: onTap,
     );
   }
@@ -978,7 +936,10 @@ class _RankLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(tossStockInfoProvider(item.symbol)).value?.name;
+    final name = ref
+        .watch(securitiesInstrumentProvider(_key(item.symbol)))
+        .value
+        ?.name;
     final last = item.price.lastPriceValue;
     return StocksLine(
       name: (name != null && name.isNotEmpty) ? name : item.symbol,
@@ -1114,28 +1075,28 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
   @override
   void initState() {
     super.initState();
-    // 이 종목의 시세 · 호가 · 체결과 보유만 10초마다 다시 부른다. 목록 타이머는 이 화면이 위에 있으면 멈추고,
-    // 일별 캔들(252봉 — 저장소가 커서로 나눠 부른다)은 하루 단위라 폴링하지 않는다(웹 staleTime 5분과 같은 뜻).
+    // 이 종목의 시세 · 호가 · 체결과 보유만 10초마다 다시 부른다. 목록 타이머는 이 화면이 위에 있으면 멈춘다.
     _timer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (!mounted ||
           !ref.read(appForegroundProvider) ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      ref.invalidate(tossPricesProvider(widget.symbol));
-      ref.invalidate(tossOrderbookProvider(widget.symbol));
-      ref.invalidate(tossTradesProvider(widget.symbol));
-      ref.invalidate(tossHoldingsProvider);
-      refreshStalePrevCloses(ref);
+      ref.invalidate(securitiesPricesProvider(_pricesKey(widget.symbol)));
+      ref.invalidate(securitiesOrderbookProvider(_key(widget.symbol)));
+      ref.invalidate(securitiesTradesProvider(_key(widget.symbol)));
+      ref.invalidate(_holdings);
     });
-    // 오늘 시세의 일봉은 60초마다(웹 `useTossCandles` 와 같은 박자) — 앱이 보일 때 · 이 화면이 맨 위일 때만(N6).
+    // 오늘 시세의 일봉 · 상하한가는 60초마다(웹 `useTossCandles` 와 같은 박자) — 앱이 보일 때 · 이 화면이 맨 위일 때만(N6).
+    // 일별 시세도 같은 일봉(최근 열 봉)이라 함께 새로워진다.
     _todayTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!mounted ||
           !ref.read(appForegroundProvider) ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      ref.invalidate(tossTodayCandlesProvider);
+      ref.invalidate(securitiesDailyCandlesProvider(_key(widget.symbol)));
+      ref.invalidate(securitiesQuoteProvider(_key(widget.symbol)));
     });
   }
 
@@ -1157,10 +1118,10 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
       ref.watch(stockSearchProvider(symbol)).value ?? const <StockMasterItem>[],
       symbol,
     );
-    final infoAsync = ref.watch(tossStockInfoProvider(symbol));
+    final infoAsync = ref.watch(securitiesInstrumentProvider(_key(symbol)));
     final info = infoAsync.value;
     final holding = ref
-        .watch(tossHoldingsProvider)
+        .watch(_holdings)
         .value
         ?.items
         .where((h) => h.symbol == symbol)
@@ -1168,24 +1129,22 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
     final groups =
         ref.watch(watchGroupsProvider).value ?? const <StockWatchGroup>[];
     final watched = groups.any((g) => g.items.any((i) => i.symbol == symbol));
-    final warnings =
-        ref.watch(tossWarningsProvider(symbol)).value ??
-        const <TossStockWarning>[];
+    final warnings = info?.warnings ?? const <SecuritiesInstrumentWarning>[];
 
     final name = pickStockName(
       nameKr: master?.nameKr,
       nameEn: master?.nameEn,
-      holdingName: info?.name.isNotEmpty == true ? info!.name : holding?.name,
+      holdingName: info?.name ?? holding?.name,
       symbol: symbol,
     );
     // 통화를 모르면 KRW 로 지어내지 않는다 — 응답이 오기 전 미국 종목이 "190원" 으로 보이던 것(M10). 시세 응답의 통화도 쓴다
-    final priceCurrency = ref
-        .watch(tossPricesProvider(symbol))
-        .value
-        ?.firstOrNull
-        ?.currency;
-    final currency = info?.currency.isNotEmpty == true
-        ? info!.currency
+    final pricesAsync = ref.watch(securitiesPricesProvider(_pricesKey(symbol)));
+    final quote = pricesAsync.value
+        ?.where((q) => q.symbol == symbol)
+        .firstOrNull;
+    final priceCurrency = quote?.currency;
+    final currency = info?.currency?.isNotEmpty == true
+        ? info!.currency!
         : (master?.currency.isNotEmpty == true
               ? master!.currency
               : (holding?.currency.isNotEmpty == true
@@ -1195,18 +1154,17 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
                           : '')));
     final isUs = currency == 'USD';
 
-    final pricesAsync = ref.watch(tossPricesProvider(symbol));
-    final lastRaw = pricesAsync.value?.firstOrNull?.lastPrice;
-    final lastParsed = lastRaw == null ? null : double.tryParse(lastRaw);
-    final last = (lastParsed != null && lastParsed > 0) ? lastParsed : null;
-    final prevClose = ref.watch(prevCloseProvider(symbol)).value;
+    final lastRaw = quote?.price;
+    final last = (lastRaw != null && lastRaw > 0) ? lastRaw : null;
+    // 전일 종가는 시세 응답에 딸려 온다(서버가 일봉으로 채운다).
+    final prevClose = quote?.previousClose;
     final changePct = changePctOf(last, prevClose);
-    final fxRaw = ref.watch(tossExchangeRateProvider).value?.rateValue;
+    final fxRaw = ref.watch(_fx).value;
     final fxRate = (fxRaw != null && fxRaw > 0) ? fxRaw : null;
 
     final marketText = master != null
         ? stockMarketLabel(l, master.marketCode)
-        : stockMarketLabel(l, info?.market ?? '');
+        : stockMarketLabel(l, info?.marketCode ?? '');
     final typeText = info?.isEtf == true
         ? 'ETF'
         : stockSecurityTypeLabel(l, master?.securityType ?? 'STOCK');
@@ -1289,7 +1247,9 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
                     stale: last != null,
                     gutter: false,
                     retrying: pricesAsync.isLoading,
-                    onRetry: () => ref.invalidate(tossPricesProvider(symbol)),
+                    onRetry: () => ref.invalidate(
+                      securitiesPricesProvider(_pricesKey(symbol)),
+                    ),
                   ),
                 ],
                 // 시세 조회가 실패했거나 오는 중이면 '미지원' 이 아니다 — 응답이 왔는데 값이 없을 때만(M8)
@@ -1372,7 +1332,11 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
         info: info,
         lastPrice: last,
         fxRate: fxRate,
-        failed: infoAsync.hasError && !infoAsync.hasValue,
+        // 증권사가 종목 정보를 주지 않으면(409 SEC_013) 실패가 아니다 — 마스터 · 시세로 아는 줄만 보인다
+        failed:
+            infoAsync.hasError &&
+            !infoAsync.hasValue &&
+            !isSecuritiesUnsupported(infoAsync.error),
       ),
       _DailyBand(symbol: symbol, currency: currency, name: name),
     ];
@@ -1413,7 +1377,7 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
 /// 띠 ② 내 보유 — 한 줄에 하나. 손익 · 수익률 · 일간 손익은 Delta, 금액은 굵은 고정폭.
 class _HoldingBand extends StatelessWidget {
   const _HoldingBand({required this.holding, required this.masked});
-  final TossHoldingsItem holding;
+  final SecuritiesHolding holding;
   final bool masked;
 
   @override
@@ -1421,13 +1385,11 @@ class _HoldingBand extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final h = holding;
     final cur = h.currency.isEmpty ? 'KRW' : h.currency;
-    final pnl = h.profitLossAmountValue;
-    final day = h.dailyProfitLossAmountValue;
-    final avg = h.averagePurchasePriceValue;
-    final qtyLabel = l.stocksSharesUnit(
-      stocksQty(h.quantityValue),
-      h.quantityValue,
-    );
+    final pnl = h.profitLoss ?? 0;
+    final day = h.dailyProfitLoss ?? 0;
+    final avg = h.avgPrice ?? 0;
+    final qtyLabel = l.stocksSharesUnit(stocksQty(h.quantity), h.quantity);
+    final fees = (h.commission ?? 0) + (h.tax ?? 0);
     String money(num v) =>
         masked ? kHideMask : fmtByCurrency(v.toDouble(), cur);
     PDelta delta(num v) => stocksPnlDelta(v, null, masked, currency: cur);
@@ -1442,7 +1404,7 @@ class _HoldingBand extends StatelessWidget {
               stocksKvLine(
                 context,
                 l.stocksEvalAmount,
-                money(h.marketValueAmountValue),
+                money(h.evalAmount ?? 0),
               ),
               stocksKvLine(
                 context,
@@ -1454,7 +1416,7 @@ class _HoldingBand extends StatelessWidget {
                 context,
                 l.stocksReturnRate,
                 '',
-                valueWidget: StocksPctDelta(h.profitLossRateValue),
+                valueWidget: StocksPctDelta(h.profitRate ?? 0),
               ),
               stocksKvLine(context, l.stocksQuantityHeld, qtyLabel),
               stocksKvLine(
@@ -1465,7 +1427,7 @@ class _HoldingBand extends StatelessWidget {
               stocksKvLine(
                 context,
                 l.stocksPurchaseAmount,
-                money(h.purchaseAmountValue),
+                money(h.purchaseAmount ?? 0),
               ),
               stocksKvLine(
                 context,
@@ -1473,11 +1435,7 @@ class _HoldingBand extends StatelessWidget {
                 '',
                 valueWidget: delta(day),
               ),
-              stocksKvLine(
-                context,
-                l.stocksFeesTax,
-                fmtByCurrency(h.feesValue, cur),
-              ),
+              stocksKvLine(context, l.stocksFeesTax, fmtByCurrency(fees, cur)),
               stocksKvLine(context, l.stocksSellable, qtyLabel),
             ],
           ),
@@ -1487,8 +1445,8 @@ class _HoldingBand extends StatelessWidget {
   }
 }
 
-/// 띠 — 오늘 시세(토스). 시가 · 고가 · 저가 · 거래량 = 일봉 오늘 봉(마지막 봉 날짜가 오늘일 때만),
-/// 상한가 · 하한가 = `/toss/price-limits`(국내만 — 미국은 줄 없음).
+/// 띠 — 오늘 시세(토스). 시가 · 고가 · 저가 · 거래량 = 일봉 오늘 봉(봉 날짜가 그 시장의 오늘일 때만) — 토스 상세
+/// 시세는 이 넷을 주지 않는다. 상한가 · 하한가 = 상세 시세(`/securities/quote`, 국내만 — 미국은 줄 없음).
 class _TossTodayBand extends ConsumerWidget {
   const _TossTodayBand({required this.symbol, required this.currency});
   final String symbol;
@@ -1497,12 +1455,15 @@ class _TossTodayBand extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final candlesAsync = ref.watch(tossTodayCandlesProvider(symbol));
+    final candlesAsync = ref.watch(
+      securitiesDailyCandlesProvider(_key(symbol)),
+    );
     final isKr = currency == 'KRW';
+    // 상하한가는 보조 값이다 — 못 받으면(실패 · 미지원) 그 두 줄만 빠진다.
     final limits = isKr
-        ? ref.watch(tossPriceLimitsProvider(symbol)).asData?.value
+        ? ref.watch(securitiesQuoteProvider(_key(symbol))).asData?.value.quote
         : null;
-    final candles = candlesAsync.value?.candles ?? const <TossCandle>[];
+    final candles = candlesAsync.value?.candles ?? const <SecuritiesCandle>[];
     // 그 시장의 오늘 봉만 쓴다(M11) — 미국은 현지 거래일로 견주고 기기 날짜로 견주지 않는다.
     final last = todayBarOf(candles, symbol, stocksClock().toUtc());
     final isToday = last != null;
@@ -1518,16 +1479,19 @@ class _TossTodayBand extends ConsumerWidget {
       high: isToday ? pos(last.highPrice) : null,
       low: isToday ? pos(last.lowPrice) : null,
       volume: isToday && last.volumeValue > 0 ? last.volumeValue : null,
-      upper: pos(limits?.upperLimitPrice),
-      lower: pos(limits?.lowerLimitPrice),
+      upper: limits?.upperLimit,
+      lower: limits?.lowerLimit,
     );
+    // 증권사가 일봉을 주지 않으면(409 SEC_013) 실패가 아니다 — 있는 줄(상하한가)만 보인다.
+    final unsupported = isSecuritiesUnsupported(candlesAsync.error);
     return StocksTodayBand(
       rows: rows,
       loading: candlesAsync.isLoading && !candlesAsync.hasValue,
-      failTitle: candlesAsync.hasError && !candlesAsync.hasValue
+      failTitle: candlesAsync.hasError && !candlesAsync.hasValue && !unsupported
           ? l.stocksFailToday
           : null,
-      onRetry: () => ref.invalidate(tossTodayCandlesProvider(symbol)),
+      onRetry: () =>
+          ref.invalidate(securitiesDailyCandlesProvider(_key(symbol))),
     );
   }
 }
@@ -1539,12 +1503,15 @@ class _TossInvestorBand extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(tossInvestorProvider(symbol));
+    final async = ref.watch(securitiesInvestorTradingProvider(_key(symbol)));
+    // 증권사가 투자자별을 주지 않으면(409 SEC_013) 띠를 그리지 않는다.
+    if (isSecuritiesUnsupported(async.error)) return const SizedBox.shrink();
     return StocksInvestorBand(
       days: async.value,
       loading: async.isLoading,
       failed: async.hasError,
-      onRetry: () => ref.invalidate(tossInvestorProvider(symbol)),
+      onRetry: () =>
+          ref.invalidate(securitiesInvestorTradingProvider(_key(symbol))),
     );
   }
 }
@@ -1576,10 +1543,14 @@ class _QuotesBand extends StatelessWidget {
             currency: currency,
             lastPrice: lastPrice,
             changePct: changePct,
-            watchBook: (ref) => ref.watch(tossOrderbookProvider(symbol)),
-            watchTrades: (ref) => ref.watch(tossTradesProvider(symbol)),
-            onRetryBook: (ref) => ref.invalidate(tossOrderbookProvider(symbol)),
-            onRetryTrades: (ref) => ref.invalidate(tossTradesProvider(symbol)),
+            watchBook: (ref) =>
+                ref.watch(securitiesOrderbookProvider(_key(symbol))),
+            watchTrades: (ref) =>
+                ref.watch(securitiesTradesProvider(_key(symbol))),
+            onRetryBook: (ref) =>
+                ref.invalidate(securitiesOrderbookProvider(_key(symbol))),
+            onRetryTrades: (ref) =>
+                ref.invalidate(securitiesTradesProvider(_key(symbol))),
           ),
         ],
       ),
@@ -1605,11 +1576,11 @@ class _DailyBand extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final c = context.colors;
     final candlesAsync = ref.watch(
-      tossCandlesProvider((symbol: symbol, interval: '1d')),
+      securitiesDailyCandlesProvider(_key(symbol)),
     );
     final page = candlesAsync.value;
     final asc = page == null
-        ? const <TossCandle>[]
+        ? const <SecuritiesCandle>[]
         : ([...page.candles]
             ..sort((a, b) => a.timestamp.compareTo(b.timestamp)));
     final recent = asc.length > 9 ? asc.sublist(asc.length - 9) : asc;
@@ -1636,9 +1607,8 @@ class _DailyBand extends ConsumerWidget {
       list = StocksFailure(
         title: l.stocksFailDaily,
         retrying: candlesAsync.isLoading,
-        onRetry: () => ref.invalidate(
-          tossCandlesProvider((symbol: symbol, interval: '1d')),
-        ),
+        onRetry: () =>
+            ref.invalidate(securitiesDailyCandlesProvider(_key(symbol))),
       );
     } else if (candlesAsync.isLoading && !candlesAsync.hasValue) {
       list = Semantics(
@@ -1779,13 +1749,14 @@ class TossPortfolioPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final l = AppLocalizations.of(context);
-    final holdingsAsync = ref.watch(tossHoldingsProvider);
+    final holdingsAsync = ref.watch(_holdings);
     // 금액 가리기 — 도넛을 눌러 뜨는 조각 금액도, 범례 비중도 가린다(H5, 웹과 같게)
     final masked = ref.watch(hideCardProvider('stocks.summary'));
-    final fxRaw = ref.watch(tossExchangeRateProvider).value?.rateValue;
+    final fxRaw = ref.watch(_fx).value;
     final fx = (fxRaw != null && fxRaw > 0) ? fxRaw : null;
-    final items = holdingsAsync.value?.items ?? const [];
-    final comp = compositionOf(items, fx);
+    final view = holdingsViewOf(holdingsAsync.value, fx);
+    final items = view.rows;
+    final comp = compositionOf(view, fx);
 
     // 결과(실패 · 보유 0 · 환율 없음)만 남았다 — 흰 면이 남은 높이를 채운다(받아 둔 값이 있는 채 다시 받기 실패는 띠 한 줄 + 내용)
     final resultOnly =
@@ -1799,10 +1770,7 @@ class TossPortfolioPage extends ConsumerWidget {
         title: l.stocksFailPortfolio,
         size: PResultSize.large,
         retrying: holdingsAsync.isLoading,
-        onRetry: () {
-          ref.invalidate(tossAccountsProvider);
-          ref.invalidate(tossHoldingsProvider);
-        },
+        onRetry: () => ref.invalidate(_holdings),
       );
     } else if (holdingsAsync.isLoading && !holdingsAsync.hasValue) {
       content = Padding(
@@ -1844,10 +1812,7 @@ class TossPortfolioPage extends ConsumerWidget {
           StocksPriceFailure(
             stale: true,
             retrying: holdingsAsync.isLoading,
-            onRetry: () {
-              ref.invalidate(tossAccountsProvider);
-              ref.invalidate(tossHoldingsProvider);
-            },
+            onRetry: () => ref.invalidate(_holdings),
           ),
           content,
         ],
@@ -1905,7 +1870,7 @@ class _StockInfoCard extends ConsumerWidget {
   });
   final String symbol;
   final String currency;
-  final TossStockInfo? info;
+  final SecuritiesInstrument? info;
   final double? lastPrice;
   final double? fxRate;
 
@@ -1918,14 +1883,17 @@ class _StockInfoCard extends ConsumerWidget {
     if (failed) {
       return StocksFailure(
         title: l.stocksFailInfo,
-        retrying: ref.watch(tossStockInfoProvider(symbol)).loadRetrying,
-        onRetry: () => ref.invalidate(tossStockInfoProvider(symbol)),
+        retrying: ref
+            .watch(securitiesInstrumentProvider(_key(symbol)))
+            .loadRetrying,
+        onRetry: () =>
+            ref.invalidate(securitiesInstrumentProvider(_key(symbol))),
       );
     }
     final info = this.info; // 로컬 바인딩 → 널 승격(field promotion 불가) 위함.
     final isUs = currency == 'USD';
     final isKr = currency == 'KRW';
-    final shares = info?.sharesValue ?? 0;
+    final shares = info?.sharesOutstanding ?? 0;
     // 시가총액 = 현재가 × 발행주식수 (USD 는 환율 환산). 시세 없으면 미표시. 웹 미러.
     final last = lastPrice;
     final fx = fxRate;
@@ -1937,13 +1905,13 @@ class _StockInfoCard extends ConsumerWidget {
     final mcKrw = (priceInKrw != null && shares > 0)
         ? priceInKrw * shares
         : null;
-    final listDate = info?.listDate;
+    final listDate = info?.listingDate;
 
     final rows = <(String, String, Color?)>[
       (
         l.stocksMarket,
-        info?.market.isNotEmpty == true
-            ? stockMarketLabel(l, info!.market)
+        info?.marketCode?.isNotEmpty == true
+            ? stockMarketLabel(l, info!.marketCode!)
             : (isUs ? l.stocksMarketUs : l.stocksMarketKr),
         null,
       ),
@@ -1954,7 +1922,7 @@ class _StockInfoCard extends ConsumerWidget {
       ),
       (
         l.stocksCurrency,
-        info?.currency.isNotEmpty == true ? info!.currency : currency,
+        info?.currency?.isNotEmpty == true ? info!.currency! : currency,
         null,
       ),
       if (mcKrw != null) (l.stocksMarketCap, fmtCapKrw(mcKrw), null),
@@ -1962,15 +1930,15 @@ class _StockInfoCard extends ConsumerWidget {
         (l.stocksListingDate, fullDateOf(listDate), null),
       if (shares > 0) (l.stocksSharesOutstanding, fmtShares(shares), null),
       // 정보가 오기 전 · 빈 응답에는 "정상" 을 지어내지 않는다 — 거래정지 종목도 정상으로 보이던 것(M9)
-      // 국내 종목 정보(koreanMarketDetail)가 있을 때만 — 미국이거나 빈 응답이면 줄을 뺀다(웹 M5)
-      if (info?.koreanMarketDetail != null)
+      // 거래정지 여부를 아는 종목(국내)만 — 미국이거나 빈 응답이면(null) 줄을 뺀다(웹 M5)
+      if (info?.tradingSuspended != null)
         (
-          // 거래정지는 토스 status(분류성 값)가 아니라 KRX 거래정지 플래그로 판정.
+          // 거래정지는 토스 status(분류성 값)가 아니라 KRX 거래정지 플래그(서버 tradingSuspended)로 판정.
           l.stocksTradingStatus,
-          info?.koreanMarketDetail?.krxTradingSuspended == true
+          info!.tradingSuspended!
               ? l.stocksTradingSuspended
               : l.stocksTradingNormal,
-          info?.koreanMarketDetail?.krxTradingSuspended == true
+          info.tradingSuspended!
               ? context.colors.fgCritical
               : context.colors.fgPositive,
         ),
@@ -1999,7 +1967,7 @@ class _InfoBand extends StatelessWidget {
   final bool failed;
   final String symbol;
   final String currency;
-  final TossStockInfo? info;
+  final SecuritiesInstrument? info;
   final double? lastPrice;
   final double? fxRate;
 
@@ -2041,7 +2009,7 @@ class _OrderBook extends StatelessWidget {
   });
   final String currency;
   final double? lastPrice;
-  final TossOrderbook book;
+  final SecuritiesOrderbook book;
   final double? changePct;
 
   @override
@@ -2355,10 +2323,10 @@ typedef _Fill = ({String time, double p, int q, int dir});
 /// 받은 것 중 가장 오래된 줄은 견줄 체결이 없어 오름 · 내림 어느 쪽도 아니다(dir 0 → 중립 색). 웹 detail-parts `fills` 와 같다.
 @visibleForTesting
 List<({String time, double p, int q, int dir})> liveTradeFillsForTest(
-  List<TossTrade>? trades,
+  List<SecuritiesTrade>? trades,
 ) => _liveTradeFills(trades);
 
-List<_Fill> _liveTradeFills(List<TossTrade>? trades) {
+List<_Fill> _liveTradeFills(List<SecuritiesTrade>? trades) {
   if (trades == null || trades.isEmpty) return const [];
   final out = <_Fill>[];
   final n = trades.length < 12 ? trades.length : 12;
@@ -2428,8 +2396,8 @@ class StocksQuotesCard extends ConsumerStatefulWidget {
   final String currency;
   final double? lastPrice;
   final double? changePct;
-  final AsyncValue<TossOrderbook?> Function(WidgetRef ref) watchBook;
-  final AsyncValue<List<TossTrade>?> Function(WidgetRef ref) watchTrades;
+  final AsyncValue<SecuritiesOrderbook?> Function(WidgetRef ref) watchBook;
+  final AsyncValue<List<SecuritiesTrade>?> Function(WidgetRef ref) watchTrades;
 
   @override
   ConsumerState<StocksQuotesCard> createState() => _StocksQuotesCardState();

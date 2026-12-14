@@ -12,13 +12,13 @@ import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/lifecycle/screen_visibility.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/core/sync/query_freshness.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_model.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_providers.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/namu_repository.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
+import 'package:groo_damda_app/features/stocks/presentation/market_state.dart';
 import 'package:groo_damda_app/features/stocks/presentation/stock_market_label.dart';
 import 'package:groo_damda_app/features/stocks/presentation/stocks_broker_parts.dart';
 import 'package:groo_damda_app/features/stocks/presentation/stocks_parts.dart';
@@ -38,12 +38,27 @@ import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 
 /// 나무증권 폰 화면 — 토스와 같은 띠 틀(내 투자 → 시장 → 종목, I-13 13-3).
 ///
-/// 나무에 없는 것(지수 · 발견 · 일간 손익)은 그리지 않는다. 국내 · 해외 두 응답은 한 목록으로 합쳐
-/// 보이고, 통화를 나눠 보려면 목록 위 Segmented 로 거른다. 종목 상세와 포트폴리오 구성은 화면(주소)이다
+/// 나무에 없는 것(지수 · 발견 · 일간 손익)은 그리지 않는다. 국내 · 해외 잔고는 서버가 한 응답으로 합쳐 주고
+/// (`/securities/holdings?broker=NAMU`), 통화를 나눠 보려면 목록 위 Segmented 로 거른다. 종목 상세와 포트폴리오 구성은 화면(주소)이다
 /// (`/stocks/namu/:symbol` · `/stocks/namu/portfolio`).
 ///
 /// 13b-1 이 더한 것: 시장 띠의 장 상태 줄, 내 투자의 주문 가능 줄(원화 · 예수금 달러). 투자 지표 · ETF · 시간외 ·
 /// 계좌 자세히는 13b-3 몫이다.
+/// 이 탭의 증권사 — 데이터는 증권사 무관 공통 경로(`/securities/**`)를 이 증권사로 부른다.
+const namuBroker = SecuritiesBroker.namu;
+
+/// 나무 탭의 보유 · 환율 키 — 목록 · 상세 · 포트폴리오가 같이 쓴다.
+final namuHoldings = securitiesHoldingsProvider(namuBroker);
+final namuFx = securitiesExchangeRateProvider(namuBroker);
+
+/// 나무 탭의 시세 키(콤마로 이은 심볼).
+SecuritiesPricesKey namuPricesKey(String symbols) =>
+    (broker: namuBroker, symbols: symbols);
+
+/// 나무 탭의 예수금 키.
+FutureProvider<SecuritiesCash> namuCash(String currency) =>
+    securitiesCashProvider((broker: namuBroker, currency: currency));
+
 class NamuStocksView extends ConsumerStatefulWidget {
   const NamuStocksView({super.key});
 
@@ -74,12 +89,12 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
   final Map<int, Timer> _lingering = {};
 
   /// 받은 시세 — 그룹이 화면 밖으로 나가 부르기를 멈춰도 받은 값은 남긴다.
-  final Map<String, NamuListQuote> _lastQuotes = {};
+  final Map<String, SecuritiesQuote> _lastQuotes = {};
 
   @override
   void initState() {
     super.initState();
-    // 박자는 웹 나무 화면과 같다(namu_providers.dart 의 표). 관심 시세는 30초마다 — 앱이 가려진 동안은 멈춘다.
+    // 박자는 웹 나무 화면과 같다(securities_providers.dart 의 표). 관심 시세는 30초마다 — 앱이 가려진 동안은 멈춘다.
     // 보유 종목은 주기로 조르지 않는다. 화면에 들어올 때 · 앱으로 돌아올 때 받은 지 30초가 지났으면 다시 받는다.
     _priceTimer = Timer.periodic(namuPricePollInterval, (_) {
       // 앱이 뒤로 가 있거나(H4) 상세 · 포트폴리오 · 시트가 위에 올라와 있으면 멈춘다 — 그 화면이 제 몫만 부른다(H3).
@@ -91,12 +106,12 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
       // 지켜보는 키만 다시 부른다 — family 전체를 비우면 다른 화면(상세)의 시세까지 같이 나간다(H4).
       if (_seg == _Seg.watch) {
         for (final key in _quoteKeys) {
-          ref.invalidate(namuQuotesProvider(key));
+          ref.invalidate(securitiesPricesProvider(namuPricesKey(key)));
         }
       }
       // 환율은 웹처럼 10분마다 다시 받는다 — 처음 값으로 굳지 않게(H3).
       if (++_ticks % kNamuFxRefreshTicks == 0) {
-        ref.invalidate(namuExchangeRateProvider);
+        ref.invalidate(namuFx);
       }
     });
     ref.listenManual(appForegroundProvider, (wasForeground, isForeground) {
@@ -106,26 +121,36 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
     Future.microtask(_refreshHoldingsIfStale);
   }
 
-  /// 두 통화 보유 종목이 낡았으면 다시 받는다.
+  /// 보유 · 예수금이 낡았으면 다시 받는다. "받은 지 얼마나 됐나" 는 서버가 준 `asOf` 로 잰다 — 마지막으로 성공한 값의
+  /// 시각이라, 실패한 조회는 늘 낡은 것으로 읽힌다.
   void _refreshHoldingsIfStale() {
     if (!mounted) return;
-    for (final currency in const ['KRW', 'USD']) {
-      final provider = namuHoldingsProvider(currency);
-      // 아직 안 읽은 통화는 화면이 그려지면서 처음 받는다. 받는 중이면 그 결과를 기다린다.
-      if (!ref.exists(provider) || ref.read(provider).isLoading) continue;
-      // 시각은 성공한 조회만 남긴다 — 실패한 조회는 늘 낡은 것으로 읽힌다.
-      final fetchedAt = ref.read(namuHoldingsFetchedAtProvider)[currency];
-      if (namuHoldingsStale(fetchedAt, ref.read(freshnessClockProvider)())) {
+    final now = ref.read(freshnessClockProvider)();
+    void refreshIfStale(
+      FutureProvider<Object> provider,
+      String? Function(Object value) asOf,
+      Duration maxAge,
+    ) {
+      // 아직 안 읽은 조회는 화면이 그려지면서 처음 받는다. 받는 중이면 그 결과를 기다린다.
+      if (!ref.exists(provider) || ref.read(provider).isLoading) return;
+      final v = ref.read(provider).value;
+      if (securitiesAsOfStale(v == null ? null : asOf(v), now, maxAge)) {
         ref.invalidate(provider);
       }
     }
-    // 주문 가능 · 달러(margin)는 보유와 같은 규칙 — 진입 · 창 복귀 때 60초 지났으면 다시.
-    if (ref.exists(namuUsdDepositProvider) &&
-        !ref.read(namuUsdDepositProvider).isLoading) {
-      final at = ref.read(namuMarginFetchedAtProvider)['USD'];
-      if (namuMarginStale(at, ref.read(freshnessClockProvider)())) {
-        ref.invalidate(namuUsdDepositProvider);
-      }
+
+    refreshIfStale(
+      namuHoldings,
+      (v) => (v as SecuritiesHoldings).asOf,
+      namuHoldingsStaleTime,
+    );
+    // 예수금은 보유와 같은 규칙 — 진입 · 창 복귀 때 60초 지났으면 다시.
+    for (final currency in const ['KRW', 'USD']) {
+      refreshIfStale(
+        namuCash(currency),
+        (v) => (v as SecuritiesCash).asOf,
+        namuCashStaleTime,
+      );
     }
   }
 
@@ -164,41 +189,37 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
 
   void _openDetail(String symbol) => context.push(namuDetailPath(symbol));
 
-  void _retryInvest() {
-    ref.invalidate(namuHoldingsProvider('KRW'));
-    ref.invalidate(namuHoldingsProvider('USD'));
-  }
+  void _retryInvest() => ref.invalidate(namuHoldings);
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = context.colors;
     final masked = ref.watch(hideCardProvider('stocks.summary'));
-    final krwAsync = ref.watch(namuHoldingsProvider('KRW'));
-    final usdAsync = ref.watch(namuHoldingsProvider('USD'));
-    final fxRaw = ref.watch(namuExchangeRateProvider).value;
+    final holdingsAsync = ref.watch(namuHoldings);
+    final fxRaw = ref.watch(namuFx).value;
     final fx = (fxRaw != null && fxRaw > 0) ? fxRaw : null;
-    final view = mergeNamuHoldings(krwAsync.value, usdAsync.value, fx);
-    // 둘 다 실패해야 오류다 — 한쪽만 실패하면 남은 통화만 보인다. 다시 받는 동안에도 실패를 그대로 두고 단추에 진행 원
-    final bothFailed = krwAsync.loadFailed && usdAsync.loadFailed;
-    final investRetrying = anyLoadRetrying([krwAsync, usdAsync]);
+    final view = holdingsViewOf(holdingsAsync.value, fx);
+    // 다시 받는 동안에도 실패를 그대로 두고 단추에 진행 원
+    final failed = holdingsAsync.loadFailed;
+    final investRetrying = holdingsAsync.loadRetrying;
     final loading =
-        !bothFailed &&
-        ((krwAsync.isLoading && !krwAsync.hasValue) ||
-            (usdAsync.isLoading && !usdAsync.hasValue));
+        !failed && holdingsAsync.isLoading && !holdingsAsync.hasValue;
 
     final watchAsync = ref.watch(watchGroupsProvider);
     final groups = watchAsync.value ?? const <StockWatchGroup>[];
     // 보이는 그룹의 심볼을 합쳐 50 씩 한 번에 — 그룹마다 따로 부르지 않는다.
     final keys = <String>{};
     // 관심 시세 — 처음부터 실패면 줄이 "—" 만, 받아 둔 값이 있으면 옛 값이다. 묶음 위에 띠 한 줄(I-wrap-b2b 4)
-    final watchQuotes = <AsyncValue<List<NamuListQuote>>>[];
+    final watchQuotes = <AsyncValue<List<SecuritiesQuote>>>[];
     if (_seg == _Seg.watch) {
       for (final chunk in chunkSymbols(visibleSymbols(groups, _visible))) {
         keys.add(chunk.join(','));
-        final quotesAsync = ref.watch(namuQuotesProvider(chunk.join(',')));
+        final quotesAsync = ref.watch(
+          securitiesPricesProvider(namuPricesKey(chunk.join(','))),
+        );
         watchQuotes.add(quotesAsync);
-        final quotes = quotesAsync.value ?? const <NamuListQuote>[];
+        final quotes = quotesAsync.value ?? const <SecuritiesQuote>[];
         for (final q in quotes) {
           if (q.price > 0) _lastQuotes[q.symbol] = q;
         }
@@ -206,7 +227,7 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
     }
 
     _quoteKeys = keys;
-    final reps = namuMarketRepresentatives(
+    final reps = marketRepresentatives(
       view,
       groups,
       prevKr: _repKr,
@@ -217,11 +238,10 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
 
     final head = <Widget>[
       NamuInvestBand(
-        krwAsync: krwAsync,
-        usdAsync: usdAsync,
+        holdingsAsync: holdingsAsync,
         view: view,
         loading: loading,
-        failed: bothFailed,
+        failed: failed,
         retrying: investRetrying,
         masked: masked,
         onRetry: _retryInvest,
@@ -319,7 +339,7 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
               child: StocksPriceFailure(
                 stale: watchQuotes.any((v) => v.hasValue),
                 retrying: watchQuotes.any((v) => v.pollFailed && v.isLoading),
-                onRetry: () => ref.invalidate(namuQuotesProvider),
+                onRetry: () => ref.invalidate(securitiesPricesProvider),
               ),
             ),
           );
@@ -369,7 +389,7 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
               l,
               view,
               loading,
-              bothFailed,
+              failed,
               masked,
               retrying: investRetrying,
             ),
@@ -398,7 +418,7 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
 
   Widget _holdingsBand(
     AppLocalizations l,
-    NamuMergedView view,
+    HoldingsView view,
     bool loading,
     bool failed,
     bool masked, {
@@ -467,13 +487,13 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
               for (final r in shown)
                 StocksLine(
                   key: ValueKey(r.key),
-                  name: r.name,
+                  name: r.displayName,
                   detail:
                       '${r.symbol} · ${l.stocksSharesUnit(stocksQty(r.quantity), r.quantity)}',
                   amount: masked
                       ? kHideMask
-                      : fmtByCurrency(r.evalAmount, r.currency),
-                  pct: r.returnPct,
+                      : fmtByCurrency(r.evalAmount ?? 0, r.currency),
+                  pct: r.profitRate ?? 0,
                   onTap: () => _openDetail(r.symbol),
                 ),
             ],
@@ -507,8 +527,7 @@ PDelta namuPnlDelta(
 class NamuInvestBand extends ConsumerWidget {
   const NamuInvestBand({
     super.key,
-    required this.krwAsync,
-    required this.usdAsync,
+    required this.holdingsAsync,
     required this.view,
     required this.loading,
     required this.failed,
@@ -517,9 +536,8 @@ class NamuInvestBand extends ConsumerWidget {
     this.retrying = false,
   });
 
-  final AsyncValue<NamuHoldings> krwAsync;
-  final AsyncValue<NamuHoldings> usdAsync;
-  final NamuMergedView view;
+  final AsyncValue<SecuritiesHoldings> holdingsAsync;
+  final HoldingsView view;
   final bool loading;
   final bool failed;
   final bool masked;
@@ -534,30 +552,33 @@ class NamuInvestBand extends ConsumerWidget {
     bool masked,
   ) {
     final l = AppLocalizations.of(context);
-    final usd = ref.watch(namuUsdDepositProvider);
-    final krwOrderable = krwAsync.value?.orderableValue;
-    // 국내 잔고 질의가 실패했으면(값이 없으면) 줄을 없애지 않고 "—" 로 둔다(M5) — 줄이 사라지면 0 원처럼 읽힌다.
-    final krwFailed = krwAsync.hasError && !krwAsync.hasValue;
+    // 예수금 — 원화는 주문 가능 금액, 달러는 예수금(나무 해외 증거금에는 주문 가능 칸이 없다). 받지 못했으면 줄을 없애지 않고
+    // 값 자리를 비운다(M5) — 줄이 사라지면 0 원처럼 읽힌다. 증권사가 그 통화를 주지 않으면(409 SEC_013) 줄을 그리지 않는다.
+    AsyncValue3 state(AsyncValue<SecuritiesCash> v, double? amount) =>
+        AsyncValue3(
+          loading: v.isLoading && !v.hasValue,
+          failed:
+              v.hasError && !v.hasValue && !isSecuritiesUnsupported(v.error),
+          amount: amount,
+        );
+    final krwCash = ref.watch(namuCash('KRW'));
+    final usdCash = ref.watch(namuCash('USD'));
+    final krw = state(krwCash, krwCash.value?.orderable);
+    final usd = state(usdCash, usdCash.value?.deposit);
     return [
-      if (krwOrderable != null || krwFailed)
+      if (krw.hasRow)
         stocksBuyingPowerRow(
           context,
           title: l.stocksBuyingPowerKrw,
-          state: AsyncValue3(failed: krwFailed, amount: krwOrderable),
+          state: krw,
           masked: masked,
           format: (v) => fmtByCurrency(v, 'KRW'),
         ),
-      if ((usd.value?.amount != null) ||
-          (usd.isLoading && !usd.hasValue) ||
-          (usd.hasError && !usd.hasValue))
+      if (usd.hasRow)
         stocksBuyingPowerRow(
           context,
           title: l.namuDepositUsd,
-          state: AsyncValue3(
-            loading: usd.isLoading && !usd.hasValue,
-            failed: usd.hasError && !usd.hasValue,
-            amount: usd.value?.amount,
-          ),
+          state: usd,
           masked: masked,
           format: (v) => fmtByCurrency(v, 'USD'),
         ),
@@ -609,11 +630,11 @@ class NamuInvestBand extends ConsumerWidget {
 
     String won(double v) =>
         masked ? kHideMask : krwSigned(v.round(), false, unit: true);
-    String cur(NamuCurrencyTotal t) =>
-        masked ? kHideMask : fmtByCurrency(t.evalAmount, t.currency);
-    PDelta pnl(NamuCurrencyTotal t, {String? text}) => namuPnlDelta(
-      t.profitLoss,
-      t.profitRatePct,
+    String cur(SecuritiesHoldingSummary t) =>
+        masked ? kHideMask : fmtByCurrency(t.evalAmount ?? 0, t.currency);
+    PDelta pnl(SecuritiesHoldingSummary t, {String? text}) => namuPnlDelta(
+      t.profitLoss ?? 0,
+      t.profitRate ?? 0,
       t.currency,
       masked,
       text: text,
@@ -629,7 +650,8 @@ class NamuInvestBand extends ConsumerWidget {
     if (total) {
       label = l.namuKrwTotal;
       amount = masked ? kHideMask : '≈ ${won(view.totalKrw!)}';
-      note = l.namuFxApplied(krw((view.appliedFxRate ?? 0).round()));
+      final applied = view.appliedFxRate;
+      note = applied == null ? null : l.namuFxApplied(krw(applied.round()));
     } else if (main != null) {
       label = main.currency == 'KRW'
           ? l.namuDomesticValue
@@ -646,7 +668,7 @@ class NamuInvestBand extends ConsumerWidget {
       titleColor: c.fgNeutralSubtle,
       suffix: PListValue(child: value),
     );
-    Widget lineValue(NamuCurrencyTotal t) => Column(
+    Widget lineValue(SecuritiesHoldingSummary t) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -656,22 +678,18 @@ class NamuInvestBand extends ConsumerWidget {
       ],
     );
 
-    // 한 통화를 못 받았다(그 통화가 조용히 빠진다) · 받아 둔 보유를 다시 받지 못했다(옛 값) — 숫자는 두고 띠 한 줄(I-wrap-b2b 4).
-    // 둘 다 처음부터 실패면 위 [failed] 가 맡는다. 한쪽이 빠지면 지표는 남은 통화 하나라 합계가 아니다 — 띠는 하나다
-    final currencyFailed = krwAsync.pollFailed || usdAsync.pollFailed;
+    // 받아 둔 보유를 다시 받지 못했다(옛 값) — 숫자는 두고 띠 한 줄(I-wrap-b2b 4). 처음부터 실패면 위 [failed] 가 맡는다.
+    final refreshFailed = holdingsAsync.refreshFailed;
     return PScreenSection(
       padding: const EdgeInsets.only(top: PSpacing.x6, bottom: PSpacing.x2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (currencyFailed)
+          if (refreshFailed)
             StocksPriceFailure(
-              // 남은 통화 · 옛 값이 섹션에 보인다 — Callout 하나(합계도 이 섹션 안이라 덮인다)
+              // 옛 값이 섹션에 보인다 — Callout 하나(합계도 이 섹션 안이라 덮인다)
               stale: true,
-              retrying: [
-                krwAsync,
-                usdAsync,
-              ].any((v) => v.pollFailed && v.isLoading),
+              retrying: holdingsAsync.isLoading,
               onRetry: onRetry,
             ),
           Padding(
@@ -706,7 +724,7 @@ class NamuInvestBand extends ConsumerWidget {
                 row(l.namuDomesticValue, lineValue(view.krw!)),
               if (view.usd != null && (total || main == view.krw))
                 row(l.namuOverseasValue, lineValue(view.usd!)),
-              // 주문 가능 — 원화는 국내 잔고 응답에서(새 호출 없음), 달러는 margin 의 예수금(주문 가능 칸이 없다).
+              // 주문 가능 — 원화는 주문 가능 금액, 달러는 예수금(주문 가능 칸이 없다). 둘 다 `/securities/cash`.
               ..._buyingPowerRows(context, ref, masked),
               row(
                 l.stocksHoldingsLabel,
@@ -745,7 +763,7 @@ class NamuInvestBand extends ConsumerWidget {
 /// 나무 시장 띠 — 장 상태 줄 + 환율 줄(지수 · 다음 개장 시각은 토스만 — 다른 증권사를 권하는 글 없음).
 ///
 /// 장 상태는 나무가 시세에 딸려 주므로 시장마다 **대표 종목 하나**(보유 첫 종목, 없으면 관심 첫 종목)의 시세를
-/// `/namu/prices` 로 한 번에(최대 2종목) 60초마다, 앱이 보일 때만 받는다. 대표가 없는 시장은 그리지 않고,
+/// `/securities/prices?broker=NAMU` 로 한 번에(최대 2종목) 60초마다, 앱이 보일 때만 받는다. 대표가 없는 시장은 그리지 않고,
 /// 둘 다 없으면 장 상태 줄 없이 환율 줄만 남는다. 환율을 못 받으면 값은 "환율 없음".
 class NamuMarketBand extends ConsumerStatefulWidget {
   const NamuMarketBand({
@@ -783,7 +801,7 @@ class _NamuMarketBandState extends ConsumerState<NamuMarketBand> {
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      ref.invalidate(namuQuotesProvider(_csv));
+      ref.invalidate(securitiesPricesProvider(namuPricesKey(_csv)));
     });
   }
 
@@ -796,18 +814,18 @@ class _NamuMarketBandState extends ConsumerState<NamuMarketBand> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final fxAsync = ref.watch(namuExchangeRateProvider);
+    final fxAsync = ref.watch(namuFx);
     final fx = fxAsync.value;
     final csv = _csv;
     final quotesAsync = (widget.ready && csv.isNotEmpty)
-        ? ref.watch(namuQuotesProvider(csv))
+        ? ref.watch(securitiesPricesProvider(namuPricesKey(csv)))
         : null;
-    final quotes = quotesAsync?.value ?? const <NamuListQuote>[];
+    final quotes = quotesAsync?.value ?? const <SecuritiesQuote>[];
     String? stateOf(String? symbol) => symbol == null
         ? null
         : quotes.where((q) => q.symbol == symbol).firstOrNull?.marketState;
-    final kr = namuMarketStateText(l, stateOf(widget.krSymbol));
-    final us = namuMarketStateText(l, stateOf(widget.usSymbol));
+    final kr = marketStateText(l, stateOf(widget.krSymbol));
+    final us = marketStateText(l, stateOf(widget.usSymbol));
     final markets = [
       if (kr != null) (name: l.stocksMarketKr, open: kr.open, detail: kr.text),
       if (us != null) (name: l.stocksMarketUs, open: us.open, detail: us.text),
@@ -833,8 +851,8 @@ class _NamuMarketBandState extends ConsumerState<NamuMarketBand> {
               title: l.stocksFailMarket,
               retrying: anyLoadRetrying([fxAsync, ?quotesAsync]),
               onRetry: () {
-                ref.invalidate(namuQuotesProvider(csv));
-                ref.invalidate(namuExchangeRateProvider);
+                ref.invalidate(securitiesPricesProvider(namuPricesKey(csv)));
+                ref.invalidate(namuFx);
               },
             ),
           ],
@@ -855,8 +873,8 @@ class _NamuMarketBandState extends ConsumerState<NamuMarketBand> {
               stale: (quotesAsync?.hasValue ?? false) || fxAsync.hasValue,
               retrying: (quotesAsync?.isLoading ?? false) || fxAsync.isLoading,
               onRetry: () {
-                ref.invalidate(namuQuotesProvider(csv));
-                ref.invalidate(namuExchangeRateProvider);
+                ref.invalidate(securitiesPricesProvider(namuPricesKey(csv)));
+                ref.invalidate(namuFx);
               },
             ),
           if (markets.isNotEmpty) ...[

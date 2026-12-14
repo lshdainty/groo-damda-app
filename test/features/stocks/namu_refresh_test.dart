@@ -8,7 +8,7 @@
 // (`NamuStocksPage` · `useNamu`)이 하는 만큼만 한다.
 //
 //   관심 시세 — 30초마다. 관심 탭에서 보이는 묶음만. 앱이 가려진 동안은 멈춘다.
-//   보유 종목 — 주기로 조르지 않는다. 들어올 때·돌아올 때 30초가 지났으면 다시 받는다.
+//   보유 종목 — 주기로 조르지 않는다. 들어올 때·돌아올 때 30초가 지났으면 다시 받는다(서버 asOf 로 잰다).
 //   실패      — 자동으로 다시 치지 않는다.
 //
 // 여기서 세는 건 "타이머가 있다" 가 아니라 **나무 조회가 실제로 몇 번 나갔는가** 다.
@@ -22,10 +22,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/sync/query_freshness.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_providers.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/namu_repository.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/namu_stocks_view.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -126,7 +126,7 @@ void main() {
       await h.advanceTo(const Duration(seconds: 31));
       await h.foreground();
 
-      expect(h.namu.calls('KRW'), 2, reason: '다시 받으러 갔는지');
+      expect(h.namu.holdingsCalls, 2, reason: '다시 받으러 갔는지');
       expect(
         findTextContaining('보유화학 1차'),
         findsWidgets,
@@ -181,16 +181,15 @@ void main() {
 
   // ─── 보유 종목 ──────────────────────────────────────────────
   group('보유 종목', () {
-    testWidgets('들어올 때 국내 · 해외 한 번씩, 주기로 조르지 않는다', (tester) async {
+    testWidgets('들어올 때 한 번(국내 · 해외는 서버가 합친다), 주기로 조르지 않는다', (tester) async {
       final h = await _pumpView(tester);
-      expect(h.namu.calls('KRW'), 1, reason: '들어올 때 한 번 받는다');
-      expect(h.namu.calls('USD'), 1);
+      expect(h.namu.holdingsCalls, 1, reason: '들어올 때 한 번 받는다');
 
       await h.advanceTo(const Duration(minutes: 5));
 
       expect(
-        h.namu.holdingsCalls.length,
-        2,
+        h.namu.holdingsCalls,
+        1,
         reason: '웹은 보유 종목을 폴링하지 않는다 — 앱만 조르면 나무 유량 제한을 앱이 먼저 쓴다',
       );
     });
@@ -202,8 +201,7 @@ void main() {
       await h.advanceTo(const Duration(seconds: 31));
       await h.foreground();
 
-      expect(h.namu.calls('KRW'), 2);
-      expect(h.namu.calls('USD'), 2);
+      expect(h.namu.holdingsCalls, 2);
       expect(
         find.byWidgetPredicate(
           (w) =>
@@ -222,7 +220,7 @@ void main() {
       await h.advanceTo(const Duration(seconds: 20));
       await h.foreground();
 
-      expect(h.namu.holdingsCalls.length, 2);
+      expect(h.namu.holdingsCalls, 1);
     });
 
     testWidgets('화면을 다시 열 때도 같은 규칙이다', (tester) async {
@@ -230,38 +228,54 @@ void main() {
       await h.close();
       await h.advanceTo(const Duration(seconds: 10));
       await h.open();
-      expect(h.namu.holdingsCalls.length, 2, reason: '받은 지 10초 — 낡지 않았다');
+      expect(h.namu.holdingsCalls, 1, reason: '받은 지 10초 — 낡지 않았다');
 
       await h.close();
       await h.advanceTo(const Duration(seconds: 45));
       await h.open();
-      expect(h.namu.calls('KRW'), 2, reason: '받은 지 30초가 넘었다 — 다시 받는다');
-      expect(h.namu.calls('USD'), 2);
+      expect(h.namu.holdingsCalls, 2, reason: '받은 지 30초가 넘었다 — 다시 받는다');
     });
 
     testWidgets('실패해도 몰아서 다시 치지 않고, 돌아오면 시각과 무관하게 다시 받는다', (tester) async {
       final h = await _pumpView(tester, failHoldings: true);
-      expect(h.namu.holdingsCalls.length, 2);
+      expect(h.namu.holdingsCalls, 1);
 
       await h.advanceTo(const Duration(seconds: 20));
-      expect(h.namu.holdingsCalls.length, 2, reason: '실패한 조회를 몰아서 다시 쳤다');
+      expect(h.namu.holdingsCalls, 1, reason: '실패한 조회를 몰아서 다시 쳤다');
 
       h.namu.failHoldings = false;
       await h.background();
       await h.foreground();
-      expect(h.namu.calls('KRW'), 2, reason: '실패한 조회는 늘 낡은 것으로 읽힌다');
+      expect(h.namu.holdingsCalls, 2, reason: '실패한 조회는 늘 낡은 것으로 읽힌다');
+    });
+
+    testWidgets('예수금도 같은 규칙 — 60초가 지났을 때만 돌아오며 다시 받는다', (tester) async {
+      final h = await _pumpView(tester);
+      expect(h.namu.cashCalls, 2, reason: '원화 · 달러 한 번씩');
+
+      await h.background();
+      await h.advanceTo(const Duration(seconds: 40));
+      await h.foreground();
+      expect(h.namu.cashCalls, 2, reason: '60초 전 — 그대로 둔다');
+
+      await h.background();
+      await h.advanceTo(const Duration(seconds: 61));
+      await h.foreground();
+      expect(h.namu.cashCalls, 4);
     });
   });
 
   // ─── 판정 ───────────────────────────────────────────────────
-  group('namuHoldingsStale', () {
-    final fetchedAt = DateTime(2026, 9, 30, 9);
+  group('받은 지 얼마나 됐나 — 서버 asOf', () {
+    final fetchedAt = DateTime.utc(2026, 9, 30, 0);
+    final asOf = fetchedAt.toIso8601String();
 
     test('받은 지 30초가 되기 전까지는 새 값이다', () {
       expect(
-        namuHoldingsStale(
-          fetchedAt,
+        securitiesAsOfStale(
+          asOf,
           fetchedAt.add(const Duration(seconds: 29)),
+          namuHoldingsStaleTime,
         ),
         isFalse,
       );
@@ -269,16 +283,20 @@ void main() {
 
     test('정확히 30초면 낡았다 — 웹 react-query 와 같은 경계', () {
       expect(
-        namuHoldingsStale(
-          fetchedAt,
+        securitiesAsOfStale(
+          asOf,
           fetchedAt.add(const Duration(seconds: 30)),
+          namuHoldingsStaleTime,
         ),
         isTrue,
       );
     });
 
     test('받은 적이 없으면 낡은 것이다', () {
-      expect(namuHoldingsStale(null, fetchedAt), isTrue);
+      expect(
+        securitiesAsOfStale(null, fetchedAt, namuHoldingsStaleTime),
+        isTrue,
+      );
     });
   });
 
@@ -292,12 +310,14 @@ void main() {
 
 // ─── 대역 ─────────────────────────────────────────────────────
 
-/// 나무 보유 조회 대역 — **몇 번 불렸는지**만 센다. 부를 때마다 값이 달라진다.
-class _CountingNamu extends NamuRepository {
-  _CountingNamu() : super(Dio());
+/// 나무 조회 대역 — **몇 번 불렸는지**만 센다. 부를 때마다 값이 달라진다. 응답의 asOf 는 [clock] 의 지금이다.
+class _CountingNamu extends SecuritiesRepository {
+  _CountingNamu(this.clock) : super(Dio());
+  final _FakeClock clock;
 
-  /// 보유 종목을 물은 통화, 물은 순서대로.
-  final holdingsCalls = <String>[];
+  /// 보유 종목을 물은 횟수.
+  int holdingsCalls = 0;
+  int cashCalls = 0;
 
   bool failHoldings = false;
 
@@ -310,13 +330,19 @@ class _CountingNamu extends NamuRepository {
   final askedKeys = <String>[];
   bool failPrice = false;
 
+  String get _asOf => clock.now.toUtc().toIso8601String();
+
   @override
-  Future<List<NamuListQuote>> getListQuotes(List<String> symbols) async {
+  Future<List<SecuritiesQuote>> getPrices(
+    List<String> symbols, {
+    SecuritiesBroker? broker,
+  }) async {
+    expect(broker, SecuritiesBroker.namu, reason: '나무 탭은 나무로 부른다');
     if (!symbols.contains('A1')) {
       marketStateCalls++;
       return [
         for (final s in symbols)
-          NamuListQuote(
+          SecuritiesQuote(
             symbol: s,
             price: 70000,
             currency: 'KRW',
@@ -331,7 +357,7 @@ class _CountingNamu extends NamuRepository {
     }
     return [
       for (final s in symbols)
-        NamuListQuote(
+        SecuritiesQuote(
           symbol: s,
           price: 69000.0 + priceCalls * 1000,
           currency: 'KRW',
@@ -341,44 +367,55 @@ class _CountingNamu extends NamuRepository {
   }
 
   @override
-  Future<double?> getExchangeRate({String base = 'USD'}) async {
+  Future<double?> getExchangeRate({
+    String base = 'USD',
+    String quote = 'KRW',
+    SecuritiesBroker? broker,
+  }) async {
     fxCalls++;
     return 1385.2;
   }
 
   @override
-  Future<BuyingPower?> getUsdDeposit() async => null;
-
-  int calls(String currency) =>
-      holdingsCalls.where((c) => c == currency).length;
+  Future<SecuritiesCash> getCash(
+    SecuritiesBroker broker, {
+    required String currency,
+  }) async {
+    cashCalls++;
+    return SecuritiesCash(currency: currency, asOf: _asOf);
+  }
 
   @override
-  Future<NamuHoldings> getHoldings({
-    String? accountNo,
-    String currency = 'KRW',
-  }) async {
-    holdingsCalls.add(currency);
+  Future<SecuritiesHoldings> getHoldings(SecuritiesBroker broker) async {
+    expect(broker, SecuritiesBroker.namu);
+    holdingsCalls++;
     if (failHoldings) {
       throw ApiException(code: 'SEC_429', message: '유량 초과', statusCode: 429);
     }
-    final nth = calls(currency);
-    return NamuHoldings(
-      accountNo: 'test-account',
-      currency: currency,
-      totalEvalAmount: '1000',
-      totalProfitLoss: '10',
-      profitRate: '1.0',
+    return SecuritiesHoldings(
       items: [
-        NamuHoldingItem(
+        SecuritiesHolding(
           symbol: '000001',
-          name: '보유화학 $nth차',
-          quantity: '3',
-          avgPrice: '300',
-          currentPrice: '333',
-          evalAmount: '1000',
-          profitLoss: '10',
+          name: '보유화학 $holdingsCalls차',
+          currency: 'KRW',
+          quantity: 3,
+          avgPrice: 300,
+          currentPrice: 333,
+          evalAmount: 1000,
+          profitLoss: 10,
+          profitRate: 1,
         ),
       ],
+      byCurrency: const [
+        SecuritiesHoldingSummary(
+          currency: 'KRW',
+          count: 1,
+          evalAmount: 1000,
+          profitLoss: 10,
+          profitRate: 1,
+        ),
+      ],
+      asOf: _asOf,
     );
   }
 }
@@ -505,15 +542,15 @@ Future<_Harness> _pumpView(
     (_) {},
   );
 
-  final namu = _CountingNamu()..failHoldings = failHoldings;
   final clock = _FakeClock();
+  final namu = _CountingNamu(clock)..failHoldings = failHoldings;
   final shown = ValueNotifier(true);
   addTearDown(shown.dispose);
 
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        namuRepositoryProvider.overrideWith((ref) async => namu),
+        securitiesRepositoryProvider.overrideWith((ref) async => namu),
         watchGroupsProvider.overrideWith((ref) async => [_group()]),
         freshnessClockProvider.overrideWith(
           (ref) =>

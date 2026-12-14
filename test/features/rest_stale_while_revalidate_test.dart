@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/dio_provider.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import '../support/securities_fixtures.dart';
 import '../support/plain_text.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart' as dsskel;
 
@@ -40,7 +41,9 @@ import 'package:groo_damda_app/features/preset/domain/expense_template.dart';
 import 'package:groo_damda_app/features/preset/presentation/preset_screen.dart';
 import 'package:groo_damda_app/features/stats/application/stats_providers.dart';
 import 'package:groo_damda_app/features/stats/domain/stats_models.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart';
 
@@ -351,14 +354,21 @@ void main() {
   group('증권', () {
     const symbol = '005930';
 
-    /// 오버라이드하지 않은 증권 provider 는 전부 저장소 에러를 삼키고
-    /// null/빈 값으로 떨어진다 — 이 테스트가 보는 네 조회만 남는다.
+    /// 증권 조회는 조용한 빈 값으로 덮는다 — 이 테스트가 보는 네 조회(시세 · 호가 · 체결 · 일봉)만 시험이 덮는다.
     /// `dioProvider` 도 막아 차트 WebView 가 컨트롤러를 만들지 않게 한다
     /// (테스트 바인딩에는 WebView 플랫폼 구현이 없다).
     List<Override> base() => [
       dioProvider.overrideWith((ref) async => throw StateError('no dio')),
       stocksRepositoryProvider.overrideWith(
         (ref) async => throw StateError('no repo'),
+      ),
+      ...securitiesQuietOverrides(
+        skip: {
+          securitiesPricesProvider,
+          securitiesOrderbookProvider,
+          securitiesTradesProvider,
+          securitiesDailyCandlesProvider,
+        },
       ),
     ];
 
@@ -437,16 +447,16 @@ void main() {
     // 세 조회가 다 오면 이 시트에는 스켈레톤이 하나도 없다 — `PSkeleton` 이
     // 다시 나타나면 그게 곧 껌뻑임이다.
     group('종목 상세', () {
-      const orderbook = TossOrderbook(
-        asks: [TossOrderbookEntry(price: '71200', volume: '10')],
-        bids: [TossOrderbookEntry(price: '71100', volume: '20')],
+      const orderbook = SecuritiesOrderbook(
+        asks: [SecuritiesOrderbookLevel(price: '71200', volume: '10')],
+        bids: [SecuritiesOrderbookLevel(price: '71100', volume: '20')],
       );
       const trades = [
-        TossTrade(price: '71150', volume: '7', timestamp: '10:11:12'),
+        SecuritiesTrade(price: '71150', volume: '7', timestamp: '10:11:12'),
       ];
-      const candles = TossCandlePage(
+      const candles = SecuritiesCandlePage(
         candles: [
-          TossCandle(
+          SecuritiesCandle(
             timestamp: '2026-09-01T00:00:00',
             openPrice: '70000',
             highPrice: '70500',
@@ -454,7 +464,7 @@ void main() {
             closePrice: '70000',
             volume: '100',
           ),
-          TossCandle(
+          SecuritiesCandle(
             timestamp: '2026-09-02T00:00:00',
             openPrice: '70000',
             highPrice: '71500',
@@ -475,10 +485,8 @@ void main() {
           _app(const TossStockDetailPage(symbol: symbol), [
             ...base(),
             // 통화를 모르면 숫자만 보인다(M10) — 시세 응답이 통화를 준다
-            tossPricesProvider.overrideWith(
-              (ref, k) async => const [
-                TossPrice(symbol: symbol, lastPrice: '71000', currency: 'KRW'),
-              ],
+            securitiesPricesProvider.overrideWith(
+              (ref, k) async => [quoteOf(symbol, 71000)],
             ),
             ...overrides,
           ]),
@@ -492,14 +500,14 @@ void main() {
 
       testWidgets('첫 로딩 — 값이 아직 없으면 스켈레톤을 그린다', (tester) async {
         await openDetail(tester, [
-          tossOrderbookProvider.overrideWith(
-            (ref, s) => Completer<TossOrderbook?>().future,
+          securitiesOrderbookProvider.overrideWith(
+            (ref, s) => Completer<SecuritiesOrderbook?>().future,
           ),
-          tossTradesProvider.overrideWith(
-            (ref, s) => Completer<List<TossTrade>?>().future,
+          securitiesTradesProvider.overrideWith(
+            (ref, s) => Completer<List<SecuritiesTrade>>().future,
           ),
-          tossCandlesProvider.overrideWith(
-            (ref, a) => Completer<TossCandlePage?>().future,
+          securitiesDailyCandlesProvider.overrideWith(
+            (ref, a) => Completer<SecuritiesCandlePage>().future,
           ),
         ]);
 
@@ -507,11 +515,15 @@ void main() {
       });
 
       testWidgets('10초 폴링 재조회 — 호가가 그대로 남는다', (tester) async {
-        final serve = _ServeOnce<String, TossOrderbook?>((_) => orderbook);
+        final serve = _ServeOnce<SecuritiesSymbolKey, SecuritiesOrderbook?>(
+          (_) => orderbook,
+        );
         await openDetail(tester, [
-          tossOrderbookProvider.overrideWith((ref, s) => serve(s)),
-          tossTradesProvider.overrideWith((ref, s) async => trades),
-          tossCandlesProvider.overrideWith((ref, a) async => candles),
+          securitiesOrderbookProvider.overrideWith((ref, s) => serve(s)),
+          securitiesTradesProvider.overrideWith((ref, s) async => trades),
+          securitiesDailyCandlesProvider.overrideWith(
+            (ref, a) async => candles,
+          ),
         ]);
         expect(findText('71,200원'), findsOneWidget);
         expect(find.byType(dsskel.PSkeleton), findsNothing);
@@ -519,7 +531,7 @@ void main() {
         await _refetch(
           tester,
           _containerOf(tester, find.byType(TossStockDetailPage)),
-          tossOrderbookProvider,
+          securitiesOrderbookProvider,
         );
 
         expect(findText('71,200원'), findsOneWidget);
@@ -527,11 +539,15 @@ void main() {
       });
 
       testWidgets('10초 폴링 재조회 — 체결 테이프가 그대로 남는다', (tester) async {
-        final serve = _ServeOnce<String, List<TossTrade>?>((_) => trades);
+        final serve = _ServeOnce<SecuritiesSymbolKey, List<SecuritiesTrade>>(
+          (_) => trades,
+        );
         await openDetail(tester, [
-          tossOrderbookProvider.overrideWith((ref, s) async => orderbook),
-          tossTradesProvider.overrideWith((ref, s) => serve(s)),
-          tossCandlesProvider.overrideWith((ref, a) async => candles),
+          securitiesOrderbookProvider.overrideWith((ref, s) async => orderbook),
+          securitiesTradesProvider.overrideWith((ref, s) => serve(s)),
+          securitiesDailyCandlesProvider.overrideWith(
+            (ref, a) async => candles,
+          ),
         ]);
         await tester.tap(findPlain('체결'));
         // 탭을 바꾸면 그 탭의 질의를 그때 지켜본다 — 한 프레임으로는 줄이 아직 없다
@@ -543,7 +559,7 @@ void main() {
         await _refetch(
           tester,
           _containerOf(tester, find.byType(TossStockDetailPage)),
-          tossTradesProvider,
+          securitiesTradesProvider,
         );
 
         expect(findText('오전 10:11'), findsOneWidget);
@@ -551,11 +567,13 @@ void main() {
       });
 
       testWidgets('10초 폴링 재조회 — 일별 시세 표가 그대로 남는다', (tester) async {
-        final serve = _ServeOnce<CandleArg, TossCandlePage?>((_) => candles);
+        final serve = _ServeOnce<SecuritiesSymbolKey, SecuritiesCandlePage>(
+          (_) => candles,
+        );
         await openDetail(tester, [
-          tossOrderbookProvider.overrideWith((ref, s) async => orderbook),
-          tossTradesProvider.overrideWith((ref, s) async => trades),
-          tossCandlesProvider.overrideWith((ref, a) => serve(a)),
+          securitiesOrderbookProvider.overrideWith((ref, s) async => orderbook),
+          securitiesTradesProvider.overrideWith((ref, s) async => trades),
+          securitiesDailyCandlesProvider.overrideWith((ref, a) => serve(a)),
         ]);
         expect(findPlain('9월 2일'), findsOneWidget);
         expect(find.byType(dsskel.PSkeleton), findsNothing);
@@ -563,7 +581,7 @@ void main() {
         await _refetch(
           tester,
           _containerOf(tester, find.byType(TossStockDetailPage)),
-          tossCandlesProvider,
+          securitiesDailyCandlesProvider,
         );
 
         expect(findPlain('9월 2일'), findsOneWidget);
