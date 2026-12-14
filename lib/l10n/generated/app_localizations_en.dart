@@ -2046,7 +2046,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashFailUpcoming => 'Couldn\'t load upcoming events';
 
   @override
-  String get dashFailTodos => 'Couldn\'t load recent todos';
+  String get dashFailTodos => 'Couldn\'t load recent to-dos';
 
   @override
   String get dashFailToday => 'Couldn\'t load today\'s spending';
@@ -3603,7 +3603,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDescPreset => 'Fill frequent entries with a single tap';
 
   @override
-  String get settingsDescTodoTag => 'Manage todo tag names & colors';
+  String get settingsDescTodoTag => 'Manage to-do tag names & colors';
 
   @override
   String get settingsDescMemoTag => 'Manage memo tag names & colors';
@@ -5444,13 +5444,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stocksMarketToggleUs => 'US';
 
   @override
-  String get todoAdd => 'Add todo';
+  String get todoAdd => 'Add to-do';
 
   @override
-  String get todoEditTitle => 'Edit todo';
+  String get todoEditTitle => 'Edit to-do';
 
   @override
-  String get todoDeleteTitle => 'Delete todo';
+  String get todoDeleteTitle => 'Delete to-do';
 
   @override
   String todoDeleteConfirm(String title) {
@@ -5458,7 +5458,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get todoTitlePlaceholder => 'Write a todo';
+  String get todoTitlePlaceholder => 'Write a to-do';
 
   @override
   String get todoTitleRequired => 'Title is required.';
@@ -5923,7 +5923,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get constHeroCaptionEmpty => 'Complete todos to light up the stars';
+  String get constHeroCaptionEmpty => 'Complete to-dos to light up the stars';
 
   @override
   String constHeroStreak(int count) {
@@ -5973,7 +5973,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get constDetailNotMet => 'A constellation you haven\'t met yet';
 
   @override
-  String get todoDetailTitle => 'Todo details';
+  String get todoDetailTitle => 'To-do details';
 
   @override
   String get todoDetailStatus => 'Status';

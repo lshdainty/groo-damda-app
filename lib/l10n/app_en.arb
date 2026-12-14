@@ -1169,7 +1169,7 @@
   "dashFailCategory": "Couldn't load categories",
   "dashFailBudget": "Couldn't load budgets",
   "dashFailUpcoming": "Couldn't load upcoming events",
-  "dashFailTodos": "Couldn't load recent todos",
+  "dashFailTodos": "Couldn't load recent to-dos",
   "dashFailToday": "Couldn't load today's spending",
   "dashFailDesc": "Please try again in a moment.",
   "expFilterAll": "All",
@@ -2033,7 +2033,7 @@
   "settingsDescSavingGoal": "Manage goals and track progress",
   "settingsDescRecurring": "Subscriptions · fixed payments · regular income in one place",
   "settingsDescPreset": "Fill frequent entries with a single tap",
-  "settingsDescTodoTag": "Manage todo tag names & colors",
+  "settingsDescTodoTag": "Manage to-do tag names & colors",
   "settingsDescMemoTag": "Manage memo tag names & colors",
   "settingsDescCalendarLabel": "Manage labels shared across all calendars",
   "settingsDescCalendarShare": "Create multiple calendars and share with members",
@@ -2866,9 +2866,9 @@
   "stocksWatchRemoveFail": "Couldn't remove it from your watchlist. Please try again in a moment.",
   "stocksMarketToggleKr": "KR",
   "stocksMarketToggleUs": "US",
-  "todoAdd": "Add todo",
-  "todoEditTitle": "Edit todo",
-  "todoDeleteTitle": "Delete todo",
+  "todoAdd": "Add to-do",
+  "todoEditTitle": "Edit to-do",
+  "todoDeleteTitle": "Delete to-do",
   "todoDeleteConfirm": "Delete the \"{title}\" to-do? This can't be undone.",
   "@todoDeleteConfirm": {
     "placeholders": {
@@ -2877,7 +2877,7 @@
       }
     }
   },
-  "todoTitlePlaceholder": "Write a todo",
+  "todoTitlePlaceholder": "Write a to-do",
   "todoTitleRequired": "Title is required.",
   "todoDueDate": "Due date",
   "todoTag": "Tag",
@@ -3195,7 +3195,7 @@
       }
     }
   },
-  "constHeroCaptionEmpty": "Complete todos to light up the stars",
+  "constHeroCaptionEmpty": "Complete to-dos to light up the stars",
   "constHeroStreak": "{count}-day streak",
   "@constHeroStreak": {
     "placeholders": {
@@ -3246,7 +3246,7 @@
   },
   "constCollectionNotCollected": "Not yet",
   "constDetailNotMet": "A constellation you haven't met yet",
-  "todoDetailTitle": "Todo details",
+  "todoDetailTitle": "To-do details",
   "todoDetailStatus": "Status",
   "todoStatusPending": "Pending",
   "todoDetailCompletedAt": "Completed at",
