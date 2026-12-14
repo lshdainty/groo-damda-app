@@ -2,6 +2,10 @@
 /// 국내(KOSPI/KOSDAQ/KONEX/업종지수) + 해외(미국·중국·일본·홍콩·베트남) 약 33,000종목.
 library;
 
+/// KRX 금시장 — 금현물 상품(금 99.99_1Kg · 미니금 99.99_100g)이 드는 시장코드. 종목 검색은 시장을 안 주면 이 시장을
+/// 빼고, 금 추가 시트가 이 값으로 두 상품만 받는다. 시세는 g 당 원화다(나무 금현물).
+const String kKrxGoldMarket = 'KRX_GOLD';
+
 class StockMasterItem {
   const StockMasterItem({
     required this.countryCode,
@@ -17,12 +21,12 @@ class StockMasterItem {
   /// KR, US, CN, JP, HK, VN
   final String countryCode;
 
-  /// KOSPI, KOSDAQ, KONEX, KRX_IDX, NAS, NYS, AMS, SHS, SHI, SZS, SZI, TSE, HKS, HNX, HSX
+  /// KOSPI, KOSDAQ, KONEX, KRX_IDX, KRX_GOLD, NAS, NYS, AMS, SHS, SHI, SZS, SZI, TSE, HKS, HNX, HSX
   final String marketCode;
   final String symbol;
   final String nameKr;
 
-  /// STOCK, ETF, INDEX, WARRANT
+  /// STOCK, ETF, INDEX, WARRANT, COMMODITY(금현물)
   final String securityType;
   final String currency;
   final String? standardCode;

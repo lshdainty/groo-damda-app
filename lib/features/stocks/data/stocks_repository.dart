@@ -47,6 +47,26 @@ class StocksRepository {
     }
   }
 
+  /// KRX 금시장 금현물 상품(금 99.99_1Kg · 미니금 99.99_100g) — `marketCode=KRX_GOLD` 로 받는다(검색어 없음).
+  /// 종목 검색([searchStocks])은 시장을 안 줘서 금 상품이 섞이지 않는다. 차례는 종목코드 순(1Kg → 100g)으로 고정한다.
+  Future<List<StockMasterItem>> goldProducts() async {
+    try {
+      final res = await _dio.get<dynamic>(
+        '/stocks',
+        queryParameters: {'marketCode': kKrxGoldMarket, 'size': 10},
+      );
+      final page = _payload(res) as Map<String, dynamic>? ?? {};
+      final list = (page['content'] as List? ?? []);
+      return list
+          .map((e) => StockMasterItem.fromJson(e as Map<String, dynamic>))
+          .where((s) => s.marketCode == kKrxGoldMarket && s.symbol.isNotEmpty)
+          .toList()
+        ..sort((a, b) => a.symbol.compareTo(b.symbol));
+    } catch (e, s) {
+      throwAsApiException(e, s);
+    }
+  }
+
   // 랭킹 / 시장 지표 ------------------------------------------------------
 
   /// 주식 랭킹 (등락률 포함, 상위 100). TOP_GAINERS/LOSERS 는 realtime 미지원.

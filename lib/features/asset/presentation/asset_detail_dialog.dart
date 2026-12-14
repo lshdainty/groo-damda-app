@@ -1223,18 +1223,24 @@ class _HoldingRow extends ConsumerWidget {
     final h = holding;
     final name = h.displayName;
 
-    // 서브 — (이름이 코드와 다르면 종목 코드 ·) linked: "{qty}주 · 현재가 {price} 연동"(연동은 주식뿐) /
-    // manual: 수량을 적어 뒀으면 "{qty}{단위} · 직접 입력", 없으면 "직접 입력".
+    // 서브 — (이름이 코드와 다르면 종목 코드 ·) linked: 주식 "{qty}주 · 현재가 {price} 연동" · 금현물 "{qty}g · 현재가
+    // {g 당 원화} 연동" / manual: 수량을 적어 뒀으면 "{qty}{단위} · 직접 입력", 없으면 "직접 입력".
     final qty = formatHoldingQty(h.quantity, h.holdingType);
+    final isStock = h.holdingType == AssetHoldingType.stock;
+    final qtyWithUnit = isStock
+        ? l.assetSharesCount(qty, h.quantityValue)
+        : l.assetHoldingQtyUnit(qty, holdingUnitLabel(l, h.holdingType));
     final String sub;
     if (h.linked) {
-      sub = rawPrice != null
+      sub = rawPrice == null
+          ? '$qtyWithUnit · ${l.assetHoldingLinkedPending}'
+          : isStock
           ? l.assetHoldingLinkedDetail(
               qty,
               _fmtRawPrice(rawPrice!),
               h.quantityValue,
             )
-          : '${l.assetSharesCount(qty, h.quantityValue)} · ${l.assetHoldingLinkedPending}';
+          : l.assetHoldingLinkedDetailQty(qtyWithUnit, _fmtRawPrice(rawPrice!));
     } else {
       sub = h.quantityValue > 0
           ? '${l.assetHoldingQtyUnit(qty, holdingUnitLabel(l, h.holdingType))} · ${l.assetHoldingManualDetail}'

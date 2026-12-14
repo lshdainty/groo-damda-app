@@ -36,6 +36,11 @@ class MyFeatures {
 
   bool isConnected(String broker) => connectedBrokers.contains(broker);
 
+  /// 금현물 시세(g 당 원화)를 받을 수 있는가 — 증권 구독 + 금을 주는 증권사 연결. 서버는 금 시세를 금을 주는 연결
+  /// 증권사로 보내는데 지금은 나무뿐이다(토스는 금을 안 준다). 금 추가 시트가 상품을 연동 줄로 담을지(시세 × g) 이름만 든
+  /// 직접 입력 줄로 담을지를 이것으로 가른다 — 연결이 없으면 연동 줄의 평가액이 영영 "—" 다.
+  bool get hasGoldQuotes => hasSecurities && isConnected('NAMU');
+
   factory MyFeatures.fromJson(Map<String, dynamic> j) {
     final brokers = ((j['connectedBrokers'] as List?) ?? [])
         .map((e) => e.toString())
