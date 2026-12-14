@@ -104,6 +104,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               calendarCount: visibleCount,
               dotColors: dotColors,
               onFilterTap: _showFilterSheet,
+              // 일정을 못 받았으면 칩을 걷는다 — 받는 중(스켈레톤)에는 둔다
+              showFilter: !eventsFailed,
             ),
             const CalendarWeekdayRow(),
             Expanded(
