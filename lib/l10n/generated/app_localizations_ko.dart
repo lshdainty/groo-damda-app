@@ -960,6 +960,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetHoldingAddGold => '금 추가';
 
   @override
+  String get assetGoldProductLinkedDetail => '시세 × 수량(g)으로 평가해요';
+
+  @override
+  String get assetGoldProductManualDetail => '금 시세 연결이 없어 평가액을 직접 입력해요';
+
+  @override
+  String get assetGoldManualTitle => '직접 입력';
+
+  @override
+  String get assetGoldManualDetail => '이름과 평가액을 직접 적어요';
+
+  @override
+  String get assetGoldProductsFailed => '금 상품을 불러오지 못했어요';
+
+  @override
+  String get assetHoldingsEmptyGold =>
+      '위 버튼으로 금을 더할 수 있어요. 금 상품을 고르면 시세 × 수량(g)으로 평가액이 자동 계산돼요.';
+
+  @override
+  String assetHoldingLinkedDetailQty(String qty, String price) {
+    return '$qty · 현재가 $price 연동';
+  }
+
+  @override
   String get assetHoldingAddCrypto => '코인 추가';
 
   @override

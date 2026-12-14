@@ -1849,6 +1849,48 @@ abstract class AppLocalizations {
   /// **'금 추가'**
   String get assetHoldingAddGold;
 
+  /// No description provided for @assetGoldProductLinkedDetail.
+  ///
+  /// In ko, this message translates to:
+  /// **'시세 × 수량(g)으로 평가해요'**
+  String get assetGoldProductLinkedDetail;
+
+  /// No description provided for @assetGoldProductManualDetail.
+  ///
+  /// In ko, this message translates to:
+  /// **'금 시세 연결이 없어 평가액을 직접 입력해요'**
+  String get assetGoldProductManualDetail;
+
+  /// No description provided for @assetGoldManualTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 입력'**
+  String get assetGoldManualTitle;
+
+  /// No description provided for @assetGoldManualDetail.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름과 평가액을 직접 적어요'**
+  String get assetGoldManualDetail;
+
+  /// No description provided for @assetGoldProductsFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'금 상품을 불러오지 못했어요'**
+  String get assetGoldProductsFailed;
+
+  /// No description provided for @assetHoldingsEmptyGold.
+  ///
+  /// In ko, this message translates to:
+  /// **'위 버튼으로 금을 더할 수 있어요. 금 상품을 고르면 시세 × 수량(g)으로 평가액이 자동 계산돼요.'**
+  String get assetHoldingsEmptyGold;
+
+  /// No description provided for @assetHoldingLinkedDetailQty.
+  ///
+  /// In ko, this message translates to:
+  /// **'{qty} · 현재가 {price} 연동'**
+  String assetHoldingLinkedDetailQty(String qty, String price);
+
   /// No description provided for @assetHoldingAddCrypto.
   ///
   /// In ko, this message translates to:

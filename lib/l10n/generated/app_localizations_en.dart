@@ -1011,6 +1011,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetHoldingAddGold => 'Add gold';
 
   @override
+  String get assetGoldProductLinkedDetail => 'Valued at live price × grams';
+
+  @override
+  String get assetGoldProductManualDetail =>
+      'No live gold price — enter the value yourself';
+
+  @override
+  String get assetGoldManualTitle => 'Enter manually';
+
+  @override
+  String get assetGoldManualDetail => 'Enter a name and value yourself';
+
+  @override
+  String get assetGoldProductsFailed => 'Couldn\'t load gold products';
+
+  @override
+  String get assetHoldingsEmptyGold =>
+      'Add gold with the button above. Pick a gold product and its value is calculated at live price × grams.';
+
+  @override
+  String assetHoldingLinkedDetailQty(String qty, String price) {
+    return '$qty · linked at $price';
+  }
+
+  @override
   String get assetHoldingAddCrypto => 'Add crypto';
 
   @override

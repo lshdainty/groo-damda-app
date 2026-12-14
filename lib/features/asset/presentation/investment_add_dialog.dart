@@ -21,6 +21,7 @@ import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_currency_fields.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_form_parts.dart';
 import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
+import 'package:groo_damda_app/features/asset/presentation/pickers/gold_add_picker.dart';
 import 'package:groo_damda_app/features/asset/presentation/pickers/institution_picker.dart';
 import 'package:groo_damda_app/features/asset/presentation/pickers/picker_sheet.dart';
 import 'package:groo_damda_app/features/asset/presentation/pickers/stock_add_picker.dart';
@@ -374,7 +375,80 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     });
   }
 
-  /// 금·코인은 검색 대상이 아니다(토스·마스터 모두 미제공) — 빈 행으로만 담는다.
+  /// 금 추가 — KRX 금시장 상품을 고르면 연동 줄(시세 × g), "직접 입력" 이면 종전 수동 금 줄([_addTyped]).
+  /// 이미 연동 줄로 담은 상품은 시트에서 뺀다(종목 추가와 같다).
+  Future<void> _openGoldSheet() async {
+    final linkable = _goldLiveEnabled;
+    final picked = await showGoldAddPicker(
+      context,
+      excludeSymbols: {
+        for (final h in _holdings)
+          if (h.linked &&
+              h.holdingType == AssetHoldingType.gold &&
+              h.hasStockCode)
+            h.tossSymbol!,
+      },
+      linkable: linkable,
+    );
+    if (picked == null || !mounted) return;
+    final product = picked.product;
+    if (product == null) {
+      _addTyped(AssetHoldingType.gold);
+    } else if (linkable) {
+      _addLinkedGold(product);
+    } else {
+      _addGoldByName(product);
+    }
+  }
+
+  /// 금현물 연동 줄 — 서버 계약 `{holdingType: GOLD, linked: true, marketCode: KRX_GOLD, tossSymbol, quantity(g)}`.
+  /// 이름 · 평가액은 싣지 않는다(서버가 마스터 이름 · g 당 시세 × g 로 정한다). 수량은 주식처럼 1 로 열고 g 로 고친다.
+  void _addLinkedGold(StockMasterItem s) {
+    setState(() {
+      _rows = [
+        ..._rows,
+        (
+          key: _nextRowKey(),
+          holding: AssetHolding(
+            holdingType: AssetHoldingType.gold,
+            linked: true,
+            marketCode: s.marketCode,
+            tossSymbol: s.symbol,
+            quantity: '1',
+            // 표시용 마스터 이름 — 저장 요청에는 싣지 않는다(연동 줄은 코드 · 수량만)
+            nameKr: s.nameKr,
+            nameEn: s.nameEn,
+            sortOrder: _rows.length,
+          ),
+        ),
+      ];
+    });
+  }
+
+  /// 금 시세 연결이 없을 때 고른 상품 — 연동 줄로 담으면 평가액이 영영 "—" 라 수동 금 줄로 담는다(주식의
+  /// [_addSearchedManual] 과 같은 결정). 수동 금 줄에는 종목 코드를 실을 수 없어(서버 400) 고른 때의 이름만 남긴다.
+  void _addGoldByName(StockMasterItem s) {
+    setState(() {
+      _rows = [
+        ..._rows,
+        (
+          key: _nextRowKey(),
+          holding: AssetHolding(
+            holdingType: AssetHoldingType.gold,
+            holdingName: pickStockName(
+              nameKr: s.nameKr,
+              nameEn: s.nameEn,
+              symbol: s.symbol,
+            ),
+            holdingValue: 0,
+            sortOrder: _rows.length,
+          ),
+        ),
+      ];
+    });
+  }
+
+  /// 코인은 검색 대상이 아니다(토스·마스터 모두 미제공) — 빈 행으로만 담는다. 금은 [_openGoldSheet] 가 상품을 고르게 한다.
   /// 기관이 보유 유형을 정한다 — 증권사에서 코인을, 금거래소에서 주식을 담을 일은 없다.
   /// 모르는 기관(구버전 데이터·직접 입력)이면 종전대로 셋 다 열어 둔다.
   String? get _brandHoldingType {
@@ -500,6 +574,10 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     return (features?.hasSecurities ?? false) &&
         (features?.hasBrokerConnection ?? false);
   }
+
+  /// 금현물 시세를 받을 수 있나 — 증권 구독 + 금을 주는 증권사 연결(`MyFeatures.hasGoldQuotes`).
+  bool get _goldLiveEnabled =>
+      ref.read(myFeaturesProvider).asData?.value.hasGoldQuotes ?? false;
 
   /// 연동 심볼 1주 KRW 환산가 맵 — 게이트 OFF·시세 미확보 심볼은 null.
   ///
@@ -787,6 +865,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
           allowStock: _allowStock,
           manualAddTypes: _manualAddTypes,
           onAddStock: _openStockSheet,
+          onAddGold: _openGoldSheet,
           onAddTyped: _addTyped,
           onChanged: _updateRow,
           onRemove: _removeRow,
@@ -855,6 +934,7 @@ class _HoldingsEditor extends StatelessWidget {
     required this.allowStock,
     required this.manualAddTypes,
     required this.onAddStock,
+    required this.onAddGold,
     required this.onAddTyped,
     required this.onChanged,
     required this.onRemove,
@@ -895,6 +975,9 @@ class _HoldingsEditor extends StatelessWidget {
   final bool allowStock;
   final List<AssetHoldingType> manualAddTypes;
   final VoidCallback onAddStock;
+
+  /// [금 추가] — 금현물 상품 · 직접 입력을 고르는 시트를 연다.
+  final VoidCallback onAddGold;
   final ValueChanged<AssetHoldingType> onAddTyped;
   final void Function(String key, AssetHolding next) onChanged;
   final ValueChanged<String> onRemove;
@@ -929,7 +1012,8 @@ class _HoldingsEditor extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: PSpacing.x2,
         children: [
-          // 종목 추가 — 주식은 검색 시트, 금 · 코인은 검색 대상이 아니라 직접 추가로만 담는다(토스 · 마스터 모두 미제공).
+          // 종목 추가 — 주식은 검색 시트, 금은 금현물 상품 · 직접 입력을 고르는 시트, 코인은 검색 대상이 아니라 직접 추가로만
+          // 담는다(토스 · 마스터 모두 미제공).
           // 기관이 유형을 정하므로 증권사면 금 · 코인 단추가 없다.
           if (allowStock || manualAddTypes.isNotEmpty || showFxAdd)
             Wrap(
@@ -952,7 +1036,9 @@ class _HoldingsEditor extends StatelessWidget {
                     variant: PButtonVariant.neutralOutline,
                     size: PButtonSize.small,
                     prefixIcon: LucideIcons.plus,
-                    onPressed: () => onAddTyped(type),
+                    onPressed: type == AssetHoldingType.gold
+                        ? onAddGold
+                        : () => onAddTyped(type),
                   ),
                 // 달러 예수금(2-C) — 금 · 코인 단추와 같은 모양. 종목이 아니라 예수금이라 기관 유형과 무관하다.
                 if (showFxAdd)
@@ -973,6 +1059,10 @@ class _HoldingsEditor extends StatelessWidget {
                 keepAll(
                   allowStock
                       ? l.assetHoldingsEmptyEdit
+                      // 금만 담는 기관(상품거래소) — 금은 상품을 고르면 시세로 평가한다
+                      : manualAddTypes.length == 1 &&
+                            manualAddTypes.single == AssetHoldingType.gold
+                      ? l.assetHoldingsEmptyGold
                       : l.assetHoldingsEmptyManual,
                 ),
                 style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),

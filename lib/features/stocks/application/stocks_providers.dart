@@ -81,6 +81,16 @@ final stockSearchProvider = FutureProvider.autoDispose
       return repo.searchStocks(q);
     });
 
+/// 금 추가 시트의 금현물 상품 두 개(KRX 금시장). 오류는 던진다 — 시트가 실패 + [다시 시도]를 보인다.
+///
+/// autoDispose 다 — 시트를 닫으면 버린다(종목 검색과 같은 까닭, keep_alive_refresh 대상 아님).
+final goldProductsProvider = FutureProvider.autoDispose<List<StockMasterItem>>((
+  ref,
+) async {
+  final repo = await ref.watch(stocksRepositoryProvider.future);
+  return repo.goldProducts();
+});
+
 /// 심볼 → 종목명(앱 언어 순서 — [pickStockName]) (연결된 종목 표시용). 심볼 정확 일치만 취하고 없으면 null.
 /// 국내 005930 과 상해 600519 처럼 시장 간 심볼이 겹칠 수 있어 토스 시세 대상(KR/US)을 우선한다.
 final stockSymbolNameProvider = FutureProvider.family<String?, String>((
