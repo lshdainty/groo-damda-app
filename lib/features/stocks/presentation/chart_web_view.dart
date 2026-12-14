@@ -67,7 +67,7 @@ class ChartWebView extends ConsumerStatefulWidget {
 class _ChartWebViewState extends ConsumerState<ChartWebView> {
   WebViewController? _controller;
   bool _loading = true;
-  // 실패 — 화면에는 한 문장 + [다시 시도] 뿐이다. 원인(오류 코드 · 서버 글 · 예외)은 사용자에게 내지 않고 디버그 로그로만 남긴다.
+  // 실패 — 화면에는 고정 제목 · 설명 + [다시 시도] 뿐이다. 원인(오류 코드 · 서버 글 · 예외)은 사용자에게 내지 않고 디버그 로그로만 남긴다.
   bool _failed = false;
   // 부모에 마지막으로 알린 실패 여부 — 바뀔 때만 알린다
   bool _reportedFailed = false;
@@ -281,13 +281,16 @@ class _ChartWebViewState extends ConsumerState<ChartWebView> {
 
     Widget body;
     if (_failed) {
-      // 카드 안 결과 — 화면용 한 문장 + [다시 시도](토큰부터 다시 받아 연다)
+      // 카드 안 결과 — 제목(상태 한 줄 · 마침표 없음) + 설명(할 수 있는 일) + [다시 시도](토큰부터 다시 받아 연다).
+      // 웹 ChartBlock(BandFailure · common:loadFailedDesc)과 같은 글이다(result-section.md "글"). 오프라인이어도 다른 구역 실패처럼
+      // 같은 설명이다 — 오프라인 갈래(networkErrorText)는 스낵바 · Callout 몫이다.
       body = PResultSection(
         key: const ValueKey('chart-load-failed'),
         kind: PResultKind.failure,
         size: PResultSize.medium,
         placement: PResultPlacement.card,
         title: l.stocksChartLoadFailed,
+        description: l.stocksFailDesc,
         primaryAction: PResultAction(
           label: l.actionRetry,
           onPressed: () => unawaited(_reinitialize()),

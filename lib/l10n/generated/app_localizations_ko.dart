@@ -4832,7 +4832,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get stocksChartLoadFailed => '차트를 불러오지 못했어요.';
+  String get stocksChartLoadFailed => '차트를 불러오지 못했어요';
 
   @override
   String get stocksSearch => '종목 검색';

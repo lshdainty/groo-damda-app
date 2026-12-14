@@ -2840,7 +2840,7 @@
       }
     }
   },
-  "stocksChartLoadFailed": "차트를 불러오지 못했어요.",
+  "stocksChartLoadFailed": "차트를 불러오지 못했어요",
   "stocksSearch": "종목 검색",
   "stocksSearchPlaceholder": "종목 검색",
   "stocksSearchNoResults": "'{query}'에 대한 검색 결과가 없어요",

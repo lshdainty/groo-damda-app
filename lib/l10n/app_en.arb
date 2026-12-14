@@ -2730,7 +2730,7 @@
   "statsCompareTxCount": "Transactions",
   "statsComparePerTx": "Per transaction",
   "statsCountValue": "{count}",
-  "stocksChartLoadFailed": "Couldn't load the chart.",
+  "stocksChartLoadFailed": "Couldn't load the chart",
   "stocksSearch": "Search stocks",
   "stocksSearchPlaceholder": "Search stocks",
   "stocksSearchNoResults": "No results for '{query}'",
