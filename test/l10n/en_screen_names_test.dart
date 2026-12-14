@@ -20,7 +20,7 @@ Map<String, String> _load() {
 /// 화면 → 그 화면을 부르는 자리의 키. ko 이름이 둘인 화면(카테고리 / 카테고리 관리 …)도 en 은 하나다.
 const _screens = <String, List<String>>{
   'Home': ['navHome'],
-  'Expense': ['navExpense'],
+  'Ledger': ['navExpense', 'hideAmountsPageLedger'],
   'Assets': ['navAsset'],
   'Stats': ['navStats', 'moreItemStats'],
   'Budget': ['navBudget'],
@@ -121,6 +121,14 @@ const _properWords = {
 
 /// 한 값 안에서 고유명사 · 약어가 아닌데 대문자로 시작하는 둘째 낱말 이후. " · " · " — " · " → " · " / " · 괄호 뒤는
 /// 새 덩어리라 첫 낱말이 다시 대문자일 수 있다. 따옴표 안(단추 이름 인용)과 {자리}는 보지 않는다.
+/// 문장 안 화면 이름은 메뉴에 보이는 그대로(첫 글자 대문자, 사용자 결정 A) — 가는 곳 · 여는 곳 · 설정 경로
+/// ("Go to Accounts & cards" · "Couldn't open Stocks" · "in Settings")의 화면 이름은 덩어리로 지운 뒤 검사한다.
+final _screenRef = RegExp(
+  "\\b(Go to|Open|Couldn't open|in|under)\\s+(?:"
+  '${(_screens.keys.toList()..sort((a, b) => b.length - a.length)).map(RegExp.escape).join('|')}'
+  ')(?![A-Za-z])',
+);
+
 List<String> titleCaseWords(String value) {
   var v = value
       .replaceAll(RegExp(r'\{[^{}]*\}'), 'x')
@@ -130,7 +138,8 @@ List<String> titleCaseWords(String value) {
           '"[^"]*"',
         ),
         'x',
-      );
+      )
+      .replaceAllMapped(_screenRef, (m) => '${m[1]} x');
   for (final p in _properPhrases) {
     v = v.replaceAll(p, 'x');
   }
@@ -146,6 +155,31 @@ List<String> titleCaseWords(String value) {
       if (_properWords.contains(letters)) continue;
       bad.add(w);
     }
+  }
+  return bad;
+}
+
+/// 가운뎃점(·) 목록 — 첫 낱말만 대문자, 가운뎃점 뒤는 소문자("Goals · progress", groo-design Writing · 사용자 결정 B).
+/// 가운뎃점 바로 뒤 낱말이 대문자로 시작해도 되는 것: 약어(CSV · KRW · US …, 모두 대문자) · 고유명사(위 _properWords ·
+/// _properPhrases 낱말 단위) · 화면 이름(아래 키 단위 — 지금은 없음). {자리}는 보지 않는다.
+const _dotOkKeys = <String>{};
+
+List<String> afterDotCaps(String value) {
+  var v = value.replaceAll(RegExp(r'\{[^{}]*\}'), 'x');
+  for (final p in _properPhrases) {
+    v = v.replaceAll(p, 'x');
+  }
+  final bad = <String>[];
+  for (final m in RegExp(r'·\s*(\S+)').allMatches(v)) {
+    final w = m[1]!
+        .replaceFirst(RegExp('^[^A-Za-z]+'), '')
+        .split(RegExp('[-/]'))
+        .first;
+    if (!RegExp('^[A-Z]').hasMatch(w)) continue;
+    final letters = w.replaceAll(RegExp('[^A-Za-z0-9&]'), '');
+    if (RegExp(r'^[A-Z0-9&]+s?$').hasMatch(letters)) continue;
+    if (_properWords.contains(letters)) continue;
+    bad.add(w);
   }
   return bad;
 }
@@ -172,6 +206,12 @@ void main() {
         );
       });
     }
+
+    test('가계부 화면 이름은 Ledger — 아래 탭 · 가계부 묶음 머리 · 전체 화면(Expense 는 지출 뜻으로만)', () {
+      expect(en['navExpense'], 'Ledger');
+      expect(en['hideAmountsPageLedger'], 'Ledger');
+      expect(en['importGoExpense'], 'Go to Ledger');
+    });
 
     test('옛 이름 · 동사 꼴 이름이 어느 영어 값에도 없다', () {
       final old = RegExp(
@@ -232,6 +272,33 @@ void main() {
       expect(titleCaseWords('Toss Securities'), isEmpty);
       expect(titleCaseWords('KRX index'), isEmpty);
       expect(titleCaseWords('Principal {p} · Interest {i}'), isEmpty);
+      expect(titleCaseWords('Go to Accounts & cards'), isEmpty);
+      expect(titleCaseWords("Couldn't open Stocks"), isEmpty);
+      expect(titleCaseWords('Go to Accounts & Cards'), ['Accounts', 'Cards']);
+    });
+  });
+
+  group('가운뎃점 목록은 첫 낱말만 대문자', () {
+    test('영어 값의 가운뎃점 뒤에 대문자로 시작하는 낱말이 없다(약어 · 고유명사 · 허용 키만)', () {
+      expect([
+        for (final e in en.entries)
+          if (!_dotOkKeys.contains(e.key) && afterDotCaps(e.value).isNotEmpty)
+            '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test('검사기가 가운뎃점 뒤 대문자를 잡고 약어 · 고유명사는 넘긴다', () {
+      expect(afterDotCaps('Due · Priority · Tags'), ['Priority', 'Tags']);
+      expect(afterDotCaps('{date} · Today'), ['Today']);
+      expect(afterDotCaps('Due · priority · tags'), isEmpty);
+      expect(afterDotCaps('CSV · Excel · JSON'), isEmpty);
+      expect(afterDotCaps('Excel · Google Sheets'), isEmpty);
+      expect(afterDotCaps('Stock name or code (KR + US · CN · VN)'), isEmpty);
+      expect(afterDotCaps('EasyBudget · Money Manager'), isEmpty);
+    });
+
+    test('원화 이름은 South Korean won', () {
+      expect(en['appearanceCurrencyKrw'], 'South Korean won');
     });
   });
 }

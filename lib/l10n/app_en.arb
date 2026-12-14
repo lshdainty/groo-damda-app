@@ -59,7 +59,7 @@
   "navTodo": "To-dos",
   "navCalendar": "Calendar",
   "navMemo": "Memos",
-  "navExpense": "Expense",
+  "navExpense": "Ledger",
   "navAsset": "Assets",
   "navDutchPay": "Dutch pay",
   "navSettings": "Settings",
@@ -172,7 +172,7 @@
   "assetLoadFailedTrend": "Couldn't load the net worth trend",
   "assetLoadFailedAssets": "Couldn't load your assets",
   "assetLoadFailedGoals": "Couldn't load saving goals",
-  "assetEmptyCta": "Go to accounts & cards",
+  "assetEmptyCta": "Go to Accounts & cards",
   "assetAccountDelete": "Delete account",
   "assetAccountDeleteConfirm": "\"{name}\" will be removed from the list. Linked transactions are kept. A deleted asset cannot be restored.",
   "@assetAccountDeleteConfirm": {
@@ -392,7 +392,7 @@
   "assetNotFoundTitle": "Asset not found",
   "assetDetailDeleteFailed": "Couldn't delete the asset.",
   "assetNotFoundDesc": "It was deleted or doesn't exist.",
-  "assetNotFoundAction": "Go to assets",
+  "assetNotFoundAction": "Go to Assets",
   "assetLoadFailTitle": "Couldn't load the asset",
   "assetMoreOf": "More for {name}",
   "tradeDetailTitle": "Trade record",
@@ -1349,7 +1349,7 @@
     }
   },
   "budgetOverallCapDesc": "The cap for this month's total spending (including spending without a category budget).",
-  "budgetOverallCapEmptyHint": "There is no total budget yet. You can set this month's spending limit in settings.",
+  "budgetOverallCapEmptyHint": "There is no total budget yet. You can set this month's spending limit in Settings.",
   "budgetEmptyMonthTitle": "No budget for {monthName} yet",
   "@budgetEmptyMonthTitle": {
     "placeholders": {
@@ -1886,7 +1886,7 @@
   "expAccountCard": "Account/Card",
   "expInterest": "Interest",
   "expInterestHint": "The interest portion — debt decreases only by the rest",
-  "expInterestSplit": "Principal {principal} · Interest {interest}",
+  "expInterestSplit": "Principal {principal} · interest {interest}",
   "@expInterestSplit": {
     "placeholders": {
       "principal": {
@@ -2007,26 +2007,26 @@
   "moreItemCardBenefits": "Card benefits",
   "moreItemDisplay": "Display settings",
   "moreItemAccount": "Account",
-  "moreDescExpense": "Expense · Income · Transfer",
-  "moreDescAsset": "Accounts · Cards · Investments · Debt",
-  "moreDescStocks": "Quotes · Holdings · Watchlist · Orders",
+  "moreDescExpense": "Expense · income · transfer",
+  "moreDescAsset": "Accounts · cards · investments · debt",
+  "moreDescStocks": "Quotes · holdings · watchlist · orders",
   "moreDescBudget": "Monthly budget · per-category limits",
-  "moreDescSavingGoal": "Goals · Progress",
-  "moreDescStats": "Category · Trends · Compare",
-  "moreDescRecurring": "Subscriptions · Fixed costs",
+  "moreDescSavingGoal": "Goals · progress",
+  "moreDescStats": "Category · trends · compare",
+  "moreDescRecurring": "Subscriptions · fixed costs",
   "moreDescAccountCard": "Manage accounts and cards",
-  "moreDescCalendar": "Events · Recurring · Reminders",
-  "moreDescTodo": "Due · Priority · Tags",
-  "moreDescMemo": "Category · Pin · Search",
-  "moreDescDutchPay": "Settle · Friends · Payment requests",
+  "moreDescCalendar": "Events · recurring · reminders",
+  "moreDescTodo": "Due · priority · tags",
+  "moreDescMemo": "Category · pin · search",
+  "moreDescDutchPay": "Settle · friends · payment requests",
   "moreDescCardBenefits": "Search credit & check cards",
-  "moreDescCategories": "Expense · Income",
+  "moreDescCategories": "Expense · income",
   "moreDescPresets": "Frequently used entries",
-  "moreDescDisplay": "Theme · Language · Currency",
+  "moreDescDisplay": "Theme · language · currency",
   "moreDescSettings": "All settings menu",
   "moreDescNotifications": "Push · email · do not disturb",
   "moreDescExport": "CSV · Excel · JSON",
-  "moreDescAccount": "Profile · Security · Subscription",
+  "moreDescAccount": "Profile · security · subscription",
   "settingsDescCategory": "Add · edit · delete expense and income categories",
   "settingsDescAccountCard": "Manage accounts and cards",
   "settingsDescBudget": "Monthly budget · per-category limits",
@@ -2289,7 +2289,7 @@
     }
   },
   "accountProActive": "Pro active",
-  "accountProPromo": "Securities investing is Pro-only · Start now",
+  "accountProPromo": "Securities investing is Pro-only · start now",
   "accountManage": "Account management",
   "accountLogoutDesc": "This device only",
   "accountWithdraw": "Stop using 그루 담다",
@@ -2382,7 +2382,7 @@
       }
     }
   },
-  "withdrawBlockedSharedCalendarHint": "In calendar settings, hand over ownership to another member and leave — then you can stop using 그루 담다.",
+  "withdrawBlockedSharedCalendarHint": "In Calendars, hand over ownership to another member and leave — then you can stop using 그루 담다.",
   "splashCheckFailedTitle": "Can't connect",
   "splashCheckFailedDesc": "Check your internet connection and try again.",
   "splashServerFailedTitle": "Can't connect to the server",
@@ -2931,7 +2931,7 @@
     }
   },
   "subFreeLockedDesc": "Securities link and real-time quotes are locked",
-  "subSpotlightDesc": "Securities investing is Pro-only. Real-time quotes and order book, domestic and overseas ticker search, watchlists, and holding P&L — subscribe to Pro and the Securities tab opens right away.",
+  "subSpotlightDesc": "Securities investing is Pro-only. Real-time quotes and order book, domestic and overseas ticker search, watchlists, and holding P&L — subscribe to Pro and the Stocks tab opens right away.",
   "subCycleMonthly": "Monthly",
   "subCycleYearly": "Yearly",
   "subCycleLabel": "Billing cycle",
@@ -2943,7 +2943,7 @@
       }
     }
   },
-  "subYearlyPerMonth": "≈ {amount}/mo · Save {pct}%",
+  "subYearlyPerMonth": "≈ {amount}/mo · save {pct}%",
   "@subYearlyPerMonth": {
     "placeholders": {
       "amount": {
@@ -2964,7 +2964,7 @@
   "subStarted": "Your Pro subscription has started.",
   "subFailed": "Couldn't start the subscription.",
   "subCancelConfirmTitle": "Cancel subscription",
-  "subCancelConfirmMsg": "If you cancel, you will switch to the Free plan from {date} and the Securities tab will lock. You can keep using Pro features until then.",
+  "subCancelConfirmMsg": "If you cancel, you will switch to the Free plan from {date} and the Stocks tab will lock. You can keep using Pro features until then.",
   "@subCancelConfirmMsg": {
     "placeholders": {
       "date": {
@@ -3007,7 +3007,7 @@
     }
   },
   "subConnected": "Connected",
-  "subBrokerStatusConnectedAt": "Connected · Checked {date}",
+  "subBrokerStatusConnectedAt": "Connected · checked {date}",
   "@subBrokerStatusConnectedAt": {
     "placeholders": {
       "date": {
@@ -3204,7 +3204,7 @@
       }
     }
   },
-  "constHeroGuardInfo": "Guard {count} · High +3 · Medium +2 · Low +1",
+  "constHeroGuardInfo": "Guard {count} · high +3 · medium +2 · low +1",
   "@constHeroGuardInfo": {
     "placeholders": {
       "count": {
@@ -3389,7 +3389,7 @@
   "importAnalyzeFailed": "Couldn't read the file.",
   "importBadgeError": "Error",
   "importBadgeDup": "Duplicate",
-  "importGoExpense": "Go to ledger",
+  "importGoExpense": "Go to Ledger",
   "calDetailDday": "D-DAY",
   "calDetailDdayLeft": "D-{n}",
   "calDetailDdayPast": "{n}d ago",
@@ -4182,7 +4182,7 @@
   "stocksNoWatchlistDesc": "Find a stock and tap the star.",
   "stocksSectionMarket": "Market",
   "stocksSectionStocks": "Stocks",
-  "stocksOrderbookTrades": "Order book · Trades",
+  "stocksOrderbookTrades": "Order book · trades",
   "stocksVsPurchase": "vs. purchase",
   "stocksWatchGroupTitle": "{name} · {count}",
   "@stocksWatchGroupTitle": {
@@ -4522,7 +4522,7 @@
   "expSplitLoadFailed": "Couldn't load the split items",
   "expSplitLoadFailedDesc": "Please try again in a moment.",
   "txHistoryLoadFailed": "Couldn't load the previous transactions info",
-  "expRefundDateToday": "{date} · Today",
+  "expRefundDateToday": "{date} · today",
   "@expRefundDateToday": {
     "placeholders": {
       "date": {
@@ -4706,7 +4706,7 @@
   "expSplitDropItem": "Remove this item",
   "expSplitItemName": "Name",
   "expSplitItemNamePh": "Item name",
-  "expSplitItemHelp": "Other items {rest} · Total {total}",
+  "expSplitItemHelp": "Other items {rest} · total {total}",
   "@expSplitItemHelp": {"placeholders": {"rest": {"type": "String"}, "total": {"type": "String"}}},
   "expSplitRemaining": "Remaining",
   "expSplitShortBy": "{amount} short",
@@ -4714,9 +4714,9 @@
   "expSplitOverBy": "{amount} over",
   "@expSplitOverBy": {"placeholders": {"amount": {"type": "String"}}},
   "expSplitReconcileTitle": "The total changed, so the split needs to match",
-  "expSplitReconcileShort": "Split total {sum} · New total {total} — {diff} short.",
+  "expSplitReconcileShort": "Split total {sum} · new total {total} — {diff} short.",
   "@expSplitReconcileShort": {"placeholders": {"sum": {"type": "String"}, "total": {"type": "String"}, "diff": {"type": "String"}}},
-  "expSplitReconcileOver": "Split total {sum} · New total {total} — {diff} over.",
+  "expSplitReconcileOver": "Split total {sum} · new total {total} — {diff} over.",
   "@expSplitReconcileOver": {"placeholders": {"sum": {"type": "String"}, "total": {"type": "String"}, "diff": {"type": "String"}}},
   "expSplitActProportional": "Proportional",
   "expSplitActLargest": "Apply to largest",
@@ -4882,7 +4882,7 @@
   "assistantChatErrRequest": "We couldn't send your question. Please try again in a moment.",
   "assistantChatRetry": "Ask again",
   "assistantChatReKey": "Add key again",
-  "assistantChatGoSettings": "Go to settings",
+  "assistantChatGoSettings": "Go to Settings",
   "assistantHistoryDeleteAll": "Delete all",
   "assistantHistoryToday": "Today",
   "assistantHistoryClosed": "View only",
