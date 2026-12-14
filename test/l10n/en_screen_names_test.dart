@@ -202,6 +202,18 @@ void main() {
       expect(noHyphen.hasMatch('Add to-do'), isFalse);
       expect(noHyphen.hasMatch('To-dos'), isFalse);
     });
+
+    test('할 일을 tasks 로 부르지 않는다(화면 이름 To-dos)', () {
+      // 할 일이 아니라 일반 동사 · 명사로 task 를 쓰는 en 값은 키 단위로 여기 둔다(지금은 없음)
+      const notTodo = <String>{};
+      final task = RegExp(r'\btasks?\b', caseSensitive: false);
+      expect(task.hasMatch("Couldn't load recent tasks"), isTrue);
+      expect([
+        for (final e in en.entries)
+          if (task.hasMatch(e.value) && !notTodo.contains(e.key))
+            '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
   });
 
   group('영어 화면 글은 문장 꼴(Sentence case)', () {
