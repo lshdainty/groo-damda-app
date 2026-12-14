@@ -120,7 +120,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unlockMismatch => 'Password doesn\'t match.';
 
   @override
-  String get appLockTitle => 'App Lock';
+  String get appLockTitle => 'App lock';
 
   @override
   String get appLockLockedDesc => 'Verify it\'s you to unlock.';
@@ -164,13 +164,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguage => 'Language';
 
   @override
-  String get navTodo => 'Todo';
+  String get navTodo => 'To-dos';
 
   @override
   String get navCalendar => 'Calendar';
 
   @override
-  String get navMemo => 'Memo';
+  String get navMemo => 'Memos';
 
   @override
   String get navExpense => 'Expense';
@@ -179,7 +179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAsset => 'Assets';
 
   @override
-  String get navDutchPay => 'Dutch Pay';
+  String get navDutchPay => 'Dutch pay';
 
   @override
   String get navSettings => 'Settings';
@@ -200,7 +200,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navBudget => 'Budget';
 
   @override
-  String get navRecurring => 'Manage recurring';
+  String get navRecurring => 'Recurring';
 
   @override
   String get navCategories => 'Categories';
@@ -276,13 +276,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Deleted notifications can\'t be restored.';
 
   @override
-  String get notiTypeEventReminder => 'Event Reminder';
+  String get notiTypeEventReminder => 'Event reminder';
 
   @override
-  String get notiTypeBudgetAlert => 'Budget Alert';
+  String get notiTypeBudgetAlert => 'Budget alert';
 
   @override
-  String get assetTypeBankAccount => 'Bank Account';
+  String get assetTypeBankAccount => 'Bank account';
 
   @override
   String get assetTypeSavings => 'Savings';
@@ -291,10 +291,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetTypeCash => 'Cash';
 
   @override
-  String get assetTypeCreditCard => 'Credit Card';
+  String get assetTypeCreditCard => 'Credit card';
 
   @override
-  String get assetTypeCheckCard => 'Check Card';
+  String get assetTypeCheckCard => 'Check card';
 
   @override
   String get assetTypeInvestment => 'Investment';
@@ -331,7 +331,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetEmptyHint =>
-      'You can add one from Settings → Account & Card Management.';
+      'You can add one from Settings → Accounts & cards.';
 
   @override
   String get assetSummaryColAccounts => 'Accounts';
@@ -367,7 +367,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Masks only this asset\'s balance. Totals stay visible.';
 
   @override
-  String get assetManageTitle => 'Manage accounts & cards';
+  String get assetManageTitle => 'Accounts & cards';
 
   @override
   String get assetManageAdd => 'Add';
@@ -450,7 +450,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetLoadFailedGoals => 'Couldn\'t load saving goals';
 
   @override
-  String get assetEmptyCta => 'Go to manage accounts & cards';
+  String get assetEmptyCta => 'Go to accounts & cards';
 
   @override
   String get assetAccountDelete => 'Delete account';
@@ -1157,7 +1157,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockMarketKonex => 'KONEX';
 
   @override
-  String get stockMarketKrxIdx => 'KRX Index';
+  String get stockMarketKrxIdx => 'KRX index';
 
   @override
   String get stockMarketNas => 'NASDAQ';
@@ -1172,13 +1172,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockMarketShs => 'Shanghai';
 
   @override
-  String get stockMarketShi => 'SSE Index';
+  String get stockMarketShi => 'SSE index';
 
   @override
   String get stockMarketSzs => 'Shenzhen';
 
   @override
-  String get stockMarketSzi => 'SZSE Index';
+  String get stockMarketSzi => 'SZSE index';
 
   @override
   String get stockMarketTse => 'Tokyo';
@@ -1390,7 +1390,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get todoTitle => 'Todos';
+  String get todoTitle => 'To-dos';
 
   @override
   String get todoStatusCompleted => 'Completed';
@@ -1644,7 +1644,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calHolidays => 'Holidays';
 
   @override
-  String get calManageShareSettings => 'Manage & share calendars';
+  String get calManageShareSettings => 'Calendars';
 
   @override
   String get calNoEventsThisDay => 'No events on this day.';
@@ -1655,7 +1655,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get calManageShareTitle => 'Manage & share';
+  String get calManageShareTitle => 'Calendars';
 
   @override
   String get calJoinByCode => 'Join with invite code';
@@ -1935,7 +1935,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashUpcoming => 'Upcoming events';
 
   @override
-  String get dashRecentTodos => 'Recent todos';
+  String get dashRecentTodos => 'Recent to-dos';
 
   @override
   String dashOverdue(int count) {
@@ -2288,7 +2288,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expSplit => 'Split transaction';
 
   @override
-  String get expConvertRecurring => 'To Recurring';
+  String get expConvertRecurring => 'To recurring';
 
   @override
   String get expSummaryIncome => 'Income';
@@ -2587,7 +2587,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetMonthTotal(int month, String monthName) {
-    return '$monthName Total Budget';
+    return '$monthName total budget';
   }
 
   @override
@@ -2739,7 +2739,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardNoBenefits => 'No registered benefits.';
 
   @override
-  String get categoryManageTitle => 'Manage categories';
+  String get categoryManageTitle => 'Categories';
 
   @override
   String get categorySearchHint => 'Search categories';
@@ -3007,7 +3007,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dutchPayerSelect => 'Paid by';
 
   @override
-  String get dutchLoadFailedTitle => 'Couldn\'t load Dutch Pay';
+  String get dutchLoadFailedTitle => 'Couldn\'t load Dutch pay';
 
   @override
   String get dutchLoadFailedDesc => 'Please try again in a moment.';
@@ -3019,7 +3019,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dutchMarkFailed => 'Couldn\'t mark as received.';
 
   @override
-  String get dutchTitle => 'Dutch Pay';
+  String get dutchTitle => 'Dutch pay';
 
   @override
   String get dutchCreate => 'Create settlement';
@@ -3156,18 +3156,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dutchParticipant => 'Participant';
 
   @override
-  String get dutchDeleteTitle => 'Delete Dutch Pay';
+  String get dutchDeleteTitle => 'Delete Dutch pay';
 
   @override
   String dutchDeleteConfirm(String title) {
-    return 'Delete the \"$title\" Dutch Pay? A deleted Dutch Pay cannot be restored.';
+    return 'Delete the \"$title\" Dutch pay? A deleted Dutch pay cannot be restored.';
   }
 
   @override
   String get dutchNoName => '(No name)';
 
   @override
-  String get dutchStartTitle => 'Start Dutch Pay';
+  String get dutchStartTitle => 'Start Dutch pay';
 
   @override
   String get dutchSplitEqualTitle => '1/N';
@@ -3356,7 +3356,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expSplitEven => 'Split evenly';
 
   @override
-  String get exportTitle => 'Export data';
+  String get exportTitle => 'Data export';
 
   @override
   String exportShareText(String range) {
@@ -3499,7 +3499,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreGroupPersonal => 'Personalization';
 
   @override
-  String get moreGroupSystem => 'Account & System';
+  String get moreGroupSystem => 'Account & system';
 
   @override
   String get moreItemStocks => 'Stocks';
@@ -3511,13 +3511,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreItemRecurring => 'Recurring';
 
   @override
-  String get moreItemAccountCard => 'Account & Card Management';
+  String get moreItemAccountCard => 'Accounts & cards';
 
   @override
-  String get moreItemCardBenefits => 'Card Benefits';
+  String get moreItemCardBenefits => 'Card benefits';
 
   @override
-  String get moreItemDisplay => 'Display';
+  String get moreItemDisplay => 'Display settings';
 
   @override
   String get moreItemAccount => 'Account';
@@ -3644,37 +3644,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreSearchEmpty => 'No results found';
 
   @override
-  String get settingsGroupDataMgmt => 'Data Management';
+  String get settingsGroupDataMgmt => 'Data management';
 
   @override
-  String get settingsMenuCategory => 'Category Management';
+  String get settingsMenuCategory => 'Categories';
 
   @override
-  String get settingsMenuAccountCard => 'Account & Card Management';
+  String get settingsMenuAccountCard => 'Accounts & cards';
 
   @override
-  String get settingsMenuBudget => 'Budget Settings';
+  String get settingsMenuBudget => 'Budget settings';
 
   @override
-  String get settingsMenuRecurring => 'Recurring Management';
+  String get settingsMenuRecurring => 'Recurring';
 
   @override
-  String get settingsMenuPreset => 'Preset Management';
+  String get settingsMenuPreset => 'Presets';
 
   @override
-  String get settingsGroupTagsLabels => 'Tags · Labels';
+  String get settingsGroupTagsLabels => 'Tags · labels';
 
   @override
   String get settingsGroupShare => 'Sharing';
 
   @override
-  String get settingsMenuCalendarShare => 'Calendar Management & Sharing';
+  String get settingsMenuCalendarShare => 'Calendars';
 
   @override
-  String get settingsMenuCalendarLabel => 'Calendar Labels';
+  String get settingsMenuCalendarLabel => 'Calendar labels';
 
   @override
-  String get settingsGroupApp => 'App Environment';
+  String get settingsGroupApp => 'App preferences';
 
   @override
   String get settingsMenuAppearance => 'Display settings';
@@ -3686,10 +3686,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsGroupAccount => 'Account';
 
   @override
-  String get settingsMenuAccountMgmt => 'Account Management';
+  String get settingsMenuAccountMgmt => 'Account management';
 
   @override
-  String get settingsMenuPrivacyPolicy => 'Privacy Policy';
+  String get settingsMenuPrivacyPolicy => 'Privacy policy';
 
   @override
   String get settingsPrivacyOpenFailed =>
@@ -3730,7 +3730,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearanceThemeSystemDesc => 'Follow OS setting';
 
   @override
-  String get hideAmountsTitle => 'Hide amounts';
+  String get hideAmountsTitle => 'Amount hiding';
 
   @override
   String get hideAmountsSectionDesc =>
@@ -3810,7 +3810,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideAmountsPageStocks => 'Stocks';
 
   @override
-  String get hideAmountsPageDutchpay => 'Dutch Pay';
+  String get hideAmountsPageDutchpay => 'Dutch pay';
 
   @override
   String get hideAmountsPageEtc => 'Other';
@@ -3861,7 +3861,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideCardAssetDetail => 'Asset detail';
 
   @override
-  String get hideCardAssetManage => 'Manage accounts & cards';
+  String get hideCardAssetManage => 'Accounts & cards';
 
   @override
   String get hideCardLedgerMonthSummary => 'Monthly total';
@@ -3900,7 +3900,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideCardBudgetCompliance => 'Compliance';
 
   @override
-  String get hideCardBudgetManage => 'Manage budgets';
+  String get hideCardBudgetManage => 'Budget settings';
 
   @override
   String get hideCardStocksSummary => 'Valuation summary';
@@ -3937,16 +3937,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearanceCurrency => 'Default currency';
 
   @override
-  String get appearanceCurrencyKrw => 'South Korean Won';
+  String get appearanceCurrencyKrw => 'South Korean won';
 
   @override
-  String get appearanceCurrencyUsd => 'US Dollar';
+  String get appearanceCurrencyUsd => 'US dollar';
 
   @override
   String get appearanceCurrencyEur => 'Euro';
 
   @override
-  String get appearanceCurrencyJpy => 'Japanese Yen';
+  String get appearanceCurrencyJpy => 'Japanese yen';
 
   @override
   String get appearanceCurrencyDesc =>
@@ -4029,13 +4029,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountTwoFa => 'Two-factor authentication';
 
   @override
-  String get accountDevices => 'Logged-in devices';
+  String get accountDevices => 'Signed-in devices';
 
   @override
   String get accountCurrentDevice => 'Current device';
 
   @override
-  String get devicesTitle => 'Logged-in devices';
+  String get devicesTitle => 'Signed-in devices';
 
   @override
   String get devicesIntro =>
@@ -4091,7 +4091,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device will be logged out too. You\'ll need to sign in again.';
 
   @override
-  String get accountConnected => 'Connected accounts';
+  String get accountConnected => 'Linked accounts';
 
   @override
   String get accountNotConnected => 'Not connected';
@@ -4165,7 +4165,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Connect API keys for Toss, Namu, and more';
 
   @override
-  String get accountBilling => 'Subscription & Billing';
+  String get accountBilling => 'Subscription & billing';
 
   @override
   String accountNextBilling(String date) {
@@ -4179,7 +4179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountProPromo => 'Securities investing is Pro-only · Start now';
 
   @override
-  String get accountManage => 'Account Management';
+  String get accountManage => 'Account management';
 
   @override
   String get accountLogoutDesc => 'This device only';
@@ -4524,7 +4524,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notiEmailMonthly => 'Monthly';
 
   @override
-  String get presetManageTitle => 'Manage presets';
+  String get presetManageTitle => 'Presets';
 
   @override
   String get presetDetailTitle => 'Preset detail';
@@ -5530,7 +5530,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todoTagLoadError => 'Couldn\'t load tags';
 
   @override
-  String get subManageTitle => 'Manage subscription';
+  String get subManageTitle => 'Subscription';
 
   @override
   String get subUsingPro => 'On 담다 Pro';
@@ -5936,7 +5936,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get constMySkyTitle => 'My Night Sky';
+  String get constMySkyTitle => 'My night sky';
 
   @override
   String constMySkyTotal(int count) {
@@ -6863,7 +6863,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttagEditTitle => 'Edit tag';
 
   @override
-  String get ttagTitle => 'Todo tags';
+  String get ttagTitle => 'To-do tags';
 
   @override
   String get ttagDesc =>
@@ -6882,7 +6882,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttagEmpty => 'No tags yet';
 
   @override
-  String get smsPasteTitle => 'Record from payment text';
+  String get smsPasteTitle => 'Payment text capture';
 
   @override
   String get smsPasteDesc =>
@@ -6924,7 +6924,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Remember this card and link it automatically next time';
 
   @override
-  String get moreItemSmsPaste => 'Record from payment text';
+  String get moreItemSmsPaste => 'Payment text capture';
 
   @override
   String get moreDescSmsPaste => 'Paste a card payment text to add an expense';
@@ -7032,7 +7032,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get securitiesLoadError => 'Couldn\'t load the securities list';
 
   @override
-  String get subBrokerSectionTitle => 'Securities data link';
+  String get subBrokerSectionTitle => 'Securities data';
 
   @override
   String get subBrokerPrimary => 'Primary';
@@ -7338,7 +7338,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Mark monthly items like rent or salary as fixed to see them separately here';
 
   @override
-  String get statsFixedManage => 'Organize fixed items';
+  String get statsFixedManage => 'Fixed item cleanup';
 
   @override
   String get statsFixedManageHint =>
@@ -7374,7 +7374,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statsFixedBulkTitle => 'Organize fixed items';
+  String get statsFixedBulkTitle => 'Fixed item cleanup';
 
   @override
   String statsFixedBulkDesc(String range) {
@@ -8309,7 +8309,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todoDueDatePlaceholder => 'Select due date';
 
   @override
-  String get todoTagEmptyHint => 'Create tags in Settings › Todo tags.';
+  String get todoTagEmptyHint => 'Create tags in Settings › To-do tags.';
 
   @override
   String ttagEmptyHint(String label) {
@@ -9560,13 +9560,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expCellHidden => 'amount hidden';
 
   @override
-  String get assistantName => 'Damda Chatbot';
+  String get assistantName => 'Damda chatbot';
 
   @override
-  String get assistantSettingsSection => 'Damda Chatbot';
+  String get assistantSettingsSection => 'Damda chatbot';
 
   @override
-  String get assistantSettingsSwitch => 'Use Damda Chatbot';
+  String get assistantSettingsSwitch => 'Use Damda chatbot';
 
   @override
   String get assistantSettingsSwitchOff =>
@@ -9589,10 +9589,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantSettingsLoadError => 'Couldn\'t load chatbot settings';
 
   @override
-  String get assistantSettingsTurnedOn => 'Damda Chatbot is on.';
+  String get assistantSettingsTurnedOn => 'Damda chatbot is on.';
 
   @override
-  String get assistantSettingsTurnedOff => 'Damda Chatbot is off.';
+  String get assistantSettingsTurnedOff => 'Damda chatbot is off.';
 
   @override
   String get assistantKeyLabel => 'Anthropic key';
@@ -9706,7 +9706,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantLimitSaved => 'Daily cost limit updated.';
 
   @override
-  String get assistantConsentTitle => 'Before you turn on Damda Chatbot';
+  String get assistantConsentTitle => 'Before you turn on Damda chatbot';
 
   @override
   String get assistantConsentB1 =>
@@ -9736,15 +9736,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantErrAssist001 =>
-      'Damda Chatbot isn\'t available right now.';
+      'Damda chatbot isn\'t available right now.';
 
   @override
   String get assistantErrAssist002 =>
-      'Damda Chatbot isn\'t available for this account.';
+      'Damda chatbot isn\'t available for this account.';
 
   @override
   String get assistantErrAssist003 =>
-      'Damda Chatbot is off. Turn it on in Settings.';
+      'Damda chatbot is off. Turn it on in Settings.';
 
   @override
   String get assistantErrAssist004 =>
@@ -9794,7 +9794,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantChatInputLabel => 'Question';
 
   @override
-  String get assistantChatPlaceholder => 'Ask Damda Chatbot';
+  String get assistantChatPlaceholder => 'Ask Damda chatbot';
 
   @override
   String get assistantChatSend => 'Send';
@@ -9872,7 +9872,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantChatContinueNew => 'New chat on this topic';
 
   @override
-  String get assistantChatOffTitle => 'Damda Chatbot is off';
+  String get assistantChatOffTitle => 'Damda chatbot is off';
 
   @override
   String get assistantChatOffDesc =>
@@ -9911,7 +9911,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantChatErrAssist009 =>
-      'We couldn\'t reach Damda Chatbot. Asking again may cost you once more.';
+      'We couldn\'t reach Damda chatbot. Asking again may cost you once more.';
 
   @override
   String get assistantChatErrAssist011 =>
@@ -9923,7 +9923,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantChatErrBusy =>
-      'Damda Chatbot is busy right now. Please try again in a moment.';
+      'Damda chatbot is busy right now. Please try again in a moment.';
 
   @override
   String get assistantChatErrConversationBusy =>
