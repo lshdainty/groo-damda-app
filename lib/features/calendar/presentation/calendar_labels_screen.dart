@@ -15,6 +15,7 @@ import 'package:groo_damda_app/features/calendar/presentation/calendar_event_for
     show CalendarSaveErrorCallout;
 import 'package:groo_damda_app/features/calendar/presentation/calendar_surface_parts.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/async/load_failure.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart'
     show PLeaveConfirmCopy;
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
@@ -90,102 +91,134 @@ class _CalendarLabelsScreenState extends ConsumerState<CalendarLabelsScreen> {
               ref.invalidate(eventLabelsProvider);
               await ref.read(eventLabelsProvider.future);
             },
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: PSpacing.x6),
-              children: [
-                CalendarSurfaceCallout(l.calLabelsIntro),
-                labelsAsync.when(
-                  // 다시 받기가 실패해도 받아 둔 목록은 남긴다(웹과 같다)
-                  skipError: true,
-                  // 추가 버튼은 정적 UI라 로딩에도 진짜를 쓴다 — 개수 글과 줄만 데이터 자리
-                  loading: () => loadingRegion(
-                    Column(
-                      children: [
-                        CalendarSurfaceHeaderSkeleton(
-                          action: PTextButton(
-                            label: l.calNewLabel,
-                            onPressed: () =>
-                                _showLabelEditor(context, ref, null),
+            child: labelsAsync.loadFailed
+                // 실패 한 벌만 남는다(안내 글 아래) — 남은 본문의 세로 가운데(메모 화면 실패와 같다, result-section.md
+                // "놓인 자리의 가운데")
+                ? CustomScrollView(
+                    key: const ValueKey('calendar-labels-failed-body'),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: CalendarSurfaceCallout(l.calLabelsIntro),
+                      ),
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: CalendarSurfaceFailure(
+                            title: l.calLabelLoadError,
+                            retrying: labelsAsync.isLoading,
+                            onRetry: () => ref.invalidate(eventLabelsProvider),
                           ),
                         ),
-                        for (var i = 0; i < 4; i++)
-                          const CalendarSurfaceRowSkeleton(),
-                      ],
-                    ),
-                  ),
-                  error: (e, _) => CalendarSurfaceFailure(
-                    title: l.calLabelLoadError,
-                    retrying: labelsAsync.isLoading,
-                    onRetry: () => ref.invalidate(eventLabelsProvider),
-                  ),
-                  data: (labels) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      PListHeader(
-                        title: l.calAllLabelsCount(labels.length),
-                        variant: PListHeaderVariant.boldSolid,
-                        action: PTextButton(
-                          label: l.calNewLabel,
-                          onPressed: () => _showLabelEditor(context, ref, null),
-                        ),
                       ),
-                      if (labels.isEmpty)
-                        CalendarSurfaceEmptyLine(
-                          l.calLabelsEmpty,
-                          hint: l.calLabelsEmptyHint,
-                        )
-                      else
-                        PList(
-                          semanticLabel: l.calAllLabelsCount(labels.length),
-                          children: [
-                            for (final label in labels)
-                              // 밀면 수정·삭제(폰 지름길). 줄 누름은 지금 그대로 편집 시트다
-                              // — 화면을 옮기지 않으니 꺾쇠가 없다(list.md:122)
-                              PSwipeActions(
-                                key: ValueKey('cal-label-${label.rowId}'),
-                                rowLabel: label.labelName,
-                                actions: [
-                                  PSwipeAction(
-                                    label: l.actionEdit,
-                                    icon: LucideIcons.pencil,
-                                    kind: PSwipeActionKind.primary,
-                                    onSelect: () =>
-                                        _showLabelEditor(context, ref, label),
-                                  ),
-                                  PSwipeAction(
-                                    label: l.actionDelete,
-                                    icon: LucideIcons.trash2,
-                                    kind: PSwipeActionKind.destructive,
-                                    // _confirmDelete 가 자체 확인을 띄운다 — 여기서 또 주면 두 번 뜬다
-                                    onSelect: () =>
-                                        _confirmDelete(context, label),
-                                  ),
-                                ],
-                                child: PListButtonItem(
-                                  prefix: PListTile(
-                                    background: chartToneOf(
-                                      context,
-                                      label.color,
-                                    ).weak,
-                                    color: chartToneOf(
-                                      context,
-                                      label.color,
-                                    ).solid,
-                                    child: const Icon(LucideIcons.tag),
-                                  ),
-                                  title: label.labelName,
-                                  detail: l.calLabelUsage(label.usageCount),
-                                  onTap: () =>
-                                      _showLabelEditor(context, ref, label),
+                    ],
+                  )
+                : ListView(
+                    padding: const EdgeInsets.only(bottom: PSpacing.x6),
+                    children: [
+                      CalendarSurfaceCallout(l.calLabelsIntro),
+                      labelsAsync.when(
+                        // 다시 받기가 실패해도 받아 둔 목록은 남긴다(웹과 같다)
+                        skipError: true,
+                        // 추가 버튼은 정적 UI라 로딩에도 진짜를 쓴다 — 개수 글과 줄만 데이터 자리
+                        loading: () => loadingRegion(
+                          Column(
+                            children: [
+                              CalendarSurfaceHeaderSkeleton(
+                                action: PTextButton(
+                                  label: l.calNewLabel,
+                                  onPressed: () =>
+                                      _showLabelEditor(context, ref, null),
                                 ),
+                              ),
+                              for (var i = 0; i < 4; i++)
+                                const CalendarSurfaceRowSkeleton(),
+                            ],
+                          ),
+                        ),
+                        error: (e, _) => CalendarSurfaceFailure(
+                          title: l.calLabelLoadError,
+                          retrying: labelsAsync.isLoading,
+                          onRetry: () => ref.invalidate(eventLabelsProvider),
+                        ),
+                        data: (labels) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            PListHeader(
+                              title: l.calAllLabelsCount(labels.length),
+                              variant: PListHeaderVariant.boldSolid,
+                              action: PTextButton(
+                                label: l.calNewLabel,
+                                onPressed: () =>
+                                    _showLabelEditor(context, ref, null),
+                              ),
+                            ),
+                            if (labels.isEmpty)
+                              CalendarSurfaceEmptyLine(
+                                l.calLabelsEmpty,
+                                hint: l.calLabelsEmptyHint,
+                              )
+                            else
+                              PList(
+                                semanticLabel: l.calAllLabelsCount(
+                                  labels.length,
+                                ),
+                                children: [
+                                  for (final label in labels)
+                                    // 밀면 수정·삭제(폰 지름길). 줄 누름은 지금 그대로 편집 시트다
+                                    // — 화면을 옮기지 않으니 꺾쇠가 없다(list.md:122)
+                                    PSwipeActions(
+                                      key: ValueKey('cal-label-${label.rowId}'),
+                                      rowLabel: label.labelName,
+                                      actions: [
+                                        PSwipeAction(
+                                          label: l.actionEdit,
+                                          icon: LucideIcons.pencil,
+                                          kind: PSwipeActionKind.primary,
+                                          onSelect: () => _showLabelEditor(
+                                            context,
+                                            ref,
+                                            label,
+                                          ),
+                                        ),
+                                        PSwipeAction(
+                                          label: l.actionDelete,
+                                          icon: LucideIcons.trash2,
+                                          kind: PSwipeActionKind.destructive,
+                                          // _confirmDelete 가 자체 확인을 띄운다 — 여기서 또 주면 두 번 뜬다
+                                          onSelect: () =>
+                                              _confirmDelete(context, label),
+                                        ),
+                                      ],
+                                      child: PListButtonItem(
+                                        prefix: PListTile(
+                                          background: chartToneOf(
+                                            context,
+                                            label.color,
+                                          ).weak,
+                                          color: chartToneOf(
+                                            context,
+                                            label.color,
+                                          ).solid,
+                                          child: const Icon(LucideIcons.tag),
+                                        ),
+                                        title: label.labelName,
+                                        detail: l.calLabelUsage(
+                                          label.usageCount,
+                                        ),
+                                        onTap: () => _showLabelEditor(
+                                          context,
+                                          ref,
+                                          label,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                           ],
                         ),
+                      ),
                     ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

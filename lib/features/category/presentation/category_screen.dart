@@ -313,13 +313,19 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         ],
       );
     } else if (failed) {
-      body = ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          BudgetFailure(
-            title: l.categoryLoadFailed,
-            retrying: categoriesAsync.isLoading,
-            onRetry: () => ref.invalidate(categoriesProvider),
+      // 실패 한 벌만 남는다 — 남은 본문의 세로 가운데(메모 화면 실패와 같다, result-section.md "놓인 자리의 가운데")
+      body = CustomScrollView(
+        key: const ValueKey('category-failed-body'),
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: BudgetFailure(
+                title: l.categoryLoadFailed,
+                retrying: categoriesAsync.isLoading,
+                onRetry: () => ref.invalidate(categoriesProvider),
+              ),
+            ),
           ),
         ],
       );

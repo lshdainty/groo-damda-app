@@ -137,38 +137,50 @@ class _CalendarManageScreenState extends ConsumerState<CalendarManageScreen> {
             if (cal != null) ref.invalidate(calendarMembersProvider(cal.rowId));
             await ref.read(userCalendarListProvider.future);
           },
-          child: ListView(
-            padding: EdgeInsets.only(
-              bottom: PSpacing.x6 + MediaQuery.paddingOf(context).bottom,
-            ),
-            children: [
-              if (cal != null)
-                _ManageBody(
-                  calendar: cal,
-                  onLeave: _leave,
-                  onRenamed: (name) => setState(() {
-                    _nameBase = calendars!
-                        .firstWhere((c) => c.rowId == cal!.rowId)
-                        .calendarName;
-                    _nameOverride = name;
-                  }),
-                  onRecolored: (color) => setState(() {
-                    _colorBase = calendars!
-                        .firstWhere((c) => c.rowId == cal!.rowId)
-                        .color;
-                    _colorOverride = color;
-                  }),
+          child: listAsync.hasError && calendars == null
+              // 실패 한 벌만 남는다 — 남은 본문의 세로 가운데(메모 화면 실패와 같다, result-section.md "놓인 자리의 가운데")
+              ? CustomScrollView(
+                  key: const ValueKey('calendar-manage-failed-body'),
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: CalendarSurfaceFailure(
+                          title: l.calCalendarLoadError,
+                          retrying: listAsync.isLoading,
+                          onRetry: () =>
+                              ref.invalidate(userCalendarListProvider),
+                        ),
+                      ),
+                    ),
+                  ],
                 )
-              else if (listAsync.hasError && calendars == null)
-                CalendarSurfaceFailure(
-                  title: l.calCalendarLoadError,
-                  retrying: listAsync.isLoading,
-                  onRetry: () => ref.invalidate(userCalendarListProvider),
-                )
-              else if (calendars == null)
-                loadingRegion(const _ManageSkeleton()),
-            ],
-          ),
+              : ListView(
+                  padding: EdgeInsets.only(
+                    bottom: PSpacing.x6 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  children: [
+                    if (cal != null)
+                      _ManageBody(
+                        calendar: cal,
+                        onLeave: _leave,
+                        onRenamed: (name) => setState(() {
+                          _nameBase = calendars!
+                              .firstWhere((c) => c.rowId == cal!.rowId)
+                              .calendarName;
+                          _nameOverride = name;
+                        }),
+                        onRecolored: (color) => setState(() {
+                          _colorBase = calendars!
+                              .firstWhere((c) => c.rowId == cal!.rowId)
+                              .color;
+                          _colorOverride = color;
+                        }),
+                      )
+                    else if (calendars == null)
+                      loadingRegion(const _ManageSkeleton()),
+                  ],
+                ),
         ),
       ),
     );

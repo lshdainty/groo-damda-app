@@ -201,9 +201,10 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
         ),
       ),
       body: PScreenContent(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: PSpacing.x4),
-          children: [
+        child: _FixedBulkScroll(
+          failed: failed,
+          body: body,
+          head: [
             if (_failed)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -278,7 +279,6 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
                   ],
                 ),
               ),
-            body,
           ],
         ),
       ),
@@ -302,6 +302,42 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 본문 스크롤 — 머리(안내 글 · 고르기) 아래 목록. 거래를 받지 못했으면 실패 한 벌만 남으므로 머리 아래 남은 본문의 세로
+/// 가운데에 둔다(메모 화면 실패와 같다, result-section.md "놓인 자리의 가운데").
+class _FixedBulkScroll extends StatelessWidget {
+  const _FixedBulkScroll({
+    required this.failed,
+    required this.head,
+    required this.body,
+  });
+
+  final bool failed;
+  final List<Widget> head;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!failed) {
+      return ListView(
+        padding: const EdgeInsets.only(bottom: PSpacing.x4),
+        children: [...head, body],
+      );
+    }
+    return CustomScrollView(
+      key: const ValueKey('fixed-bulk-failed-body'),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: head,
+          ),
+        ),
+        SliverFillRemaining(hasScrollBody: false, child: Center(child: body)),
+      ],
     );
   }
 }
