@@ -115,7 +115,7 @@ void main() {
         if (en[k]!.contains('Could not')) '$k: ${en[k]}',
     ], isEmpty);
     // 더치페이 실패 제목 — 웹 dutchPay:loadFailed 와 같다
-    expect(en['dutchLoadFailedTitle'], "Couldn't load Dutch Pay");
+    expect(en['dutchLoadFailedTitle'], "Couldn't load Dutch pay");
   });
 
   test(

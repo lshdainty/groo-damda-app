@@ -245,9 +245,11 @@ void main() {
         jsonDecode(File('lib/l10n/app_ko.arb').readAsStringSync())
             as Map<String, dynamic>;
     final won = RegExp(r"\bwon\b(?!')"); // won't 는 다른 낱말
+    // 화폐 이름 "South Korean won" 은 표시 설정의 통화 목록이라 남긴다(문장 꼴 — groo-design #297)
     final hits = [
       for (final e in en.entries)
         if (!e.key.startsWith('@') &&
+            e.key != 'appearanceCurrencyKrw' &&
             e.value is String &&
             won.hasMatch(e.value))
           '${e.key}: ${e.value}',

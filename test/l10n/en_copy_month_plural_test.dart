@@ -84,7 +84,7 @@ void main() {
       Intl.defaultLocale = 'en';
       final nov = monthNameOf(11);
       expect(en.budgetMonthOverallCap(11, nov), 'Nov total budget');
-      expect(en.budgetMonthTotal(11, nov), 'Nov Total Budget');
+      expect(en.budgetMonthTotal(11, nov), 'Nov total budget');
       expect(en.budgetEmptyMonthTitle(11, nov), 'No budget for Nov yet');
       expect(en.assetPerfTitle('11', nov), 'Nov target');
       expect(
