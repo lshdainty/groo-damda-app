@@ -2,10 +2,10 @@
 // 웹 detail-parts `fills`(groo-damda-front eeea9cdf)와 같은 규칙.
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart';
 
-TossTrade _t(String price) => TossTrade(
+SecuritiesTrade _t(String price) => SecuritiesTrade(
   price: price,
   volume: '10',
   timestamp: '2026-11-06T10:00:00+09:00',

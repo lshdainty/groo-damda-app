@@ -1,4 +1,5 @@
-// 증권사 공통 맞춤(I-13b 13b-1) — 응답 모양(칸이 빠져도 깨지지 않는다) · 그 탭 증권사 경로 · 시장 대표 종목 · 임베드 쿼리 자리.
+// 증권사 공통 맞춤(I-13b 13b-1) — 공통 응답 모양(칸이 빠져도 깨지지 않는다) · 공통 경로 + 그 탭 증권사 · 시장 대표 종목 ·
+// 임베드 쿼리 자리.
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,13 +7,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/core/format/date.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_model.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
-import 'package:groo_damda_app/features/stocks/data/namu_repository.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/chart_bridge.dart';
+
+import '../../support/securities_fixtures.dart';
 
 /// 요청 경로만 기록하고 빈 `data` 로 답하는 어댑터.
 class _Recorder implements HttpClientAdapter {
@@ -42,29 +43,21 @@ class _Recorder implements HttpClientAdapter {
 
 void main() {
   _more();
-  test('나무 상세 시세 — 칸이 거의 없어도 깨지지 않고, 0 · 빈 값은 null', () {
-    final d = NamuQuoteDetail.fromJson({
-      'symbol': '005930',
-      'price': '0',
-      'open': '',
-      'volume': 1234,
-      'warnings': [
-        {'warningType': 'INVESTMENT_ATTENTION'},
-        {'nothing': 1},
-      ],
+  test('상세 시세 — 칸이 거의 없어도 깨지지 않고, 0 · 빈 값은 null', () {
+    final b = SecuritiesQuoteBundle.fromJson({
+      'quote': {'symbol': '005930', 'price': '0', 'open': '', 'volume': 1234},
       'orderbook': {'asks': [], 'bids': []},
     });
-    expect(d.price, isNull);
-    expect(d.open, isNull);
-    expect(d.volume, 1234);
-    expect(d.warnings, ['INVESTMENT_ATTENTION']);
-    expect(d.orderbook, isNull);
-    expect(d.hasToday, isTrue);
-    expect(NamuQuoteDetail.fromJson({}).hasToday, isFalse);
+    expect(b.quote.price, isNull);
+    expect(b.quote.open, isNull);
+    expect(b.quote.volume, 1234);
+    expect(b.orderbook, isNull);
+    expect(SecuritiesQuoteBundle.fromJson({}).quote.price, isNull);
   });
 
-  test('나무 호가는 토스 호가 모양으로 옮겨진다', () {
-    final d = NamuQuoteDetail.fromJson({
+  test('호가는 상세 묶음 · 호가 경로가 같은 모양이다', () {
+    final b = SecuritiesQuoteBundle.fromJson({
+      'quote': {'symbol': 'A'},
       'orderbook': {
         'currency': 'KRW',
         'asks': [
@@ -75,12 +68,93 @@ void main() {
         ],
       },
     });
-    expect(d.orderbook!.asks.single.priceValue, 70100);
-    expect(d.orderbook!.bids.single.volumeValue, 20);
+    expect(b.orderbook!.asks.single.priceValue, 70100);
+    expect(b.orderbook!.bids.single.volumeValue, 20);
+  });
+
+  test('종목 정보 — 경고 · 거래정지(국내만) · 주식 수 · 시가총액', () {
+    final i = SecuritiesInstrument.fromJson({
+      'symbol': '005930',
+      'marketCode': 'KOSPI',
+      'securityType': 'ETF',
+      'sharesOutstanding': '5969782550',
+      'marketCap': '0',
+      'tradingSuspended': false,
+      'warnings': [
+        {'warningType': 'INVESTMENT_ATTENTION'},
+        {'nothing': 1},
+      ],
+    });
+    expect(i.warnings.map((w) => w.warningType), ['INVESTMENT_ATTENTION']);
+    expect(i.tradingSuspended, isFalse);
+    expect(i.isEtf, isTrue);
+    expect(i.sharesOutstanding, 5969782550);
+    expect(i.marketCap, isNull);
+    // 미국 종목은 거래정지 칸이 null — 화면이 "거래상태" 줄을 그리지 않는다
+    expect(
+      SecuritiesInstrument.fromJson({'symbol': 'AAPL'}).tradingSuspended,
+      isNull,
+    );
+  });
+
+  test('보유 — 수익률은 % 문자열 그대로, 통화별 요약 · 원화 합계 · asOf', () {
+    final h = SecuritiesHoldings.fromJson({
+      'broker': 'TOSS',
+      'accountId': '77',
+      'items': [
+        {
+          'symbol': 'AAPL',
+          'name': '애플',
+          'currency': 'USD',
+          'quantity': '5',
+          'evalAmount': '1200.00',
+          'profitLoss': '200.00',
+          'profitRate': '10.77',
+          'commission': null,
+        },
+      ],
+      'byCurrency': [
+        {
+          'currency': 'USD',
+          'purchaseAmount': '1000.00',
+          'evalAmount': '1200.00',
+          'profitLoss': '200.00',
+          'profitRate': '20.00',
+          'count': 1,
+        },
+      ],
+      'totalKrw': null,
+      'asOf': '2026-12-14T10:00:00+09:00',
+    });
+    expect(h.items.single.profitRate, 10.77);
+    expect(h.items.single.commission, isNull);
+    expect(h.summaryOf('USD')!.evalAmount, 1200);
+    expect(h.summaryOf('KRW'), isNull);
+    expect(h.totalKrw, isNull);
+    expect(h.asOf, '2026-12-14T10:00:00+09:00');
+  });
+
+  test('예수금 — 주지 않는 칸은 null(토스는 orderable 만, 나무 달러는 deposit 만)', () {
+    final toss = SecuritiesCash.fromJson({
+      'currency': 'USD',
+      'orderable': '1234.56',
+    });
+    expect((toss.orderable, toss.deposit), (1234.56, null));
+    final namu = SecuritiesCash.fromJson({'currency': 'USD', 'deposit': '50'});
+    expect((namu.orderable, namu.deposit), (null, 50));
+  });
+
+  test('받은 지 얼마나 됐나는 서버 asOf 로 잰다 — 없거나 못 읽으면 낡은 것', () {
+    final now = DateTime.parse('2026-12-14T10:00:30+09:00');
+    const age = Duration(seconds: 30);
+    expect(securitiesAsOfStale('2026-12-14T10:00:01+09:00', now, age), isFalse);
+    expect(securitiesAsOfStale('2026-12-14T10:00:00+09:00', now, age), isTrue);
+    expect(securitiesAsOfStale(null, now, age), isTrue);
+    expect(securitiesAsOfStale('x', now, age), isTrue);
   });
 
   test('투자자별 — 개인이 null 이어도 읽힌다', () {
-    final days = investorDaysFromJson([
+    final days = InvestorTradingDay.listFromJson([
       {
         'date': '2026-10-23',
         'individual': null,
@@ -93,31 +167,46 @@ void main() {
     expect(days.single.institution, -100);
   });
 
-  test('나무 화면은 나무 경로를 부른다 — /securities/* 가 아니다', () async {
+  test('증권 조회는 공통 경로만 부르고 broker 를 싣는다 — 옛 증권사별 경로가 아니다', () async {
     final rec = _Recorder();
-    final repo = NamuRepository(Dio()..httpClientAdapter = rec);
-    await repo.getListQuotes(['A', 'B']);
-    await repo.getCandles('A', '1d', size: 10);
-    await repo.getExchangeRate();
-    await repo.getQuoteDetail('A', us: false);
-    await repo.getQuoteDetail('MOA', us: true);
-    await repo.getExecutions('A', us: false);
-    await repo.getExecutions('MOA', us: true);
-    await repo.getInvestors('A');
-    await repo.getUsdDeposit();
+    final repo = SecuritiesRepository(Dio()..httpClientAdapter = rec);
+    const namu = SecuritiesBroker.namu;
+    await repo.getPrices(['A', 'B'], broker: namu);
+    await repo.getCandles('A', '1d', size: 10, broker: namu);
+    await repo.getExchangeRate(broker: namu);
+    await repo.getQuote('A', broker: namu);
+    await repo.getOrderbook('A', broker: namu);
+    await repo.getTrades('A', broker: namu);
+    await repo.getInvestorTrading('A', broker: namu);
+    await repo.getMarketStatus(SecuritiesMarket.us, broker: namu);
+    await repo.getInstruments(['A'], broker: namu);
+    await repo.getHoldings(namu);
+    await repo.getCash(namu, currency: 'USD');
     expect(rec.paths, [
-      '/namu/prices',
-      '/namu/candles',
-      '/namu/exchange-rate',
-      '/namu/kr/quote',
-      '/namu/gb/quote',
-      '/namu/kr/executions',
-      '/namu/gb/executions',
-      '/namu/kr/investors',
-      '/namu/margin',
+      '/securities/prices',
+      '/securities/candles',
+      '/securities/exchange-rate',
+      '/securities/quote',
+      '/securities/orderbook',
+      '/securities/trades',
+      '/securities/investor-trading',
+      '/securities/market-status',
+      '/securities/instruments',
+      '/securities/holdings',
+      '/securities/cash',
     ]);
-    expect(rec.paths.where((p) => p.startsWith('/securities')), isEmpty);
+    expect(rec.queries.every((q) => q['broker'] == 'NAMU'), isTrue);
     expect(rec.queries.first['symbols'], 'A,B');
+    expect(rec.queries[7]['market'], 'US');
+    expect(rec.queries.last['currency'], 'USD');
+  });
+
+  test('증권사를 모르는 자리(가계부 자산)는 broker 를 싣지 않는다 — 서버가 고른다', () async {
+    final rec = _Recorder();
+    final repo = SecuritiesRepository(Dio()..httpClientAdapter = rec);
+    await repo.getPrices(['A']);
+    await repo.getExchangeRate(base: 'JPY');
+    expect(rec.queries.every((q) => !q.containsKey('broker')), isTrue);
   });
 
   test('시장 대표 종목 — 보유 첫 종목, 없으면 관심 첫 종목, 시장마다', () {
@@ -139,13 +228,13 @@ void main() {
           ),
       ],
     );
-    final empty = mergeNamuHoldings(null, null, null);
-    final reps = namuMarketRepresentatives(empty, [
+    final empty = holdingsViewOf(null, null);
+    final reps = marketRepresentatives(empty, [
       g([('K1', 'KR'), ('U1', 'US'), ('K2', 'KR')]),
     ]);
     expect(reps.kr, 'K1');
     expect(reps.us, 'U1');
-    final none = namuMarketRepresentatives(empty, const []);
+    final none = marketRepresentatives(empty, const []);
     expect(none.kr, isNull);
     expect(none.us, isNull);
   });
@@ -227,7 +316,7 @@ void _more() {
       expect(isUsEasternDst(DateTime.utc(2024, 11, 3, 6)), isFalse);
     });
 
-    TossCandle bar(String ts, {String close = '2'}) => TossCandle(
+    SecuritiesCandle bar(String ts, {String close = '2'}) => SecuritiesCandle(
       timestamp: ts,
       openPrice: '1',
       highPrice: '3',
@@ -236,7 +325,7 @@ void _more() {
       volume: '10',
     );
 
-    test('3월 20일(2026) 미국 장중 — 현지 자정 봉이 오늘이고 전일 종가는 전날 봉', () {
+    test('3월 20일(2026) 미국 장중 — 현지 자정 봉이 오늘이다', () {
       final now = DateTime.utc(2026, 3, 20, 16); // 뉴욕 12:00 EDT
       final candles = [
         bar('2026-03-20T00:00:00-04:00', close: '9'),
@@ -244,10 +333,6 @@ void _more() {
       ];
       expect(marketToday('MOA', now), '2026-03-20');
       expect(todayBarOf(candles, 'MOA', now)?.closePrice, '9');
-      expect(
-        prevCloseFromCandles(candles, marketToday('MOA', now), symbol: 'MOA'),
-        5.0,
-      );
     });
 
     test('11월 첫째 일요일 전(2026-10-30) · 직후(2026-11-02)도 봉 날짜가 하루 밀리지 않는다', () {
@@ -263,29 +348,11 @@ void _more() {
       ];
       final n2 = DateTime.utc(2026, 11, 2, 17);
       expect(todayBarOf(c2, 'MOA', n2)?.closePrice, '9');
-      expect(
-        prevCloseFromCandles(c2, marketToday('MOA', n2), symbol: 'MOA'),
-        5.0,
-      );
-    });
-  });
-
-  group('전일 종가 다시 받기(N3)', () {
-    test('받은 날과 지금 시장 날짜가 다른 종목만 고른다 — 미국은 현지 날짜', () {
-      final days = {'005930': '2026-10-28', 'MOA': '2026-10-28'};
-      // 한국 10-29 01:00 → 국내 10-29, 미국 동부 10-28(전날 밤)
-      final now = DateTime.utc(2026, 10, 28, 16);
-      expect(stalePrevCloseSymbols(days, now), ['005930']);
-      expect(stalePrevCloseSymbols(days, DateTime.utc(2026, 10, 29, 10)), [
-        '005930',
-        'MOA',
-      ]);
-      expect(stalePrevCloseSymbols(const {}, now), isEmpty);
     });
   });
 
   group('오늘 시세 오늘 봉(M11) — 그 시장의 오늘', () {
-    TossCandle bar(String ts, {String o = '1'}) => TossCandle(
+    SecuritiesCandle bar(String ts, {String o = '1'}) => SecuritiesCandle(
       timestamp: ts,
       openPrice: o,
       highPrice: '2',
@@ -328,40 +395,24 @@ void _more() {
   });
 
   group('시장 대표 종목은 정렬이 바뀌어도 그대로(M14)', () {
-    NamuMergedView view(List<String> symbols) => mergeNamuHoldings(
-      NamuHoldings(
-        accountNo: 'a',
-        currency: 'KRW',
-        totalEvalAmount: '0',
-        totalProfitLoss: '0',
-        profitRate: '0',
-        items: [
-          for (final (i, s) in symbols.indexed)
-            NamuHoldingItem(
-              symbol: s,
-              name: s,
-              quantity: '1',
-              avgPrice: '1',
-              currentPrice: '1',
-              evalAmount: '${100 - i}',
-              profitLoss: '0',
-            ),
-        ],
-      ),
-      null,
+    HoldingsView view(List<String> symbols) => holdingsViewOf(
+      holdingsOf([
+        for (final (i, s) in symbols.indexed)
+          holdingOf(s, eval: (100 - i).toDouble()),
+      ]),
       null,
     );
 
     test('이전 대표가 후보에 남아 있으면 첫 줄이 바뀌어도 유지, 사라지면 새 첫 줄', () {
-      final first = namuMarketRepresentatives(view(['A', 'B']), const []);
+      final first = marketRepresentatives(view(['A', 'B']), const []);
       expect(first.kr, 'A');
-      final reordered = namuMarketRepresentatives(
+      final reordered = marketRepresentatives(
         view(['B', 'A']),
         const [],
         prevKr: first.kr,
       );
       expect(reordered.kr, 'A', reason: '정렬이 바뀌어 키가 바뀌면 장 상태 줄이 깜빡인다');
-      final gone = namuMarketRepresentatives(
+      final gone = marketRepresentatives(
         view(['B', 'C']),
         const [],
         prevKr: 'A',
@@ -371,7 +422,7 @@ void _more() {
   });
 
   test('나무 미국 체결 시각은 오프셋을 읽어 한국 시각으로(M7)', () {
-    final t = tradesFromJson([
+    final t = SecuritiesTrade.listFromJson([
       {
         'price': '412.3',
         'volume': '5',

@@ -42,9 +42,9 @@ import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_providers.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/namu_stocks_view.dart';
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
@@ -106,7 +106,7 @@ void main() {
     // Bob 은 아직 증권 화면을 열지도 않았다 — 받아 둔 값이 있다면 그건 Alice 것이다.
     // "다시 받는 중(이전 값 보유)" 도 안 된다. 화면은 값이 있으면 그대로 그린다.
     expect(
-      h.container.exists(namuHoldingsProvider('KRW')),
+      h.container.exists(securitiesHoldingsProvider(SecuritiesBroker.namu)),
       isFalse,
       reason: 'Bob 이 읽지도 않은 보유 종목이 컨테이너에 있다 — Alice 가 받아 둔 값이다',
     );
@@ -140,26 +140,20 @@ void main() {
     // 넘어가던 값들이다 — 앱 수명 내내 살고, 로그인 직후의 무효화 목록에도 없던 것들.
     // 목록을 늘려 막지 않았으므로 여기 없는 provider 도 똑같이 새로 시작한다. 이 목록은
     // 버그가 보고된 자리를 못 박아 두는 것뿐이다.
-    const stock = StockMasterItem(
-      countryCode: 'KR',
-      marketCode: 'KOSPI',
-      symbol: '005930',
-      nameKr: '테스트전자',
-      securityType: 'STOCK',
-      currency: 'KRW',
-    );
     final reported = <ProviderBase<Object?>>[
       myFeaturesProvider,
       myFeaturesLoadProvider,
       brokerConnectionsProvider,
       mySubscriptionProvider,
-      namuHoldingsProvider('KRW'),
-      namuPriceProvider(stock),
-      tossAccountsProvider,
-      tossHoldingsProvider,
-      tossExchangeRateProvider,
+      securitiesHoldingsProvider(SecuritiesBroker.namu),
+      securitiesPricesProvider((
+        broker: SecuritiesBroker.namu,
+        symbols: '005930',
+      )),
+      securitiesHoldingsProvider(SecuritiesBroker.toss),
+      securitiesExchangeRateProvider(SecuritiesBroker.toss),
+      securitiesCashProvider((broker: SecuritiesBroker.toss, currency: 'KRW')),
       watchGroupsProvider,
-      prevCloseProvider('005930'),
       tossRankingsProvider('MARKET_CAP|KR|1D'),
       tossIndicatorPricesProvider,
     ];
@@ -445,12 +439,16 @@ void main() {
     final server = _Server()..signedIn = _alice;
     final container = ProviderContainer.test(overrides: [_fakeDio(server)]);
 
-    final alice = await container.read(namuHoldingsProvider('KRW').future);
+    final alice = await container.read(
+      securitiesHoldingsProvider(SecuritiesBroker.namu).future,
+    );
     expect(alice.items.single.name, _aliceHolding);
 
     server.signedIn = _bob;
     container.invalidate(dioProvider);
-    final reloading = container.read(namuHoldingsProvider('KRW'));
+    final reloading = container.read(
+      securitiesHoldingsProvider(SecuritiesBroker.namu),
+    );
 
     expect(reloading.isLoading, isTrue);
     expect(
@@ -463,8 +461,13 @@ void main() {
 
     // 반면 새 컨테이너는 아무것도 들고 있지 않다.
     final fresh = ProviderContainer.test(overrides: [_fakeDio(server)]);
-    expect(fresh.read(namuHoldingsProvider('KRW')).hasValue, isFalse);
-    final bob = await fresh.read(namuHoldingsProvider('KRW').future);
+    expect(
+      fresh.read(securitiesHoldingsProvider(SecuritiesBroker.namu)).hasValue,
+      isFalse,
+    );
+    final bob = await fresh.read(
+      securitiesHoldingsProvider(SecuritiesBroker.namu).future,
+    );
     expect(bob.items.single.name, _bobHolding);
   });
 }
@@ -558,26 +561,35 @@ class _Server implements HttpClientAdapter {
         'primaryBroker': broker,
       });
     }
-    if (path.endsWith('/namu/holdings')) {
-      final krw = options.uri.queryParameters['currency'] == 'KRW';
-      // 나무 화면은 국내 · 해외 두 통화를 함께 묻는다 — 사람마다 몇 번 물었는지는 국내 한 통화로 센다.
-      if (krw) holdingsAskedBy.add(who.userId);
+    if (path.endsWith('/securities/holdings') &&
+        options.uri.queryParameters['broker'] == 'NAMU') {
+      // 나무 국내 · 해외 잔고는 서버가 합쳐 한 번에 준다 — 사람마다 몇 번 물었는지 센다.
+      holdingsAskedBy.add(who.userId);
       return _json(200, {
-        'accountNo': '${who.userId}-account',
-        'currency': options.uri.queryParameters['currency'],
-        'totalEvalAmount': '1000',
-        'totalProfitLoss': '10',
-        'profitRate': '1.0',
+        'broker': 'NAMU',
+        'accountId': '${who.userId}-account',
         'items': [
-          if (krw)
-            {
-              'symbol': '000001',
-              'name': who.userId == 'alice' ? _aliceHolding : _bobHolding,
-              'quantity': '3',
-              'evalAmount': '1000',
-              'profitLoss': '10',
-            },
+          {
+            'symbol': '000001',
+            'name': who.userId == 'alice' ? _aliceHolding : _bobHolding,
+            'currency': 'KRW',
+            'quantity': '3',
+            'evalAmount': '1000',
+            'profitLoss': '10',
+            'profitRate': '1.0',
+          },
         ],
+        'byCurrency': [
+          {
+            'currency': 'KRW',
+            'evalAmount': '1000',
+            'profitLoss': '10',
+            'profitRate': '1.0',
+            'count': 1,
+          },
+        ],
+        'totalKrw': null,
+        'asOf': '2026-12-14T10:00:00+09:00',
       });
     }
     // 이 테스트가 보지 않는 조회 — 화면은 자기 에러 상태를 그린다.
@@ -782,9 +794,9 @@ class _Harness {
   /// 지금 컨테이너가 들고 있는 기능권한 — 증권 화면은 실패를 그대로 던지는 원본(myFeaturesLoadProvider)을 읽는다.
   MyFeatures? get features => container.read(myFeaturesLoadProvider).value;
 
-  /// 지금 컨테이너가 들고 있는 국내 보유 종목 이름들.
+  /// 지금 컨테이너가 들고 있는 나무 보유 종목 이름들.
   List<String>? get holdingNames => container
-      .read(namuHoldingsProvider('KRW'))
+      .read(securitiesHoldingsProvider(SecuritiesBroker.namu))
       .value
       ?.items
       .map((i) => i.name)

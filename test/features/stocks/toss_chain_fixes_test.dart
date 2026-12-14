@@ -1,4 +1,5 @@
-// 앱 증권 체인 코드 검수(code-i13-app-chain.md) 중 13-1 몫 — 재조회 실패 · 시간 경과 · 백그라운드 · 전일 종가 · 통화 · KeepAlive.
+// 앱 증권 체인 코드 검수(code-i13-app-chain.md) 중 13-1 몫 — 재조회 실패 · 시간 경과 · 백그라운드 · 통화 · KeepAlive.
+// 전일 종가 · 장 상태는 서버가 정한다(`/securities/prices` 의 previousClose · `/securities/market-status`).
 // (사용자 지시: 만들기만 하고 로컬에서 돌리지 않는다 — CI 가 돈다)
 
 import 'package:flutter/material.dart';
@@ -8,10 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/lifecycle/screen_visibility.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/stock_market_label.dart';
 import 'package:groo_damda_app/features/stocks/presentation/market_state.dart';
@@ -21,6 +22,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import '../../support/overrides.dart';
+import '../../support/securities_fixtures.dart';
 
 String _plain(Text w) => (w.data ?? w.textSpan?.toPlainText() ?? '')
     .replaceAll('⁠', '')
@@ -38,80 +40,77 @@ class _Fg extends AppForegroundNotifier {
   void set(bool v) => state = v;
 }
 
-TossCandle _c(String ts, String close) => TossCandle(
-  timestamp: ts,
-  openPrice: close,
-  highPrice: close,
-  lowPrice: close,
-  closePrice: close,
-  volume: '1',
+SecuritiesHoldings _holdings() => holdingsOf(
+  const [],
+  totalKrw: const SecuritiesHoldingSummary(
+    currency: 'KRW',
+    count: 0,
+    purchaseAmount: 1000000,
+    evalAmount: 1200000,
+    profitLoss: 200000,
+    profitRate: 20,
+    dailyProfitLoss: 0,
+    dailyProfitRate: 0,
+  ),
 );
 
-TossHoldings _holdings() => TossHoldings(
-  totalPurchaseAmount: '1000000',
-  marketValueAmount: '1200000',
-  profitLossAmount: '200000',
-  profitLossRate: '20',
-  dailyProfitLossAmount: '0',
-  dailyProfitLossRate: '0',
-  items: const [],
-);
+SecuritiesInstrument _info({String? currency, bool? suspended}) =>
+    SecuritiesInstrument(
+      symbol: 'A1',
+      name: '가',
+      marketCode: currency == 'USD' ? 'NAS' : 'KOSPI',
+      securityType: 'STOCK',
+      currency: currency,
+      tradingSuspended: suspended,
+    );
 
 List<Override> _base({
-  Future<TossHoldings?> Function()? holdings,
-  Future<List<TossPrice>> Function(String)? prices,
-  Future<TossStockInfo?> Function()? info,
-  Future<TossOrderbook?> Function()? orderbook,
+  Future<SecuritiesHoldings> Function()? holdings,
+  Future<List<SecuritiesQuote>> Function(String)? prices,
+  Future<SecuritiesInstrument?> Function()? info,
+  Future<SecuritiesOrderbook?> Function()? orderbook,
   void Function(String)? onCall,
   bool foreground = true,
-  TossKrMarketCalendar? kr,
 }) => [
+  ...securitiesQuietOverrides(),
   appForegroundProvider.overrideWith(() => _Fg(foreground)),
-  tossHoldingsProvider.overrideWith((ref) async {
+  securitiesHoldingsProvider.overrideWith((ref, b) async {
     onCall?.call('holdings');
-    return holdings == null ? null : await holdings();
+    return holdings == null ? emptyHoldings : await holdings();
   }),
-  tossExchangeRateProvider.overrideWith((ref) async {
+  securitiesExchangeRateProvider.overrideWith((ref, b) async {
     onCall?.call('fx');
-    return const TossExchangeRate(rate: '1385.2');
+    return 1385.2;
   }),
   watchGroupsProvider.overrideWith((ref) async => <StockWatchGroup>[]),
-  tossMarketCalendarKrProvider.overrideWith((ref) async {
-    onCall?.call('calendarKr');
-    return kr ?? TossKrMarketCalendar.fromJson(const {});
+  securitiesMarketStatusProvider.overrideWith((ref, k) async {
+    onCall?.call('marketStatus');
+    return const SecuritiesMarketStatus();
   }),
-  tossMarketCalendarUsProvider.overrideWith(
-    (ref) async => TossUsMarketCalendar.fromJson(const {}),
-  ),
   tossIndicatorPricesProvider.overrideWith((ref) async {
     onCall?.call('indicators');
     return const [];
   }),
   tossIndicatorClosesProvider.overrideWith((ref, s) async => const <double>[]),
-  tossPricesProvider.overrideWith((ref, key) async {
+  securitiesPricesProvider.overrideWith((ref, key) async {
     onCall?.call('prices');
-    return prices == null ? <TossPrice>[] : await prices(key);
+    return prices == null ? <SecuritiesQuote>[] : await prices(key.symbols);
   }),
-  prevCloseProvider.overrideWith((ref, s) async => 73500.0),
-  tossOrderbookProvider.overrideWith((ref, s) async {
+  securitiesOrderbookProvider.overrideWith((ref, s) async {
     onCall?.call('orderbook');
     return orderbook == null ? null : await orderbook();
   }),
-  tossTradesProvider.overrideWith((ref, s) async => null),
-  tossCandlesProvider.overrideWith((ref, a) async => null),
-  tossStockInfoProvider.overrideWith(
+  securitiesInstrumentProvider.overrideWith(
     (ref, s) async => info == null ? null : await info(),
   ),
-  tossWarningsProvider.overrideWith((ref, s) async => <TossStockWarning>[]),
-  tossPriceLimitsProvider.overrideWith((ref, s) async => null),
-  tossBuyingPowerProvider.overrideWith(
-    (ref, cur) async => BuyingPower(currency: cur, amount: 1),
+  securitiesCashProvider.overrideWith(
+    (ref, k) async => SecuritiesCash(currency: k.currency, orderable: 1),
   ),
-  tossTodayCandlesProvider.overrideWith((ref, s) async {
+  securitiesDailyCandlesProvider.overrideWith((ref, s) async {
     onCall?.call('today');
-    return null;
+    return const SecuritiesCandlePage(candles: []);
   }),
-  tossInvestorProvider.overrideWith((ref, s) async {
+  securitiesInvestorTradingProvider.overrideWith((ref, s) async {
     onCall?.call('investor');
     return const <InvestorTradingDay>[];
   }),
@@ -145,57 +144,12 @@ Future<void> _run(WidgetTester t, int seconds) async {
 void main() {
   tearDown(() => stocksNow = DateTime.now);
 
-  // ── H6 전일 종가 ─────────────────────────────────────────────────────────
-  group('전일 종가 (H6) — 토스 봉은 최신순', () {
-    test('내림차순(문서대로)이어도 오름차순이어도 같은 값', () {
-      final desc = [
-        _c('2026-10-29T09:00:00+09:00', '75000'),
-        _c('2026-10-28T09:00:00+09:00', '73500'),
-        _c('2026-10-27T09:00:00+09:00', '71000'),
-      ];
-      expect(prevCloseFromCandles(desc, '2026-10-29'), 73500);
-      expect(prevCloseFromCandles(desc.reversed.toList(), '2026-10-29'), 73500);
-    });
-    test('장 시작 전 — 오늘 봉이 아직 없으면 가장 최근 봉이 전일', () {
-      final c = [_c('2026-10-28', '73500'), _c('2026-10-27', '71000')];
-      expect(prevCloseFromCandles(c, '2026-10-29'), 73500);
-    });
-    test('오늘 봉뿐이거나 비었으면 null — 이틀 전 종가를 전일로 읽지 않는다', () {
-      expect(
-        prevCloseFromCandles([_c('2026-10-29', '75000')], '2026-10-29'),
-        isNull,
-      );
-      expect(prevCloseFromCandles(const [], '2026-10-29'), isNull);
-    });
-    test('0 이하 · 못 읽는 종가는 null', () {
-      expect(
-        prevCloseFromCandles([_c('2026-10-28', '0')], '2026-10-29'),
-        isNull,
-      );
-      expect(
-        prevCloseFromCandles([_c('2026-10-28', 'x')], '2026-10-29'),
-        isNull,
-      );
-    });
-    test('오프셋이 붙은 봉은 순간 → 시장 날짜(미국 일봉 +09:00 은 한국 낮이어도 현지는 전날)', () {
-      // 2026-10-29T09:00+09:00 = 현지(동부) 10-28 20:00 → 미국 종목에서 "오늘(10-29)" 이전 봉
-      final c = [_c('2026-10-29T09:00:00+09:00', '241')];
-      expect(prevCloseFromCandles(c, '2026-10-29', symbol: 'AAPL'), 241);
-      expect(prevCloseFromCandles(c, '2026-10-29', symbol: '005930'), isNull);
-    });
-    test('시장의 오늘 — 한국 새벽 3시 미국 종목은 아직 전날(동부), 국내는 한국 날짜', () {
+  group('시장의 오늘 — 오늘 시세의 오늘 봉을 고르는 날짜', () {
+    test('한국 새벽 3시 미국 종목은 아직 전날(동부), 국내는 한국 날짜', () {
       // 2026-10-30 03:00 KST = 2026-10-29 18:00 UTC
       final now = DateTime.utc(2026, 10, 29, 18);
       expect(marketToday('AAPL', now), '2026-10-29');
       expect(marketToday('005930', now), '2026-10-30');
-    });
-    test('미국 장중 한국 0~5시 — 오늘(현지) 봉은 전일이 아니다', () {
-      final desc = [
-        _c('2026-10-29', '231'), // 진행 중인 현지 10-29 봉
-        _c('2026-10-28', '241'),
-      ];
-      final today = marketToday('AAPL', DateTime.utc(2026, 10, 29, 18));
-      expect(prevCloseFromCandles(desc, today), 241);
     });
   });
 
@@ -244,7 +198,7 @@ void main() {
   });
 
   // ── H3 시장 띠가 굳지 않는다 ──────────────────────────────────────────────
-  testWidgets('H3 지수 · 환율은 60초마다, 달력은 5분마다 다시 받는다', (tester) async {
+  testWidgets('H3 지수 · 환율 · 장 상태는 60초마다 다시 받는다', (tester) async {
     _tall(tester);
     final calls = <String, int>{};
     await tester.pumpWidget(
@@ -258,29 +212,8 @@ void main() {
     await _run(tester, 125);
     expect(calls['indicators'], greaterThanOrEqualTo(2));
     expect(calls['fx'], greaterThanOrEqualTo(2));
-    expect(calls['calendarKr'] ?? 0, 0);
-    await _run(tester, 200);
-    expect(calls['calendarKr'], greaterThanOrEqualTo(1));
-  });
-
-  testWidgets('H3 앱을 켜 둔 채 날짜가 바뀌면 달력을 새로 받는다', (tester) async {
-    _tall(tester);
-    final calls = <String, int>{};
-    stocksNow = () => DateTime.utc(2026, 10, 29, 3); // 한국 10-29 12:00
-    final kr = TossKrMarketCalendar.fromJson(const {
-      'today': {'date': '2026-10-29'},
-    });
-    await tester.pumpWidget(
-      _app(
-        const Scaffold(body: TossStocksView()),
-        _base(kr: kr, onCall: (k) => calls[k] = (calls[k] ?? 0) + 1),
-      ),
-    );
-    await _run(tester, 2);
-    calls.clear();
-    stocksNow = () => DateTime.utc(2026, 10, 30, 3); // 다음 날
-    await _run(tester, 35); // 30초 tick
-    expect(calls['calendarKr'], greaterThanOrEqualTo(1));
+    // 국내 · 미국 두 시장 × 두 번 — 장 상태가 처음 값으로 굳지 않는다(앱을 켜 둔 채 날이 바뀌어도 서버가 새로 정한다)
+    expect(calls['marketStatus'], greaterThanOrEqualTo(4));
   });
 
   // ── H4 백그라운드에서는 멈춘다 ───────────────────────────────────────────
@@ -326,7 +259,7 @@ void main() {
     });
 
     testWidgets('M8 응답은 왔는데 값이 없으면 "미지원"', (tester) async {
-      await pump(tester, _base(prices: (_) async => <TossPrice>[]));
+      await pump(tester, _base(prices: (_) async => <SecuritiesQuote>[]));
       expect(_tc('미지원'), findsOneWidget);
     });
 
@@ -335,20 +268,8 @@ void main() {
       expect(_t('정상'), findsNothing);
     });
 
-    testWidgets('M9 미국 종목(koreanMarketDetail 없음)은 거래상태 줄을 뺀다', (tester) async {
-      await pump(
-        tester,
-        _base(
-          info: () async => TossStockInfo.fromJson(const {
-            'symbol': 'A1',
-            'name': 'A',
-            'market': 'NASDAQ',
-            'securityType': 'STOCK',
-            'status': 'NORMAL',
-            'currency': 'USD',
-          }),
-        ),
-      );
+    testWidgets('M9 미국 종목(거래정지 칸 null)은 거래상태 줄을 뺀다', (tester) async {
+      await pump(tester, _base(info: () async => _info(currency: 'USD')));
       expect(_t('정상'), findsNothing);
       expect(_t('거래상태'), findsNothing);
     });
@@ -356,17 +277,7 @@ void main() {
     testWidgets('M9 국내 종목 정보가 있으면 정상 · 거래정지가 보인다', (tester) async {
       await pump(
         tester,
-        _base(
-          info: () async => TossStockInfo.fromJson(const {
-            'symbol': 'A1',
-            'name': '가',
-            'market': 'KOSPI',
-            'securityType': 'STOCK',
-            'status': 'NORMAL',
-            'currency': 'KRW',
-            'koreanMarketDetail': {'krxTradingSuspended': false},
-          }),
-        ),
+        _base(info: () async => _info(currency: 'KRW', suspended: false)),
       );
       expect(_t('정상'), findsOneWidget);
     });
@@ -375,12 +286,10 @@ void main() {
       await pump(
         tester,
         _base(
-          prices: (_) async => [
-            const TossPrice(symbol: 'A1', lastPrice: '190'),
-          ],
-          orderbook: () async => const TossOrderbook(
-            asks: [TossOrderbookEntry(price: '190', volume: '10')],
-            bids: [TossOrderbookEntry(price: '189', volume: '20')],
+          prices: (_) async => [quoteOf('A1', 190, currency: '')],
+          orderbook: () async => const SecuritiesOrderbook(
+            asks: [SecuritiesOrderbookLevel(price: '190', volume: '10')],
+            bids: [SecuritiesOrderbookLevel(price: '189', volume: '20')],
           ),
         ),
       );
@@ -407,15 +316,13 @@ void main() {
       await pump(tester, [
         ..._base(
           onCall: calls.add,
-          prices: (_) async => [
-            const TossPrice(symbol: 'A1', lastPrice: '190'),
-          ],
+          prices: (_) async => [quoteOf('A1', 190, currency: '')],
         ),
-        tossCandlesProvider.overrideWith(
-          (ref, a) async => TossCandlePage(
+        securitiesDailyCandlesProvider.overrideWith(
+          (ref, a) async => SecuritiesCandlePage(
             candles: [
               for (var d = 20; d <= 28; d++)
-                TossCandle(
+                SecuritiesCandle(
                   timestamp: '2026-10-${d}T00:00:00-04:00',
                   openPrice: '1',
                   highPrice: '1',
@@ -438,29 +345,13 @@ void main() {
     testWidgets('M10 시세 응답의 통화(USD)를 쓴다', (tester) async {
       await pump(
         tester,
-        _base(
-          prices: (_) async => [
-            const TossPrice(symbol: 'A1', lastPrice: '189.52', currency: 'USD'),
-          ],
-        ),
+        _base(prices: (_) async => [quoteOf('A1', 189.52, currency: 'USD')]),
       );
       expect(_tc(r'$189.52'), findsWidgets);
     });
 
     testWidgets('M2 키-값 줄은 ds List 높이 그대로(덮어쓴 여백 없음)', (tester) async {
-      await pump(
-        tester,
-        _base(
-          info: () async => TossStockInfo.fromJson(const {
-            'symbol': 'A1',
-            'name': '가',
-            'market': 'KOSPI',
-            'securityType': 'STOCK',
-            'status': 'NORMAL',
-            'currency': 'KRW',
-          }),
-        ),
-      );
+      await pump(tester, _base(info: () async => _info(currency: 'KRW')));
       final items = tester.widgetList<PListItem>(find.byType(PListItem));
       expect(items, isNotEmpty);
       expect(items.every((i) => i.verticalPadding == null), isTrue);
@@ -473,15 +364,15 @@ void main() {
     await tester.pumpWidget(
       _app(const TossStockDetailPage(symbol: 'A1'), [
         ..._base(
-          orderbook: () async => const TossOrderbook(
-            asks: [TossOrderbookEntry(price: '75100', volume: '10')],
-            bids: [TossOrderbookEntry(price: '75000', volume: '20')],
+          orderbook: () async => const SecuritiesOrderbook(
+            asks: [SecuritiesOrderbookLevel(price: '75100', volume: '10')],
+            bids: [SecuritiesOrderbookLevel(price: '75000', volume: '20')],
           ),
         ),
         // 체결이 있어야 체결 탭에 '체결시각' 머리가 선다(없으면 "체결 내역이 없어요")
-        tossTradesProvider.overrideWith(
+        securitiesTradesProvider.overrideWith(
           (ref, s) async => const [
-            TossTrade(price: '75100', volume: '3', timestamp: '10:11:12'),
+            SecuritiesTrade(price: '75100', volume: '3', timestamp: '10:11:12'),
           ],
         ),
       ]),

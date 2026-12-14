@@ -8,6 +8,7 @@ import 'package:groo_damda_app/features/card/application/card_providers.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/memo/application/memo_providers.dart';
 import 'package:groo_damda_app/features/saving_goal/application/saving_goal_providers.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
 import 'package:groo_damda_app/features/stats/application/stats_providers.dart';
 import 'package:groo_damda_app/features/dashboard/application/dashboard_providers.dart';
@@ -163,11 +164,14 @@ void invalidateAssetDetailQueries(
 /// 화면이 안 읽는 provider 도 넣지 않는다. 목록만 길어지고 "갱신하고 있다" 는 착시가
 /// 생겨 정작 빠진 것을 못 찾는다.
 ///
-/// 일부러 뺀 것 셋:
+/// 일부러 뺀 것 넷:
 /// - `investmentValuationMapProvider` — 자산 화면이 **10초 타이머**로 직접 민다.
 ///   60초 시계를 얹어도 늘 방금 받은 상태라 아무 일도 안 일어난다
 /// - `unreadCountProvider` — 탭이 아니라 셸 헤더(종 배지)가 읽고,
 ///   알림 폴러가 30초마다 새 알림을 보면 스스로 비운다
+/// - 증권 조회(`securities_providers.dart` — 시세 · 보유 · 예수금 · 호가 · 체결 · 장 상태 · 환율 · 캔들) — 증권 화면이
+///   **자기 박자**(타이머 · 앱 복귀 · 진입 때 서버 `asOf`)로 다시 받는다. 60초 시계를 얹으면 그 박자와 겹쳐 같은 조회가
+///   두 번 나간다(나무는 상류 유량 제한이 있다). 주기 없이 한 번 읽는 종목 정보만 [invalidateKeepAliveProviders] 가 비운다
 /// - `myFeaturesProvider`(전체 탭의 증권 메뉴 노출) — 이 provider 는 실패를
 ///   `MyFeatures.empty` 로 삼킨다. 자주 비울수록 **한 번의 네트워크 실패로 결제한
 ///   기능이 메뉴에서 사라질** 확률만 오른다. 구독은 앱 안에서 바뀌면 그 화면이 비운다
@@ -255,6 +259,9 @@ void invalidateKeepAliveProviders(WidgetRef ref) {
   // 자산 상세(탭이 아니라 자산 탭에서 여는 화면)의 자산별 조회 — 거래 기록 · 잔액 추이 · 최근 내역 · 카드 청구 · 실적.
   // 다른 기기에서 바꿨으면 복귀할 때 바뀌어야 한다. 안 읽히고 있으면 no-op 이다.
   invalidateAssetDetailQueries(ref.invalidate);
+  // 증권 종목 정보(이름 · 시장 · 상장일 · 거래정지 · 경고) — 증권 화면이 주기 없이 한 번 읽는다(서버가 6시간 기억한다).
+  // 거래정지 · 경고가 바뀌었으면 복귀할 때 바뀌어야 한다. 안 읽히고 있으면 no-op 이다.
+  ref.invalidate(securitiesInstrumentProvider);
   // 탭이 읽는 것은 전부 시각을 본다 — 진입 갱신과 **같은 함수·같은 목록**이다.
   _invalidateStale(ref, ServerQuery.values);
   // 새 버전 확인도 여기 태운다 — 예전엔 앱을 켤 때 한 번뿐이라, 오래 띄워 둔 앱은

@@ -9,11 +9,10 @@ import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_parts.dart';
 import 'package:groo_damda_app/features/stocks/application/live_prices.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_model.dart';
-import 'package:groo_damda_app/features/stocks/application/namu_providers.dart';
+import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
+import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
-import 'package:groo_damda_app/features/stocks/data/namu_repository.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/namu_stocks_view.dart';
@@ -26,6 +25,7 @@ import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/securities_fixtures.dart';
 
 const _fail = '시세를 불러오지 못했어요';
 const _staleBody = '보이는 값은 마지막으로 받은 시세예요.';
@@ -36,32 +36,27 @@ final _band = find.byKey(const ValueKey('stocks-price-failure'));
 /// 받아 둔 값이 보이는 채 실패 — 섹션 머리 아래 Callout critical · actionable(디자인시스템 판단).
 final _stale = find.byKey(const ValueKey('stocks-price-stale'));
 
-final _holdings = TossHoldings(
-  totalPurchaseAmount: '1500000',
-  marketValueAmount: '1834567',
-  profitLossAmount: '334567',
-  profitLossRate: '22.31',
-  dailyProfitLossAmount: '-1234',
-  dailyProfitLossRate: '-0.67',
-  items: const [
-    TossHoldingsItem(
-      symbol: 'A100',
+final _holdings = holdingsOf(
+  [
+    holdingOf(
+      'A100',
       name: '가람전자',
-      marketCountry: 'KR',
-      currency: 'KRW',
-      quantity: '3',
-      lastPrice: '70000',
-      averagePurchasePrice: '60000',
-      marketValueAmount: '210000',
-      profitLossAmount: '30000',
-      profitLossRate: '16.6',
-      dailyProfitLossAmount: '0',
-      dailyProfitLossRate: '0',
-      purchaseAmount: '180000',
-      commission: '0',
-      tax: '0',
+      quantity: 3,
+      eval: 210000,
+      pnl: 30000,
+      rate: 16.6,
     ),
   ],
+  totalKrw: const SecuritiesHoldingSummary(
+    currency: 'KRW',
+    count: 1,
+    purchaseAmount: 1500000,
+    evalAmount: 1834567,
+    profitLoss: 334567,
+    profitRate: 22.31,
+    dailyProfitLoss: -1234,
+    dailyProfitRate: -0.67,
+  ),
 );
 
 final _group = StockWatchGroup(
@@ -100,21 +95,21 @@ Future<_Toss> _pumpToss(WidgetTester tester, {_Toss? state}) async {
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
-        tossHoldingsProvider.overrideWith(
-          (ref) async => s.holdingsFail ? throw StateError('x') : _holdings,
+        ...securitiesQuietOverrides(
+          skip: {
+            securitiesHoldingsProvider,
+            securitiesExchangeRateProvider,
+            securitiesPricesProvider,
+            securitiesCashProvider,
+          },
         ),
-        tossExchangeRateProvider.overrideWith(
-          (ref) async => s.fxFail
-              ? throw StateError('x')
-              : const TossExchangeRate(rate: '1385.2'),
+        securitiesHoldingsProvider.overrideWith(
+          (ref, b) async => s.holdingsFail ? throw StateError('x') : _holdings,
+        ),
+        securitiesExchangeRateProvider.overrideWith(
+          (ref, b) async => s.fxFail ? throw StateError('x') : 1385.2,
         ),
         watchGroupsProvider.overrideWith((ref) async => [_group]),
-        tossMarketCalendarKrProvider.overrideWith(
-          (ref) async => TossKrMarketCalendar.fromJson(const {}),
-        ),
-        tossMarketCalendarUsProvider.overrideWith(
-          (ref) async => TossUsMarketCalendar.fromJson(const {}),
-        ),
         tossIndicatorPricesProvider.overrideWith(
           (ref) async => const [
             TossIndicatorPrice(symbol: 'KOSPI', lastPrice: '2650.5'),
@@ -123,17 +118,18 @@ Future<_Toss> _pumpToss(WidgetTester tester, {_Toss? state}) async {
         tossIndicatorClosesProvider.overrideWith(
           (ref, symbol) async => const [100.0],
         ),
-        tossPricesProvider.overrideWith(
+        securitiesPricesProvider.overrideWith(
           (ref, key) async => s.pricesFail
               ? throw StateError('x')
               : [
-                  for (final sym in key.split(',').where((e) => e.isNotEmpty))
-                    TossPrice(symbol: sym, lastPrice: '70000'),
+                  for (final sym
+                      in key.symbols.split(',').where((e) => e.isNotEmpty))
+                    quoteOf(sym, 70000, previousClose: 69000),
                 ],
         ),
-        prevCloseProvider.overrideWith((ref, sym) async => 69000.0),
-        tossBuyingPowerProvider.overrideWith(
-          (ref, cur) async => BuyingPower(currency: cur, amount: 1000),
+        securitiesCashProvider.overrideWith(
+          (ref, k) async =>
+              SecuritiesCash(currency: k.currency, orderable: 1000),
         ),
       ],
       child: MaterialApp(
@@ -167,24 +163,10 @@ Finder _chip(String s) => find.byWidgetPredicate(
   (w) => w.runtimeType.toString() == 'ChipVisual' && (w as dynamic).label == s,
 );
 
-NamuHoldings _namu(String currency) => NamuHoldings(
-  accountNo: 'a',
-  currency: currency,
-  totalEvalAmount: '0',
-  totalProfitLoss: '0',
-  profitRate: '0',
-  items: [
-    NamuHoldingItem(
-      symbol: '${currency}1',
-      name: '${currency}1',
-      quantity: '2',
-      avgPrice: '10',
-      currentPrice: '12',
-      evalAmount: currency == 'KRW' ? '1200000' : '5000',
-      profitLoss: '0',
-    ),
-  ],
-);
+final _namu = holdingsOf([
+  holdingOf('KRW1', quantity: 2, eval: 1200000),
+  holdingOf('USD1', currency: 'USD', quantity: 2, eval: 5000),
+], fx: 1400);
 
 void main() {
   group('토스 목록', () {
@@ -196,7 +178,7 @@ void main() {
       final stat = find.byKey(const ValueKey('card-stat-value'));
       final before = plainOf(tester.widget<Text>(stat).data ?? '');
       s.holdingsFail = true;
-      s.container.invalidate(tossHoldingsProvider);
+      s.container.invalidate(securitiesHoldingsProvider);
       await _settle(tester);
       expect(findText('가람전자'), findsOneWidget, reason: '보유 탭 줄도 보인다');
       expect(
@@ -218,7 +200,7 @@ void main() {
       expect(find.byType(PSnackbarHost), findsOneWidget);
       expect(findText('새로 고치지 못했어요.'), findsNothing, reason: '스낵바는 쓰지 않는다');
       s.holdingsFail = false;
-      s.container.invalidate(tossHoldingsProvider);
+      s.container.invalidate(securitiesHoldingsProvider);
       await _settle(tester);
       expect(_stale, findsNothing, reason: '다음 받기가 성공하면 저절로 걷힌다');
     });
@@ -249,18 +231,27 @@ void main() {
   });
 
   group('나무 내 투자', () {
-    Future<void> pumpBand(
-      WidgetTester tester, {
-      required AsyncValue<NamuHoldings> krw,
-      required AsyncValue<NamuHoldings> usd,
-    }) async {
+    /// 나무 보유를 바깥에서 실패시킨다 — 받아 둔 값이 있는 채 다시 받기 실패를 본다.
+    var fail = false;
+    late ProviderContainer container;
+
+    Future<void> pumpBand(WidgetTester tester) async {
+      fail = false;
       tester.view.physicalSize = const Size(390 * 2, 1600 * 2);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         ProviderScope(
           retry: (_, _) => null,
-          overrides: [namuUsdDepositProvider.overrideWith((ref) async => null)],
+          overrides: [
+            ...securitiesQuietOverrides(
+              fx: 1400,
+              skip: {securitiesHoldingsProvider},
+            ),
+            securitiesHoldingsProvider.overrideWith(
+              (ref, b) async => fail ? throw StateError('x') : _namu,
+            ),
+          ],
           child: MaterialApp(
             theme: GrooTheme.light(),
             locale: const Locale('ko'),
@@ -268,40 +259,41 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: SingleChildScrollView(
-                child: NamuInvestBand(
-                  krwAsync: krw,
-                  usdAsync: usd,
-                  view: mergeNamuHoldings(krw.value, usd.value, 1400),
-                  loading: false,
-                  failed: false,
-                  masked: false,
-                  onRetry: () {},
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    container = ProviderScope.containerOf(context);
+                    final async = ref.watch(namuHoldings);
+                    return NamuInvestBand(
+                      holdingsAsync: async,
+                      view: holdingsViewOf(async.value, 1400),
+                      loading: false,
+                      failed: false,
+                      masked: false,
+                      onRetry: () {},
+                    );
+                  },
                 ),
               ),
             ),
           ),
         ),
       );
-      await tester.pump();
+      await _settle(tester);
     }
 
-    testWidgets('한쪽 통화를 못 받으면 그 통화가 조용히 빠지지 않고 띠 한 줄', (tester) async {
-      await pumpBand(
-        tester,
-        krw: AsyncData(_namu('KRW')),
-        usd: AsyncError(StateError('x'), StackTrace.empty),
-      );
-      // 남은 통화가 보인다 — 섹션 맨 위 Callout 하나
+    testWidgets('받아 둔 보유를 다시 받지 못하면 숫자는 두고 띠 한 줄', (tester) async {
+      await pumpBand(tester);
+      expect(_stale, findsNothing);
+      fail = true;
+      container.invalidate(namuHoldings);
+      await _settle(tester);
+      // 옛 값이 보인다 — 섹션 맨 위 Callout 하나
       expect(_stale, findsOneWidget);
       expect(findTextContaining(_fail), findsOneWidget);
     });
 
-    testWidgets('두 통화 모두 받았으면 띠 없음', (tester) async {
-      await pumpBand(
-        tester,
-        krw: AsyncData(_namu('KRW')),
-        usd: AsyncData(_namu('USD')),
-      );
+    testWidgets('받았으면 띠 없음', (tester) async {
+      await pumpBand(tester);
       expect(_stale, findsNothing);
       expect(_band, findsNothing);
     });

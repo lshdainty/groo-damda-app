@@ -83,7 +83,7 @@ import 'package:groo_damda_app/features/expense/presentation/transfer_detail_she
 import 'package:groo_damda_app/features/expense/presentation/widgets/expense_row.dart';
 import 'package:groo_damda_app/features/expense/presentation/widgets/transfer_row.dart';
 import 'package:groo_damda_app/features/stocks/application/live_prices.dart';
-import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 
 /// 자산 상세 페이지로 간다(I-17 36) — 주소 `/asset/:id`. 라우터 밖(테스트 등)이면 같은 화면을 Navigator 로 연다.
@@ -1200,7 +1200,7 @@ class _HoldingRow extends ConsumerWidget {
   final AssetHolding holding;
   final bool masked;
   final double? unitKrw; // 연동 1주 KRW 환산가 (미확보 시 null)
-  final BrokerQuote? rawPrice; // 표시용 원통화 현재가
+  final SecuritiesQuote? rawPrice; // 표시용 원통화 현재가
   /// 전일 종가의 KRW 환산가 — 등락 표시 전용. 부모가 livePricesProvider 에서 받아 넘긴다.
   /// 행에서 직접 캔들을 부르면 나무 사용자에게 종목 수만큼 403 이 나간다.
   final double? prevUnitKrw;
@@ -1209,7 +1209,7 @@ class _HoldingRow extends ConsumerWidget {
   final ValueChanged<String>? onTrade;
 
   /// 통화를 하나로 가정하지 않는다 — 나무를 붙이며 JPY·HKD·CNY 가 들어왔다.
-  String _fmtRawPrice(BrokerQuote p) {
+  String _fmtRawPrice(SecuritiesQuote p) {
     final cur = p.currency.toUpperCase();
     if (cur == 'KRW') return krwSigned(p.price.round(), false, unit: true);
     if (cur == 'USD') return '\$${p.price.toStringAsFixed(2)}';

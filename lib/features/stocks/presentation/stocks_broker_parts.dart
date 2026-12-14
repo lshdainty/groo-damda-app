@@ -1,4 +1,4 @@
-/// 증권사 공통 맞춤 구역(I-13b 13b-1) — 오늘 시세 · 투자자별 매매동향 · 나무 장 상태 글.
+/// 증권사 공통 맞춤 구역(I-13b 13b-1) — 오늘 시세 · 투자자별 매매동향 · 주문 가능 금액 줄 · 장 상태 줄.
 /// 토스 · 나무 상세가 같은 부품을 쓴다. 값 없는 줄은 그리지 않고, 줄이 하나도 없으면 띠를 그리지 않는다.
 library;
 
@@ -8,8 +8,7 @@ import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
-import 'package:groo_damda_app/features/stocks/data/broker_detail_dto.dart';
-import 'package:groo_damda_app/features/stocks/presentation/market_state.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/stocks_parts.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
@@ -359,36 +358,6 @@ class StocksInvestorBand extends StatelessWidget {
   }
 }
 
-/// 나무 `marketState` → 시장 띠 글. 모르는 값은 null(그 시장 항목을 그리지 않는다).
-/// `REGULAR` 는 "장중 · {지금}" — 보이는 시각은 토스 장 상태 줄과 같이 모두 한국 시각이다(13-1). 열려 있는 것은 정규장뿐이다.
-({bool open, String text})? namuMarketStateText(
-  AppLocalizations l,
-  String? state,
-) {
-  switch (state) {
-    case 'REGULAR':
-      return (
-        open: true,
-        text: l.stocksMarketTrading(timeOfDay12(stocksKstNow())),
-      );
-    case 'PRE':
-      return (open: false, text: l.stocksMarketPre);
-    case 'AFTER':
-      return (open: false, text: l.stocksMarketAfter);
-    case 'DAYTIME':
-      return (open: false, text: l.stocksMarketDaytime);
-    case 'SINGLE_PRICE':
-      return (open: false, text: l.stocksMarketSinglePrice);
-    case 'HALTED':
-      return (open: false, text: l.stocksMarketHalted);
-    case 'BEFORE_OPEN':
-      return (open: false, text: l.stocksMarketBeforeOpen);
-    case 'CLOSED':
-      return (open: false, text: l.stocksMarketClosed);
-  }
-  return null;
-}
-
 /// 주문 가능 금액 줄 — 값이 null 이면 호출부가 줄을 안 만든다. 불러오는 중이면 Skeleton(0 ~ 1초 빈 자리), 실패면 이름만 두고 값
 /// 자리를 비운다("—" 를 두지 않는다 — content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다").
 /// 실패를 먼저 본다 — 실패 뒤 다시 받는 동안(Riverpod 3 은 오류를 든 채 로딩)에도 스켈레톤으로 돌아가지 않는다.
@@ -434,51 +403,56 @@ class StocksMarketStatusLine extends StatelessWidget {
   const StocksMarketStatusLine({super.key, required this.markets});
   final List<({String name, bool open, String detail})> markets;
 
+  /// 항목 하나 — "● 국내 장중 · 오후 1:05". 받는 중인 칸을 Skeleton 으로 섞어 그리는 자리(토스 시장 띠)도 이걸 쓴다.
+  static Widget item(
+    BuildContext context,
+    ({String name, bool open, String detail}) m,
+  ) {
+    final c = context.colors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: m.open ? c.fgPositive : c.strokeNeutralSolid,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: m.name,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: c.fgNeutral,
+                  ),
+                ),
+                TextSpan(text: ' ${m.detail}'),
+              ],
+            ),
+            style: PTypography.t4.copyWith(
+              color: c.fgNeutralSubtle,
+              fontFeatures: kStocksTnum,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PSpacing.x6),
       child: Wrap(
         spacing: PSpacing.x4,
         runSpacing: 4,
-        children: [
-          for (final m in markets)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: m.open ? c.fgPositive : c.strokeNeutralSolid,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: m.name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: c.fgNeutral,
-                          ),
-                        ),
-                        TextSpan(text: ' ${m.detail}'),
-                      ],
-                    ),
-                    style: PTypography.t4.copyWith(
-                      color: c.fgNeutralSubtle,
-                      fontFeatures: kStocksTnum,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-        ],
+        children: [for (final m in markets) item(context, m)],
       ),
     );
   }

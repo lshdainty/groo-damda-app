@@ -26,6 +26,7 @@ import 'package:groo_damda_app/features/asset/presentation/asset_form_sheet.dart
 import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
 import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
@@ -84,10 +85,13 @@ class _Prices extends SecuritiesRepository {
   final Map<String, double> prices;
 
   @override
-  Future<List<BrokerQuote>> getPrices(List<String> symbols) async => [
+  Future<List<SecuritiesQuote>> getPrices(
+    List<String> symbols, {
+    SecuritiesBroker? broker,
+  }) async => [
     for (final s in symbols)
       if (prices[s] != null)
-        BrokerQuote(
+        SecuritiesQuote(
           symbol: s,
           price: prices[s]!,
           currency: 'KRW',
@@ -99,6 +103,7 @@ class _Prices extends SecuritiesRepository {
   Future<double?> getExchangeRate({
     String base = 'USD',
     String quote = 'KRW',
+    SecuritiesBroker? broker,
   }) async => null;
 }
 

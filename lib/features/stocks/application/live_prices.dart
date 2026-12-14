@@ -6,32 +6,26 @@
 /// - 원화 환산이 "KRW 아니면 USD" 였다. 토스 시절엔 통화가 둘뿐이라 맞았지만 나무를 붙이며
 ///   JPY·HKD·CNY 가 들어와, 엔화 종목에 달러 환율을 곱하면 평가액이 백 배 넘게 부푼다.
 ///
-/// 그래서 **통화별 환율**과 **전일 종가 조달**을 여기 한 곳에 둔다.
+/// 그래서 **통화별 환율**을 여기 한 곳에 둔다. 전일 종가는 시세 응답에 딸려 온다 — 토스도 서버가 채운다.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:groo_damda_app/features/stocks/application/securities_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/securities_retry.dart';
-import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
-import 'package:groo_damda_app/features/stocks/data/securities_repository.dart';
-import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 
 /// 환산이 끝난 시세 묶음. 화면은 여기서만 값을 꺼낸다.
 class LivePrices {
-  const LivePrices._(this._quotes, this._rates, this._prevCloses);
+  const LivePrices._(this._quotes, this._rates);
 
-  const LivePrices.empty()
-    : _quotes = const {},
-      _rates = const {},
-      _prevCloses = const {};
+  const LivePrices.empty() : _quotes = const {}, _rates = const {};
 
-  final Map<String, BrokerQuote> _quotes;
+  final Map<String, SecuritiesQuote> _quotes;
   final Map<String, double> _rates;
-  final Map<String, double> _prevCloses;
 
   /// 원표기 견적 — 통화 기호를 붙여 보여줄 때 쓴다. 환산은 [unitKrw] 를 써라.
-  BrokerQuote? quoteOf(String symbol) => _quotes[symbol];
+  SecuritiesQuote? quoteOf(String symbol) => _quotes[symbol];
 
   /// 1주 원화 환산가. 시세·환율 미확보면 null — 호출부가 그 자산 평가를 접는다.
   double? unitKrw(String symbol) {
@@ -43,7 +37,7 @@ class LivePrices {
   double? prevUnitKrw(String symbol) {
     final q = _quotes[symbol];
     if (q == null) return null;
-    final prev = q.previousClose ?? _prevCloses[symbol];
+    final prev = q.previousClose;
     if (prev == null || prev <= 0) return null;
     return _toKrw(prev, q.currency);
   }
@@ -94,22 +88,7 @@ final livePricesProvider = FutureProvider.family<LivePrices, String>((
     }
   }
 
-  // 전일 종가는 증권사마다 사정이 다르다. 나무는 시세 응답에 딸려 오고, 토스는 캔들을
-  // 종목마다 따로 받아야 한다 — 그래서 기본 소스가 토스일 때만 캔들을 부른다.
-  // 나무 사용자가 부르면 토스 크리덴셜이 없어 종목 수만큼 403 이 나간다.
-  final prevCloses = <String, double>{};
-  final primary = ref.watch(myFeaturesProvider).asData?.value.primaryBroker;
-  if (primary == 'TOSS') {
-    for (final s in symbols) {
-      if (bySymbol[s]?.previousClose != null) continue;
-      try {
-        final prev = await ref.watch(prevCloseProvider(s).future);
-        if (prev != null && prev > 0) prevCloses[s] = prev;
-      } catch (_) {}
-    }
-  }
-
-  return LivePrices._(bySymbol, rates, prevCloses);
+  return LivePrices._(bySymbol, rates);
 }, retry: securitiesNoRetry);
 
 /// 심볼 집합을 provider 키로 쓸 문자열로. 정렬해 같은 집합이 같은 키가 되게 한다.

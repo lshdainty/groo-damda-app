@@ -22,9 +22,10 @@ import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 ///
 /// **탭 하나가 그 증권사 한 벌이다.** 호가·체결·오늘 시세·투자자별·장 상태·주문 가능 금액은 두 증권사가
 /// 같은 띠 틀로 보여 주고, 토스만(지수·순위·수수료율)·나무만(채권·금현물 등)은 그 증권사 본문에만 둔다.
-/// 데이터는 그 탭의 증권사 경로(`/toss/**` · `/namu/**`)로 부른다.
+/// 데이터는 증권사 무관 공통 경로(`/securities/**`)를 **그 탭의 증권사**(`broker`)로 부른다 — 두 탭이 같은 모양을 받는다.
+/// 토스에만 있는 랭킹 · 시장 지표만 `/toss/**` 다.
 ///
-/// 가계부 자산은 반대다 — 필요한 게 시세뿐이라 사용자가 고른 기본 소스 하나로 통합돼 있다.
+/// 가계부 자산은 증권사를 넘기지 않는다 — 필요한 게 시세뿐이라 서버가 사용자가 고른 기본 소스로 고른다.
 class StocksScreen extends ConsumerStatefulWidget {
   const StocksScreen({super.key});
 

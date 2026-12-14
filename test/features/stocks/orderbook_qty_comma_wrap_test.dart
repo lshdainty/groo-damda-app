@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
-import 'package:groo_damda_app/features/stocks/data/toss_dto.dart';
+import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
@@ -29,9 +29,9 @@ void main() {
     tester.view.physicalSize = const Size(360, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    const book = TossOrderbook(
-      asks: [TossOrderbookEntry(price: '70500', volume: '12345678')],
-      bids: [TossOrderbookEntry(price: '70400', volume: '1234567')],
+    const book = SecuritiesOrderbook(
+      asks: [SecuritiesOrderbookLevel(price: '70500', volume: '12345678')],
+      bids: [SecuritiesOrderbookLevel(price: '70400', volume: '1234567')],
     );
     await tester.pumpWidget(
       MaterialApp(
