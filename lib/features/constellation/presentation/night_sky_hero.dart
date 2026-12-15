@@ -142,6 +142,7 @@ class NightSkyHero extends StatelessWidget {
                                   children: [
                                     Text(
                                       keepAll(l.constHeroTodayTarget),
+                                      semanticsLabel: l.constHeroTodayTarget,
                                       style: smallStyle,
                                     ),
                                     const SizedBox(height: PSpacing.x0_5),
@@ -156,6 +157,9 @@ class NightSkyHero extends StatelessWidget {
                                                     )
                                                   : name,
                                             ),
+                                            semanticsLabel: done
+                                                ? l.constHeroCollectedBang(name)
+                                                : name,
                                           ),
                                           // 이름 뒤 › — 마지막 글자와 한 묶음(U+2060), 크기는 글자 배율과 상관없이 20(WidgetSpan 이
                                           // 자식을 배율만큼 한 번 더 키우므로 나눠 둔다). 카드가 눌린다는 표시(그림 P2).
@@ -211,7 +215,11 @@ class NightSkyHero extends StatelessWidget {
                           ),
                           const Spacer(),
                           const SizedBox(height: PSpacing.x4),
-                          Text(keepAll(caption), style: smallStyle),
+                          Text(
+                            keepAll(caption),
+                            semanticsLabel: caption,
+                            style: smallStyle,
+                          ),
                           const SizedBox(height: PSpacing.x2),
                           Wrap(
                             spacing: PSpacing.x3,
@@ -265,7 +273,9 @@ class _Meta extends StatelessWidget {
           child: Icon(icon, size: PSpacing.x3_5, color: style.color),
         ),
         const SizedBox(width: PSpacing.x1),
-        Flexible(child: Text(keepAll(text), style: style)),
+        Flexible(
+          child: Text(keepAll(text), semanticsLabel: text, style: style),
+        ),
       ],
     );
   }

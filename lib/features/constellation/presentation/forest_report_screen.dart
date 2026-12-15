@@ -498,6 +498,7 @@ class _SectionHead extends StatelessWidget {
             headingLevel: 2,
             child: Text(
               keepAll(title),
+              semanticsLabel: title,
               style: PTypography.t5.copyWith(
                 color: c.fgNeutral,
                 fontWeight: FontWeight.w700,
@@ -707,6 +708,7 @@ class _Body extends StatelessWidget {
               padding: pad.copyWith(top: PSpacing.x2),
               child: Text(
                 keepAll(l.frpMissedAllDone),
+                semanticsLabel: l.frpMissedAllDone,
                 style: PTypography.t4.copyWith(color: c.fgNeutralMuted),
               ),
             )
@@ -769,6 +771,11 @@ class _ResultLine extends StatelessWidget {
             today.goal,
           ),
         ),
+        semanticsLabel: l.frpObsToday(
+          constellationName(today.constellation),
+          today.points > today.goal ? today.goal : today.points,
+          today.goal,
+        ),
         style: valueStyle,
       );
     } else if (selEntry != null) {
@@ -791,6 +798,9 @@ class _ResultLine extends StatelessWidget {
               keepAll(
                 l.frpObsCollected(constellationName(selEntry!.constellation)),
               ),
+              semanticsLabel: l.frpObsCollected(
+                constellationName(selEntry!.constellation),
+              ),
               style: valueStyle,
             ),
           ),
@@ -804,6 +814,9 @@ class _ResultLine extends StatelessWidget {
               ? (selSky!.guardUsed ? l.frpObsWitheredGuard : l.frpObsWithered)
               : l.frpObsRest,
         ),
+        semanticsLabel: withered
+            ? (selSky!.guardUsed ? l.frpObsWitheredGuard : l.frpObsWithered)
+            : l.frpObsRest,
         style: valueStyle.copyWith(color: c.fgNeutralSubtle),
       );
     }
@@ -930,6 +943,7 @@ class _Metric extends StatelessWidget {
       children: [
         Text(
           keepAll(label),
+          semanticsLabel: label,
           style: PTypography.t3.copyWith(
             color: c.fgNeutralSubtle,
             fontWeight: FontWeight.w500,
@@ -986,6 +1000,7 @@ class _Legend extends StatelessWidget {
         Flexible(
           child: Text(
             keepAll(label),
+            semanticsLabel: label,
             style: PTypography.t4.copyWith(color: c.fgNeutral),
           ),
         ),

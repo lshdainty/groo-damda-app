@@ -866,6 +866,7 @@ Widget _tradeRow(
     onTap: onTap,
     suffix: Text(
       masked ? kHideMask : keepAllAmount(krwWithUnit(tr.amount ?? 0)),
+      semanticsLabel: masked ? kHideMask : krwWithUnit(tr.amount ?? 0),
       textAlign: TextAlign.end,
       style: PTypography.t5.copyWith(
         color: c.fgNeutral,
@@ -1289,6 +1290,7 @@ class _HoldingRow extends ConsumerWidget {
           children: [
             Text(
               value != null ? keepAllAmount(won(value)) : '—',
+              semanticsLabel: value != null ? won(value) : '—',
               textAlign: TextAlign.end,
               style: PTypography.t5.copyWith(
                 color: c.fgNeutral,
@@ -1443,6 +1445,7 @@ class _HeroCard extends StatelessWidget {
           // 금액 R13 — t9 24/32 · 700 · 고정폭 · 원까지 · 빼기 U+2212. 한 줄에 못 들어가면 쉼표 뒤에서만 줄을 바꾼다.
           Text(
             amountText,
+            semanticsLabel: masked ? kHideMask : krwWithUnit(heroBalance),
             style: PTypography.t9.copyWith(
               color: c.fgNeutral,
               fontWeight: FontWeight.w700,
@@ -1459,6 +1462,9 @@ class _HeroCard extends StatelessWidget {
                     : keepAllAmount(
                         foreignText(asset.cashBalance ?? rawBalance),
                       ),
+                semanticsLabel: masked
+                    ? kHideMask
+                    : foreignText(asset.cashBalance ?? rawBalance),
                 style: PTypography.t3.copyWith(
                   color: c.fgNeutralSubtle,
                   fontWeight: FontWeight.w500,
@@ -2611,6 +2617,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
           ),
           suffix: Text(
             masked ? kHideMask : keepAllAmount(won(due.amount)),
+            semanticsLabel: masked ? kHideMask : won(due.amount),
             textAlign: TextAlign.end,
             style: PTypography.t5.copyWith(
               color: c.fgNeutral,
@@ -2740,6 +2747,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
                   title: l.assetLumpSumLabel,
                   suffix: Text(
                     keepAllAmount(won(st.lumpSumAmount!)),
+                    semanticsLabel: won(st.lumpSumAmount!),
                     textAlign: TextAlign.end,
                     style: PTypography.t5.copyWith(
                       color: c.fgNeutralMuted,
@@ -2754,6 +2762,9 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
                     masked
                         ? kHideMask
                         : keepAllAmount('$kMinus${won(st.alreadyPaidAmount!)}'),
+                    semanticsLabel: masked
+                        ? kHideMask
+                        : '$kMinus${won(st.alreadyPaidAmount!)}',
                     textAlign: TextAlign.end,
                     style: PTypography.t5.copyWith(
                       color: c.fgNeutralMuted,

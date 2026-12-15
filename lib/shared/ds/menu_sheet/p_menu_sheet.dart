@@ -171,6 +171,7 @@ class PMenuSheetContent extends StatelessWidget {
                   ExcludeSemantics(
                     child: Text(
                       keepAll(title!),
+                      semanticsLabel: title!,
                       key: const ValueKey('p-menu-sheet-title'),
                       textAlign: TextAlign.center,
                       style: PTypography.t6.copyWith(

@@ -320,14 +320,15 @@ String deltaSentence(
   String? text, {
   AppLocalizations? l10n,
 }) {
-  final base = (text ?? '').trim();
+  // 호출처가 keepAll · keepAllAmount 를 건 값을 넘겨도 읽는 문장에는 이음 문자가 들지 않는다
+  final base = withoutJoiners(text ?? '').trim();
   if (direction == PDeltaDirection.flat) {
     return [
       base,
       l10n?.dsDeltaNoChangeSentence ?? '변화가 없어요',
     ].where((s) => s.isNotEmpty).join(' ');
   }
-  final amount = unsignedDelta(value ?? '').trim();
+  final amount = unsignedDelta(withoutJoiners(value ?? '')).trim();
   return [
     base,
     amount,
@@ -392,6 +393,7 @@ class PDelta extends StatelessWidget {
         children: [
           Text(
             keepAll(shown),
+            semanticsLabel: shown,
             key: const ValueKey('delta-value'),
             style: PTypography.t3.copyWith(
               color: tone,
@@ -405,6 +407,7 @@ class PDelta extends StatelessWidget {
               text!.isNotEmpty)
             Text(
               keepAll(text!),
+              semanticsLabel: text!,
               key: const ValueKey('delta-text'),
               style: PTypography.t3.copyWith(
                 color: hero ? c.staticWhite : c.fgNeutralSubtle,

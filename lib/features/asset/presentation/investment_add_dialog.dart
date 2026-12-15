@@ -1006,6 +1006,9 @@ class _HoldingsEditor extends StatelessWidget {
               ? l.assetHoldingsSummaryUnknown(rows.length)
               : l.assetHoldingsSummary(rows.length, krwWithUnit(total + fxKrw)),
         ),
+        semanticsLabel: totalUnknown
+            ? l.assetHoldingsSummaryUnknown(rows.length)
+            : l.assetHoldingsSummary(rows.length, krwWithUnit(total + fxKrw)),
         textAlign: TextAlign.end,
         // 머리 값 글 — slider.yaml headerValue(t5 · 700 · fg-neutral · 고른 숫자 모양)
         style: PTypography.t5.copyWith(
@@ -1071,6 +1074,13 @@ class _HoldingsEditor extends StatelessWidget {
                       ? l.assetHoldingsEmptyGold
                       : l.assetHoldingsEmptyManual,
                 ),
+                semanticsLabel: allowStock
+                    ? l.assetHoldingsEmptyEdit
+                    // 금만 담는 기관(상품거래소) — 금은 상품을 고르면 시세로 평가한다
+                    : manualAddTypes.length == 1 &&
+                          manualAddTypes.single == AssetHoldingType.gold
+                    ? l.assetHoldingsEmptyGold
+                    : l.assetHoldingsEmptyManual,
                 style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
               ),
             )
@@ -1498,6 +1508,7 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
                             children: [
                               Text(
                                 keepAll(name),
+                                semanticsLabel: name,
                                 style: PTypography.t5.copyWith(
                                   color: c.fgNeutral,
                                   fontWeight: FontWeight.w500,
@@ -1524,6 +1535,18 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
                                       )
                                     : l.assetHoldingLinkedBadge,
                               ),
+                            ),
+                            semanticsLabel: withStockCode(
+                              h.codeSub,
+                              widget.unitKrw != null
+                                  ? l.assetHoldingLinkedSub(
+                                      krwSigned(
+                                        widget.unitKrw!.round(),
+                                        false,
+                                        unit: true,
+                                      ),
+                                    )
+                                  : l.assetHoldingLinkedBadge,
                             ),
                             style: PTypography.t3.copyWith(
                               color: c.fgNeutralSubtle,

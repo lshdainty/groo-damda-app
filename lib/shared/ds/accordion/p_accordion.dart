@@ -391,6 +391,7 @@ class PAccordionPlainItem extends StatelessWidget {
                     children: [
                       Text(
                         keepAll(title),
+                        semanticsLabel: title,
                         key: const ValueKey('pdisc-title'),
                         style: PTypography.t5.copyWith(
                           color: c.fgNeutral,
@@ -400,6 +401,7 @@ class PAccordionPlainItem extends StatelessWidget {
                       if (description != null)
                         Text(
                           keepAll(description!),
+                          semanticsLabel: description!,
                           key: const ValueKey('pdisc-description'),
                           style: PTypography.t3.copyWith(
                             color: c.fgNeutralSubtle,

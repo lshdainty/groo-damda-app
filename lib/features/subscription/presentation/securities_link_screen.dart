@@ -93,6 +93,7 @@ class _List extends StatelessWidget {
           ),
           child: Text(
             keepAll(l.settingsSecuritiesLinkDesc),
+            semanticsLabel: l.settingsSecuritiesLinkDesc,
             style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
           ),
         ),

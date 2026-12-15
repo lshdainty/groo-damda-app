@@ -151,6 +151,7 @@ class _PDisclosureTriggerState extends State<PDisclosureTrigger> {
               children: [
                 Text(
                   keepAll(widget.title),
+                  semanticsLabel: widget.title,
                   key: const ValueKey('pdisc-title'),
                   style: PTypography.t5.copyWith(
                     color: titleColor,
@@ -160,6 +161,7 @@ class _PDisclosureTriggerState extends State<PDisclosureTrigger> {
                 if (widget.description != null)
                   Text(
                     keepAll(widget.description!),
+                    semanticsLabel: widget.description!,
                     key: const ValueKey('pdisc-description'),
                     style: PTypography.t3.copyWith(
                       color: subtleColor,

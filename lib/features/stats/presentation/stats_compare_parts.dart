@@ -56,7 +56,7 @@ class _CompareBar extends StatelessWidget {
     );
     final labelText = ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 44),
-      child: Text(keepAll(label), style: labelStyle),
+      child: Text(keepAll(label), semanticsLabel: label, style: labelStyle),
     );
     final amountText = Text(
       amount,
@@ -129,13 +129,19 @@ class _CompareBar extends StatelessWidget {
           spacing: PSpacing.x1,
           children: [
             if (stack) ...[
-              Text(keepAll(label), style: labelStyle),
+              Text(keepAll(label), semanticsLabel: label, style: labelStyle),
               amountText,
             ] else
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: Text(keepAll(label), style: labelStyle)),
+                  Expanded(
+                    child: Text(
+                      keepAll(label),
+                      semanticsLabel: label,
+                      style: labelStyle,
+                    ),
+                  ),
                   const SizedBox(width: PSpacing.x2),
                   amountText,
                 ],
@@ -232,14 +238,18 @@ class StatsCompareSummarySection extends StatelessWidget {
               children: [
                 TextSpan(
                   text: '${keepAll(l.statsVsLastPrefix(prevInSentence))} ',
+                  semanticsLabel: '${l.statsVsLastPrefix(prevInSentence)} ',
                 ),
                 TextSpan(
                   text:
                       '${keepAllAmount(money(diff.abs()))} ${less ? l.statsVsLastDirLess : l.statsVsLastDirMore}',
+                  semanticsLabel:
+                      '${money(diff.abs())} ${less ? l.statsVsLastDirLess : l.statsVsLastDirMore}',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 TextSpan(
                   text: ' ${keepAll(l.statsVsLastSuffix(prevInSentence))}',
+                  semanticsLabel: ' ${l.statsVsLastSuffix(prevInSentence)}',
                 ),
               ],
             ),
@@ -247,6 +257,7 @@ class StatsCompareSummarySection extends StatelessWidget {
         else
           Text(
             keepAll(l.statsNoDataFor(prevInSentence)),
+            semanticsLabel: l.statsNoDataFor(prevInSentence),
             style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
           ),
         const SizedBox(height: PSpacing.x4),
@@ -679,6 +690,7 @@ class _StatsCompareWeekdaySectionState
             Expanded(
               child: Text(
                 keepAll(insight),
+                semanticsLabel: insight,
                 style: PTypography.t3.copyWith(color: c.fgNeutralMuted),
               ),
             ),

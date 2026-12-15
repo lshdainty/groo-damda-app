@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/catalog/demo_kit.dart';
 import 'package:groo_damda_app/shared/ds/collapsible/p_collapsible.dart';
-import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 
 const String _longTitle =
     '연회비 · 카드 발급 후 첫 달 실적 기준으로 산정하며 전월 이용 실적이 기준에 못 미치면 청구 할인이 적용되지 않으니 꼭 확인해 주세요';
@@ -103,8 +103,8 @@ Widget _content(PCollapsibleLayout layout) {
       ],
     );
   }
-  return Text(
-    keepAll('분할한 금액의 합이 거래 금액과 같아야 저장할 수 있어요. 남은 금액은 마지막 칸에 채워 보세요.'),
+  return PText(
+    '분할한 금액의 합이 거래 금액과 같아야 저장할 수 있어요. 남은 금액은 마지막 칸에 채워 보세요.',
     style: PTypography.articleNote,
   );
 }

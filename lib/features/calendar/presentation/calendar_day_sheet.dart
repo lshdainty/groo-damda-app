@@ -427,6 +427,7 @@ class CalendarDaySheetBody extends StatelessWidget {
         ),
         child: Text(
           keepAll(l.calNoEventsThisDay),
+          semanticsLabel: l.calNoEventsThisDay,
           textAlign: TextAlign.center,
           style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
         ),

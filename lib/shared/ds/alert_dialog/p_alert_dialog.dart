@@ -123,6 +123,7 @@ class PAlertDialogView extends StatelessWidget {
                 ExcludeSemantics(
                   child: Text(
                     keepAll(title!),
+                    semanticsLabel: title!,
                     style: PTypography.t7.copyWith(
                       color: c.fgNeutral,
                       fontWeight: FontWeight.w700,

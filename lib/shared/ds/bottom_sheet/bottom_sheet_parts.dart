@@ -811,6 +811,7 @@ class PBottomSheetContent extends StatelessWidget {
             child: ExcludeSemantics(
               child: Text(
                 keepAll(title),
+                semanticsLabel: title,
                 key: const ValueKey('p-bottom-sheet-title'),
                 style: PTypography.t8.copyWith(
                   color: c.fgNeutral,

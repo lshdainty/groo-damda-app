@@ -199,6 +199,7 @@ class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen> {
                         ),
                         child: Text(
                           keepAll(l.hideAmountsSectionDesc),
+                          semanticsLabel: l.hideAmountsSectionDesc,
                           style: PTypography.t4.copyWith(
                             color: c.fgNeutralSubtle,
                           ),

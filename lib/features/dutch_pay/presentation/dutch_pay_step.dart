@@ -27,7 +27,6 @@ import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/select_box/p_select_box.dart';
-import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/textarea/p_textarea.dart';
 import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
@@ -472,17 +471,17 @@ class _DutchStepFlowState extends ConsumerState<DutchStepFlow> {
             children: [
               PRadioSelectBox<DutchSplitMethod>(
                 value: DutchSplitMethod.equal,
-                label: keepAll(l.dutchSplitEqualTitle),
+                label: l.dutchSplitEqualTitle,
                 description: l.dutchEqualSub,
               ),
               PRadioSelectBox<DutchSplitMethod>(
                 value: DutchSplitMethod.ratio,
-                label: keepAll(l.dutchSplitRatioTitle),
+                label: l.dutchSplitRatioTitle,
                 description: l.dutchRatioSub,
               ),
               PRadioSelectBox<DutchSplitMethod>(
                 value: DutchSplitMethod.custom,
-                label: keepAll(l.dutchSplitCustomTitle),
+                label: l.dutchSplitCustomTitle,
                 description: l.dutchSplitCustomSub,
               ),
             ],

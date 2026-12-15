@@ -80,6 +80,7 @@ Widget _list(ScrollController controller, double headerHeight, int count) =>
         ),
         child: Text(
           keepAll('10월 ${i + 1}일 · 거래 ${i + 1}'),
+          semanticsLabel: '10월 ${i + 1}일 · 거래 ${i + 1}',
           style: PTypography.t5.copyWith(color: context.colors.fgNeutral),
         ),
       ),

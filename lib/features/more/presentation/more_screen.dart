@@ -406,6 +406,7 @@ class _GridCellState extends State<_GridCell> {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     keepAll(widget.item.label),
+                    semanticsLabel: widget.item.label,
                     style: PTypography.t5.copyWith(
                       color: c.fgNeutral,
                       fontWeight: FontWeight.w400,

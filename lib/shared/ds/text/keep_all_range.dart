@@ -44,10 +44,16 @@ class KeepAllRange extends StatelessWidget {
           children: [
             Text(
               keepAll('$from$separator'),
+              semanticsLabel: '$from$separator',
               style: style,
               textAlign: textAlign,
             ),
-            Text(keepAll(to), style: style, textAlign: textAlign),
+            Text(
+              keepAll(to),
+              semanticsLabel: to,
+              style: style,
+              textAlign: textAlign,
+            ),
           ],
         ),
       ),

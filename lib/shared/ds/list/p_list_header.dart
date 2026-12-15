@@ -114,6 +114,7 @@ class PListHeader extends StatelessWidget {
               child: Text.rich(
                 TextSpan(
                   text: keepAll(title),
+                  semanticsLabel: title,
                   children: [
                     if (titleSuffix != null)
                       WidgetSpan(

@@ -656,6 +656,7 @@ class _PIconPickerPanelState extends State<PIconPickerPanel> {
                             child: ExcludeSemantics(
                               child: Text(
                                 keepAll(labels.group(section.group)),
+                                semanticsLabel: labels.group(section.group),
                                 key: ValueKey('icon-group-${section.group}'),
                                 style: PTypography.t4.copyWith(
                                   color: c.fgNeutralSubtle,

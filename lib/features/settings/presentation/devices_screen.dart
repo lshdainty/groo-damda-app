@@ -128,6 +128,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
       ),
       child: Text(
         keepAll(l.devicesIntro),
+        semanticsLabel: l.devicesIntro,
         key: const ValueKey('devices-intro'),
         style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
       ),

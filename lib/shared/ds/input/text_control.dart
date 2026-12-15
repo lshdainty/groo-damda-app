@@ -506,6 +506,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
                       child: Text(
                         // 예시 글은 편집 대상이 아니라 낱말 단위로 그린다(v114) — 입력 중인 글은 기본 줄바꿈
                         keepAll(placeholder),
+                        semanticsLabel: placeholder,
                         maxLines: multiline ? null : 1,
                         softWrap: multiline,
                         overflow: multiline

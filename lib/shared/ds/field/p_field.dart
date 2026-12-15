@@ -502,6 +502,7 @@ class _FieldLabel extends StatelessWidget {
           TextSpan(
             // 낱말 단위로만 줄을 바꾼다(v114) — 머리 오른쪽에 값이 있어 좁아져도 라벨이 글자마다 깨지지 않는다
             text: keepAll(text),
+            semanticsLabel: text,
             children: [
               if (indicator == PFieldIndicator.required)
                 WidgetSpan(

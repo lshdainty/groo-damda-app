@@ -218,6 +218,7 @@ class _SkyBand extends StatelessWidget {
           headingLevel: 2,
           child: Text(
             keepAll(l.constMySkyTitle),
+            semanticsLabel: l.constMySkyTitle,
             style: PTypography.t5.copyWith(
               color: c.fgNeutral,
               fontWeight: FontWeight.w700,
@@ -295,6 +296,7 @@ class _CollectionBand extends StatelessWidget {
             headingLevel: 2,
             child: Text(
               keepAll(l.constCollectionTitle),
+              semanticsLabel: l.constCollectionTitle,
               style: PTypography.t5.copyWith(
                 color: c.fgNeutral,
                 fontWeight: FontWeight.w700,

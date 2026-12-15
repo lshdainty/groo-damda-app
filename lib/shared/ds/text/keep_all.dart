@@ -13,11 +13,19 @@ import 'package:flutter/widgets.dart'
 ///
 /// 이음 문자는 **문자 묶음(grapheme) 사이에만** 넣는다 — 코드포인트마다 넣으면 이모지(VS16 · ZWJ · 국기 · 피부색), 결합 문자,
 /// 풀어 쓴(NFD) 한글 자모의 묶음이 갈라진다. 사용자가 쓴 이름이 이 함수를 지나도 안전하다.
+///
+/// **멱등이다** — 이미 이음 문자가 있는 자리 옆에는 또 넣지 않고, 너비 0 공백(U+200B — [keepAllAmount] 의 쉼표 뒤 줄바꿈
+/// 자리)은 끊을 자리로 둔다. 그래서 `keepAll(keepAll(t)) == keepAll(t)` 이고, 포매터가 부호 뒤에 이음 문자를 둔 금액
+/// (`joinSign` — `−$12.50`)이 든 글에 다시 걸어도 낱말 단위로 묶인다. 이미 걸린 글인지 따로 가려낼 필요가 없다.
 String keepAll(String text) {
   final out = StringBuffer();
   String? prev;
   for (final g in text.characters) {
-    if (prev != null && !_breakable(prev) && !_breakable(g)) {
+    if (prev != null &&
+        !_breakable(prev) &&
+        !_breakable(g) &&
+        !_joiner(prev) &&
+        !_joiner(g)) {
       out.writeCharCode(0x2060);
     }
     out.write(g);
@@ -26,12 +34,24 @@ String keepAll(String text) {
   return out.toString();
 }
 
-// 공백 · 줄바꿈 자리에서는 끊을 수 있게 둔다(문자 묶음의 첫 코드포인트로 본다. CRLF 도 줄바꿈이다)
+// 공백 · 줄바꿈 · 너비 0 공백 자리에서는 끊을 수 있게 둔다(문자 묶음의 첫 코드포인트로 본다. CRLF 도 줄바꿈이다)
 bool _breakable(String g) {
   if (g == '\r\n') return true;
   final r = g.runes.first;
-  return r == 0x20 || r == 0x0A || r == 0x09 || r == 0x3000;
+  return r == 0x20 || r == 0x0A || r == 0x09 || r == 0x3000 || r == 0x200B;
 }
+
+// 이미 이음 문자(U+2060)인 자리 — 그 앞뒤는 이어져 있어 또 넣지 않는다
+bool _joiner(String g) => g.runes.first == 0x2060;
+
+/// 보이는 글에서 이음 문자(U+2060)와 너비 0 공백(U+200B)을 걷은 읽는 글 — [keepAll] · [keepAllAmount] · [keepAllFit] 을 이미
+/// 거친 글만 받는 자리(원래 글이 없는 ds 부품 안)에서 읽는 이름을 만들 때 쓴다. 원래 글이 있으면 그것을 `semanticsLabel` 로
+/// 넘긴다 — 보이는 글을 그대로 읽는 이름에 두면 낭독 라벨에 글자마다 이음 문자가 든다(QA 3225 #8).
+String withoutJoiners(String shown) => shown.replaceAll(_joinerChars, '');
+
+final RegExp _joinerChars = RegExp(
+  '[${String.fromCharCode(0x2060)}${String.fromCharCode(0x200B)}]',
+);
 
 /// 금액 — [keepAll] 처럼 낱말 단위로 묶되 **쉼표 뒤에서만** 줄을 바꿀 수 있게 한다(03-D 결정 2 B, Typography v114 의
 /// 예외). 지표 · 순자산 · 목록 금액이 칸보다 길 때 숫자 한가운데(`−123,4` / `56,789,`)가 아니라 `−123,` / `456,` /

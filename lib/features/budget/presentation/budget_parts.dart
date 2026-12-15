@@ -191,6 +191,7 @@ class BudgetHead extends StatelessWidget {
             trailing ??
             Text(
               keepAll(note!),
+              semanticsLabel: note!,
               style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
             ),
       ),
@@ -238,6 +239,7 @@ class BudgetEyebrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     keepAll(text),
+    semanticsLabel: text,
     style: PTypography.t3.copyWith(
       color: context.colors.fgBrand,
       fontWeight: FontWeight.w700,
@@ -254,6 +256,7 @@ class BudgetDesc extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     keepAll(text),
+    semanticsLabel: text,
     style: PTypography.t3.copyWith(color: context.colors.fgNeutralMuted),
   );
 }
@@ -437,6 +440,7 @@ class BudgetEmptyLine extends StatelessWidget {
     child: Center(
       child: Text(
         keepAll(text),
+        semanticsLabel: text,
         textAlign: TextAlign.center,
         style: PTypography.t4.copyWith(color: context.colors.fgNeutralSubtle),
       ),
@@ -533,6 +537,7 @@ class BudgetCategoryRow extends StatelessWidget {
     );
     final detailChild = Text(
       keepAll(detail),
+      semanticsLabel: detail,
       style: TextStyle(
         color: over ? c.fgCritical : c.fgNeutralSubtle,
         fontFeatures: tabularFigures,

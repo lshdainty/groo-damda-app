@@ -80,7 +80,9 @@ class _Bullet extends StatelessWidget {
       spacing: PSpacing.x2,
       children: [
         ExcludeSemantics(child: Text('•', style: style)),
-        Expanded(child: Text(keepAll(text), style: style)),
+        Expanded(
+          child: Text(keepAll(text), semanticsLabel: text, style: style),
+        ),
       ],
     );
   }

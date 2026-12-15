@@ -366,6 +366,9 @@ class StatsSavingsRateSection extends StatelessWidget {
             ? l.statsSavingsNoIncome
             : l.statsSavingsInsight(formatProgress(saveRate)),
       ),
+      semanticsLabel: saveRate == null
+          ? l.statsSavingsNoIncome
+          : l.statsSavingsInsight(formatProgress(saveRate)),
       key: const ValueKey('savings-insight'),
       style: PTypography.t5.copyWith(
         color: c.fgNeutral,
@@ -495,6 +498,7 @@ class StatsSavingsLegendRow extends StatelessWidget {
     );
     final label = Text(
       keepAll(name),
+      semanticsLabel: name,
       style: PTypography.t5.copyWith(color: c.fgNeutral),
     );
     final value = Text(
@@ -881,6 +885,7 @@ class StatsCatTrendSection extends StatelessWidget {
                   Flexible(
                     child: Text(
                       keepAll(names[i]),
+                      semanticsLabel: names[i],
                       style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
                     ),
                   ),

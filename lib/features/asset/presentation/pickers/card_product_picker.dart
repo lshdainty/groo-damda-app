@@ -196,7 +196,7 @@ class _Detail extends StatelessWidget {
       runSpacing: PSpacing.x0_5,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(keepAll(text)),
+        Text(keepAll(text), semanticsLabel: text),
         if (item.isDiscontinued == 'Y') PBadge(label: l.assetDiscontinued),
       ],
     );

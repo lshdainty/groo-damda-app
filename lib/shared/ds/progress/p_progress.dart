@@ -101,6 +101,7 @@ class PProgress extends StatelessWidget {
                       ).scale(PTypography.t5.fontSize!);
               final name = Text(
                 keepAll(label),
+                semanticsLabel: label,
                 style: PTypography.t4.copyWith(
                   color: c.fgNeutral,
                   fontWeight: FontWeight.w500,
@@ -155,6 +156,7 @@ class PProgress extends StatelessWidget {
           child: Text(
             // 쉼표 뒤 · " / " 뒤에서만 줄이 바뀐다(I-06 22 — 금액은 낱말 안에서 끊지 않는다)
             keepAllAmount('${format(m.current)} / ${format(max)}'),
+            semanticsLabel: '${format(m.current)} / ${format(max)}',
             style: PTypography.t2.copyWith(
               fontFeatures: tabular,
               color: c.fgNeutralSubtle,

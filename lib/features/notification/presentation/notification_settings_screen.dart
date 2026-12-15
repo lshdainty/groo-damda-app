@@ -595,6 +595,7 @@ class _ThresholdBlockState extends State<_ThresholdBlock> {
               Expanded(
                 child: Text(
                   keepAll(l.notiThresholdLabel),
+                  semanticsLabel: l.notiThresholdLabel,
                   style: PTypography.t4.copyWith(
                     color: c.fgNeutral,
                     fontWeight: FontWeight.w500,
@@ -621,6 +622,7 @@ class _ThresholdBlockState extends State<_ThresholdBlock> {
           const SizedBox(height: 8),
           Text(
             keepAll(l.notiThresholdDesc),
+            semanticsLabel: l.notiThresholdDesc,
             style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
           ),
         ],
@@ -720,6 +722,7 @@ class _PrefsSkeleton extends StatelessWidget {
                   Expanded(
                     child: Text(
                       keepAll(l.notiThresholdLabel),
+                      semanticsLabel: l.notiThresholdLabel,
                       style: PTypography.t4.copyWith(color: c.fgNeutral),
                     ),
                   ),

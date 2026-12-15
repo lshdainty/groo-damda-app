@@ -1684,6 +1684,9 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                     nextDates.map((d) => recDateKeyText(d)).join(' · '),
                   ),
                 ),
+                semanticsLabel: l.recNextDatesLine(
+                  nextDates.map((d) => recDateKeyText(d)).join(' · '),
+                ),
                 style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
               ),
             ),

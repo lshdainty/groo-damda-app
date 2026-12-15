@@ -232,6 +232,7 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
             children: [
               Text(
                 keepAll(l.assistantKeyWhere),
+                semanticsLabel: l.assistantKeyWhere,
                 style: PTypography.t4.copyWith(color: colors.fgNeutralSubtle),
               ),
               Align(

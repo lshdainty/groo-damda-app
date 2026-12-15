@@ -107,7 +107,7 @@ class _MatrixDemo extends StatelessWidget {
                   title: b.title,
                   description: shown ? b.summary : null,
                   prefixIcon: shown ? b.icon : null,
-                  child: Text(keepAll(b.detail)),
+                  child: Text(keepAll(b.detail), semanticsLabel: b.detail),
                 )
               else
                 PAccordionPlainItem(
@@ -293,7 +293,10 @@ class _ScreensDemoState extends State<_ScreensDemo> {
                               title: b.title,
                               description: b.summary,
                               prefixIcon: b.icon,
-                              child: Text(keepAll(b.detail)),
+                              child: Text(
+                                keepAll(b.detail),
+                                semanticsLabel: b.detail,
+                              ),
                             ),
                         ],
                       ),
@@ -324,7 +327,10 @@ class _ScreensDemoState extends State<_ScreensDemo> {
                               value: b.id,
                               title: b.title,
                               description: b.summary,
-                              child: Text(keepAll(b.detail)),
+                              child: Text(
+                                keepAll(b.detail),
+                                semanticsLabel: b.detail,
+                              ),
                             ),
                         ],
                       ),
@@ -402,6 +408,9 @@ class _WorstDemo extends StatelessWidget {
                                   ? '${_benefits[0].detail}\n${_benefits[1].detail}\n${_benefits[2].detail}\n${_benefits[3].detail}'
                                   : _benefits[i % 4].detail,
                             ),
+                            semanticsLabel: i == 3
+                                ? '${_benefits[0].detail}\n${_benefits[1].detail}\n${_benefits[2].detail}\n${_benefits[3].detail}'
+                                : _benefits[i % 4].detail,
                           ),
                         ),
                     ],
