@@ -2019,7 +2019,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dashDailyAvg(String amount) {
-    return 'You spent $amount a day on average.';
+    return 'You spent $amount a day on average.';
   }
 
   @override
@@ -7649,13 +7649,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dsAvatarUploading => 'Uploading profile photo';
 
   @override
-  String get dsDeltaNoChangeSentence => 'No change';
+  String dsDeltaSentenceUp(String text, String value) {
+    return 'Up $value $text';
+  }
 
   @override
-  String get dsDeltaIncreased => 'increased';
+  String dsDeltaSentenceDown(String text, String value) {
+    return 'Down $value $text';
+  }
 
   @override
-  String get dsDeltaDecreased => 'decreased';
+  String dsDeltaSentenceFlat(String text) {
+    return 'No change $text';
+  }
 
   @override
   String get dsDeltaNone => 'No change';
@@ -9311,7 +9317,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String txfInstallmentValue(String months, String amount) {
-    return '$months months · About $amount a month';
+    return '$months months · About $amount a month';
   }
 
   @override

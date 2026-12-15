@@ -54,10 +54,38 @@ void main() {
       deltaSentence(
         PDeltaDirection.up,
         '12%',
-        'than last month',
+        'vs. last month',
         l10n: AppLocalizations.of(c),
       ),
-      'than last month 12% increased',
+      'Up 12% vs. last month',
+    );
+    // 영어 낭독은 보이는 순서(▼ 12% vs. last month)와 같은 어순 — 값이 없으면(flat) "No change {기준}"
+    expect(
+      deltaSentence(
+        PDeltaDirection.down,
+        '−12%',
+        'vs. last month',
+        l10n: AppLocalizations.of(c),
+      ),
+      'Down 12% vs. last month',
+    );
+    expect(
+      deltaSentence(
+        PDeltaDirection.flat,
+        null,
+        'vs. last month',
+        l10n: AppLocalizations.of(c),
+      ),
+      'No change vs. last month',
+    );
+    expect(
+      deltaSentence(
+        PDeltaDirection.up,
+        '12%',
+        null,
+        l10n: AppLocalizations.of(c),
+      ),
+      'Up 12%',
     );
   });
 

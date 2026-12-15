@@ -312,7 +312,9 @@ PDeltaDirection deltaDirection(num d) => d > 0
 String unsignedDelta(String value) =>
     value.replaceFirst(RegExp(r'^[\s+\-−±\u2060]+'), '');
 
-/// 보조 기술이 읽는 기본 문장 — "{text} {value} 늘었어요 · 줄었어요"(flat 은 "{text} 변화가 없어요").
+/// 보조 기술이 읽는 기본 문장 — 어순은 언어가 정한다. 한국어 "{text} {value} 늘었어요 · 줄었어요"(flat 은 "{text} 변화가 없어요"),
+/// 영어는 보이는 순서(▼ 12% vs. last month)와 같은 "Up · Down {value} {text}"(flat 은 "No change {text}"). 빈 기준 · 값이 남긴
+/// 겹 띄어쓰기는 하나로 접는다. 로케일이 없는 호스트는 한국어 기본값.
 @visibleForTesting
 String deltaSentence(
   PDeltaDirection direction,
@@ -322,20 +324,17 @@ String deltaSentence(
 }) {
   // 호출처가 keepAll · keepAllAmount 를 건 값을 넘겨도 읽는 문장에는 이음 문자가 들지 않는다
   final base = withoutJoiners(text ?? '').trim();
-  if (direction == PDeltaDirection.flat) {
-    return [
-      base,
-      l10n?.dsDeltaNoChangeSentence ?? '변화가 없어요',
-    ].where((s) => s.isNotEmpty).join(' ');
-  }
   final amount = unsignedDelta(withoutJoiners(value ?? '')).trim();
-  return [
-    base,
-    amount,
-    direction == PDeltaDirection.up
-        ? (l10n?.dsDeltaIncreased ?? '늘었어요')
-        : (l10n?.dsDeltaDecreased ?? '줄었어요'),
-  ].where((s) => s.isNotEmpty).join(' ');
+  final sentence = switch (direction) {
+    PDeltaDirection.up =>
+      l10n?.dsDeltaSentenceUp(base, amount) ?? '$base $amount 늘었어요',
+    PDeltaDirection.down =>
+      l10n?.dsDeltaSentenceDown(base, amount) ?? '$base $amount 줄었어요',
+    PDeltaDirection.flat => l10n?.dsDeltaSentenceFlat(base) ?? '$base 변화가 없어요',
+  };
+  return sentence
+      .replaceAll(RegExp(' {2,}'), ' ')
+      .replaceAll(RegExp(r'^ +| +$'), '');
 }
 
 /// 증감 줄 — [direction] 에 따라 ▲ · ▼ + [value]("12%"), 뒤에 기준 [text]("지난달보다"). 13 · 500(값) · 400(글), 고정폭

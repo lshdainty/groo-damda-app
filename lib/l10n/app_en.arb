@@ -1129,7 +1129,7 @@
       }
     }
   },
-  "dashDailyAvg": "You spent {amount} a day on average.",
+  "dashDailyAvg": "You spent {amount} a day on average.",
   "@dashDailyAvg": {
     "description": "홈 이번 달 안내 첫 문장 — 금액은 코드가 단위까지 붙여 넣고 굵게 그린다(ko 1,548원 · en ₩1,548)",
     "placeholders": {
@@ -4001,9 +4001,36 @@
   "dsAttachRetry": "Retry",
   "dsAttachRemoveNamed": "Remove {name}",
   "dsAvatarUploading": "Uploading profile photo",
-  "dsDeltaNoChangeSentence": "No change",
-  "dsDeltaIncreased": "increased",
-  "dsDeltaDecreased": "decreased",
+  "dsDeltaSentenceUp": "Up {value} {text}",
+  "@dsDeltaSentenceUp": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceDown": "Down {value} {text}",
+  "@dsDeltaSentenceDown": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceFlat": "No change {text}",
+  "@dsDeltaSentenceFlat": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "dsDeltaNone": "No change",
   "dsChartHeatValue": "Spending",
   "dsChartHeatNone": "None",
@@ -4651,7 +4678,7 @@
     }
   },
   "txfKrwAmount": "Amount (₩)",
-  "txfInstallmentValue": "{months} months · About {amount} a month",
+  "txfInstallmentValue": "{months} months · About {amount} a month",
   "@txfInstallmentValue": {
     "placeholders": {
       "months": {
