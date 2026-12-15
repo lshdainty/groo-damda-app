@@ -276,7 +276,9 @@ Widget alignListValueStart(Widget w) {
 
 /// 글 값을 낱말 단위로 줄바꿈하게 한다(DESIGN.md v114 — 웹 keep-all): 호출처가 넘긴 [Text] · [Text.rich] 의 글에 [keepAll] 을
 /// 걸고 읽는 이름은 원래 글로 둔다. 한 줄보다 긴 낱말만 칸 끝에서 글자 사이로 끊긴다. 금액([PListValue] — 이미
-/// [keepAllAmount])과 이미 이음 문자가 든 글은 건드리지 않는다. [PListSuffix] 는 안의 글에 건다.
+/// [keepAllAmount])은 건드리지 않는다. [PListSuffix] 는 안의 글에 건다. [keepAll] 이 멱등이라 이미 이음 문자가 든 글
+/// (호출처가 먼저 keepAll · keepAllAmount 를 건 글, 포매터가 부호 뒤에 이음 문자를 둔 금액 `−$12.50`)에도 다시 건다 —
+/// 이음 문자 유무로 가려내면 부호 금액이 든 값 전체가 빠져 한국어 낱말 중간에서 줄이 꺾였다.
 @visibleForTesting
 Widget keepAllListValue(Widget w) {
   if (w is PListSuffix) {
@@ -285,12 +287,11 @@ Widget keepAllListValue(Widget w) {
     );
   }
   if (w is! Text) return w;
-  bool joined(String t) => t.contains('\u2060') || t.contains('\u200B');
   InlineSpan mapSpan(InlineSpan sp) {
     if (sp is TextSpan) {
       final t = sp.text;
       return TextSpan(
-        text: t == null || joined(t) ? t : keepAll(t),
+        text: t == null ? t : keepAll(t),
         children: sp.children?.map(mapSpan).toList(),
         style: sp.style,
         recognizer: sp.recognizer,
@@ -308,7 +309,6 @@ Widget keepAllListValue(Widget w) {
   final span = w.textSpan;
   final data = w.data;
   if (data == null && span == null) return w;
-  if (data != null && joined(data)) return w;
   final label =
       w.semanticsLabel ?? data ?? span!.toPlainText(includePlaceholders: false);
   if (data != null) {
