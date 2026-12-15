@@ -5849,7 +5849,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mtagDesc =>
-      'Tags you attach to memos. They are used to filter the memo screen. If you delete a tag, its memos stay as \'No tag\'.';
+      'Tags you attach to memos. They are used to filter the Memos screen. If you delete a tag, its memos stay as \'No tag\'.';
 
   @override
   String get mtagEmpty => 'No tags yet';
@@ -6892,7 +6892,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ttagDesc =>
-      'Tags you attach to to-dos. They are used for filtering and counts on the to-do screen. If you delete a tag, its to-dos stay as \'No tag\'.';
+      'Tags you attach to to-dos. They are used for filtering and counts on the To-dos screen. If you delete a tag, its to-dos stay as \'No tag\'.';
 
   @override
   String get ttagAddCta => 'Add tag';

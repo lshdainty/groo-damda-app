@@ -301,4 +301,81 @@ void main() {
       expect(en['appearanceCurrencyKrw'], 'South Korean won');
     });
   });
+
+  _nameRefGroup(en);
+}
+
+// 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 값 전체가 이름표인
+// "{이름} tab"(금액 가리기 카드)의 {이름}은 메뉴 · 화면 이름(위 _screens) 또는 실제 탭 이름표(탭 라벨 키 값)와 글자
+// 그대로 같다(사용자 결정 A — "the memo screen" 이 아니라 "the Memos screen").
+// 이름이 아니라 보통 낱말로 쓴 값은 키 단위로 _notNameRef 에 둔다(지금은 없음).
+const _notNameRef = <String>{};
+
+/// 통계 탭 → 그 탭 이름표 키(stats_screen.dart 의 PTab label). 카테고리 탭은 expCategory 를 쓴다.
+const _statsTabLabelKeys = {
+  'Category': 'expCategory',
+  'Trend': 'statsTabTrend',
+  'Compare': 'statsTabCompare',
+  'Fixed': 'statsTabFixed',
+};
+
+const _nameWord = "[A-Za-z][\\w&'-]*";
+final _inSentence = RegExp(
+  '\\bthe ($_nameWord(?: (?:&|$_nameWord)){0,3}) (?:screen|tab|page)\\b',
+);
+final _labelForm = RegExp(r'^(.+) tab$');
+
+/// 값 안에서 화면 · 탭 이름으로 부른 자리의 {이름}들
+List<String> nameRefs(String value) {
+  final label = _labelForm.firstMatch(value);
+  if (label != null && !value.toLowerCase().startsWith('the ')) {
+    return [label[1]!];
+  }
+  return [for (final m in _inSentence.allMatches(value)) m[1]!];
+}
+
+void _nameRefGroup(Map<String, String> en) {
+  // 탭 이름표 키 — 이름에 Tab 이 든 탭 라벨 키(dsTabPosition 은 읽어 주는 글이라 뺀다) + 통계 카테고리 탭
+  final tabLabels = {
+    for (final e in en.entries)
+      if (RegExp('Tab[A-Z]').hasMatch(e.key) && e.key != 'dsTabPosition')
+        e.value,
+    for (final k in _statsTabLabelKeys.values) en[k]!,
+  };
+  final known = {..._screens.keys, ...tabLabels};
+
+  group('문장 · 이름표 안 화면 · 탭 이름은 메뉴 · 탭 이름표 그대로', () {
+    test('the {이름} screen · {이름} tab 의 {이름}이 메뉴 · 화면 · 탭 이름표에 있다', () {
+      expect([
+        for (final e in en.entries)
+          if (!_notNameRef.contains(e.key))
+            for (final n in nameRefs(e.value))
+              if (!known.contains(n)) '${e.key}: $n ← ${e.value}',
+      ], isEmpty);
+    });
+
+    test('금액 가리기 통계 카드는 통계 탭 이름표 + tab', () {
+      for (final t in _statsTabLabelKeys.entries) {
+        expect(en['hideCardStats${t.key}'], '${en[t.value]} tab');
+      }
+    });
+
+    test('검사기가 화면 · 탭 이름 자리를 찾는다', () {
+      expect(nameRefs('They are used to filter the memo screen.'), ['memo']);
+      expect(nameRefs('counts on the to-do screen. If you'), ['to-do']);
+      expect(nameRefs('subscribe to Pro and the Stocks tab opens'), ['Stocks']);
+      expect(nameRefs('Trends tab'), ['Trends']);
+      expect(nameRefs('Fixed vs. variable tab'), ['Fixed vs. variable']);
+      expect(
+        nameRefs("Couldn't confirm the cancellation. Please refresh the page."),
+        isEmpty,
+      );
+      expect(nameRefs('Next page'), isEmpty);
+      expect(
+        nameRefs('When on, the screen is hidden from screenshots, screen'),
+        isEmpty,
+      );
+      expect(known.containsAll(['Memos', 'To-dos']), isTrue);
+    });
+  });
 }
