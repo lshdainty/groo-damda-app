@@ -5111,7 +5111,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsCategoryDelta => 'Change by category';
 
   @override
-  String get statsSortByChange => 'Biggest changes';
+  String get statsSortByChange => 'Largest change';
 
   @override
   String get statsNoCompareData => 'No data to compare';

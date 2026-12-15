@@ -2728,7 +2728,7 @@
     }
   },
   "statsCategoryDelta": "Change by category",
-  "statsSortByChange": "Biggest changes",
+  "statsSortByChange": "Largest change",
   "statsNoCompareData": "No data to compare",
   "statsWeekdayTitle": "Spending by weekday",
   "statsWeekdayInsightDown": "{day} spending dropped by {amount} vs. {prev}.",
