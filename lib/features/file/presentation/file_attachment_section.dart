@@ -7,8 +7,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/radius.dart';
 import 'package:groo_damda_app/app/theme/tokens.dart';
 import 'package:groo_damda_app/app/theme/typography.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/attachment_input/p_attachment_model.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/widgets/p_button.dart';
 import 'package:groo_damda_app/features/file/application/file_providers.dart';
@@ -131,13 +133,6 @@ class _FileAttachmentSectionState extends ConsumerState<FileAttachmentSection> {
     }
   }
 
-  String _humanSize(int? size) {
-    if (size == null) return '';
-    if (size < 1024) return '$size B';
-    if (size < 1024 * 1024) return '${(size / 1024).toStringAsFixed(1)} KB';
-    return '${(size / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -237,7 +232,10 @@ class _FileAttachmentSectionState extends ConsumerState<FileAttachmentSection> {
                               ),
                               if ((f.fileSize ?? 0) > 0)
                                 Text(
-                                  _humanSize(f.fileSize),
+                                  formatFileSize(
+                                    f.fileSize!,
+                                    en: localeIsEnOf(context),
+                                  ),
                                   style: PTypo.micro.copyWith(
                                     color: t.fgTertiary,
                                   ),

@@ -6077,7 +6077,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importUploadDesc =>
-      'Upload a CSV or Excel (.xlsx, .xls) file. Up to 10MB.';
+      'Upload a CSV or Excel (.xlsx, .xls) file. Up to 10 MB.';
 
   @override
   String get importNotice =>
@@ -6485,7 +6485,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFailReasonUnknown => 'Failed for an unknown reason';
 
   @override
-  String get importFileTooLarge => 'Files up to 10MB can be uploaded.';
+  String get importFileTooLarge => 'Files up to 10 MB can be uploaded.';
 
   @override
   String get importFileInvalid => 'Only CSV or Excel files can be uploaded.';

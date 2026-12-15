@@ -673,7 +673,7 @@ class _ItemFace extends StatelessWidget {
                   ),
                   ExcludeSemantics(
                     child: Text(
-                      formatFileSize(entry.size),
+                      formatFileSize(entry.size, en: localeIsEnOf(context)),
                       key: const ValueKey('attachment-size'),
                       maxLines: 1,
                       softWrap: false,
