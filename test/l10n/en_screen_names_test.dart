@@ -364,6 +364,8 @@ void main() {
   _abbrevGroup(en);
   _unusedAbbrevGroup(en);
   _weekdayInsightGroup(en);
+  _categoryDeltaHeadGroup(en);
+  _netWorthGroup(en);
 }
 
 // 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 값 전체가 이름표인
@@ -673,5 +675,50 @@ void _weekdayInsightGroup(Map<String, String> en) {
         expect(en[e.key], e.value);
       });
     }
+  });
+}
+
+/// 통계 비교 카테고리 증감 머리 — 제목 · 정렬 칩 이름(groo-design 규칙 ① 같은 것은 웹 · 앱 · 자리마다 같은 이름).
+/// 제목은 같은 묶음 제목 꼴 "~ by category", 정렬 칩은 다른 정렬 칩처럼 짧은 단수 꼴.
+/// 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의 CATEGORY_DELTA_HEAD)도 이 목록을 글자 그대로 둔다 —
+/// 웹 · 앱 같은 목록. 한쪽을 바꾸면 다른 쪽 목록도 함께 바꾼다.
+const _categoryDeltaHead = ['Change by category', 'Largest change'];
+
+void _categoryDeltaHeadGroup(Map<String, String> en) {
+  group('통계 비교 카테고리 증감 머리는 웹 · 앱 한 목록', () {
+    test('제목 · 정렬 칩이 공유 목록과 같다', () {
+      expect([
+        en['statsCategoryDelta'],
+        en['statsSortByChange'],
+      ], _categoryDeltaHead);
+    });
+  });
+}
+
+/// 순자산의 영어 이름은 net worth 하나 — 이름표 · 줄 첫머리는 "Net worth", 문장 가운데는 "net worth".
+/// 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의 순자산 검사)도 같은 검사를 한다.
+List<String> _netAssetsKeys(Map<String, String> en) => [
+  for (final e in en.entries)
+    if (RegExp(r'net\s+assets?\b', caseSensitive: false).hasMatch(e.value))
+      e.key,
+];
+
+void _netWorthGroup(Map<String, String> en) {
+  group('순자산은 net worth 한 이름', () {
+    test('영어 값에 net assets 가 없다', () {
+      expect(_netAssetsKeys(en), isEmpty);
+    });
+
+    test('검사기가 net assets 를 잡고 net worth · total assets 는 넘긴다', () {
+      expect(
+        _netAssetsKeys({
+          'a': 'Net assets',
+          'b': "Couldn't load net assets",
+          'c': 'Net worth',
+          'd': 'Counts toward net worth and total assets.',
+        }),
+        ['a', 'b'],
+      );
+    });
   });
 }
