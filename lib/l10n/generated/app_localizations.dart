@@ -15403,11 +15403,11 @@ abstract class AppLocalizations {
   /// **'남는 {amount} 포함'**
   String dutchRemainIncluded(String amount);
 
-  /// No description provided for @dutchShareUnit.
+  /// No description provided for @dutchRatioLabel.
   ///
   /// In ko, this message translates to:
-  /// **'몫'**
-  String get dutchShareUnit;
+  /// **'{name} 몫'**
+  String dutchRatioLabel(String name);
 
   /// No description provided for @dutchNoteTitle.
   ///
