@@ -60,6 +60,7 @@ const Set<BankCategory> investCategories = {
 };
 
 /// 기관이 정해 주는 보유 유형 — 증권사에서 코인을, 금거래소에서 주식을 담을 일은 없다.
+/// 증권사는 주식이 기본이지만 금 추가도 연다(KRX 금시장은 증권사 계좌에서 산다 — 투자 편집의 `_manualAddTypes`).
 const Map<BankCategory, String> categoryHoldingType = {
   BankCategory.brokerage: 'STOCK',
   BankCategory.commodityExchange: 'GOLD',
