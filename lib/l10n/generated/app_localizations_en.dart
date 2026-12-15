@@ -953,7 +953,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetHoldingLinkedSub(String price) {
-    return 'Price $price × quantity';
+    return 'Current price $price × quantity';
   }
 
   @override
@@ -961,8 +961,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$qty shares · linked at $price',
-      one: '$qty share · linked at $price',
+      other: '$qty shares · Current price $price linked',
+      one: '$qty share · Current price $price linked',
     );
     return '$_temp0';
   }
@@ -972,7 +972,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetHoldingsEmptyEdit =>
-      'Add holdings via search. Linked items are valued automatically at live price × quantity.';
+      'Add holdings via search. Linked items are valued automatically at current price × quantity.';
 
   @override
   String get assetHoldingsEmptyManual =>
@@ -1026,7 +1026,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetHoldingLinkedDetailQty(String qty, String price) {
-    return '$qty · linked at $price';
+    return '$qty · Current price $price linked';
   }
 
   @override
@@ -4424,7 +4424,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String withdrawResendCooldown(int seconds) {
-    return 'Send again (${seconds}s)';
+    return 'Send again ($seconds sec)';
   }
 
   @override
@@ -6517,17 +6517,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calDetailDurationH(int h) {
-    return '${h}h';
+    return '$h hr';
   }
 
   @override
   String calDetailDurationHM(int h, int m) {
-    return '${h}h ${m}m';
+    return '$h hr $m min';
   }
 
   @override
   String calDetailDurationM(int m) {
-    return '${m}m';
+    return '$m min';
   }
 
   @override

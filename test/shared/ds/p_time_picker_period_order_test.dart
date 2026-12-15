@@ -31,11 +31,11 @@ void main() {
   testWidgets('영어 — 시각 뒤에 AM · PM(CLDR h:mm a)', (tester) async {
     final en = await _labels(tester, lang: 'en');
     String f(int h, int m) => formatTimeValue(PTimeValue(h, m), labels: en);
-    expect(f(22, 7), '10:07 PM');
-    expect(f(0, 0), '12:00 AM');
-    expect(f(9, 5), '9:05 AM');
-    expect(f(12, 0), '12:00 PM');
-    expect(f(23, 55), '11:55 PM');
+    expect(f(22, 7), '10:07\u00A0PM');
+    expect(f(0, 0), '12:00\u00A0AM');
+    expect(f(9, 5), '9:05\u00A0AM');
+    expect(f(12, 0), '12:00\u00A0PM');
+    expect(f(23, 55), '11:55\u00A0PM');
     expect(formatTimeValue(null, labels: en), '');
   });
 

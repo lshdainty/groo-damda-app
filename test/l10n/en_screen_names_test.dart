@@ -183,6 +183,8 @@ const _metaLineKeys = <String>{
   'subYearlyPerMonth', // ≈ {amount}/mo · Save {pct}% — 월 환산 칸 + 절약 칸(경계 줄, 웹 subscription:pricePerMonthNote)
   'constHeroGuardInfo', // Guard {count} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todoPriorityImportant · Medium · Relaxed)
   'tradeHeldSummary', // Holding {qtyUnit} · Avg. {avg} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄, 웹 asset:trade.heldSummary)
+  'assetHoldingLinkedDetail', // {qty} shares · Current price {price} linked — 수량 칸 + 현재가 칸(ko 짜임 "현재가 … 연동", 판정 2026-12-16, 웹 asset:holdings.linkedSub)
+  'assetHoldingLinkedDetailQty', // {qty} · Current price {price} linked — 위와 같은 두 칸(코인 · 금)
   'txfInstallmentValue', // {months} months · About {amount} a month(가운데 U+00A0 · a 와 month 사이 U+00A0) — 개월 칸(expInstallmentMonths) + 한 달 몫 칸(웹 addTx.installmentMonths · installmentHint 를 이어 붙인 줄)
 };
 
@@ -662,8 +664,8 @@ void _unusedAbbrevGroup(Map<String, String> en) {
       }
     });
 
-    test('연동 종목 보조 줄 — quantity 를 다 쓴 그대로', () {
-      expect(en['assetHoldingLinkedSub'], 'Price {price} × quantity');
+    test('연동 종목 보조 줄 — quantity 를 다 쓴 그대로 · 현재가는 Current price', () {
+      expect(en['assetHoldingLinkedSub'], 'Current price {price} × quantity');
     });
   });
 }
@@ -871,6 +873,7 @@ const _numberUnits = [
   'questions?',
   'results?',
   'rows?',
+  'sec',
   'settlements?',
   'shares?',
   'stars?',

@@ -125,8 +125,8 @@ String recClockText(String hhmm) {
   final mm = m.toString().padLeft(2, '0');
   if (localeIsEn()) {
     return m == 0
-        ? '$h12 ${h < 12 ? 'AM' : 'PM'}'
-        : '$h12:$mm ${h < 12 ? 'AM' : 'PM'}';
+        ? '$h12$kDayPeriodSpace${h < 12 ? 'AM' : 'PM'}'
+        : '$h12:$mm$kDayPeriodSpace${h < 12 ? 'AM' : 'PM'}';
   }
   final half = h < 12 ? '오전' : '오후';
   return m == 0 ? '$half $h12시' : '$half $h12:$mm';

@@ -489,13 +489,15 @@ List<List<int>> heatMatrix(List<HeatmapCell> cells) {
 /// 시간대 구간 글 — 한국어 `06~10시`, 영어 `6–10 AM`.
 String heatSub(int i) {
   final s = rangeSeparator();
+  // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다([kDayPeriodSpace])
+  final n = kDayPeriodSpace;
   final en = [
-    '6${s}10 AM',
-    '10 AM${s}2 PM',
-    '2${s}6 PM',
-    '6${s}10 PM',
-    '10 PM${s}2 AM',
-    '2${s}6 AM',
+    '6${s}10${n}AM',
+    '10${n}AM${s}2${n}PM',
+    '2${s}6${n}PM',
+    '6${s}10${n}PM',
+    '10${n}PM${s}2${n}AM',
+    '2${s}6${n}AM',
   ];
   final ko = [
     '06${s}10시',

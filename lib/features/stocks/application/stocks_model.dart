@@ -308,7 +308,7 @@ String clock12Minutes(String raw) {
     final h12 = h % 12 == 0 ? 12 : h % 12;
     final mm = min.toString().padLeft(2, '0');
     return localeIsEn()
-        ? '$h12:$mm ${h < 12 ? 'AM' : 'PM'}'
+        ? '$h12:$mm$kDayPeriodSpace${h < 12 ? 'AM' : 'PM'}'
         : '${h < 12 ? '오전' : '오후'} $h12:$mm';
   }
 
