@@ -1715,7 +1715,7 @@ abstract class AppLocalizations {
   ///
   /// In ko, this message translates to:
   /// **'보유 {qty} · 평단가 {avg}'**
-  String tradeHeldSummary(String qty, String avg);
+  String tradeHeldSummary(String qty, String qtyUnit, String avg);
 
   /// No description provided for @assetCashBalance.
   ///

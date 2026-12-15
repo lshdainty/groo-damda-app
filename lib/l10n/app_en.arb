@@ -413,10 +413,13 @@
     }
   },
   "holdingTotalCost": "Cost basis",
-  "tradeHeldSummary": "Holding {qty} · Avg. {avg}",
+  "tradeHeldSummary": "Holding {qtyUnit} · Avg. {avg}",
   "@tradeHeldSummary": {
     "placeholders": {
       "qty": {
+        "type": "String"
+      },
+      "qtyUnit": {
         "type": "String"
       },
       "avg": {

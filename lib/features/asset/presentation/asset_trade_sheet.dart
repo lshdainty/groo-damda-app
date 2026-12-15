@@ -612,6 +612,8 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
                   l.tradeHeldSummary(
                     // 목록 · 상세와 같은 수량 표기(천 단위 쉼표 · 유형별 소수) — 1234.5 가 아니라 1,234.5
                     formatHoldingQty(_h.quantity, _h.holdingType),
+                    // en 은 단위까지("Holding 1 share" · "0.5 units" · 금 g) — ko 는 수만("보유 1")
+                    holdingQtyWithUnit(l, _h.quantity, _h.holdingType),
                     // 평단가는 원화 — 앱의 원화 표기(ko "545원" · en "₩545")로 단위를 붙인다
                     _h.avgPrice != null
                         ? krwWithUnit(

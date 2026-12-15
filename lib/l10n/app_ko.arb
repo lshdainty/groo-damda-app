@@ -460,6 +460,9 @@
       "qty": {
         "type": "String"
       },
+      "qtyUnit": {
+        "type": "String"
+      },
       "avg": {
         "type": "String"
       }

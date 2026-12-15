@@ -255,7 +255,8 @@ void main() {
     // 평단가는 원화 — 앱의 원화 표기(ko "545원" · en "₩545")로 단위를 붙인다(QA 3123: "평단가 545")
     for (final (locale, want) in [
       ('ko', '보유 1,234.5 · 평단가 545원'),
-      ('en', 'Holding 1,234.5 · Avg. ₩545'),
+      // en 수량은 단위까지(holdingQtyWithUnit) — ko 는 수만
+      ('en', 'Holding 1,234.5 shares · Avg. ₩545'),
     ]) {
       testWidgets('매수 · 매도 시트 머리 — 평단가에 원화 단위($locale)', (tester) async {
         const holding = AssetHolding(
@@ -278,6 +279,58 @@ void main() {
         expect(findTextContaining(want), findsOneWidget);
       });
     }
+
+    // 보유 수량 단위(QA 실측 2026-12-15 "Holding 1") — en 은 holdingQtyWithUnit 와 같은 꼴: 주식 "1 share" · "20 shares",
+    // 코인 "1 unit" · "0.5 units", 금 g. ko 는 그대로 "보유 1"(수만). 웹 AssetTradeDialog.heldSummary.i18n.test.tsx 와 같은 값.
+    for (final (locale, qty, type, want) in [
+      ('en', '1', AssetHoldingType.stock, 'Holding 1 share · Avg. '),
+      ('en', '20', AssetHoldingType.stock, 'Holding 20 shares · Avg. '),
+      ('en', '1', AssetHoldingType.crypto, 'Holding 1 unit · Avg. '),
+      ('en', '0.5', AssetHoldingType.crypto, 'Holding 0.5 units · Avg. '),
+      ('ko', '1', AssetHoldingType.stock, '보유 1 · 평단가 '),
+      ('ko', '0.5', AssetHoldingType.crypto, '보유 0.5 · 평단가 '),
+    ]) {
+      testWidgets('매수 · 매도 시트 머리 — 보유 $qty ${type.name}($locale)', (
+        tester,
+      ) async {
+        final holding = AssetHolding(
+          rowId: 5,
+          holdingType: type,
+          holdingName: 'Sample',
+          quantity: qty,
+          holdingValue: 10000,
+          avgPrice: '1000',
+        );
+        await _pump(
+          tester,
+          asset: _invest,
+          locale: locale,
+          open: (ctx) =>
+              showAssetTradeSheet(ctx, asset: _invest, holding: holding),
+        );
+        expect(findTextContaining(want), findsOneWidget);
+      });
+    }
+
+    testWidgets('매수 · 매도 시트 머리 — 금은 3.75 g(en)', (tester) async {
+      const holding = AssetHolding(
+        rowId: 6,
+        holdingType: AssetHoldingType.gold,
+        holdingName: 'Gold bar',
+        quantity: '3.75',
+        holdingValue: 500000,
+        avgPrice: '1000',
+      );
+      await _pump(
+        tester,
+        asset: _invest,
+        locale: 'en',
+        open: (ctx) =>
+            showAssetTradeSheet(ctx, asset: _invest, holding: holding),
+      );
+      // 금은 g 를 숫자와 띄운다(#713, U+00A0 — findTextContaining 은 보통 띄어쓰기로 견준다)
+      expect(findTextContaining('Holding 3.75 g · Avg. '), findsOneWidget);
+    });
   });
 
   group('2-A 보유가 있어도 예수금', () {
