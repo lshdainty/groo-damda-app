@@ -812,7 +812,6 @@ class _TxDetailFlowState extends ConsumerState<_TxDetailFlow> {
             },
           ),
         TxKvList(
-          semanticLabel: l.expExpenseDetail,
           rows: [
             TxKvRow(
               label: l.expCategory,

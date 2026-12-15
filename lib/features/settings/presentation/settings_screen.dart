@@ -318,7 +318,6 @@ class SettingsScreen extends ConsumerWidget {
                       variant: PListHeaderVariant.boldSolid,
                     ),
                     PList(
-                      semanticLabel: group.label,
                       children: [
                         for (final item in group.items)
                           item.external

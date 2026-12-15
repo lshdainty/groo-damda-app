@@ -151,7 +151,6 @@ class AppearanceSection extends ConsumerWidget {
     void retry() => ref.invalidate(userPreferencesProvider);
 
     return PList(
-      semanticLabel: l.appearanceTitle,
       children: [
         // 테마
         _ChoiceRow(

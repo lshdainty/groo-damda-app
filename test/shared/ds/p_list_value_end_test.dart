@@ -64,7 +64,6 @@ void main() {
     await t.pumpWidget(
       _host(
         const PList(
-          semanticLabel: '값',
           children: [PListItem(title: '장소', suffix: Text(_long))],
         ),
       ),
@@ -80,7 +79,6 @@ void main() {
     await t.pumpWidget(
       _host(
         const PList(
-          semanticLabel: '값',
           children: [PListItem(title: '장소', suffix: Text(_long))],
         ),
         scale: 2,
@@ -94,7 +92,6 @@ void main() {
     await t.pumpWidget(
       _host(
         const PList(
-          semanticLabel: '값',
           children: [PListItem(title: '장소', suffix: Text(_long))],
         ),
       ),
@@ -113,7 +110,6 @@ void main() {
     await t.pumpWidget(
       _host(
         const PList(
-          semanticLabel: '값',
           children: [PListItem(title: '장소', suffix: Text(noSpace))],
         ),
       ),

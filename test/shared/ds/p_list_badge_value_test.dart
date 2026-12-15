@@ -21,7 +21,6 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 Widget _row() => PList(
-  semanticLabel: '할 일',
   children: [
     PListItem(
       title: '주간 회의록',

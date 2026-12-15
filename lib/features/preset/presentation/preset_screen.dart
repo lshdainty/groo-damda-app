@@ -241,7 +241,6 @@ class _PresetScreenState extends ConsumerState<PresetScreen> {
           ),
         ),
         PList(
-          semanticLabel: title,
           children: [
             for (final p in sorted)
               // 밀면 수정 · 삭제 — 줄을 누르면 상세이므로 밀기는 손가락 지름길이다(WCAG 2.1.1)

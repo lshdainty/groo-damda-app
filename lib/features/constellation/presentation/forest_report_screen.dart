@@ -714,7 +714,6 @@ class _Body extends StatelessWidget {
             )
           else
             PList(
-              semanticLabel: l.frpMissed,
               children: [
                 for (final t in missed)
                   PListItem(

@@ -525,10 +525,7 @@ class _CategoryList extends StatelessWidget {
       // 마지막 줄 아래 흰 면 안 24(T8)
       padding: const EdgeInsets.only(bottom: PSpacing.x6),
       children: [
-        PList(
-          semanticLabel: listLabel,
-          children: editMode ? _reorderRows(context, tree) : _rows(tree),
-        ),
+        PList(children: editMode ? _reorderRows(context, tree) : _rows(tree)),
       ],
     );
   }

@@ -30,7 +30,6 @@ Widget _host(Locale locale, Widget value, {required double width}) =>
           child: SizedBox(
             width: width,
             child: PList(
-              semanticLabel: '값',
               children: [
                 PListItem(
                   prefix: const Icon(LucideIcons.wallet),

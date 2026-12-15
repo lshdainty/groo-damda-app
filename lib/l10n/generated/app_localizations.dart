@@ -1460,12 +1460,6 @@ abstract class AppLocalizations {
   /// **'매도'**
   String get tradeSell;
 
-  /// No description provided for @tradeHolding.
-  ///
-  /// In ko, this message translates to:
-  /// **'종목'**
-  String get tradeHolding;
-
   /// No description provided for @tradeQuantity.
   ///
   /// In ko, this message translates to:
@@ -1573,12 +1567,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'거래대금을 넣어주세요.'**
   String get tradeAmountRequired;
-
-  /// No description provided for @tradePreview.
-  ///
-  /// In ko, this message translates to:
-  /// **'거래 후 미리보기'**
-  String get tradePreview;
 
   /// No description provided for @tradeHistory.
   ///
@@ -2820,18 +2808,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'제목을 입력해주세요'**
   String get calFormTitleRequired;
-
-  /// No description provided for @calFormRows.
-  ///
-  /// In ko, this message translates to:
-  /// **'일정 정보'**
-  String get calFormRows;
-
-  /// No description provided for @calFormRowsMore.
-  ///
-  /// In ko, this message translates to:
-  /// **'반복 · 알림 · 장소 · 설명'**
-  String get calFormRowsMore;
 
   /// No description provided for @calFormSaveFailed.
   ///

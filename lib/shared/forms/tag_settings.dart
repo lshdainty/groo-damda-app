@@ -273,7 +273,6 @@ class _TagSettingsState extends State<TagSettings> {
       body = [
         header,
         PList(
-          semanticLabel: copy.title,
           children: [
             for (final tag in tags)
               // 밀면 수정·삭제 — 손가락 지름길이다. 줄을 누르면 수정 시트로 들어가고 거기에 [삭제] 가 있다(WCAG 2.1.1).

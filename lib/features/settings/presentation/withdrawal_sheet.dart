@@ -417,10 +417,7 @@ class _WithdrawSheetState extends ConsumerState<_WithdrawSheet> {
       children: [
         // 잃는 것 — 누르지 않는 List 줄(설명 · 앞 없음)
         if (impacts.isNotEmpty) ...[
-          PList(
-            semanticLabel: l.withdrawIrreversibleTitle,
-            children: [for (final line in impacts) PListItem(title: line)],
-          ),
+          PList(children: [for (final line in impacts) PListItem(title: line)]),
           const SizedBox(height: PSpacing.x4),
         ],
         // 되돌릴 수 없는 것 둘 — 여기서 말하지 않으면 사용자가 알 길이 없다.

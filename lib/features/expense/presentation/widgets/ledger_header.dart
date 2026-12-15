@@ -427,7 +427,6 @@ class LedgerSummaryList extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: PSpacing.x2),
       child: PList(
-        semanticLabel: l.txmSpendSummary,
         children: [
           PListItem(
             title: l.expSummaryIncome,

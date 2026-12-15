@@ -93,7 +93,6 @@ class CollectionCard extends StatelessWidget {
           ),
         ),
         PList(
-          semanticLabel: l.constCollectionTitle,
           children: [
             for (final e in collection.entries)
               _CollectionRow(

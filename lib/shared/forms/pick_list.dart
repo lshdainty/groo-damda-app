@@ -44,7 +44,6 @@ class PickList<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return PList(
-      semanticLabel: label,
       children: [
         for (final item in items)
           Semantics(

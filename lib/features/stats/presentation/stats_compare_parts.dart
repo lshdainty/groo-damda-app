@@ -490,7 +490,6 @@ class StatsCompareCategorySection extends StatelessWidget {
       header: head,
       children: [
         PList(
-          semanticLabel: l.statsCategoryDelta,
           children: [
             for (final r in top)
               () {

@@ -582,7 +582,6 @@ class _NamuInfoBand extends StatelessWidget {
         children: [
           StocksBandTitle(l.stocksBasicInfo),
           PList(
-            semanticLabel: l.stocksBasicInfo,
             children: [
               stocksKvLine(
                 context,

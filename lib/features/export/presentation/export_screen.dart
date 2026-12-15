@@ -787,7 +787,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           )
         else
           PList(
-            semanticLabel: l.exportPreview,
             children: [
               for (final row in active.rows)
                 PListItem(

@@ -260,7 +260,6 @@ class _SmsInboxScreenState extends ConsumerState<SmsInboxScreen>
           },
         ),
         PList(
-          semanticLabel: _dateLabel(context, groups[i].$1, now),
           children: [
             for (final entry in groups[i].$2)
               // 밀면 지우기 — 손가락 지름길이다. 줄 끝 × 가 같은 동작을 맡는다(6-2A). 확인창은 둘 다 같다.

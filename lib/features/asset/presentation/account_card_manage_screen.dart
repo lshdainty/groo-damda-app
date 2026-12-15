@@ -345,7 +345,6 @@ class _GroupSection extends ConsumerWidget {
           BudgetEmptyLine(l.assetGroupEmpty)
         else
           PList(
-            semanticLabel: title,
             children: [
               for (final a in items)
                 // 줄은 라이브 값으로 그리고, 동작(밀기 · 상세 · 수정)에는 원본을 넘긴다

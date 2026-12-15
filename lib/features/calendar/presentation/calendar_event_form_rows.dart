@@ -248,7 +248,6 @@ class CalendarEventFormRows extends StatelessWidget {
               ),
             ),
             PList(
-              semanticLabel: l.calFormRows,
               children: [
                 // 고를 캘린더가 0 개 — 불러오는 중이면 값 없이, 실패면 "불러오지 못했어요" + 누르면 다시 받는다
                 calendars.isNotEmpty
@@ -324,7 +323,6 @@ class CalendarEventFormRows extends StatelessWidget {
                 ),
               ),
             PList(
-              semanticLabel: l.calFormRowsMore,
               children: [
                 row(
                   title: l.calRepeat,

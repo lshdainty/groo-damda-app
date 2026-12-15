@@ -435,7 +435,6 @@ class CalendarDaySheetBody extends StatelessWidget {
     }
     final red = holidayTone(context);
     return PList(
-      semanticLabel: title,
       children: [
         // 공휴일(종일) 먼저 — 보기만 하는 줄
         for (final h in holidays)

@@ -95,7 +95,6 @@ class _CalendarShareScreenState extends ConsumerState<CalendarShareScreen> {
                 topInset: PSpacing.x6,
               ),
               PList(
-                semanticLabel: l.calJoinSectionTitle,
                 children: [
                   PListItem(
                     prefix: _tile(context, 'gray', LucideIcons.link),
@@ -201,7 +200,6 @@ class _CalendarList extends StatelessWidget {
     if (calendars.isEmpty) return CalendarSurfaceEmptyLine(emptyText);
     final l = AppLocalizations.of(context);
     return PList(
-      semanticLabel: title,
       children: [
         for (final cal in calendars)
           // 누르면 캘린더 관리 페이지로 옮긴다(I-09b 21) — 화면을 옮기는 줄이라 꺾쇠 18 subtle(list.md:122)

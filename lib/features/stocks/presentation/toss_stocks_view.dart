@@ -870,7 +870,6 @@ class _HoldingsList extends StatelessWidget {
       );
     }
     final list = PList(
-      semanticLabel: l.stocksTabHoldings,
       children: [
         for (final h in items)
           StocksLine(
@@ -1961,7 +1960,6 @@ class _StockInfoCard extends ConsumerWidget {
     ];
 
     return PList(
-      semanticLabel: l.stocksBasicInfo,
       children: [
         for (final r in rows)
           stocksKvLine(context, r.$1, r.$2, valueColor: r.$3),

@@ -445,7 +445,7 @@ class _Group extends StatelessWidget {
       children: [
         const SizedBox(height: PSpacing.x4),
         PListHeader(title: label, variant: PListHeaderVariant.boldSolid),
-        PList(semanticLabel: label, children: children),
+        PList(children: children),
       ],
     );
   }

@@ -80,7 +80,6 @@ class GoldAddBody extends ConsumerWidget {
           if (!excludeSymbols.contains(s.symbol)) s,
       ];
       products = PList(
-        semanticLabel: l.assetHoldingAddGold,
         children: [
           for (final s in items)
             PListButtonItem(
@@ -122,7 +121,7 @@ class GoldAddBody extends ConsumerWidget {
               ),
             ),
           ),
-          PList(semanticLabel: l.assetHoldingAddGold, children: [manualRow]),
+          PList(children: [manualRow]),
         ],
       );
     } else {
@@ -152,7 +151,7 @@ class GoldAddBody extends ConsumerWidget {
               ],
             ),
           ),
-          PList(semanticLabel: l.assetHoldingAddGold, children: [manualRow]),
+          PList(children: [manualRow]),
         ],
       );
     }
