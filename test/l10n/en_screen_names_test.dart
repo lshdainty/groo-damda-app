@@ -161,8 +161,19 @@ List<String> titleCaseWords(String value) {
 
 /// 가운뎃점(·) 목록 — 첫 낱말만 대문자, 가운뎃점 뒤는 소문자("Goals · progress", groo-design Writing · 사용자 결정 B).
 /// 가운뎃점 바로 뒤 낱말이 대문자로 시작해도 되는 것: 약어(CSV · KRW · US …, 모두 대문자) · 고유명사(위 _properWords ·
-/// _properPhrases 낱말 단위) · 화면 이름(아래 키 단위 — 지금은 없음). {자리}는 보지 않는다.
-const _dotOkKeys = <String>{};
+/// _properPhrases 낱말 단위) · 메타 줄(아래 키 단위). {자리}는 보지 않는다.
+///
+/// 메타 줄 — B 는 한 덩어리로 쓴 설명 · 안내 줄에만 적용한다(사용자 결정 2026-12-15). 다른 자리에서도 따로 쓰이는
+/// 이름표 · 값을 가운뎃점으로 이어 붙인 줄("Expense −₩… · Income ₩0")은 칸마다 제 표기라 가운뎃점 뒤가 대문자일 수 있다.
+/// 검사기는 둘을 가르지 못하니 메타 줄을 키로 뺀다(괄호 안은 따로 쓰이는 그 이름표 키). 값은 지금 소문자 그대로 두고,
+/// 대문자로 되돌릴지는 디자인시스템 판정 뒤 정한다.
+const _dotOkKeys = <String>{
+  'expInterestSplit', // Principal {principal} · Interest {interest} (expInterest)
+  'expRefundDateToday', // {date} · Today (dateToday)
+  'expSplitItemHelp', // Other items {rest} · Total {total} (expTotal)
+  'subBrokerStatusConnectedAt', // Connected · Checked {date} (웹 subscription:broker.verifiedOn)
+  'constHeroGuardInfo', // Guard {count} · High · Medium · Low (todoPriorityImportant · Medium · Relaxed)
+};
 
 List<String> afterDotCaps(String value) {
   var v = value.replaceAll(RegExp(r'\{[^{}]*\}'), 'x');
@@ -284,6 +295,13 @@ void main() {
         for (final e in en.entries)
           if (!_dotOkKeys.contains(e.key) && afterDotCaps(e.value).isNotEmpty)
             '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test('메타 줄 예외 키는 모두 있는 키다(지운 키가 남지 않는다)', () {
+      expect([
+        for (final k in _dotOkKeys)
+          if (!en.containsKey(k)) k,
       ], isEmpty);
     });
 
