@@ -461,7 +461,7 @@
   },
   "assetNoHoldings": "No holdings",
   "assetHoldingLinkedBadge": "Linked",
-  "assetHoldingLinkedSub": "Price {price} × qty",
+  "assetHoldingLinkedSub": "Price {price} × quantity",
   "@assetHoldingLinkedSub": {
     "placeholders": {
       "price": {

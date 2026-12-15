@@ -959,7 +959,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetHoldingLinkedSub(String price) {
-    return 'Price $price × qty';
+    return 'Price $price × quantity';
   }
 
   @override
