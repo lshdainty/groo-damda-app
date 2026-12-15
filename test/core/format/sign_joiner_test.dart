@@ -135,12 +135,18 @@ void main() {
     );
 
     // 영어 수와 낱말 단위 사이는 U+00A0(끊기지 않는 띄어쓰기) — "20 shares" 가 "20" / "shares" 로 갈리지 않는다
-    test('en — "20 shares" · "1 share" · "0.5 shares", 금은 "3.75g"', () {
+    // 금은 "3.75 g" — g 는 측정 단위 기호라 숫자와 띄운다("5 min" · "2 hr" 과 같은 갈래, 붙이는 것은 ₩ · $ · % 뿐 — 디자인시스템
+    // 판정 2026-12-15). 보유 줄(assetHoldingQtyUnit)과 같은 꼴.
+    test('en — "20 shares" · "1 share" · "0.5 shares", 금은 "3.75 g"', () {
       final l = lookupAppLocalizations(const Locale('en'));
       expect(tradeQtyText(l, trade('20.00000000')), '20\u00A0shares');
       expect(tradeQtyText(l, trade('1.00000000')), '1\u00A0share');
       expect(tradeQtyText(l, trade('0.50000000')), '0.5\u00A0shares');
-      expect(tradeQtyText(l, trade('3.75000000', 'GOLD')), '3.75g');
+      expect(tradeQtyText(l, trade('3.75000000', 'GOLD')), '3.75\u00A0g');
+      expect(
+        holdingQtyWithUnit(l, '3.75', AssetHoldingType.gold),
+        '3.75\u00A0g',
+      );
       expect(
         holdingQtyWithUnit(l, '5', AssetHoldingType.stock),
         '5\u00A0shares',

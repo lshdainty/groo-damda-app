@@ -306,10 +306,11 @@ PDeltaDirection deltaDirection(num d) => d > 0
     ? PDeltaDirection.down
     : PDeltaDirection.flat;
 
-/// 값 앞의 부호(+ − ± 와 공백)를 뗀다 — "+12%" · "−12%" · "+-12.5%" 를 화살표와 겹쳐 쓰지 않는다.
+/// 값 앞의 부호(+ − ± 와 공백)를 뗀다 — "+12%" · "−12%" · "+-12.5%" 를 화살표와 겹쳐 쓰지 않는다. 부호 뒤 잇기 글자(U+2060
+/// `kSignJoiner` — 영어 원화 "−⁠₩1,000")도 함께 뗀다 — 남기면 "▲ ⁠₩1,000" 처럼 화살표 뒤에 보이지 않는 글자가 남는다.
 @visibleForTesting
 String unsignedDelta(String value) =>
-    value.replaceFirst(RegExp(r'^[\s+\-−±]+'), '');
+    value.replaceFirst(RegExp(r'^[\s+\-−±\u2060]+'), '');
 
 /// 보조 기술이 읽는 기본 문장 — "{text} {value} 늘었어요 · 줄었어요"(flat 은 "{text} 변화가 없어요").
 @visibleForTesting

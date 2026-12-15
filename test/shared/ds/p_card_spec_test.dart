@@ -976,6 +976,19 @@ void main() {
       expect(unsignedDelta(' + 3원'), '3원');
     });
 
+    test('부호 뒤 잇기 글자(U+2060)도 함께 뗀다 — 영어 원화 "−⁠₩1,000" 이 "₩1,000"', () {
+      expect(unsignedDelta('−\u2060₩1,000'), '₩1,000');
+      expect(unsignedDelta('+\u2060₩1,000'), '₩1,000');
+      expect(unsignedDelta('-\u2060\$5.50'), '\$5.50');
+      for (final v in ['−\u2060₩1,000', '+\u2060₩1,000']) {
+        expect(unsignedDelta(v), isNot(contains('\u2060')));
+        expect(
+          deltaSentence(PDeltaDirection.down, v, 'vs. last month'),
+          isNot(contains('\u2060')),
+        );
+      }
+    });
+
     test('읽는 문장 — 방향에서 만든다', () {
       expect(
         deltaSentence(PDeltaDirection.up, '+12%', '지난달보다'),

@@ -56,7 +56,8 @@ String holdingUnitLabel(AppLocalizations l, AssetHoldingType type) =>
     };
 
 /// 수량 + 단위 — 주식 ko "20주" · en "20 shares"(1 이면 "1 share", ICU 복수형 `assetSharesCount`), 코인 ko "0.5개" · en
-/// "0.5 units"(1 이면 "1 unit", `assetUnitsCount`), 금은 숫자 뒤에 단위("3.75g"). 영어 낱말 단위는 숫자와 띄우되 그 띄어쓰기는
+/// "0.5 units"(1 이면 "1 unit", `assetUnitsCount`), 금 ko "3.75g" · en "3.75 g"(`assetHoldingQtyUnit` — g 는 측정 단위 기호라 영어는
+/// 숫자와 띄운다, 붙이는 것은 통화 · 퍼센트 기호뿐. 보유 줄과 같은 꼴). 영어 낱말 단위는 숫자와 띄우되 그 띄어쓰기는
 /// U+00A0(끊기지 않는 띄어쓰기) — 값 하나가 두 줄로 갈리지 않는다(글 값에 들어 있다). 영어 "20sh" 같은 줄임말을 쓰지 않는다
 /// (Writing — 줄임말 금지). 웹 `holdingQtyText`(holding-format.ts) 미러.
 String holdingQtyWithUnit(
@@ -69,7 +70,10 @@ String holdingQtyWithUnit(
   return switch (type) {
     AssetHoldingType.stock => l.assetSharesCount(qty, count),
     AssetHoldingType.crypto => l.assetUnitsCount(qty, count),
-    AssetHoldingType.gold => '$qty${holdingUnitLabel(l, type)}',
+    AssetHoldingType.gold => l.assetHoldingQtyUnit(
+      qty,
+      holdingUnitLabel(l, type),
+    ),
   };
 }
 
