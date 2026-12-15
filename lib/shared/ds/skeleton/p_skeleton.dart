@@ -247,11 +247,26 @@ class _PLoadingAnnouncerState extends State<PLoadingAnnouncer> {
   /// 들고 있으면 앱 언어를 바꿔도 옛 언어 글이 숨은 노드에 남는다.
   PWaitPhase? _live;
 
-  /// 라이브 영역 단계를 바꾼다 — 영역의 빌드 · 정리 중에 불리므로 그 프레임이 끝난 뒤에 바꾼다.
+  /// 라이브 영역이 따라갈 단계 — [report] · [leave] 가 곧바로 바꾸고, 프레임이 끝나면 [_live] 가 이 값을 따른다.
+  /// 그려 둔 [_live] 로만 견주면 한 프레임 안에 기다림이 시작되고 끝날 때(1초 알림 바로 뒤 내용이 옴 · 실패 · 영역이 빠짐)
+  /// 아직 그리지 않은 "불러오는 중…" 을 비울 것이 없다고 보고 건너뛰어, 받는 것이 없는데 글이 숨은 노드에 남는다.
+  PWaitPhase? _liveTarget;
+  bool _liveScheduled = false;
+
+  /// 라이브 영역 단계를 바꾼다 — 영역의 빌드 · 정리 중에 불리므로 그 프레임이 끝난 뒤에, 그때의 마지막 값으로 바꾼다.
   void _setLive(PWaitPhase? phase) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _live != phase) setState(() => _live = phase);
-    });
+    _liveTarget = phase;
+    if (_liveScheduled || _live == phase) return;
+    _liveScheduled = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _liveScheduled = false;
+        if (mounted && _live != _liveTarget) {
+          setState(() => _live = _liveTarget);
+        }
+      })
+      // 프레임 밖(타이머)에서 불려도 곧 그 프레임이 오게
+      ..ensureVisualUpdate();
   }
 
   /// 단계의 상태 글 — 알림 · 라이브 영역이 같이 쓴다. 늘 부르는 자리의 로케일로 고른다.
@@ -268,7 +283,7 @@ class _PLoadingAnnouncerState extends State<PLoadingAnnouncer> {
     _inline.remove(region);
     if (_phases.isEmpty) {
       _said.clear();
-      if (_live != null) _setLive(null);
+      _setLive(null);
     }
   }
 
