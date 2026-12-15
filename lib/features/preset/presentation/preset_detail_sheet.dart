@@ -251,6 +251,7 @@ class _PresetDetailBodyState extends ConsumerState<PresetDetailBody> {
           ),
           // 키-값 줄 — 열쇠 fg-neutral · 값 fg-neutral-muted 줄 끝 오른쪽 맞춤(줄 수와 상관없이)
           PList(
+            semanticLabel: l.presetDetailTitle,
             children: [
               for (final r in _rows(l))
                 PListItem(

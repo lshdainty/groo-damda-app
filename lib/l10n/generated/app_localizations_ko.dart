@@ -336,6 +336,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetVsLastMonth => '지난달 대비';
 
   @override
+  String get deltaBasisLastMonth => '지난달';
+
+  @override
   String get assetGroupEmpty => '등록된 항목이 없어요.';
 
   @override
@@ -737,6 +740,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tradeSell => '매도';
 
   @override
+  String get tradeHolding => '종목';
+
+  @override
   String get tradeQuantity => '수량';
 
   @override
@@ -791,6 +797,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tradeAmountRequired => '거래대금을 넣어주세요.';
+
+  @override
+  String get tradePreview => '거래 후 미리보기';
 
   @override
   String get tradeHistory => '거래 기록';
@@ -1506,6 +1515,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get calFormTitleRequired => '제목을 입력해주세요';
+
+  @override
+  String get calFormRows => '일정 정보';
+
+  @override
+  String get calFormRowsMore => '반복 · 알림 · 장소 · 설명';
 
   @override
   String get calFormSaveFailed => '일정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
@@ -7133,18 +7148,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dsAvatarUploading => '프로필 사진 올리는 중';
 
   @override
-  String dsDeltaSentenceUp(String text, String value) {
-    return '$text $value 늘었어요';
+  String dsDeltaSentenceUp(String text, String value, String basis) {
+    return '$basis보다 $value 늘었어요';
   }
 
   @override
-  String dsDeltaSentenceDown(String text, String value) {
-    return '$text $value 줄었어요';
+  String dsDeltaSentenceDown(String text, String value, String basis) {
+    return '$basis보다 $value 줄었어요';
   }
 
   @override
-  String dsDeltaSentenceFlat(String text) {
-    return '$text 변화가 없어요';
+  String dsDeltaSentenceFlat(String text, String basisWith) {
+    return '$basisWith 같아요';
+  }
+
+  @override
+  String dsDeltaSentenceUpBare(String value) {
+    return '$value 늘었어요';
+  }
+
+  @override
+  String dsDeltaSentenceDownBare(String value) {
+    return '$value 줄었어요';
+  }
+
+  @override
+  String get dsDeltaSentenceFlatBare => '변화가 없어요';
+
+  @override
+  String dsDeltaSentenceAmount(String sentence, String amount) {
+    return '$sentence($amount)';
   }
 
   @override
@@ -7985,6 +8018,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get stocksVsPurchase => '매입금액보다';
+
+  @override
+  String get stocksPurchaseBasis => '매입금액';
 
   @override
   String stocksWatchGroupTitle(String name, int count) {

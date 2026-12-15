@@ -115,6 +115,7 @@
   "assetSummaryColCards": "Card debt",
   "assetTotalNetWorth": "Total net worth",
   "assetVsLastMonth": "vs. last month",
+  "deltaBasisLastMonth": "last month",
   "assetGroupEmpty": "No items registered.",
   "assetPaymentDayInfo": "Pays on day {day}",
   "@assetPaymentDayInfo": {
@@ -357,6 +358,7 @@
   "tradeTitle": "Buy / Sell",
   "tradeBuy": "Buy",
   "tradeSell": "Sell",
+  "tradeHolding": "Holding",
   "tradeQuantity": "Quantity",
   "tradeAmount": "Trade amount (KRW)",
   "tradeAmountHelp": "Excluding fees. Enter fees separately below.",
@@ -382,6 +384,7 @@
   "tradeInsufficientQty": "Cannot sell more than you hold.",
   "tradeQtyRequired": "Enter the quantity.",
   "tradeAmountRequired": "Enter the trade amount.",
+  "tradePreview": "Preview after the trade",
   "tradeHistory": "Trade log",
   "tradeDeleted": "Trade cancelled.",
   "tradeDeleteTitle": "Cancel trade",
@@ -839,6 +842,8 @@
   "calFormEndTime": "End time",
   "calFormEndBeforeStart": "End cannot be before the start",
   "calFormTitleRequired": "Enter a title",
+  "calFormRows": "Event details",
+  "calFormRowsMore": "Repeat, reminder, location and description",
   "calFormSaveFailed": "Couldn't save the event. Please try again in a moment.",
   "calFormDeleteFailed": "Couldn't delete the event.",
   "calReminderMinutesBefore": "{n} min before",
@@ -4004,6 +4009,9 @@
       },
       "value": {
         "type": "String"
+      },
+      "basis": {
+        "type": "String"
       }
     }
   },
@@ -4015,6 +4023,9 @@
       },
       "value": {
         "type": "String"
+      },
+      "basis": {
+        "type": "String"
       }
     }
   },
@@ -4022,6 +4033,37 @@
   "@dsDeltaSentenceFlat": {
     "placeholders": {
       "text": {
+        "type": "String"
+      },
+      "basisWith": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceUpBare": "Up {value}",
+  "@dsDeltaSentenceUpBare": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceDownBare": "Down {value}",
+  "@dsDeltaSentenceDownBare": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceFlatBare": "No change",
+  "dsDeltaSentenceAmount": "{sentence} ({amount})",
+  "@dsDeltaSentenceAmount": {
+    "placeholders": {
+      "sentence": {
+        "type": "String"
+      },
+      "amount": {
         "type": "String"
       }
     }
@@ -4232,6 +4274,7 @@
   "stocksSectionStocks": "Stocks",
   "stocksOrderbookTrades": "Order book · trades",
   "stocksVsPurchase": "vs. purchase",
+  "stocksPurchaseBasis": "purchase amount",
   "stocksWatchGroupTitle": "{name} · {count}",
   "@stocksWatchGroupTitle": {
     "placeholders": {

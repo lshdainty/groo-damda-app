@@ -346,6 +346,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetVsLastMonth => 'vs. last month';
 
   @override
+  String get deltaBasisLastMonth => 'last month';
+
+  @override
   String get assetGroupEmpty => 'No items registered.';
 
   @override
@@ -767,6 +770,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tradeSell => 'Sell';
 
   @override
+  String get tradeHolding => 'Holding';
+
+  @override
   String get tradeQuantity => 'Quantity';
 
   @override
@@ -824,6 +830,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tradeAmountRequired => 'Enter the trade amount.';
+
+  @override
+  String get tradePreview => 'Preview after the trade';
 
   @override
   String get tradeHistory => 'Trade log';
@@ -1579,6 +1588,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calFormTitleRequired => 'Enter a title';
+
+  @override
+  String get calFormRows => 'Event details';
+
+  @override
+  String get calFormRowsMore => 'Repeat, reminder, location and description';
 
   @override
   String get calFormSaveFailed =>
@@ -7644,18 +7659,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dsAvatarUploading => 'Uploading profile photo';
 
   @override
-  String dsDeltaSentenceUp(String text, String value) {
+  String dsDeltaSentenceUp(String text, String value, String basis) {
     return 'Up $value $text';
   }
 
   @override
-  String dsDeltaSentenceDown(String text, String value) {
+  String dsDeltaSentenceDown(String text, String value, String basis) {
     return 'Down $value $text';
   }
 
   @override
-  String dsDeltaSentenceFlat(String text) {
+  String dsDeltaSentenceFlat(String text, String basisWith) {
     return 'No change $text';
+  }
+
+  @override
+  String dsDeltaSentenceUpBare(String value) {
+    return 'Up $value';
+  }
+
+  @override
+  String dsDeltaSentenceDownBare(String value) {
+    return 'Down $value';
+  }
+
+  @override
+  String get dsDeltaSentenceFlatBare => 'No change';
+
+  @override
+  String dsDeltaSentenceAmount(String sentence, String amount) {
+    return '$sentence ($amount)';
   }
 
   @override
@@ -8512,6 +8545,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stocksVsPurchase => 'vs. purchase';
+
+  @override
+  String get stocksPurchaseBasis => 'purchase amount';
 
   @override
   String stocksWatchGroupTitle(String name, int count) {

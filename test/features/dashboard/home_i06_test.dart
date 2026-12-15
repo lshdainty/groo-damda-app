@@ -1130,7 +1130,8 @@ void main() {
   });
 
   // 순자산 증감 낭독 — 영어는 보이는 순서(▼ 11.78% vs. last month)와 같은 어순 "Down 11.78% vs. last month"(옛 "vs. last month
-  // 11.78% decreased"). 웹 홈 순자산 카드(Delta 읽는 글)와 같은 꼴. 한국어 문장은 그대로다.
+  // 11.78% decreased"). 웹 홈 순자산 카드(Delta 읽는 글)와 같은 꼴. 한국어는 보이는 "지난달 대비" 와 달리 자연스러운 어순
+  // "지난달보다 11.78% 줄었어요" · 0 이면 "지난달과 같아요"(웹과 같은 문장, 2026-12-16 사용자 결정).
   group('순자산 증감 낭독 — 보이는 순서대로', () {
     AssetSummary summary(double pct, {int last = 90000000000}) => AssetSummary(
       netWorth: 98765432100,
@@ -1141,9 +1142,9 @@ void main() {
     );
 
     for (final c in [
-      (pct: -11.78, en: 'Down 11.78% vs. last month', ko: '지난달 대비 11.78% 줄었어요'),
-      (pct: 11.78, en: 'Up 11.78% vs. last month', ko: '지난달 대비 11.78% 늘었어요'),
-      (pct: 0.0, en: 'No change vs. last month', ko: '지난달 대비 변화가 없어요'),
+      (pct: -11.78, en: 'Down 11.78% vs. last month', ko: '지난달보다 11.78% 줄었어요'),
+      (pct: 11.78, en: 'Up 11.78% vs. last month', ko: '지난달보다 11.78% 늘었어요'),
+      (pct: 0.0, en: 'No change vs. last month', ko: '지난달과 같아요'),
     ]) {
       testWidgets('영어 ${c.pct}% — "${c.en}"', (tester) async {
         final handle = tester.ensureSemantics();
@@ -1161,7 +1162,7 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('한국어 ${c.pct}% — "${c.ko}"(그대로)', (tester) async {
+      testWidgets('한국어 ${c.pct}% — "${c.ko}"', (tester) async {
         final handle = tester.ensureSemantics();
         await _pump(tester, summary: summary(c.pct));
         expect(find.bySemanticsLabel(c.ko), findsOneWidget);

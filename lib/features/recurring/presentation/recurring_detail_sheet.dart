@@ -361,6 +361,7 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
           _sentence(l, it),
           // 키-값 줄 — 값은 줄 수와 상관없이 줄 끝 오른쪽 맞춤
           PList(
+            semanticLabel: l.recDetailTitle,
             children: [
               for (final r in _rows(l, it, cat))
                 PListItem(

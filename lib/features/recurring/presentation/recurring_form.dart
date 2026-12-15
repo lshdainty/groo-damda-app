@@ -1644,6 +1644,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
             onTap: () => _enterText(_Step.memo),
           ),
           PList(
+            semanticLabel: l.recAutoLog,
             children: [
               PListSwitchItem(
                 title: l.recAutoLog,

@@ -126,6 +126,7 @@ class RefundStepBody extends StatelessWidget {
             ),
           ),
         PList(
+          semanticLabel: l.expRefundDate,
           children: [
             PListButtonItem(
               key: const ValueKey('refund-date-row'),

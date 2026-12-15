@@ -192,6 +192,7 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
             ),
           ),
           PList(
+            semanticLabel: l.calNewCalendar,
             children: [
               PickerRow(
                 title: l.calFieldColor,

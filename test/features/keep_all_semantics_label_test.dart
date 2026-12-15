@@ -281,6 +281,7 @@ void main() {
         PDeltaDirection.up,
         keepAllAmount('1,234,567원'),
         keepAll('지난달보다'),
+        basis: keepAll('지난달'),
       );
       expect(s, '지난달보다 1,234,567원 늘었어요');
     });

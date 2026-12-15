@@ -199,13 +199,16 @@ class AssetSummarySection extends StatelessWidget {
         style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
       );
     } else {
+      // 변화액은 값 뒤 괄호로 보이고, 읽을 때는 문장 끝에 붙는다("지난달보다 4.56% 늘었어요(111,950원)")
       delta = PDelta(
         direction: deltaDirection(changeAmount),
-        value: changeAmount == 0
+        value: changeAmount == 0 ? null : formatChangeRateAbs(changePercent),
+        amount: changeAmount == 0 || masked
             ? null
-            : '${formatChangeRateAbs(changePercent)}'
-                  '${masked ? '' : ' (${assetWon(changeAmount.abs(), false)})'}',
+            : assetWon(changeAmount.abs(), false),
+        amountShown: true,
         text: l.assetVsLastMonth,
+        basis: l.deltaBasisLastMonth,
       );
     }
     final stats = [
@@ -471,10 +474,17 @@ class AssetRow extends StatelessWidget {
                       key: ValueKey('asset-delta-${asset.rowId}'),
                       // 0 은 flat — "변화 없음"(▲ +0원 이 아니다)
                       direction: deltaDirection(change),
-                      value: masked
-                          ? kHideMask
-                          : '${formatChangeRateAbs(pct)} '
-                                '(${krwSigned(change.abs(), false, sign: change > 0 ? '+' : kMinus, unit: true)})',
+                      value: masked ? kHideMask : formatChangeRateAbs(pct),
+                      // 변화액은 값 뒤 괄호로 보이고, 읽을 때는 문장 끝에 붙는다("1.2% 늘었어요(+1,000원)")
+                      amount: masked
+                          ? null
+                          : krwSigned(
+                              change.abs(),
+                              false,
+                              sign: change > 0 ? '+' : kMinus,
+                              unit: true,
+                            ),
+                      amountShown: true,
                     );
                   },
                 ),

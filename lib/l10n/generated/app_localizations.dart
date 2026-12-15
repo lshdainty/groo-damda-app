@@ -734,6 +734,12 @@ abstract class AppLocalizations {
   /// **'지난달 대비'**
   String get assetVsLastMonth;
 
+  /// No description provided for @deltaBasisLastMonth.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난달'**
+  String get deltaBasisLastMonth;
+
   /// No description provided for @assetGroupEmpty.
   ///
   /// In ko, this message translates to:
@@ -1460,6 +1466,12 @@ abstract class AppLocalizations {
   /// **'매도'**
   String get tradeSell;
 
+  /// No description provided for @tradeHolding.
+  ///
+  /// In ko, this message translates to:
+  /// **'종목'**
+  String get tradeHolding;
+
   /// No description provided for @tradeQuantity.
   ///
   /// In ko, this message translates to:
@@ -1567,6 +1579,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'거래대금을 넣어주세요.'**
   String get tradeAmountRequired;
+
+  /// No description provided for @tradePreview.
+  ///
+  /// In ko, this message translates to:
+  /// **'거래 후 미리보기'**
+  String get tradePreview;
 
   /// No description provided for @tradeHistory.
   ///
@@ -2808,6 +2826,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'제목을 입력해주세요'**
   String get calFormTitleRequired;
+
+  /// No description provided for @calFormRows.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 정보'**
+  String get calFormRows;
+
+  /// No description provided for @calFormRowsMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 · 알림 · 장소 · 설명'**
+  String get calFormRowsMore;
 
   /// No description provided for @calFormSaveFailed.
   ///
@@ -12736,20 +12766,44 @@ abstract class AppLocalizations {
   /// No description provided for @dsDeltaSentenceUp.
   ///
   /// In ko, this message translates to:
-  /// **'{text} {value} 늘었어요'**
-  String dsDeltaSentenceUp(String text, String value);
+  /// **'{basis}보다 {value} 늘었어요'**
+  String dsDeltaSentenceUp(String text, String value, String basis);
 
   /// No description provided for @dsDeltaSentenceDown.
   ///
   /// In ko, this message translates to:
-  /// **'{text} {value} 줄었어요'**
-  String dsDeltaSentenceDown(String text, String value);
+  /// **'{basis}보다 {value} 줄었어요'**
+  String dsDeltaSentenceDown(String text, String value, String basis);
 
   /// No description provided for @dsDeltaSentenceFlat.
   ///
   /// In ko, this message translates to:
-  /// **'{text} 변화가 없어요'**
-  String dsDeltaSentenceFlat(String text);
+  /// **'{basisWith} 같아요'**
+  String dsDeltaSentenceFlat(String text, String basisWith);
+
+  /// No description provided for @dsDeltaSentenceUpBare.
+  ///
+  /// In ko, this message translates to:
+  /// **'{value} 늘었어요'**
+  String dsDeltaSentenceUpBare(String value);
+
+  /// No description provided for @dsDeltaSentenceDownBare.
+  ///
+  /// In ko, this message translates to:
+  /// **'{value} 줄었어요'**
+  String dsDeltaSentenceDownBare(String value);
+
+  /// No description provided for @dsDeltaSentenceFlatBare.
+  ///
+  /// In ko, this message translates to:
+  /// **'변화가 없어요'**
+  String get dsDeltaSentenceFlatBare;
+
+  /// No description provided for @dsDeltaSentenceAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{sentence}({amount})'**
+  String dsDeltaSentenceAmount(String sentence, String amount);
 
   /// No description provided for @dsDeltaNone.
   ///
@@ -13674,6 +13728,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'매입금액보다'**
   String get stocksVsPurchase;
+
+  /// No description provided for @stocksPurchaseBasis.
+  ///
+  /// In ko, this message translates to:
+  /// **'매입금액'**
+  String get stocksPurchaseBasis;
 
   /// No description provided for @stocksWatchGroupTitle.
   ///

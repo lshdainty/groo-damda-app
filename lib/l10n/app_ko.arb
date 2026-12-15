@@ -132,6 +132,7 @@
   "assetSummaryColCards": "카드값",
   "assetTotalNetWorth": "총 순자산",
   "assetVsLastMonth": "지난달 대비",
+  "deltaBasisLastMonth": "지난달",
   "assetGroupEmpty": "등록된 항목이 없어요.",
   "assetPaymentDayInfo": "{day}일 결제",
   "@assetPaymentDayInfo": {
@@ -375,6 +376,7 @@
   "tradeTitle": "매수 · 매도",
   "tradeBuy": "매수",
   "tradeSell": "매도",
+  "tradeHolding": "종목",
   "tradeQuantity": "수량",
   "tradeAmount": "거래대금 (원)",
   "tradeAmountHelp": "수수료를 뺀 금액이에요. 수수료는 아래에 따로 적어주세요.",
@@ -400,6 +402,7 @@
   "tradeInsufficientQty": "보유 수량보다 많이 팔 수 없어요.",
   "tradeQtyRequired": "수량을 넣어주세요.",
   "tradeAmountRequired": "거래대금을 넣어주세요.",
+  "tradePreview": "거래 후 미리보기",
   "tradeHistory": "거래 기록",
   "tradeDeleted": "거래를 취소했어요.",
   "tradeDeleteTitle": "거래 취소",
@@ -889,6 +892,8 @@
   "calFormEndTime": "종료 시각",
   "calFormEndBeforeStart": "종료가 시작보다 빠를 수 없어요",
   "calFormTitleRequired": "제목을 입력해주세요",
+  "calFormRows": "일정 정보",
+  "calFormRowsMore": "반복 · 알림 · 장소 · 설명",
   "calFormSaveFailed": "일정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.",
   "calFormDeleteFailed": "일정을 삭제하지 못했어요.",
   "calReminderMinutesBefore": "{n}분 전",
@@ -4288,7 +4293,7 @@
   "dsAttachRemoveNamed": "{name} 지우기",
   "@dsAttachRemoveNamed": {"description": "ds 컴포넌트 문구", "placeholders": {"name": {"type": "String"}}},
   "dsAvatarUploading": "프로필 사진 올리는 중",
-  "dsDeltaSentenceUp": "{text} {value} 늘었어요",
+  "dsDeltaSentenceUp": "{basis}보다 {value} 늘었어요",
   "@dsDeltaSentenceUp": {
     "placeholders": {
       "text": {
@@ -4296,10 +4301,13 @@
       },
       "value": {
         "type": "String"
+      },
+      "basis": {
+        "type": "String"
       }
     }
   },
-  "dsDeltaSentenceDown": "{text} {value} 줄었어요",
+  "dsDeltaSentenceDown": "{basis}보다 {value} 줄었어요",
   "@dsDeltaSentenceDown": {
     "placeholders": {
       "text": {
@@ -4307,13 +4315,47 @@
       },
       "value": {
         "type": "String"
+      },
+      "basis": {
+        "type": "String"
       }
     }
   },
-  "dsDeltaSentenceFlat": "{text} 변화가 없어요",
+  "dsDeltaSentenceFlat": "{basisWith} 같아요",
   "@dsDeltaSentenceFlat": {
     "placeholders": {
       "text": {
+        "type": "String"
+      },
+      "basisWith": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceUpBare": "{value} 늘었어요",
+  "@dsDeltaSentenceUpBare": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceDownBare": "{value} 줄었어요",
+  "@dsDeltaSentenceDownBare": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceFlatBare": "변화가 없어요",
+  "dsDeltaSentenceAmount": "{sentence}({amount})",
+  "@dsDeltaSentenceAmount": {
+    "placeholders": {
+      "sentence": {
+        "type": "String"
+      },
+      "amount": {
         "type": "String"
       }
     }
@@ -4542,6 +4584,7 @@
   "stocksSectionStocks": "종목",
   "stocksOrderbookTrades": "호가 · 체결",
   "stocksVsPurchase": "매입금액보다",
+  "stocksPurchaseBasis": "매입금액",
   "stocksWatchGroupTitle": "{name} · {count}",
   "@stocksWatchGroupTitle": {
     "placeholders": {

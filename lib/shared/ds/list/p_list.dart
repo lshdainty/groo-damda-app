@@ -29,8 +29,8 @@ export 'package:groo_damda_app/shared/ds/list/list_row.dart'
 ///   [PListSwitchItem] · [PListCheckItem] · [PListRadioItem]  컨트롤 줄 — 줄 전체가 라벨이라 줄 어디를 눌러도 끼운
 ///     스위치 · 체크 · 라디오가 바뀐다. 따로 누르는 버튼을 같이 넣지 않는다(뒤 붙이개를 받지 않는다).
 /// 묶음 — [PList](줄을 세로로 잇는다) · [PListRadioGroup](하나 고르기) · [PListCheckGroup](여럿 고르기). 고르기 묶음은 이름이
-/// 필수다([PList] 는 이름을 받지 않는다 — 아래 읽기). 한 묶음에서 라디오와 체크를 섞지 않고, 하나 고르기는 두 줄 이상으로 둔다
-/// (부르는 쪽 규칙).
+/// 필수다. [PList] 의 이름은 머리말이 없을 때만 준다(아래 읽기). 한 묶음에서 라디오와 체크를 섞지 않고, 하나 고르기는 두 줄
+/// 이상으로 둔다(부르는 쪽 규칙).
 /// 그 밖 — [PListHeader](목록 제목, p_list_header.dart) · [PListDivider](줄 사이 선) · [PListTile](앞 타일) ·
 /// [PListSuffix](뒤 붙이개를 여럿 이을 때) · [PListAction](줄 안의 작은 버튼을 감싼다).
 ///
@@ -42,17 +42,23 @@ export 'package:groo_damda_app/shared/ds/list/list_row.dart'
 /// 배지 줄). 앞 · 뒤 붙이개는 위젯이고 줄이 아이콘(앞 22 · 뒤 화살표 18) · 글(뒤 16 · 옅은 색)의 모습을 입힌다.
 ///
 /// 읽기 — 누르는 줄은 본문(제목 + 설명)이 버튼(링크 줄은 링크)이고 뒤 붙이개는 따로 읽는다. 컨트롤 줄은 줄 전체가 컨트롤
-/// 하나이고 제목 + 설명이 이름이다. [PList] 는 이름 없는 묶음 노드다 — 앱에는 웹 `aria-labelledby`(목록에 들어갈 때 이름을 한 번
-/// 알린다)가 없고, 이름을 단 묶음 노드는 iOS · 안드 모두 따로 멈추는 자리가 되어 바로 위 목록 제목(머리말) · 시트 제목과 같은 글을
-/// 한 번 더 읽는다(QA 앱 238). 목록의 이름은 보이는 제목([PListHeader] 머리말)이 말한다.
+/// 하나이고 제목 + 설명이 이름이다. 목록의 이름은 웹 스펙과 같은 짜임이다 — 보이는 목록 제목이 있으면 그 제목([PListHeader]
+/// 머리말)이 이름이고, 없으면 [PList.semanticLabel] 이다. 머리말이 있는 목록에는 [PList.semanticLabel] 을 주지 않는다 — 앱에는
+/// 웹 `aria-labelledby`(목록에 들어갈 때 이름을 한 번 알린다)가 없고, 이름을 단 묶음 노드는 iOS · 안드 모두 따로 멈추는 자리가
+/// 되어 바로 위 머리말과 같은 글을 한 번 더 읽는다(QA 앱 238, `test/features/a11y/read_once_test.dart` 가 지킨다).
 class PList extends StatelessWidget {
   const PList({
     super.key,
     required this.children,
+    this.semanticLabel,
     this.itemRadius = PRounded.r2_5,
   });
 
   final List<Widget> children;
+
+  /// 목록의 이름(웹 aria-label) — **머리말([PListHeader])이 없는 목록에만** 준다. 묶음 노드에 이름을 단다. 머리말이 있으면
+  /// 그 머리말이 이름이라 주지 않는다(같은 글을 두 번 읽는다).
+  final String? semanticLabel;
 
   /// 누름 바탕의 모서리 — 기본 10. 카드 안에서는 카드 모서리 − 카드 가장자리에서 바탕까지 거리(동심 모서리, 모서리
   /// 16 카드에 줄을 바로 넣으면 16 − 6).
@@ -60,7 +66,11 @@ class PList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _PListColumn(itemRadius: itemRadius, children: children);
+    return _PListColumn(
+      semanticLabel: semanticLabel,
+      itemRadius: itemRadius,
+      children: children,
+    );
   }
 }
 

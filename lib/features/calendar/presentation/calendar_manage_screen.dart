@@ -619,6 +619,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
           // 되돌릴 수 없는 동작을 멤버 줄과 떼어 놓는 흰 여백
           const SizedBox(height: PSpacing.x2),
           PList(
+            semanticLabel: exitLabel,
             children: [
               PListButtonItem(
                 title: exitLabel,

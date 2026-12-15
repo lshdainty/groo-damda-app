@@ -98,6 +98,7 @@ class _List extends StatelessWidget {
           ),
         ),
         PList(
+          semanticLabel: l.settingsSecuritiesLink,
           children: [
             for (final b in connections)
               PListButtonItem(

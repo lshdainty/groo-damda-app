@@ -1309,22 +1309,33 @@ class _HoldingRow extends ConsumerWidget {
                 child: _TrimmedLink(
                   end: PSpacing.x2,
                   child: PListAction(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        dsb.PButton(
+                    // 짝 버튼(button.md "긴 라벨") — 한 라벨이 제 몫을 넘으면(큰 글자 · 번역) 세로로 쌓는다(주 버튼이 위).
+                    // 한 줄일 때 지금처럼 [매수] [매도] — 보조 = 매수 · 주 = 매도. 짝 폭은 긴 라벨 둘 + 간격까지만(기둥을 다 채우지 않는다)
+                    child: Builder(
+                      builder: (context) {
+                        final buy = dsb.PButton(
                           label: l.tradeBuy,
                           variant: dsb.PButtonVariant.ghost,
                           size: dsb.PButtonSize.small,
                           onPressed: () => onTrade!('BUY'),
-                        ),
-                        dsb.PButton(
+                        );
+                        final sell = dsb.PButton(
                           label: l.tradeSell,
                           variant: dsb.PButtonVariant.ghost,
                           size: dsb.PButtonSize.small,
                           onPressed: () => onTrade!('SELL'),
-                        ),
-                      ],
+                        );
+                        final widest = math.max(
+                          buy.naturalWidth(context),
+                          sell.naturalWidth(context),
+                        );
+                        return ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: 2 * widest + kResponsivePairGap,
+                          ),
+                          child: PResponsivePair(primary: sell, secondary: buy),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -1961,6 +1972,7 @@ class _CardPerfBadge extends ConsumerWidget {
     final month = int.parse(ym.substring(5, 7));
     String money(int v) => krwSigned(v, false, unit: true);
     return PList(
+      semanticLabel: l.assetPerfTitle('$month', monthNameOf(month)),
       children: [
         PListItem(
           gutter: gutter,

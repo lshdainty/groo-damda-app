@@ -602,6 +602,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
 
           // 어떤 종목인지 — 여기서 고르는 게 아니라 이미 정해져서 들어온다. 종목 추가는 편집(토스 검색)에서 한다.
           PList(
+            semanticLabel: l.tradeHolding,
             children: [
               PListItem(
                 // 티커가 아니라 이름으로 보여 준다 — 편집 · 상세와 같은 함수(앱 언어 순서). 코드는 보조 줄 앞에
@@ -808,6 +809,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
 
           // 저장하고 놀라지 않게 예수금과 손익을 먼저 보여 준다 — 키-값 줄.
           PList(
+            semanticLabel: l.tradePreview,
             children: [
               // 달러 예수금 결제(2-C) — 거래 후 달러 예수금(아래 작게 거래 전) · 원화 환산(서버 계산, 아래 작게 수수료)
               if (_viaFx) ...[

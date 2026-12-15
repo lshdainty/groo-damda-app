@@ -1031,6 +1031,7 @@ class StatsHighlightsSection extends StatelessWidget {
                 : (diff < 0 ? PDeltaDirection.down : PDeltaDirection.flat),
             value: statsChangeRate(periodTotal, prevTotal),
             text: l.statsMomMonth(period.previousInSentence(l)),
+            basis: period.previousInSentence(l),
           );
         } else {
           avgDetail = detailText(

@@ -312,29 +312,72 @@ PDeltaDirection deltaDirection(num d) => d > 0
 String unsignedDelta(String value) =>
     value.replaceFirst(RegExp(r'^[\s+\-−±\u2060]+'), '');
 
-/// 보조 기술이 읽는 기본 문장 — 어순은 언어가 정한다. 한국어 "{text} {value} 늘었어요 · 줄었어요"(flat 은 "{text} 변화가 없어요"),
-/// 영어는 보이는 순서(▼ 12% vs. last month)와 같은 "Up · Down {value} {text}"(flat 은 "No change {text}"). 빈 기준 · 값이 남긴
-/// 겹 띄어쓰기는 하나로 접는다. 로케일이 없는 호스트는 한국어 기본값.
+// 받침이 있는 숫자 — 영(0) · 일(1) · 삼(3) · 육(6) · 칠(7) · 팔(8)
+const _batchimDigits = '013678';
+
+/// 한국어 "과 · 와" — 받침 있는 말 뒤 "과"(지난달과 · 작년과 · 이전 기간과), 없는 말 뒤 "와"(지난 분기와). 웹 card.tsx 와 같다.
+@visibleForTesting
+String withGwaWa(String word) {
+  final w = word.trimRight();
+  if (w.isEmpty) return w;
+  final last = w.runes.last;
+  final bool batchim;
+  if (last >= 0xAC00 && last <= 0xD7A3) {
+    batchim = (last - 0xAC00) % 28 != 0;
+  } else if (last >= 0x30 && last <= 0x39) {
+    batchim = _batchimDigits.contains(String.fromCharCode(last));
+  } else {
+    batchim = true;
+  }
+  return '$w${batchim ? '과' : '와'}';
+}
+
+/// 보조 기술이 읽는 기본 문장 — 어순은 언어가 정한다. 한국어는 자연스러운 어순 "{기준}보다 {값} 늘었어요 · 줄었어요"(flat 은
+/// "{기준}과 같아요") — 보이는 순서(▲ 12% 지난달 대비)와 달라도 된다. 영어는 보이는 순서(▼ 12% vs. last month)와 같은
+/// "Up · Down {value} {text}"(flat 은 "No change {text}"). 기준이 없으면 "{값} 늘었어요" · "변화가 없어요". [basis] 가 없으면
+/// [text] 를 기준 이름으로 쓴다(이미 명사구인 기준 — "지난 달 120,000원"). [amount](변화액)는 문장 끝 괄호 — 한국어
+/// "지난달보다 4.56% 늘었어요(114,000원)", 영어 "Up 4.56% vs. last month (₩114,000)". 빈 기준 · 값이 남긴 겹 띄어쓰기는 하나로
+/// 접는다. 로케일이 없는 호스트는 한국어 기본값. 웹(card.tsx Delta)과 같은 문장 — 두 쪽이 test/fixtures/delta_sentence_cases.json
+/// 하나로 맞춘다.
 @visibleForTesting
 String deltaSentence(
   PDeltaDirection direction,
   String? value,
   String? text, {
+  String? basis,
+  String? amount,
   AppLocalizations? l10n,
 }) {
   // 호출처가 keepAll · keepAllAmount 를 건 값을 넘겨도 읽는 문장에는 이음 문자가 들지 않는다
-  final base = withoutJoiners(text ?? '').trim();
-  final amount = unsignedDelta(withoutJoiners(value ?? '')).trim();
-  final sentence = switch (direction) {
-    PDeltaDirection.up =>
-      l10n?.dsDeltaSentenceUp(base, amount) ?? '$base $amount 늘었어요',
-    PDeltaDirection.down =>
-      l10n?.dsDeltaSentenceDown(base, amount) ?? '$base $amount 줄었어요',
-    PDeltaDirection.flat => l10n?.dsDeltaSentenceFlat(base) ?? '$base 변화가 없어요',
-  };
-  return sentence
+  final shownText = withoutJoiners(text ?? '').trim();
+  final name = withoutJoiners(basis ?? text ?? '').trim();
+  final v = direction == PDeltaDirection.flat
+      ? ''
+      : unsignedDelta(withoutJoiners(value ?? '')).trim();
+  final String sentence;
+  if (name.isNotEmpty) {
+    sentence = switch (direction) {
+      PDeltaDirection.up =>
+        l10n?.dsDeltaSentenceUp(shownText, v, name) ?? '$name보다 $v 늘었어요',
+      PDeltaDirection.down =>
+        l10n?.dsDeltaSentenceDown(shownText, v, name) ?? '$name보다 $v 줄었어요',
+      PDeltaDirection.flat =>
+        l10n?.dsDeltaSentenceFlat(shownText, withGwaWa(name)) ??
+            '${withGwaWa(name)} 같아요',
+    };
+  } else {
+    sentence = switch (direction) {
+      PDeltaDirection.up => l10n?.dsDeltaSentenceUpBare(v) ?? '$v 늘었어요',
+      PDeltaDirection.down => l10n?.dsDeltaSentenceDownBare(v) ?? '$v 줄었어요',
+      PDeltaDirection.flat => l10n?.dsDeltaSentenceFlatBare ?? '변화가 없어요',
+    };
+  }
+  final folded = sentence
       .replaceAll(RegExp(' {2,}'), ' ')
       .replaceAll(RegExp(r'^ +| +$'), '');
+  final a = withoutJoiners(amount ?? '').trim();
+  if (a.isEmpty) return folded;
+  return l10n?.dsDeltaSentenceAmount(folded, a) ?? '$folded($a)';
 }
 
 /// 증감 줄 — [direction] 에 따라 ▲ · ▼ + [value]("12%"), 뒤에 기준 [text]("지난달보다"). 13 · 500(값) · 400(글), 고정폭
@@ -348,6 +391,9 @@ class PDelta extends StatelessWidget {
     required this.direction,
     this.value,
     this.text,
+    this.basis,
+    this.amount,
+    this.amountShown = false,
     this.srText,
   });
 
@@ -358,6 +404,17 @@ class PDelta extends StatelessWidget {
 
   /// 기준 — "지난달보다"
   final String? text;
+
+  /// 읽는 문장의 기준 이름(명사) — "지난달" · "지난 분기" · "이전 기간". 한국어 문장 "{기준}보다 {값} 늘었어요" · "{기준}과 같아요"
+  /// 에 쓴다(보이는 [text] "지난달 대비" 와 달라도 낭독은 이 짜임 하나). 없으면 [text] 를 그대로 쓴다. 영어는 [text] 를 읽는다.
+  final String? basis;
+
+  /// 변화액 — 읽는 문장 끝 괄호("지난달보다 4.56% 늘었어요(114,000원)"). 금액을 따로 한 번 더 읽지 않는다 — [amountShown] 이면
+  /// 값 뒤에 괄호로 보이고, 아니면 쓰는 쪽이 놓은 금액 글을 낭독에서 뺀다.
+  final String? amount;
+
+  /// 변화액을 값 뒤 괄호로 보인다("▲ 4.56% (114,000원)").
+  final bool amountShown;
 
   /// 읽는 문장 — 기본은 [deltaSentence]
   final String? srText;
@@ -380,11 +437,20 @@ class PDelta extends StatelessWidget {
     };
     final shown = arrow == null
         ? (dsL(context)?.dsDeltaNone ?? '변화 없음')
-        : '$arrow ${unsignedDelta(value ?? '')}'.trimRight();
+        : '$arrow ${unsignedDelta(value ?? '')}${amountShown && amount != null && amount!.isNotEmpty ? ' ($amount)' : ''}'
+              .trimRight();
     return Semantics(
       container: true,
       label:
-          srText ?? deltaSentence(direction, value, text, l10n: dsL(context)),
+          srText ??
+          deltaSentence(
+            direction,
+            value,
+            text,
+            basis: basis,
+            amount: amount,
+            l10n: dsL(context),
+          ),
       excludeSemantics: true,
       child: Wrap(
         spacing: PSpacing.x1,

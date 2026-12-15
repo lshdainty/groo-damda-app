@@ -288,6 +288,7 @@ class _MemoScreenState extends ConsumerState<MemoScreen> {
               ),
             ],
             child: PList(
+              semanticLabel: l.memoTitle,
               children: [
                 MemoRow(
                   memo: m,
