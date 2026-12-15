@@ -2137,7 +2137,7 @@
   "hideCardLedgerMonthSummary": "Monthly total",
   "hideCardLedgerCalendar": "Calendar amounts",
   "hideCardLedgerTxList": "Transaction list",
-  "hideCardLedgerTxDetail": "Transaction detail",
+  "hideCardLedgerTxDetail": "Transaction details",
   "hideCardStatsCategory": "Category tab",
   "hideCardStatsTrend": "Trends tab",
   "hideCardStatsCompare": "Compare tab",

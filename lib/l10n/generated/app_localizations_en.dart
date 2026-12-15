@@ -3898,7 +3898,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideCardLedgerTxList => 'Transaction list';
 
   @override
-  String get hideCardLedgerTxDetail => 'Transaction detail';
+  String get hideCardLedgerTxDetail => 'Transaction details';
 
   @override
   String get hideCardStatsCategory => 'Category tab';

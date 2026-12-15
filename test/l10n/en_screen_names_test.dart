@@ -427,5 +427,22 @@ void _oneNameGroup(Map<String, String> en) {
         expect(en[r.key], en[r.value]);
       });
     }
+
+    // 금액 가리기 카드 줄 중 "…detail(s)" 로 끝나는 줄은 다른 상세 화면 줄(Asset details · Stock details)과
+    // 같은 꼴 "details" — 한 낱말은 한 꼴(groo-design 판정). 단수 "detail" 0.
+    final detailRows = {
+      for (final e in en.entries)
+        if (e.key.startsWith('hideCard') &&
+            RegExp(r'\bdetails?$', caseSensitive: false).hasMatch(e.value))
+          e.key: e.value,
+    };
+    test('금액 가리기 상세 줄이 있다', () {
+      expect(detailRows, isNotEmpty);
+    });
+    for (final r in detailRows.entries) {
+      test('금액 가리기 상세 줄 ${r.key} 는 details 꼴', () {
+        expect(r.value, matches(RegExp(r'\bdetails$', caseSensitive: false)));
+      });
+    }
   });
 }
