@@ -43,7 +43,7 @@
   "screenCaptureBlockTitle": "Block screen capture",
   "screenCaptureBlockDesc": "When on, the screen is hidden from screenshots, screen recordings, and the recent apps preview.",
   "screenCaptureBlockDescIos": "When on, the screen is hidden in the app switcher preview. iOS doesn't let apps block screenshots or screen recordings.",
-  "nameTooLong": "Keep the name to {max} characters or fewer.",
+  "nameTooLong": "Keep the name to {max} characters or fewer.",
   "@nameTooLong": {
     "description": "Shared name-length hint for account alias, saving goal, preset, participant",
     "placeholders": {
@@ -132,7 +132,7 @@
   "assetManageAdd": "Add",
   "assetManageEmptyHint": "Tap [Add] to register your first account or card.",
   "assetManageLoadFailed": "Couldn't load accounts and cards",
-  "assetHoldingsCount": "{count, plural, =1{1 holding} other{{count} holdings}}",
+  "assetHoldingsCount": "{count, plural, =1{1 holding} other{{count} holdings}}",
   "@assetHoldingsCount": {
     "placeholders": {
       "count": {
@@ -153,7 +153,7 @@
       }
     }
   },
-  "assetChartNetWorthName": "Net worth over the last 12 months — this month {amount}",
+  "assetChartNetWorthName": "Net worth over the last 12 months — this month {amount}",
   "@assetChartNetWorthName": {
     "placeholders": {
       "amount": {
@@ -306,10 +306,10 @@
   "assetCardDetail": "Card details",
   "assetInvestDetail": "Investment details",
   "assetAccountDetail": "Account details",
-  "assetPeriod3m": "3 months",
-  "assetPeriod6m": "6 months",
-  "assetPeriod1y": "1 year",
-  "assetWeeksCount": "{weeks, plural, =1{1 week} other{{weeks} weeks}}",
+  "assetPeriod3m": "3 months",
+  "assetPeriod6m": "6 months",
+  "assetPeriod1y": "1 year",
+  "assetWeeksCount": "{weeks, plural, =1{1 week} other{{weeks} weeks}}",
   "@assetWeeksCount": {
     "placeholders": {
       "weeks": {
@@ -435,9 +435,9 @@
     }
   },
   "assetHoldingBalance": "Holdings",
-  "assetHoldingsSummaryUnknown": "{count, plural, =1{1 holding · —} other{{count} holdings · —}}",
+  "assetHoldingsSummaryUnknown": "{count, plural, =1{1 holding · —} other{{count} holdings · —}}",
   "@assetHoldingsSummaryUnknown": {"placeholders": {"count": {"type": "int"}}},
-  "assetHoldingsSummary": "{count, plural, =1{1 holding · {amount}} other{{count} holdings · {amount}}}",
+  "assetHoldingsSummary": "{count, plural, =1{1 holding · {amount}} other{{count} holdings · {amount}}}",
   "@assetHoldingsSummary": {
     "placeholders": {
       "count": {
@@ -469,7 +469,7 @@
       }
     }
   },
-  "assetHoldingLinkedDetail": "{count, plural, =1{{qty} share · linked at {price}} other{{qty} shares · linked at {price}}}",
+  "assetHoldingLinkedDetail": "{count, plural, =1{{qty} share · linked at {price}} other{{qty} shares · linked at {price}}}",
   "@assetHoldingLinkedDetail": {
     "placeholders": {
       "qty": {
@@ -537,7 +537,7 @@
   "assetHoldingUnitGram": "g",
   "assetHoldingUnitCount": "units",
   "assetHoldingNamePlaceholder": "Item name",
-  "assetHoldingQtyUnit": "{qty} {unit}",
+  "assetHoldingQtyUnit": "{qty} {unit}",
   "@assetHoldingQtyUnit": {
     "placeholders": {
       "qty": {
@@ -556,8 +556,19 @@
       }
     }
   },
-  "assetSharesCount": "{count, plural, =1{{n} share} other{{n} shares}}",
+  "assetSharesCount": "{count, plural, =1{{n} share} other{{n} shares}}",
   "@assetSharesCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "assetUnitsCount": "{count, plural, =1{{n} unit} other{{n} units}}",
+  "@assetUnitsCount": {
     "placeholders": {
       "n": {
         "type": "String"
@@ -832,7 +843,7 @@
   "calFormRowsMore": "Repeat, reminder, location and description",
   "calFormSaveFailed": "Couldn't save the event. Please try again in a moment.",
   "calFormDeleteFailed": "Couldn't delete the event.",
-  "calReminderMinutesBefore": "{n} min before",
+  "calReminderMinutesBefore": "{n} min before",
   "@calReminderMinutesBefore": {
     "placeholders": {
       "n": {
@@ -840,8 +851,8 @@
       }
     }
   },
-  "calReminderHourBefore": "1 hour before",
-  "calReminderDayBefore": "1 day before",
+  "calReminderHourBefore": "1 hour before",
+  "calReminderDayBefore": "1 day before",
   "calEventDeleteConfirm": "Delete the \"{title}\" event? A deleted event cannot be restored.",
   "@calEventDeleteConfirm": {
     "placeholders": {
@@ -883,7 +894,7 @@
     }
   },
   "calDatePicker": "Select month",
-  "calFilterChipName": "Showing {count, plural, =1{1 calendar} other{{count} calendars}}",
+  "calFilterChipName": "Showing {count, plural, =1{1 calendar} other{{count} calendars}}",
   "@calFilterChipName": {
     "placeholders": {
       "count": {
@@ -949,7 +960,7 @@
   "calNoSharedCalendars": "No shared calendars",
   "calDefault": "Default",
   "calOnlyMe": "Only me",
-  "calMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "calMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
   "@calMemberCount": {
     "placeholders": {
       "count": {
@@ -1236,7 +1247,7 @@
     }
   },
   "expLumpSum": "Lump sum",
-  "expInstallmentMonths": "{months} months",
+  "expInstallmentMonths": "{months} months",
   "@expInstallmentMonths": {
     "placeholders": {
       "months": {
@@ -1376,7 +1387,7 @@
   "budgetEmptyMonthDesc": "Set a budget to see what you spent and what is left at a glance.",
   "budgetFailCompliance": "Couldn't load the budget compliance",
   "budgetManagerLoadFailed": "Couldn't load budgets",
-  "budgetCategoryCount": "{count, plural, =1{1 category} other{{count} categories}}",
+  "budgetCategoryCount": "{count, plural, =1{1 category} other{{count} categories}}",
   "@budgetCategoryCount": {
     "placeholders": {
       "count": {"type": "int"}
@@ -1468,14 +1479,14 @@
       }
     }
   },
-  "budgetComplianceTitle": "Last 6 months compliance",
+  "budgetComplianceTitle": "Last 6 months compliance",
   "budgetComplianceSubtitle": "Spending vs. limit %",
   "budgetNoComplianceData": "No compliance data yet",
   "budgetVsLimit": "vs. limit",
   "budgetLimit": "Limit",
   "budgetSetup": "Budget settings",
   "budgetCopyLastMonth": "Copy last month's budget?",
-  "budgetCopyOverwriteMessage": "{count, plural, =1{1 budget this month will be replaced with last month's.} other{{count} budgets this month will be replaced with last month's.}} This can't be undone once it's changed.",
+  "budgetCopyOverwriteMessage": "{count, plural, =1{1 budget this month will be replaced with last month's.} other{{count} budgets this month will be replaced with last month's.}} This can't be undone once it's changed.",
   "@budgetCopyOverwriteMessage": {
     "placeholders": {
       "count": {
@@ -1483,7 +1494,7 @@
       }
     }
   },
-  "budgetCopyPartialFailed": "{count, plural, =1{1 budget couldn't be copied.} other{{count} budgets couldn't be copied.}}",
+  "budgetCopyPartialFailed": "{count, plural, =1{1 budget couldn't be copied.} other{{count} budgets couldn't be copied.}}",
   "@budgetCopyPartialFailed": {
     "placeholders": {
       "count": {
@@ -1493,7 +1504,7 @@
   },
   "budgetCopiedDone": "Last month's budget was copied.",
   "budgetCopyUndo": "Undo",
-  "budgetCopyUndoPartial": "{count, plural, =1{1 budget couldn't be undone.} other{{count} budgets couldn't be undone.}}",
+  "budgetCopyUndoPartial": "{count, plural, =1{1 budget couldn't be undone.} other{{count} budgets couldn't be undone.}}",
   "@budgetCopyUndoPartial": {
     "placeholders": {
       "count": {
@@ -1534,7 +1545,7 @@
   "cardDetailLoadError": "Couldn't load card information",
   "cardLastMonthPerf": "Last month spend",
   "cardKeyBenefitTags": "Key benefit tags",
-  "cardBenefitDetailCount": "{count, plural, =1{1 benefit} other{{count} benefits}}",
+  "cardBenefitDetailCount": "{count, plural, =1{1 benefit} other{{count} benefits}}",
   "@cardBenefitDetailCount": {
     "placeholders": {
       "count": {
@@ -1574,7 +1585,7 @@
     }
   },
   "cardIncludeDiscontinued": "Include discontinued cards",
-  "cardTotalCount": "{count, plural, =1{{countText} card} other{{countText} cards}}",
+  "cardTotalCount": "{count, plural, =1{{countText} card} other{{countText} cards}}",
   "@cardTotalCount": {
     "placeholders": {
       "count": {
@@ -1638,7 +1649,7 @@
   },
   "categoryEdit": "Edit category",
   "categoryNameRequired": "Please enter a name.",
-  "categoryNameTooLong": "Name must be 12 characters or fewer.",
+  "categoryNameTooLong": "Name must be 12 characters or fewer.",
   "categoryNameDuplicate": "A category with this name already exists in this spot.",
   "categoryParent": "Parent category",
   "categoryBudgetExceedTitle": "Budget exceeded",
@@ -1775,7 +1786,7 @@
   "dutchDeleteFailed": "Couldn't delete the settlement.",
   "dutchToReceive": "To receive",
   "dutchToSend": "To send",
-  "dutchFromPeople": "from {count, plural, =1{1 person} other{{count} people}}",
+  "dutchFromPeople": "from {count, plural, =1{1 person} other{{count} people}}",
   "@dutchFromPeople": {
     "placeholders": {
       "count": {
@@ -1783,7 +1794,7 @@
       }
     }
   },
-  "dutchToPeople": "to {count, plural, =1{1 person} other{{count} people}}",
+  "dutchToPeople": "to {count, plural, =1{1 person} other{{count} people}}",
   "@dutchToPeople": {
     "placeholders": {
       "count": {
@@ -1792,7 +1803,7 @@
     }
   },
   "dutchPerPersonLabel": "Per person",
-  "dutchNPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "dutchNPeople": "{count, plural, =1{1 person} other{{count} people}}",
   "@dutchNPeople": {
     "placeholders": {
       "count": {
@@ -1800,7 +1811,7 @@
       }
     }
   },
-  "dutchSettledTogetherCount": "Settled together {count, plural, =1{1 time} other{{count} times}}",
+  "dutchSettledTogetherCount": "Settled together {count, plural, =1{1 time} other{{count} times}}",
   "@dutchSettledTogetherCount": {
     "placeholders": {
       "count": {
@@ -1851,7 +1862,7 @@
       }
     }
   },
-  "expTxCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "expTxCount": "{count, plural, =1{1 item} other{{count} items}}",
   "@expTxCount": {
     "placeholders": {
       "count": {
@@ -1955,7 +1966,7 @@
   "exportFormatJsonDesc": "Developers & backup",
   "exportPeriodThisMonth": "This month",
   "exportPeriodLastMonth": "Last month",
-  "exportPeriodLast3Months": "Last 3 months",
+  "exportPeriodLast3Months": "Last 3 months",
   "exportPeriodThisYear": "This year",
   "exportPeriodCustom": "Custom",
   "exportPeriodTitle": "Select period",
@@ -2179,7 +2190,7 @@
   "passwordNewConfirm": "Confirm new password",
   "passwordMismatch": "New passwords do not match",
   "passwordMatched": "New passwords match",
-  "passwordRuleLength": "At least 8 characters",
+  "passwordRuleLength": "At least 8 characters",
   "passwordRuleSpecial": "At least 1 special character",
   "passwordSameAsCurrent": "New password must be different from the current one",
   "passwordChangeAction": "Save",
@@ -2326,7 +2337,7 @@
   "accountLogoutConfirm": "Log out of this device?",
   "accountWithdrawTitle": "Stop using 그루 담다",
   "withdrawIntro": "Stopping 그루 담다 signs you out immediately and cannot be undone.",
-  "withdrawImpactCalendarsOwned": "{count, plural, =1{1 calendar} other{{count} calendars}} you created will be deleted",
+  "withdrawImpactCalendarsOwned": "{count, plural, =1{1 calendar} other{{count} calendars}} you created will be deleted",
   "@withdrawImpactCalendarsOwned": {
     "placeholders": {
       "count": {
@@ -2334,7 +2345,7 @@
       }
     }
   },
-  "withdrawImpactCalendarMemberships": "You will be removed from {count, plural, =1{1 calendar} other{{count} calendars}} you joined",
+  "withdrawImpactCalendarMemberships": "You will be removed from {count, plural, =1{1 calendar} other{{count} calendars}} you joined",
   "@withdrawImpactCalendarMemberships": {
     "placeholders": {
       "count": {
@@ -2342,7 +2353,7 @@
       }
     }
   },
-  "withdrawImpactDutchPaysOwned": "{count, plural, =1{1 settlement} other{{count} settlements}} you created will be deleted",
+  "withdrawImpactDutchPaysOwned": "{count, plural, =1{1 settlement} other{{count} settlements}} you created will be deleted",
   "@withdrawImpactDutchPaysOwned": {
     "placeholders": {
       "count": {
@@ -2350,7 +2361,7 @@
       }
     }
   },
-  "withdrawImpactDutchPayParticipations": "You will appear as \"a former member\" in {count, plural, =1{1 settlement} other{{count} settlements}} you joined",
+  "withdrawImpactDutchPayParticipations": "You will appear as \"a former member\" in {count, plural, =1{1 settlement} other{{count} settlements}} you joined",
   "@withdrawImpactDutchPayParticipations": {
     "placeholders": {
       "count": {
@@ -2370,7 +2381,7 @@
   "withdrawUseEmailCode": "No password? Get a code by email",
   "withdrawUsePassword": "Use my password instead",
   "withdrawCodeLabel": "Verification code",
-  "withdrawCodePlaceholder": "6 digits",
+  "withdrawCodePlaceholder": "6 digits",
   "withdrawSendCode": "Send code",
   "withdrawResendCode": "Send again",
   "withdrawCodeSent": "We sent a code to your email.",
@@ -2402,7 +2413,7 @@
   "withdrawnTitle": "Your 그루 담다 account is closed",
   "withdrawnBody": "Thank you for using 그루 담다. Remaining data is kept and then destroyed under our privacy policy.",
   "withdrawnToLogin": "Go to sign in",
-  "withdrawCodeDescription": "Enter it within 10 minutes · after 5 wrong tries, request a new one.",
+  "withdrawCodeDescription": "Enter it within 10 minutes · after 5 wrong tries, request a new one.",
   "withdrawCodeIncomplete": "Enter the 6-digit verification code.",
   "withdrawCodeWrong": "The code is wrong or has expired. Check it or request a new one.",
   "withdrawResendCooldown": "Send again ({seconds}s)",
@@ -2430,11 +2441,11 @@
   "notiAutoRecordDesc": "When a recurring transaction is auto-recorded",
   "notiDutchPay": "Dutch pay alerts",
   "notiDutchPayDesc": "Payment requests / settlement complete",
-  "notiCalendarDesc": "15 minutes before a calendar event",
+  "notiCalendarDesc": "15 minutes before a calendar event",
   "notiWeeklyReport": "Weekly report",
-  "notiWeeklyReportDesc": "Every Monday at 9 AM",
+  "notiWeeklyReportDesc": "Every Monday at 9 AM",
   "notiMonthlyReport": "Monthly report",
-  "notiMonthlyReportDesc": "On the 1st of each month at 9 AM",
+  "notiMonthlyReportDesc": "On the 1st of each month at 9 AM",
   "notiPush": "Push notifications",
   "notiPushOn": "All notifications are enabled",
   "notiPushOff": "Notifications are off",
@@ -2467,7 +2478,7 @@
   "presetSortUsed": "Frequent",
   "presetSortRecent": "Recent",
   "presetSortName": "By name",
-  "presetListTitle": "{count, plural, =1{1 preset} other{{count} presets}}",
+  "presetListTitle": "{count, plural, =1{1 preset} other{{count} presets}}",
   "@presetListTitle": {
     "placeholders": {
       "count": {
@@ -2475,7 +2486,7 @@
       }
     }
   },
-  "presetUses": "{count, plural, =1{1 use} other{{count} uses}}",
+  "presetUses": "{count, plural, =1{1 use} other{{count} uses}}",
   "@presetUses": {
     "placeholders": {
       "count": {
@@ -2495,7 +2506,7 @@
     }
   },
   "presetNoteFixed": "Fixed amount",
-  "presetNoteUses": "Used {count, plural, =1{1 time} other{{count} times}}",
+  "presetNoteUses": "Used {count, plural, =1{1 time} other{{count} times}}",
   "@presetNoteUses": {
     "placeholders": {
       "count": {
@@ -2521,7 +2532,7 @@
   "presetFixedOn": "On",
   "presetFixedOff": "Off",
   "presetNameRequired": "Enter a name.",
-  "presetNameTooLong": "Keep the preset name to 12 characters or fewer.",
+  "presetNameTooLong": "Keep the preset name to 12 characters or fewer.",
   "presetCategoryRequired": "Choose a category.",
   "presetFromRequired": "Choose the sending account.",
   "presetToRequired": "Choose the receiving account.",
@@ -2618,7 +2629,7 @@
   "savingGoalDeadlineHint": "None",
   "savingGoalColorLabel": "Color",
   "savingGoalErrName": "Enter a goal name.",
-  "savingGoalErrNameTooLong": "Goal name can be up to {max} characters.",
+  "savingGoalErrNameTooLong": "Goal name can be up to {max} characters.",
   "@savingGoalErrNameTooLong": {
     "placeholders": {
       "max": {
@@ -2675,7 +2686,7 @@
   },
   "statsSpendingByCategory": "Spending by category",
   "statsNoCategoryData": "No category data",
-  "statsTopMerchantsTitle": "Top 5 merchants",
+  "statsTopMerchantsTitle": "Top 5 merchants",
   "statsNoMerchantData": "No merchant data",
   "statsNoName": "(No name)",
   "statsTimeMorning": "Morning",
@@ -2770,7 +2781,7 @@
       }
     }
   },
-  "stocksSharesUnit": "{count, plural, =1{{qty} share} other{{qty} shares}}",
+  "stocksSharesUnit": "{count, plural, =1{{qty} share} other{{qty} shares}}",
   "@stocksSharesUnit": {
     "placeholders": {
       "qty": {
@@ -3099,7 +3110,7 @@
   "memoNewTag": "Add tag",
   "memoTagNamePlaceholder": "e.g. Ideas",
   "memoDeleteTagTitle": "Delete tag",
-  "memoDeleteTagConfirm": "Deleting \"{name}\" will leave {count, plural, =1{1 memo} other{{count} memos}} using it untagged. A deleted tag cannot be restored.",
+  "memoDeleteTagConfirm": "Deleting \"{name}\" will leave {count, plural, =1{1 memo} other{{count} memos}} using it untagged. A deleted tag cannot be restored.",
   "@memoDeleteTagConfirm": {
     "placeholders": {
       "name": {
@@ -3115,7 +3126,7 @@
   "mtagDesc": "Tags you attach to memos. They are used to filter the Memos screen. If you delete a tag, its memos stay as 'No tag'.",
   "mtagEmpty": "No tags yet",
   "mtagEditTitle": "Edit tag",
-  "mtagUsage": "Used by {count, plural, =1{1 memo} other{{count} memos}}",
+  "mtagUsage": "Used by {count, plural, =1{1 memo} other{{count} memos}}",
   "@mtagUsage": {
     "placeholders": {
       "count": {
@@ -3128,7 +3139,7 @@
   "dateToday": "Today",
   "dateTomorrow": "Tomorrow",
   "dateYesterday": "Yesterday",
-  "dateDaysAgo": "{n} days ago",
+  "dateDaysAgo": "{n} days ago",
   "@dateDaysAgo": {
     "placeholders": {
       "n": {
@@ -3137,7 +3148,7 @@
     }
   },
   "dateJustNow": "Just now",
-  "dateMinutesAgo": "{n} min ago",
+  "dateMinutesAgo": "{n} min ago",
   "@dateMinutesAgo": {
     "placeholders": {
       "n": {
@@ -3145,7 +3156,7 @@
       }
     }
   },
-  "dateHoursAgo": "{n} hr ago",
+  "dateHoursAgo": "{n} hr ago",
   "@dateHoursAgo": {
     "placeholders": {
       "n": {
@@ -3199,7 +3210,7 @@
       }
     }
   },
-  "constHeroCaptionRemain": "{count, plural, =1{1 star to go} other{{count} stars to go}}",
+  "constHeroCaptionRemain": "{count, plural, =1{1 star to go} other{{count} stars to go}}",
   "@constHeroCaptionRemain": {
     "placeholders": {
       "count": {
@@ -3233,7 +3244,7 @@
       }
     }
   },
-  "constMySkySubtitle": "Last 2 weeks · cloudy nights count too",
+  "constMySkySubtitle": "Last 2 weeks · cloudy nights count too",
   "constCollectionTitle": "Constellation collection",
   "constCollectionProgress": "{collected}/{total} collected",
   "@constCollectionProgress": {
@@ -3281,7 +3292,7 @@
   "importUploadDesc": "Upload a CSV or Excel (.xlsx, .xls) file. Up to 10MB.",
   "importNotice": "Imported data is added to existing transactions without overwriting. Check duplicates and errors in the preview.",
   "importFileTitle": "File to import",
-  "importRowsDetected": "{total, plural, =1{1 row} other{{total} rows}} · {valid} valid",
+  "importRowsDetected": "{total, plural, =1{1 row} other{{total} rows}} · {valid} valid",
   "importChange": "Change",
   "importMapTitle": "Column mapping",
   "importMapDesc": "Connect file columns to ledger fields. Review auto-detected values and adjust.",
@@ -3329,7 +3340,7 @@
   "categoryMoveTxNoTarget": "No category to move to. Please create one first.",
   "categoryMoveTxErrChildName": "Please enter a name for the new subcategory.",
   "categoryMoveTxErrTarget": "Please choose a category to move to.",
-  "categoryMoveTxDone": "{count, plural, =1{Moved 1 item.} other{Moved {count} items.}}",
+  "categoryMoveTxDone": "{count, plural, =1{Moved 1 item.} other{Moved {count} items.}}",
   "@categoryMoveTxDone": {
     "placeholders": {
       "count": {
@@ -3348,12 +3359,12 @@
   "importExpense": "Expense",
   "importOptionsTitle": "Import options",
   "importOptDupSkip": "Skip duplicate transactions",
-  "importOptDupSkipDesc": "Excludes {dup, plural, =1{1 row} other{{dup} rows}} with the same date, amount, and content.",
+  "importOptDupSkipDesc": "Excludes {dup, plural, =1{1 row} other{{dup} rows}} with the same date, amount, and content.",
   "importOptAutoCat": "Auto-create new categories",
   "importOptAutoCatDesc": "Missing categories are created automatically.",
   "importPrev": "Back",
   "importDoImport": "Import {count}",
-  "importDoneCount": "Imported {count, plural, =1{1 transaction} other{{count} transactions}}",
+  "importDoneCount": "Imported {count, plural, =1{1 transaction} other{{count} transactions}}",
   "importDoneDetail": "{skipped} skipped · {failed} not imported.",
   "importAnother": "Import another file",
   "importStepUpload": "Choose file",
@@ -3370,16 +3381,16 @@
   "@importStepMeta": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
   "importBusy": "Importing",
   "withdrawPasswordPlaceholder": "Enter your current password",
-  "withdrawLocked": "You got it wrong 5 times. Please request a new code.",
+  "withdrawLocked": "You got it wrong 5 times. Please request a new code.",
   "importStepUploadDesc": "Choose the app and the file to import.",
   "importStepMappingDesc": "Check the columns and review the transactions before importing.",
   "withdrawCodeHint": "If you do not see it, check your spam folder.",
   "withdrawPasswordWrong": "The password is wrong. Please check it again.",
   "withdrawLoadFailedDescription": "Please try again in a moment.",
-  "exportPreviewFooter": "Top {rows, plural, =1{{rows} row} other{{rows} rows}} · {types, plural, =1{{types} selected type} other{{types} selected types}}, about {total} in total",
+  "exportPreviewFooter": "Top {rows, plural, =1{{rows} row} other{{rows} rows}} · {types, plural, =1{{types} selected type} other{{types} selected types}}, about {total} in total",
   "@exportPreviewFooter": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}, "types": {"type": "int"}, "total": {"type": "int", "format": "decimalPattern"}}},
   "exportPreviewEmptyTitle": "Nothing to preview",
-  "importCreatedCatTitle": "{count, plural, =1{1 category created} other{{count} categories created}}",
+  "importCreatedCatTitle": "{count, plural, =1{1 category created} other{{count} categories created}}",
   "@importCreatedCatTitle": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
   "importNewCatMore": "+{count} more",
   "@importNewCatMore": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
@@ -3387,7 +3398,7 @@
   "@importFailuresTitle": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
   "importFailureLine": "Line {line}",
   "@importFailureLine": {"placeholders": {"line": {"type": "int"}}},
-  "importFailuresCapped": "Showing the first {shown} of {total} failures.",
+  "importFailuresCapped": "Showing the first {shown} of {total} failures.",
   "@importFailuresCapped": {"placeholders": {"total": {"type": "int", "format": "decimalPattern"}, "shown": {"type": "int", "format": "decimalPattern"}}},
   "importFailReasonDate": "Couldn't read the date",
   "importFailReasonAmount": "Couldn't read the amount",
@@ -3563,7 +3574,7 @@
   "constDetailStarCountValue": "{count}",
   "@constDetailStarCountValue": {"placeholders": {"count": {"type": "int"}}},
   "constDetailCollectLabel": "Collected",
-  "constDetailCollectValue": "{count, plural, =1{1 time} other{{count} times}}",
+  "constDetailCollectValue": "{count, plural, =1{1 time} other{{count} times}}",
   "@constDetailCollectValue": {"placeholders": {"count": {"type": "int"}}},
   "frpPrevWeek": "Previous week",
   "frpNextWeek": "Next week",
@@ -3690,7 +3701,7 @@
   "settingsMenuTodoTag": "To-do tags",
   "settingsMenuMemoTag": "Memo tags",
   "ttagUsage": "Used by {count, plural, =1{1 to-do} other{{count} to-dos}}",
-  "calLabelUsage": "Used by {count, plural, =1{1 event} other{{count} events}}",
+  "calLabelUsage": "Used by {count, plural, =1{1 event} other{{count} events}}",
   "@calLabelUsage": {
     "placeholders": {
       "count": {
@@ -3750,7 +3761,7 @@
     }
   },
   "smsInboxClearTitle": "Delete all messages?",
-  "smsInboxClearConfirm": "{count, plural, =1{The 1 message in the inbox will be removed. It won't be recorded.} other{All {count} messages in the inbox will be removed. They won't be recorded.}}",
+  "smsInboxClearConfirm": "{count, plural, =1{The 1 message in the inbox will be removed. It won't be recorded.} other{All {count} messages in the inbox will be removed. They won't be recorded.}}",
   "@smsInboxClearConfirm": {
     "placeholders": {
       "count": {
@@ -3893,7 +3904,7 @@
   "dsProgressReached": "Reached",
   "dsProgressSemantics": "{label}: {current} of {max}",
   "dsFieldOptional": "Optional",
-  "dsFieldCountSemantics": "{count} of {max} characters",
+  "dsFieldCountSemantics": "{count} of {max} characters",
   "dsInputClear": "Clear",
   "dsInputSignNegative": "Negative",
   "fixedSwitchExpense": "Fixed expense",
@@ -3932,7 +3943,7 @@
   "statsFixedManageHint": "Items with the same name every month can be set in one go",
   "statsFixedTrendTitle": "Monthly fixed vs. variable",
   "statsFixedTrendKindAria": "Spending or income",
-  "statsFixedTrendRecent": "Last 6 months",
+  "statsFixedTrendRecent": "Last 6 months",
   "statsFixedKindExpense": "Spending",
   "statsFixedKindIncome": "Income",
   "statsFixedLegendFixed": "Fixed",
@@ -3945,7 +3956,7 @@
   "statsFixedBulkTargetAria": "Change to",
   "statsFixedBulkToFixed": "Mark as fixed",
   "statsFixedBulkToVariable": "Back to variable",
-  "statsFixedBulkGroupSub": "{count, plural, =1{1 item} other{{count} items}}",
+  "statsFixedBulkGroupSub": "{count, plural, =1{1 item} other{{count} items}}",
   "statsFixedBulkBadgeAll": "Fixed",
   "statsFixedBulkBadgeSome": "Fixed {fixed}/{count}",
   "statsFixedBulkEmpty": "No transactions to organize in this period",
@@ -3961,11 +3972,11 @@
   "dsSliderMin": "Minimum",
   "dsSliderMax": "Maximum",
   "dsAttachLifted": "Picked up item {n}.",
-  "dsAttachAddedPhotos": "Attached {n, plural, =1{1 photo} other{{n} photos}}.",
-  "dsAttachAddedFiles": "Attached {n, plural, =1{1 file} other{{n} files}}.",
-  "dsAttachAddedItems": "Attached {n, plural, =1{1 item} other{{n} items}}.",
-  "dsAttachUploaded": "Uploaded {n, plural, =1{1 item} other{{n} items}}.",
-  "dsAttachFailedCount": "{n, plural, =1{1 item} other{{n} items}} couldn't be uploaded.",
+  "dsAttachAddedPhotos": "Attached {n, plural, =1{1 photo} other{{n} photos}}.",
+  "dsAttachAddedFiles": "Attached {n, plural, =1{1 file} other{{n} files}}.",
+  "dsAttachAddedItems": "Attached {n, plural, =1{1 item} other{{n} items}}.",
+  "dsAttachUploaded": "Uploaded {n, plural, =1{1 item} other{{n} items}}.",
+  "dsAttachFailedCount": "{n, plural, =1{1 item} other{{n} items}} couldn't be uploaded.",
   "dsAttachTitle": "Attachments",
   "dsAttachCamera": "Take a photo",
   "dsAttachGallery": "Choose from album",
@@ -4013,7 +4024,7 @@
   "dsIconCurrent": "Current icon",
   "dsIconEmptyDescription": "Try another word or pick from a group.",
   "dsIconEmptyTitle": "No icons for '{query}'",
-  "dsIconCount": "{count, plural, =1{1 result} other{{count} results}}",
+  "dsIconCount": "{count, plural, =1{1 result} other{{count} results}}",
   "dsIconTagFallback": "Tag",
   "dsCategoryIconGroup": "{group, select, food{Food} cafe{Cafe} transport{Transport} housing{Housing} living{Living} shopping{Shopping} health{Health} finance{Finance} leisure{Leisure} travel{Travel} education{Education} occasions{Occasions} misc{Other} other{}}",
   "dsCategoryIconName": "{id, select, utensils{Meal} utensils_crossed{Eating out} chef_hat{Cooking} soup{Soup & stew} salad{Salad} sandwich{Sandwich} pizza{Pizza} hamburger{Burger} drumstick{Chicken} beef{Meat} fish{Fish} egg_fried{Eggs} croissant{Bread} cake_slice{Cake} ice_cream_cone{Ice cream} cookie{Snacks} candy{Candy} apple{Fruit} carrot{Vegetables} popcorn{Popcorn} milk{Milk} wheat{Rice & grains} shopping_basket{Groceries} coffee{Coffee} cup_soda{Drinks} glass_water{Water} beer{Beer} wine{Wine} martini{Cocktails} bean{Coffee beans} bus{Bus} train_front{Subway} tram_front{Tram} car{Car} car_taxi_front{Taxi} fuel{Fuel} circle_parking{Parking} plane{Flights} ship{Ferry} bike{Bicycle} ticket{Tickets} route{Route} house{Home} building{Apartment} key_round{Keys} zap{Electricity} droplet{Tap water} flame{Gas} wifi{Internet} smartphone{Phone} tv{TV} sofa{Furniture} bed{Bed} lamp{Lighting} wrench{Repairs} paint_roller{Interior} shopping_cart{Household goods} spray_can{Detergent} washing_machine{Laundry} scissors{Beauty} sparkles{Cleaning} trash_2{Trash} package{Parcels} mail{Mail} umbrella{Umbrella} baby{Childcare} dog{Dog} cat{Cat} paw_print{Pets} flower{Flowers} sprout{Plants} shopping_bag{Shopping} shirt{Clothes} glasses{Glasses} watch{Watch} gem{Jewelry} gift{Gifts} store{Store} laptop{Electronics} headphones{Earphones} camera{Camera} book{Books} backpack{Bags} heart_pulse{Clinic} hospital{Hospital} pill{Medicine} stethoscope{Checkup} syringe{Injection} dumbbell{Fitness} activity{Activity} heart{Health} smile{Dentist} eye{Eye care} wallet{Wallet} banknote{Cash} coins{Coins} piggy_bank{Savings} credit_card{Card} landmark{Bank} receipt{Receipt} percent{Interest} trending_up{Investment} chart_line{Stocks} hand_coins{Loan} shield_check{Insurance} calculator{Tax} briefcase{Work} arrow_left_right{Transfer} repeat{Subscription} film{Movies} clapperboard{Video} music{Music} gamepad_2{Games} drama{Shows} palette{Art} book_open{Reading} tent{Camping} mountain{Hiking} waves_horizontal{Swimming} trophy{Sports} guitar{Instruments} party_popper{Party} dice_5{Board games} puzzle{Hobbies} luggage{Travel} hotel{Lodging} map{Sightseeing} map_pin{Places} globe{Overseas} tree_palm{Resort} graduation_cap{Education} school{School} pencil{Stationery} notebook_pen{Study} library{Library} languages{Languages} cake{Birthday} heart_handshake{Family events} hand_heart{Donation} users{Meetups} church{Religion} mail_open{Invitation} tag{Tag} star{Star} bookmark{Bookmark} box{Box} folder{Folder} ellipsis{Others} other{}}",
@@ -4036,10 +4047,10 @@
   "dsDatePresetThisWeek": "This week",
   "dsDatePresetThisMonth": "This month",
   "dsDatePresetLastMonth": "Last month",
-  "dsDatePresetLast7": "Last 7 days",
-  "dsDatePresetLast30": "Last 30 days",
-  "dsDatePresetLast3M": "Last 3 months",
-  "dsDatePresetLast6M": "Last 6 months",
+  "dsDatePresetLast7": "Last 7 days",
+  "dsDatePresetLast30": "Last 30 days",
+  "dsDatePresetLast3M": "Last 3 months",
+  "dsDatePresetLast6M": "Last 6 months",
   "dsDatePresetLast1Y": "Last year",
   "dsDatePresetThisYear": "This year",
   "apiErrorServer": "We couldn't complete the request. Please try again in a moment.",
@@ -4122,7 +4133,7 @@
   "@ttagEmptyHint": {"placeholders": {"label": {"type": "String"}}},
   "todoDueClear": "Clear due date",
   "ttagNameRequired": "Please enter a name.",
-  "ttagNameTooLong": "Keep the name under 12 characters.",
+  "ttagNameTooLong": "Keep the name under 12 characters.",
   "ttagNameDuplicate": "A tag with that name already exists.",
   "assetPickInstitutionTitle": "Choose institution",
   "assetPickBrokerTitle": "Choose brokerage",
@@ -4217,7 +4228,7 @@
     }
   },
   "stocksWatchGroupEmpty": "No stocks added yet",
-  "stocksWatchGroupDeleteConfirmCount": "{count, plural, =1{\"{name}\" and its 1 stock will be deleted together.} other{\"{name}\" and its {count} stocks will be deleted together.}} A deleted group cannot be restored.",
+  "stocksWatchGroupDeleteConfirmCount": "{count, plural, =1{\"{name}\" and its 1 stock will be deleted together.} other{\"{name}\" and its {count} stocks will be deleted together.}} A deleted group cannot be restored.",
   "@stocksWatchGroupDeleteConfirmCount": {
     "placeholders": {
       "name": {
@@ -4240,7 +4251,7 @@
   "stocksWatchToggleLabel": "Add to watchlist",
   "stocksPortfolioTitle": "Portfolio breakdown",
   "stocksPortfolioSub": "Weight by stock · totals by currency",
-  "stocksPortfolioCount": "{count, plural, =1{1 stock} other{{count} stocks}}",
+  "stocksPortfolioCount": "{count, plural, =1{1 stock} other{{count} stocks}}",
   "@stocksPortfolioCount": {
     "placeholders": {
       "count": {
@@ -4423,7 +4434,7 @@
   "recEndSentenceNone": "repeats with no end date",
   "recEndSentenceDate": "repeats until {date}",
   "@recEndSentenceDate": {"placeholders": {"date": {"type": "String"}}},
-  "recEndSentenceCount": "repeats {total, plural, =1{1 time} other{{total} times}} ({done} done)",
+  "recEndSentenceCount": "repeats {total, plural, =1{1 time} other{{total} times}} ({done} done)",
   "@recEndSentenceCount": {"placeholders": {"total": {"type": "int"}, "done": {"type": "int"}}},
   "recSentenceLead": "{cycle}, {end}.",
   "@recSentenceLead": {"placeholders": {"cycle": {"type": "String"}, "end": {"type": "String"}}},
@@ -4478,7 +4489,7 @@
   "recTimesUnit": "times",
   "recEndValueDate": "Until {date}",
   "@recEndValueDate": {"placeholders": {"date": {"type": "String"}}},
-  "recEndValueCount": "{count, plural, =1{1 time} other{{count} times}}",
+  "recEndValueCount": "{count, plural, =1{1 time} other{{count} times}}",
   "@recEndValueCount": {"placeholders": {"count": {"type": "int"}}},
   "recOnWhichDay": "On which day",
   "recOnWhichWeekday": "On which weekday",
@@ -4497,7 +4508,7 @@
   "recErrFrom": "Choose the account to send from.",
   "recErrTo": "Choose the account to receive.",
   "recErrEndBeforeStart": "The end date is before the start date.",
-  "recErrCountMax": "You can enter up to {max} times.",
+  "recErrCountMax": "You can enter up to {max} times.",
   "@recErrCountMax": {"placeholders": {"max": {"type": "int"}}},
   "recErrInterestTooBig": "Interest can't be more than the amount.",
   "recSelectOf": "Select {field}",
@@ -4637,7 +4648,7 @@
     }
   },
   "txfKrwAmount": "Amount (₩)",
-  "txfInstallmentValue": "{months} months · About {amount} a month",
+  "txfInstallmentValue": "{months} months · About {amount} a month",
   "@txfInstallmentValue": {
     "placeholders": {
       "months": {
@@ -4697,7 +4708,7 @@
       }
     }
   },
-  "txfPresetNameTooLong": "Keep the name within 12 characters.",
+  "txfPresetNameTooLong": "Keep the name within 12 characters.",
   "txfMemoStepTitle": "Memo",
   "txfTimeTitle": "Time",
   "txfNoCategory": "No category",
@@ -4743,7 +4754,7 @@
   "expSplitSaveFailed": "Couldn't save. Please try again in a moment.",
   "dutchMeIncludeTitle": "Include me",
   "dutchMeIncludeOn": "My share is counted too",
-  "dutchParticipantsLabel": "{count, plural, =1{1 participant} other{{count} participants}}",
+  "dutchParticipantsLabel": "{count, plural, =1{1 participant} other{{count} participants}}",
   "@dutchParticipantsLabel": {"placeholders": {"count": {"type": "int"}}},
   "dutchChipRemove": "Remove {name}",
   "@dutchChipRemove": {"placeholders": {"name": {"type": "String"}}},
@@ -4827,7 +4838,7 @@
   "assistantConsentTitle": "Before you turn on Damda chatbot",
   "assistantConsentB1": "Your question and the records needed to answer it (ledger and schedule) are sent to Anthropic.",
   "assistantConsentB2": "Charges go to your own Anthropic key. The daily limit is {amount} and you can change it in Settings.",
-  "assistantConsentB3": "Chats are saved in Damda and deleted 90 days after your last question. You can turn it off and delete them anytime.",
+  "assistantConsentB3": "Chats are saved in Damda and deleted 90 days after your last question. You can turn it off and delete them anytime.",
   "assistantConsentAgree": "Agree and turn on",
   "assistantConsentAgreeAgain": "Agree",
   "assistantConsentCancel": "Cancel",
@@ -4850,7 +4861,7 @@
   "assistantChatInputLabel": "Question",
   "assistantChatPlaceholder": "Ask Damda chatbot",
   "assistantChatSend": "Send",
-  "assistantChatTooLong": "Keep it under {max} characters",
+  "assistantChatTooLong": "Keep it under {max} characters",
   "@assistantChatTooLong": {"description": "웹 assistant.chat.tooLong 와 같은 글", "placeholders": {"max": {"type": "String"}}},
   "assistantChatEmptyTitle": "Ask about your budget",
   "assistantChatEmptyDesc": "I read your spending, budgets and schedule to answer. Answers are made with your own Anthropic key.",
@@ -4870,7 +4881,7 @@
   "assistantProgressTool": "Looking up more",
   "assistantProgressWrite": "Writing the answer",
   "assistantProgressReview": "Reviewing the answer",
-  "assistantChatClosedTurns": "You can ask up to 20 questions in one chat. A new chat won't know what was said here.",
+  "assistantChatClosedTurns": "You can ask up to 20 questions in one chat. A new chat won't know what was said here.",
   "assistantChatClosedOther": "This chat has ended, so you can only view it. A new chat won't know what was said here.",
   "assistantChatContinueNew": "New chat on this topic",
   "assistantChatOffTitle": "Damda chatbot is off",
@@ -4890,7 +4901,7 @@
   "assistantChatErrTooMany": "You're asking too quickly. Please try again in a moment.",
   "assistantChatErrBusy": "Damda chatbot is busy right now. Please try again in a moment.",
   "assistantChatErrConversationBusy": "The previous answer in this chat is still on its way. Ask again once it arrives.",
-  "assistantChatErrUnknownConversation": "We couldn't find this chat. It was deleted or is more than 90 days old.",
+  "assistantChatErrUnknownConversation": "We couldn't find this chat. It was deleted or is more than 90 days old.",
   "assistantChatErrRequest": "We couldn't send your question. Please try again in a moment.",
   "assistantChatRetry": "Ask again",
   "assistantChatReKey": "Add key again",
@@ -4899,7 +4910,7 @@
   "assistantHistoryToday": "Today",
   "assistantHistoryClosed": "View only",
   "assistantHistoryEmpty": "No chats yet",
-  "assistantHistoryRetention": "Chats are deleted 90 days after your last question",
+  "assistantHistoryRetention": "Chats are deleted 90 days after your last question",
   "assistantHistoryLoadError": "Couldn't load your chats",
   "assistantHistoryMore": "Show more",
   "assistantHistoryDelete": "Delete",
@@ -4910,7 +4921,7 @@
   "assistantHistoryDeleted": "Chat deleted.",
   "assistantHistoryDeletedAll": "All chats deleted.",
   "assistantHistoryDeleteFailed": "Couldn't delete the chat.",
-  "assistantHistoryTurns": "{count, plural, =1{{count} question} other{{count} questions}}",
+  "assistantHistoryTurns": "{count, plural, =1{{count} question} other{{count} questions}}",
   "@assistantHistoryTurns": {"description": "웹 assistant.history.turns_one · turns_other 와 같은 글", "placeholders": {"count": {"type": "int"}}},
   "assistantChatSources": "Sources"
 }

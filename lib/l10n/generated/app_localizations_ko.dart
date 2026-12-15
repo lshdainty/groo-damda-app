@@ -1103,6 +1103,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String assetUnitsCount(String n, num count) {
+    return '$n개';
+  }
+
+  @override
   String get assetUnlink => '연결 해제';
 
   @override

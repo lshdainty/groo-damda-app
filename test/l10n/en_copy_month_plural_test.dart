@@ -132,39 +132,39 @@ void main() {
 
   group('개수 — 영어는 1 이면 단수', () {
     test('QA — 카테고리 · 사람', () {
-      expect(en.budgetCategoryCount(1), '1 category');
-      expect(en.budgetCategoryCount(2), '2 categories');
-      expect(en.dutchNPeople(1), '1 person');
-      expect(en.dutchNPeople(2), '2 people');
-      expect(en.dutchFromPeople(1), 'from 1 person');
-      expect(en.dutchToPeople(3), 'to 3 people');
+      expect(en.budgetCategoryCount(1), '1\u00A0category');
+      expect(en.budgetCategoryCount(2), '2\u00A0categories');
+      expect(en.dutchNPeople(1), '1\u00A0person');
+      expect(en.dutchNPeople(2), '2\u00A0people');
+      expect(en.dutchFromPeople(1), 'from 1\u00A0person');
+      expect(en.dutchToPeople(3), 'to 3\u00A0people');
       expect(ko.budgetCategoryCount(1), '1 카테고리');
       expect(ko.dutchNPeople(1), '1명');
     });
 
     test('대표 — 거래 · 주식 수 · 카드 수 · 반복 횟수 · 탈퇴 안내 · 가져오기', () {
-      expect(en.expTxCount(1), '1 item');
-      expect(en.expTxCount(3), '3 items');
+      expect(en.expTxCount(1), '1\u00A0item');
+      expect(en.expTxCount(3), '3\u00A0items');
       // 보이는 수는 쉼표를 넣은 글, 단 · 복수는 숫자로 고른다
-      expect(en.stocksSharesUnit('1', 1), '1 share');
-      expect(en.stocksSharesUnit('1,234', 1234), '1,234 shares');
-      expect(en.stocksSharesUnit('0.5', 0.5), '0.5 shares');
-      expect(en.cardTotalCount(1, '1'), '1 card');
-      expect(en.cardTotalCount(1234, '1,234'), '1,234 cards');
+      expect(en.stocksSharesUnit('1', 1), '1\u00A0share');
+      expect(en.stocksSharesUnit('1,234', 1234), '1,234\u00A0shares');
+      expect(en.stocksSharesUnit('0.5', 0.5), '0.5\u00A0shares');
+      expect(en.cardTotalCount(1, '1'), '1\u00A0card');
+      expect(en.cardTotalCount(1234, '1,234'), '1,234\u00A0cards');
       expect(ko.cardTotalCount(1234, '1,234'), '총 1,234장');
       expect(ko.stocksSharesUnit('1,234', 1234), '1,234주');
       expect(
         en.withdrawImpactCalendarsOwned(1),
-        '1 calendar you created will be deleted',
+        '1\u00A0calendar you created will be deleted',
       );
       expect(
         en.withdrawImpactDutchPayParticipations(2),
-        'You will appear as "a former member" in 2 settlements you joined',
+        'You will appear as "a former member" in 2\u00A0settlements you joined',
       );
-      expect(en.recEndSentenceCount(1, 0), 'repeats 1 time (0 done)');
-      expect(en.recEndSentenceCount(12, 3), 'repeats 12 times (3 done)');
-      expect(en.importRowsDetected(1, 1), '1 row · 1 valid');
-      expect(en.importRowsDetected(20, 18), '20 rows · 18 valid');
+      expect(en.recEndSentenceCount(1, 0), 'repeats 1\u00A0time (0 done)');
+      expect(en.recEndSentenceCount(12, 3), 'repeats 12\u00A0times (3 done)');
+      expect(en.importRowsDetected(1, 1), '1\u00A0row · 1 valid');
+      expect(en.importRowsDetected(20, 18), '20\u00A0rows · 18 valid');
       expect(en.ttagUsage(1), 'Used by 1 to-do');
       expect(en.tdmTodayLeft(1), '1 to-do today');
       expect(ko.recEndSentenceCount(1, 0), '1번 반복해요(0번 했어요)');
@@ -176,19 +176,19 @@ void main() {
         // 한 문장에 수가 둘(행 · 종류) — ICU plural 둘을 잇는다(웹 export:section.previewRows · previewTypes 와 한 벌)
         expect(
           en.exportPreviewFooter(1, 1, 1),
-          'Top 1 row · 1 selected type, about 1 in total',
+          'Top 1\u00A0row · 1 selected type, about 1 in total',
         );
         expect(
           en.exportPreviewFooter(2, 2, 30),
-          'Top 2 rows · 2 selected types, about 30 in total',
+          'Top 2\u00A0rows · 2 selected types, about 30 in total',
         );
         expect(
           en.exportPreviewFooter(1, 3, 1234),
-          'Top 1 row · 3 selected types, about 1,234 in total',
+          'Top 1\u00A0row · 3 selected types, about 1,234 in total',
         );
         expect(
           en.exportPreviewFooter(1234, 1, 5),
-          'Top 1,234 rows · 1 selected type, about 5 in total',
+          'Top 1,234\u00A0rows · 1 selected type, about 5 in total',
         );
         // 한국어는 그대로
         expect(

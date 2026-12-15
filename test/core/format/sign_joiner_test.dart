@@ -134,20 +134,37 @@ void main() {
       quantity: qty,
     );
 
+    // 영어 수와 낱말 단위 사이는 U+00A0(끊기지 않는 띄어쓰기) — "20 shares" 가 "20" / "shares" 로 갈리지 않는다
     test('en — "20 shares" · "1 share" · "0.5 shares", 금은 "3.75g"', () {
       final l = lookupAppLocalizations(const Locale('en'));
-      expect(tradeQtyText(l, trade('20.00000000')), '20 shares');
-      expect(tradeQtyText(l, trade('1.00000000')), '1 share');
-      expect(tradeQtyText(l, trade('0.50000000')), '0.5 shares');
+      expect(tradeQtyText(l, trade('20.00000000')), '20\u00A0shares');
+      expect(tradeQtyText(l, trade('1.00000000')), '1\u00A0share');
+      expect(tradeQtyText(l, trade('0.50000000')), '0.5\u00A0shares');
       expect(tradeQtyText(l, trade('3.75000000', 'GOLD')), '3.75g');
-      expect(holdingQtyWithUnit(l, '5', AssetHoldingType.stock), '5 shares');
+      expect(
+        holdingQtyWithUnit(l, '5', AssetHoldingType.stock),
+        '5\u00A0shares',
+      );
     });
 
-    test('ko 는 그대로 — "20주" · "1주"', () {
+    // 예전 en "0.5units" · "1units"(단위 글을 숫자에 바로 붙였다)를 막는다(디자인시스템 판정 2026-12-15)
+    test('en 코인 — "0.5 units" · "1 unit"', () {
+      final l = lookupAppLocalizations(const Locale('en'));
+      expect(tradeQtyText(l, trade('0.50000000', 'CRYPTO')), '0.5\u00A0units');
+      expect(tradeQtyText(l, trade('1.00000000', 'CRYPTO')), '1\u00A0unit');
+      expect(
+        holdingQtyWithUnit(l, '0.00012345', AssetHoldingType.crypto),
+        '0.00012345\u00A0units',
+      );
+    });
+
+    test('ko 는 그대로 — "20주" · "1주" · 코인 "0.5개"', () {
       final l = lookupAppLocalizations(const Locale('ko'));
       expect(tradeQtyText(l, trade('20.00000000')), '20주');
       expect(tradeQtyText(l, trade('1.00000000')), '1주');
       expect(tradeQtyText(l, trade('3.75000000', 'GOLD')), '3.75g');
+      expect(tradeQtyText(l, trade('0.50000000', 'CRYPTO')), '0.5개');
+      expect(tradeQtyText(l, trade('1.00000000', 'CRYPTO')), '1개');
     });
   });
 }

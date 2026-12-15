@@ -148,7 +148,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String nameTooLong(int max) {
-    return 'Keep the name to $max characters or fewer.';
+    return 'Keep the name to $max characters or fewer.';
   }
 
   @override
@@ -384,8 +384,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count holdings',
-      one: '1 holding',
+      other: '$count holdings',
+      one: '1 holding',
     );
     return '$_temp0';
   }
@@ -413,7 +413,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetChartNetWorthName(String amount) {
-    return 'Net worth over the last 12 months — this month $amount';
+    return 'Net worth over the last 12 months — this month $amount';
   }
 
   @override
@@ -693,21 +693,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetAccountDetail => 'Account details';
 
   @override
-  String get assetPeriod3m => '3 months';
+  String get assetPeriod3m => '3 months';
 
   @override
-  String get assetPeriod6m => '6 months';
+  String get assetPeriod6m => '6 months';
 
   @override
-  String get assetPeriod1y => '1 year';
+  String get assetPeriod1y => '1 year';
 
   @override
   String assetWeeksCount(int weeks) {
     String _temp0 = intl.Intl.pluralLogic(
       weeks,
       locale: localeName,
-      other: '$weeks weeks',
-      one: '1 week',
+      other: '$weeks weeks',
+      one: '1 week',
     );
     return '$_temp0';
   }
@@ -929,8 +929,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count holdings · —',
-      one: '1 holding · —',
+      other: '$count holdings · —',
+      one: '1 holding · —',
     );
     return '$_temp0';
   }
@@ -940,8 +940,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count holdings · $amount',
-      one: '1 holding · $amount',
+      other: '$count holdings · $amount',
+      one: '1 holding · $amount',
     );
     return '$_temp0';
   }
@@ -967,8 +967,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$qty shares · linked at $price',
-      one: '$qty share · linked at $price',
+      other: '$qty shares · linked at $price',
+      one: '$qty share · linked at $price',
     );
     return '$_temp0';
   }
@@ -1144,7 +1144,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetHoldingQtyUnit(String qty, String unit) {
-    return '$qty $unit';
+    return '$qty $unit';
   }
 
   @override
@@ -1157,8 +1157,19 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$n shares',
-      one: '$n share',
+      other: '$n shares',
+      one: '$n share',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assetUnitsCount(String n, num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n units',
+      one: '$n unit',
     );
     return '$_temp0';
   }
@@ -1590,14 +1601,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calReminderMinutesBefore(int n) {
-    return '$n min before';
+    return '$n min before';
   }
 
   @override
-  String get calReminderHourBefore => '1 hour before';
+  String get calReminderHourBefore => '1 hour before';
 
   @override
-  String get calReminderDayBefore => '1 day before';
+  String get calReminderDayBefore => '1 day before';
 
   @override
   String calEventDeleteConfirm(String title) {
@@ -1652,8 +1663,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count calendars',
-      one: '1 calendar',
+      other: '$count calendars',
+      one: '1 calendar',
     );
     return 'Showing $_temp0';
   }
@@ -1743,8 +1754,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count members',
-      one: '1 member',
+      other: '$count members',
+      one: '1 member',
     );
     return '$_temp0';
   }
@@ -2187,7 +2198,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expInstallmentMonths(int months) {
-    return '$months months';
+    return '$months months';
   }
 
   @override
@@ -2457,8 +2468,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count categories',
-      one: '1 category',
+      other: '$count categories',
+      one: '1 category',
     );
     return '$_temp0';
   }
@@ -2560,7 +2571,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get budgetComplianceTitle => 'Last 6 months compliance';
+  String get budgetComplianceTitle => 'Last 6 months compliance';
 
   @override
   String get budgetComplianceSubtitle => 'Spending vs. limit %';
@@ -2585,8 +2596,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count budgets this month will be replaced with last month\'s.',
-      one: '1 budget this month will be replaced with last month\'s.',
+      other: '$count budgets this month will be replaced with last month\'s.',
+      one: '1 budget this month will be replaced with last month\'s.',
     );
     return '$_temp0 This can\'t be undone once it\'s changed.';
   }
@@ -2596,8 +2607,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count budgets couldn\'t be copied.',
-      one: '1 budget couldn\'t be copied.',
+      other: '$count budgets couldn\'t be copied.',
+      one: '1 budget couldn\'t be copied.',
     );
     return '$_temp0';
   }
@@ -2613,8 +2624,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count budgets couldn\'t be undone.',
-      one: '1 budget couldn\'t be undone.',
+      other: '$count budgets couldn\'t be undone.',
+      one: '1 budget couldn\'t be undone.',
     );
     return '$_temp0';
   }
@@ -2676,8 +2687,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count benefits',
-      one: '1 benefit',
+      other: '$count benefits',
+      one: '1 benefit',
     );
     return '$_temp0';
   }
@@ -2726,8 +2737,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countText cards',
-      one: '$countText card',
+      other: '$countText cards',
+      one: '$countText card',
     );
     return '$_temp0';
   }
@@ -2828,7 +2839,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryNameRequired => 'Please enter a name.';
 
   @override
-  String get categoryNameTooLong => 'Name must be 12 characters or fewer.';
+  String get categoryNameTooLong => 'Name must be 12 characters or fewer.';
 
   @override
   String get categoryNameDuplicate =>
@@ -3105,8 +3116,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count people',
-      one: '1 person',
+      other: '$count people',
+      one: '1 person',
     );
     return 'from $_temp0';
   }
@@ -3116,8 +3127,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count people',
-      one: '1 person',
+      other: '$count people',
+      one: '1 person',
     );
     return 'to $_temp0';
   }
@@ -3130,8 +3141,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count people',
-      one: '1 person',
+      other: '$count people',
+      one: '1 person',
     );
     return '$_temp0';
   }
@@ -3141,8 +3152,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count times',
-      one: '1 time',
+      other: '$count times',
+      one: '1 time',
     );
     return 'Settled together $_temp0';
   }
@@ -3244,8 +3255,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count items',
-      one: '1 item',
+      other: '$count items',
+      one: '1 item',
     );
     return '$_temp0';
   }
@@ -3440,7 +3451,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportPeriodLastMonth => 'Last month';
 
   @override
-  String get exportPeriodLast3Months => 'Last 3 months';
+  String get exportPeriodLast3Months => 'Last 3 months';
 
   @override
   String get exportPeriodThisYear => 'This year';
@@ -4030,7 +4041,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordMatched => 'New passwords match';
 
   @override
-  String get passwordRuleLength => 'At least 8 characters';
+  String get passwordRuleLength => 'At least 8 characters';
 
   @override
   String get passwordRuleSpecial => 'At least 1 special character';
@@ -4255,8 +4266,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count calendars',
-      one: '1 calendar',
+      other: '$count calendars',
+      one: '1 calendar',
     );
     return '$_temp0 you created will be deleted';
   }
@@ -4266,8 +4277,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count calendars',
-      one: '1 calendar',
+      other: '$count calendars',
+      one: '1 calendar',
     );
     return 'You will be removed from $_temp0 you joined';
   }
@@ -4277,8 +4288,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settlements',
-      one: '1 settlement',
+      other: '$count settlements',
+      one: '1 settlement',
     );
     return '$_temp0 you created will be deleted';
   }
@@ -4288,8 +4299,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settlements',
-      one: '1 settlement',
+      other: '$count settlements',
+      one: '1 settlement',
     );
     return 'You will appear as \"a former member\" in $_temp0 you joined';
   }
@@ -4335,7 +4346,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get withdrawCodeLabel => 'Verification code';
 
   @override
-  String get withdrawCodePlaceholder => '6 digits';
+  String get withdrawCodePlaceholder => '6 digits';
 
   @override
   String get withdrawSendCode => 'Send code';
@@ -4407,7 +4418,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get withdrawCodeDescription =>
-      'Enter it within 10 minutes · after 5 wrong tries, request a new one.';
+      'Enter it within 10 minutes · after 5 wrong tries, request a new one.';
 
   @override
   String get withdrawCodeIncomplete => 'Enter the 6-digit verification code.';
@@ -4474,19 +4485,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notiDutchPayDesc => 'Payment requests / settlement complete';
 
   @override
-  String get notiCalendarDesc => '15 minutes before a calendar event';
+  String get notiCalendarDesc => '15 minutes before a calendar event';
 
   @override
   String get notiWeeklyReport => 'Weekly report';
 
   @override
-  String get notiWeeklyReportDesc => 'Every Monday at 9 AM';
+  String get notiWeeklyReportDesc => 'Every Monday at 9 AM';
 
   @override
   String get notiMonthlyReport => 'Monthly report';
 
   @override
-  String get notiMonthlyReportDesc => 'On the 1st of each month at 9 AM';
+  String get notiMonthlyReportDesc => 'On the 1st of each month at 9 AM';
 
   @override
   String get notiPush => 'Push notifications';
@@ -4590,8 +4601,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count presets',
-      one: '1 preset',
+      other: '$count presets',
+      one: '1 preset',
     );
     return '$_temp0';
   }
@@ -4601,8 +4612,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count uses',
-      one: '1 use',
+      other: '$count uses',
+      one: '1 use',
     );
     return '$_temp0';
   }
@@ -4629,8 +4640,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count times',
-      one: '1 time',
+      other: '$count times',
+      one: '1 time',
     );
     return 'Used $_temp0';
   }
@@ -4654,7 +4665,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get presetNameTooLong =>
-      'Keep the preset name to 12 characters or fewer.';
+      'Keep the preset name to 12 characters or fewer.';
 
   @override
   String get presetCategoryRequired => 'Choose a category.';
@@ -4875,7 +4886,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String savingGoalErrNameTooLong(int max) {
-    return 'Goal name can be up to $max characters.';
+    return 'Goal name can be up to $max characters.';
   }
 
   @override
@@ -4989,7 +5000,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsNoCategoryData => 'No category data';
 
   @override
-  String get statsTopMerchantsTitle => 'Top 5 merchants';
+  String get statsTopMerchantsTitle => 'Top 5 merchants';
 
   @override
   String get statsNoMerchantData => 'No merchant data';
@@ -5215,8 +5226,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$qty shares',
-      one: '$qty share',
+      other: '$qty shares',
+      one: '$qty share',
     );
     return '$_temp0';
   }
@@ -5847,8 +5858,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count memos',
-      one: '1 memo',
+      other: '$count memos',
+      one: '1 memo',
     );
     return 'Deleting \"$name\" will leave $_temp0 using it untagged. A deleted tag cannot be restored.';
   }
@@ -5874,8 +5885,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count memos',
-      one: '1 memo',
+      other: '$count memos',
+      one: '1 memo',
     );
     return 'Used by $_temp0';
   }
@@ -5897,7 +5908,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dateDaysAgo(int n) {
-    return '$n days ago';
+    return '$n days ago';
   }
 
   @override
@@ -5905,12 +5916,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dateMinutesAgo(int n) {
-    return '$n min ago';
+    return '$n min ago';
   }
 
   @override
   String dateHoursAgo(int n) {
-    return '$n hr ago';
+    return '$n hr ago';
   }
 
   @override
@@ -5953,8 +5964,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count stars to go',
-      one: '1 star to go',
+      other: '$count stars to go',
+      one: '1 star to go',
     );
     return '$_temp0';
   }
@@ -5981,7 +5992,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get constMySkySubtitle => 'Last 2 weeks · cloudy nights count too';
+  String get constMySkySubtitle => 'Last 2 weeks · cloudy nights count too';
 
   @override
   String get constCollectionTitle => 'Constellation collection';
@@ -6092,8 +6103,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: '$totalString rows',
-      one: '1 row',
+      other: '$totalString rows',
+      one: '1 row',
     );
     return '$_temp0 · $validString valid';
   }
@@ -6192,8 +6203,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Moved $count items.',
-      one: 'Moved 1 item.',
+      other: 'Moved $count items.',
+      one: 'Moved 1 item.',
     );
     return '$_temp0';
   }
@@ -6254,8 +6265,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       dup,
       locale: localeName,
-      other: '$dupString rows',
-      one: '1 row',
+      other: '$dupString rows',
+      one: '1 row',
     );
     return 'Excludes $_temp0 with the same date, amount, and content.';
   }
@@ -6288,8 +6299,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString transactions',
-      one: '1 transaction',
+      other: '$countString transactions',
+      one: '1 transaction',
     );
     return 'Imported $_temp0';
   }
@@ -6352,7 +6363,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get withdrawLocked =>
-      'You got it wrong 5 times. Please request a new code.';
+      'You got it wrong 5 times. Please request a new code.';
 
   @override
   String get importStepUploadDesc => 'Choose the app and the file to import.';
@@ -6385,8 +6396,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       rows,
       locale: localeName,
-      other: '$rowsString rows',
-      one: '$rowsString row',
+      other: '$rowsString rows',
+      one: '$rowsString row',
     );
     String _temp1 = intl.Intl.pluralLogic(
       types,
@@ -6409,8 +6420,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString categories created',
-      one: '1 category created',
+      other: '$countString categories created',
+      one: '1 category created',
     );
     return '$_temp0';
   }
@@ -6453,7 +6464,7 @@ class AppLocalizationsEn extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String shownString = shownNumberFormat.format(shown);
 
-    return 'Showing the first $shownString of $totalString failures.';
+    return 'Showing the first $shownString of $totalString failures.';
   }
 
   @override
@@ -6730,8 +6741,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count times',
-      one: '1 time',
+      other: '$count times',
+      one: '1 time',
     );
     return '$_temp0';
   }
@@ -6902,8 +6913,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count events',
-      one: '1 event',
+      other: '$count events',
+      one: '1 event',
     );
     return 'Used by $_temp0';
   }
@@ -7020,8 +7031,8 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'All $count messages in the inbox will be removed. They won\'t be recorded.',
-      one: 'The 1 message in the inbox will be removed. It won\'t be recorded.',
+          'All $count messages in the inbox will be removed. They won\'t be recorded.',
+      one: 'The 1 message in the inbox will be removed. It won\'t be recorded.',
     );
     return '$_temp0';
   }
@@ -7270,7 +7281,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dsFieldCountSemantics(int count, int max) {
-    return '$count of $max characters';
+    return '$count of $max characters';
   }
 
   @override
@@ -7400,7 +7411,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsFixedTrendKindAria => 'Spending or income';
 
   @override
-  String get statsFixedTrendRecent => 'Last 6 months';
+  String get statsFixedTrendRecent => 'Last 6 months';
 
   @override
   String get statsFixedKindExpense => 'Spending';
@@ -7447,8 +7458,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count items',
-      one: '1 item',
+      other: '$count items',
+      one: '1 item',
     );
     return '$_temp0';
   }
@@ -7514,8 +7525,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n photos',
-      one: '1 photo',
+      other: '$n photos',
+      one: '1 photo',
     );
     return 'Attached $_temp0.';
   }
@@ -7525,8 +7536,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n files',
-      one: '1 file',
+      other: '$n files',
+      one: '1 file',
     );
     return 'Attached $_temp0.';
   }
@@ -7536,8 +7547,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n items',
-      one: '1 item',
+      other: '$n items',
+      one: '1 item',
     );
     return 'Attached $_temp0.';
   }
@@ -7547,8 +7558,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n items',
-      one: '1 item',
+      other: '$n items',
+      one: '1 item',
     );
     return 'Uploaded $_temp0.';
   }
@@ -7558,8 +7569,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n items',
-      one: '1 item',
+      other: '$n items',
+      one: '1 item',
     );
     return '$_temp0 couldn\'t be uploaded.';
   }
@@ -7724,8 +7735,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count results',
-      one: '1 result',
+      other: '$count results',
+      one: '1 result',
     );
     return '$_temp0';
   }
@@ -8123,16 +8134,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dsDatePresetLastMonth => 'Last month';
 
   @override
-  String get dsDatePresetLast7 => 'Last 7 days';
+  String get dsDatePresetLast7 => 'Last 7 days';
 
   @override
-  String get dsDatePresetLast30 => 'Last 30 days';
+  String get dsDatePresetLast30 => 'Last 30 days';
 
   @override
-  String get dsDatePresetLast3M => 'Last 3 months';
+  String get dsDatePresetLast3M => 'Last 3 months';
 
   @override
-  String get dsDatePresetLast6M => 'Last 6 months';
+  String get dsDatePresetLast6M => 'Last 6 months';
 
   @override
   String get dsDatePresetLast1Y => 'Last year';
@@ -8372,7 +8383,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttagNameRequired => 'Please enter a name.';
 
   @override
-  String get ttagNameTooLong => 'Keep the name under 12 characters.';
+  String get ttagNameTooLong => 'Keep the name under 12 characters.';
 
   @override
   String get ttagNameDuplicate => 'A tag with that name already exists.';
@@ -8522,8 +8533,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '\"$name\" and its $count stocks will be deleted together.',
-      one: '\"$name\" and its 1 stock will be deleted together.',
+      other: '\"$name\" and its $count stocks will be deleted together.',
+      one: '\"$name\" and its 1 stock will be deleted together.',
     );
     return '$_temp0 A deleted group cannot be restored.';
   }
@@ -8550,8 +8561,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count stocks',
-      one: '1 stock',
+      other: '$count stocks',
+      one: '1 stock',
     );
     return '$_temp0';
   }
@@ -8885,8 +8896,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: '$total times',
-      one: '1 time',
+      other: '$total times',
+      one: '1 time',
     );
     return 'repeats $_temp0 ($done done)';
   }
@@ -9049,8 +9060,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count times',
-      one: '1 time',
+      other: '$count times',
+      one: '1 time',
     );
     return '$_temp0';
   }
@@ -9107,7 +9118,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recErrCountMax(int max) {
-    return 'You can enter up to $max times.';
+    return 'You can enter up to $max times.';
   }
 
   @override
@@ -9300,7 +9311,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String txfInstallmentValue(String months, String amount) {
-    return '$months months · About $amount a month';
+    return '$months months · About $amount a month';
   }
 
   @override
@@ -9360,7 +9371,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get txfPresetNameTooLong => 'Keep the name within 12 characters.';
+  String get txfPresetNameTooLong => 'Keep the name within 12 characters.';
 
   @override
   String get txfMemoStepTitle => 'Memo';
@@ -9501,8 +9512,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count participants',
-      one: '1 participant',
+      other: '$count participants',
+      one: '1 participant',
     );
     return '$_temp0';
   }
@@ -9768,7 +9779,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantConsentB3 =>
-      'Chats are saved in Damda and deleted 90 days after your last question. You can turn it off and delete them anytime.';
+      'Chats are saved in Damda and deleted 90 days after your last question. You can turn it off and delete them anytime.';
 
   @override
   String get assistantConsentAgree => 'Agree and turn on';
@@ -9850,7 +9861,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assistantChatTooLong(String max) {
-    return 'Keep it under $max characters';
+    return 'Keep it under $max characters';
   }
 
   @override
@@ -9911,7 +9922,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantChatClosedTurns =>
-      'You can ask up to 20 questions in one chat. A new chat won\'t know what was said here.';
+      'You can ask up to 20 questions in one chat. A new chat won\'t know what was said here.';
 
   @override
   String get assistantChatClosedOther =>
@@ -9980,7 +9991,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantChatErrUnknownConversation =>
-      'We couldn\'t find this chat. It was deleted or is more than 90 days old.';
+      'We couldn\'t find this chat. It was deleted or is more than 90 days old.';
 
   @override
   String get assistantChatErrRequest =>
@@ -10009,7 +10020,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantHistoryRetention =>
-      'Chats are deleted 90 days after your last question';
+      'Chats are deleted 90 days after your last question';
 
   @override
   String get assistantHistoryLoadError => 'Couldn\'t load your chats';
@@ -10046,8 +10057,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count questions',
-      one: '$count question',
+      other: '$count questions',
+      one: '$count question',
     );
     return '$_temp0';
   }

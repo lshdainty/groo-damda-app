@@ -369,6 +369,7 @@ void main() {
   _categoryDeltaHeadGroup(en);
   _netWorthGroup(en);
   _vsLastMonthGroup(en);
+  _numberUnitGroup(en);
 }
 
 // 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 값 전체가 이름표인
@@ -597,7 +598,7 @@ void _abbrevGroup(Map<String, String> en) {
       expect(en['assetVsLastMonth'], 'vs. last month');
       expect(en['holdingAvgPriceInline'], 'Avg. {avg}');
       expect(en['tradeHeldSummary'], 'Holding {qty} · Avg. {avg}');
-      expect(en['dateMinutesAgo'], '{n} min ago');
+      expect(en['dateMinutesAgo'], '{n}\u00A0min ago');
     });
   });
 }
@@ -790,10 +791,146 @@ void _qtyUnitAbbrevGroup(Map<String, String> en) {
     test('주식 수량 · 단위는 낱말을 다 쓴다', () {
       expect(
         en['assetSharesCount'],
-        '{count, plural, =1{{n} share} other{{n} shares}}',
+        '{count, plural, =1{{n}\u00A0share} other{{n}\u00A0shares}}',
       );
       expect(en['assetSharesUnit'], 'shares');
       expect(en['dutchShareUnit'], 'share');
+    });
+  });
+}
+
+/// 숫자와 낱말 단위는 한 덩어리 — 영어 "20 shares" · "3 months" · "5 people" 의 띄어쓰기는 U+00A0(끊기지 않는 띄어쓰기)다
+/// (디자인시스템 판정 2026-12-15). 값 하나(수 + 단위)가 "20" / "shares" 로 두 줄에 갈리지 않는다. 문장 속("deleted 90 days
+/// after …")도 숫자와 단위 사이만 묶는다. 기호 단위(₩ · $ · %)는 원래 붙여 쓴다. ARB 에서 U+00A0 은 눈에 안 보이므로 이 검사가
+/// 지킨다. ICU 고르기의 경우 이름(`stars{…}`)은 뒤에 `{` 가 와서 보지 않는다.
+///
+/// 낱말 단위 목록 · 숫자 아닌 자리 목록은 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의 NUMBER_UNITS ·
+/// NON_NUMERIC_SLOTS)과 글자 그대로 같은 목록이다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+const _numberUnits = [
+  'AM',
+  'PM',
+  'accounts?',
+  'benefits?',
+  'budgets?',
+  'calendars?',
+  'cards?',
+  'category',
+  'categories',
+  'characters?',
+  'days?',
+  'digits?',
+  'events?',
+  'failures?',
+  'files?',
+  'g',
+  'holdings?',
+  'hours?',
+  'hr',
+  'items?',
+  'members?',
+  'memos?',
+  'merchants?',
+  'messages?',
+  'min',
+  'minutes?',
+  'months?',
+  'participants?',
+  'people',
+  'periods?',
+  'person',
+  'photos?',
+  'presets?',
+  'questions?',
+  'results?',
+  'rows?',
+  'settlements?',
+  'shares?',
+  'stars?',
+  'stocks?',
+  'times?',
+  'tokens?',
+  'transactions?',
+  'units?',
+  'uses?',
+  'weeks?',
+  'years?',
+];
+
+/// 숫자가 아닌 자리 — "{name} budget" · "{monthName} charges" 는 수와 단위가 아니다
+const _nonNumericSlots = ['name', 'monthName'];
+
+final _unitAlt = _numberUnits.join('|');
+
+/// 값 안에서 "숫자(또는 숫자 자리) + 띄어쓰기 + 낱말 단위" 가 U+0020 으로 띄어진 자리
+List<String> spacedNumberUnits(String value) => [
+  for (final m in RegExp(
+    '(\\{(\\w+)\\}|\\d) ($_unitAlt)(?![\\w{])',
+  ).allMatches(value))
+    if (!_nonNumericSlots.contains(m[2])) m[0]!,
+];
+
+/// 값 안에서 숫자(또는 숫자 자리) 바로 뒤에 띄어쓰기 없이 붙은 낱말 단위("0.5units")
+List<String> gluedNumberUnits(String value) => [
+  for (final m in RegExp(
+    '(\\{(\\w+)\\}|\\d)($_unitAlt)(?![\\w{])',
+  ).allMatches(value))
+    if (!_nonNumericSlots.contains(m[2])) m[0]!,
+];
+
+void _numberUnitGroup(Map<String, String> en) {
+  group('숫자와 낱말 단위는 끊기지 않는 띄어쓰기(U+00A0)로 묶는다', () {
+    test('영어 값에 숫자 + U+0020 + 낱말 단위가 없다', () {
+      expect([
+        for (final e in en.entries)
+          if (spacedNumberUnits(e.value).isNotEmpty)
+            '${e.key}: ${spacedNumberUnits(e.value).join(' | ')} ← ${e.value}',
+      ], isEmpty);
+    });
+
+    test('영어 값에 숫자 바로 뒤에 붙은 낱말 단위가 없다(0.5units 금지)', () {
+      expect([
+        for (final e in en.entries)
+          if (gluedNumberUnits(e.value).isNotEmpty) '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test(
+      '검사기가 U+0020 · 붙은 꼴을 잡고 U+00A0 · 숫자 아닌 자리 · 낱말 속 · ICU 고르기 이름은 넘긴다',
+      () {
+        expect(spacedNumberUnits('{n} shares'), ['{n} shares']);
+        expect(spacedNumberUnits('Last 3 months'), ['3 months']);
+        expect(spacedNumberUnits('Every Monday at 9 AM'), ['9 AM']);
+        expect(
+          spacedNumberUnits('{count, plural, =1{1 time} other{{count} times}}'),
+          ['1 time', '{count} times'],
+        );
+        for (final v in [
+          '{n}\u00A0shares',
+          'Last 3\u00A0months',
+          '{name} budget',
+          '{monthName} charges',
+          '{count} more',
+          'On the 1st of each month',
+          '5 wrong tries',
+          '{id, select, gem{Gem} stars{Stars} other{Other}}',
+        ]) {
+          expect(spacedNumberUnits(v), isEmpty, reason: v);
+        }
+        expect(gluedNumberUnits('0.5units'), ['5units']);
+        expect(gluedNumberUnits('{n}units'), ['{n}units']);
+        expect(gluedNumberUnits('{n}\u00A0units'), isEmpty);
+        expect(gluedNumberUnits('1st'), isEmpty);
+      },
+    );
+
+    test('코인 수량은 수에 맞춰 낱말을 다 쓰고 띄운다 — 1 unit · 0.5 units', () {
+      expect(
+        en['assetUnitsCount'],
+        '{count, plural, =1{{n}\u00A0unit} other{{n}\u00A0units}}',
+      );
+      expect(en['assetHoldingUnitCount'], 'units');
+      // 금 · 코인 보유 줄의 수량 + 단위 칸 — "3.75 g"(가운데 U+00A0)
+      expect(en['assetHoldingQtyUnit'], '{qty}\u00A0{unit}');
     });
   });
 }
