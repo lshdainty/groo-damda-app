@@ -5,7 +5,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
 Map<String, String> _load() {
   final raw =
@@ -180,7 +182,7 @@ const _metaLineKeys = <String>{
   'subBrokerStatusConnectedAt', // Connected · Checked {date} — 상태 칸 + 확인 날짜 칸(웹 subscription:broker.verifiedOn)
   'subYearlyPerMonth', // ≈ {amount}/mo · Save {pct}% — 월 환산 칸 + 절약 칸(경계 줄, 웹 subscription:pricePerMonthNote)
   'constHeroGuardInfo', // Guard {count} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todoPriorityImportant · Medium · Relaxed)
-  'tradeHeldSummary', // Holding {qty} · Avg. {avg} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄, 웹 asset:trade.heldSummary)
+  'tradeHeldSummary', // Holding {qtyUnit} · Avg. {avg} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄, 웹 asset:trade.heldSummary)
   'txfInstallmentValue', // {months} months · About {amount} a month — 개월 칸(expInstallmentMonths) + 한 달 몫 칸(웹 addTx.installmentMonths · installmentHint 를 이어 붙인 줄)
 };
 
@@ -369,6 +371,7 @@ void main() {
   _categoryDeltaHeadGroup(en);
   _netWorthGroup(en);
   _vsLastMonthGroup(en);
+  _tradeHeldSummaryGroup(en);
   _numberUnitGroup(en);
 }
 
@@ -597,7 +600,7 @@ void _abbrevGroup(Map<String, String> en) {
       expect(en['budgetComplianceSubtitle'], 'Spending vs. limit %');
       expect(en['assetVsLastMonth'], 'vs. last month');
       expect(en['holdingAvgPriceInline'], 'Avg. {avg}');
-      expect(en['tradeHeldSummary'], 'Holding {qty} · Avg. {avg}');
+      expect(en['tradeHeldSummary'], 'Holding {qtyUnit} · Avg. {avg}');
       expect(en['dateMinutesAgo'], '{n}\u00A0min ago');
     });
   });
@@ -740,6 +743,26 @@ void _vsLastMonthGroup(Map<String, String> en) {
         expect(en[k], _vsLastMonth);
       });
     }
+  });
+}
+
+/// 매매 시트 종목 줄 — en 수량은 단위까지(holdingQtyWithUnit — "1 share" · "0.5 units" · 금 g). 웹 시험 TRADE_HELD_SUMMARY 와
+/// 같은 꼴을 자리 이름만 앱 관례로 둔다. ko 는 수만("보유 {qty} · 평단가 {avg}").
+const _tradeHeldSummary = 'Holding {qtyUnit} · Avg. {avg}';
+
+void _tradeHeldSummaryGroup(Map<String, String> en) {
+  group('매매 시트 보유 수량은 웹 · 앱 같은 꼴', () {
+    final l = lookupAppLocalizations(const Locale('en'));
+    final ko = lookupAppLocalizations(const Locale('ko'));
+
+    test('매매 시트 보유 수량은 단위까지 — Holding 1 share', () {
+      expect(en['tradeHeldSummary'], _tradeHeldSummary);
+      expect(
+        l.tradeHeldSummary('1', '1\u00A0share', '₩1,000'),
+        'Holding 1\u00A0share · Avg. ₩1,000',
+      );
+      expect(ko.tradeHeldSummary('1', '1주', '1,000원'), '보유 1 · 평단가 1,000원');
+    });
   });
 }
 
