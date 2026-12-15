@@ -23,8 +23,22 @@ class ExportTypeCount {
       );
 }
 
+/// 미리보기 표의 한 열 — [key] 는 열 키, [kind] 는 셀 값 번역 종류
+/// (text 는 그대로, boolean 은 true · false, 나머지는 enum 이름 — 서버 ExportCellKind).
+class ExportPreviewColumn {
+  const ExportPreviewColumn({required this.key, required this.kind});
+  final String key;
+  final String kind;
+
+  factory ExportPreviewColumn.fromJson(Map<String, dynamic> json) =>
+      ExportPreviewColumn(
+        key: json['key'] as String? ?? '',
+        kind: json['kind'] as String? ?? 'text',
+      );
+}
+
 /// 종별 미리보기 표 (상위 N행). 서버는 화면 글을 주지 않는다 —
-/// 탭 이름은 [type](slug), 열은 [columns](열 키 — 행 셀과 같은 순서)로 화면이 정한다.
+/// 탭 이름은 [type](slug), 열 · 셀 값은 [columns](행 셀과 같은 순서)로 화면이 정한다.
 class ExportPreviewTable {
   const ExportPreviewTable({
     required this.type,
@@ -33,7 +47,7 @@ class ExportPreviewTable {
     required this.totalCount,
   });
   final String type;
-  final List<String> columns;
+  final List<ExportPreviewColumn> columns;
   final List<List<String>> rows;
   final int totalCount;
 
@@ -41,7 +55,11 @@ class ExportPreviewTable {
       ExportPreviewTable(
         type: json['type'] as String? ?? '',
         columns: ((json['columns'] as List?) ?? [])
-            .map((e) => e.toString())
+            .map(
+              (e) => ExportPreviewColumn.fromJson(
+                (e as Map).cast<String, dynamic>(),
+              ),
+            )
             .toList(),
         rows: ((json['rows'] as List?) ?? [])
             .map((r) => ((r as List?) ?? []).map((e) => e.toString()).toList())

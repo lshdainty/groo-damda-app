@@ -28,6 +28,7 @@ import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart'
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/select_box/p_select_box.dart';
 import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
+import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/widgets/p_busy_scrim.dart';
 import '../../support/plain_text.dart';
@@ -405,7 +406,11 @@ void main() {
         tables: const [
           ExportPreviewTable(
             type: 'expense',
-            columns: ['date', 'description', 'amount'],
+            columns: [
+              ExportPreviewColumn(key: 'date', kind: 'text'),
+              ExportPreviewColumn(key: 'description', kind: 'text'),
+              ExportPreviewColumn(key: 'amount', kind: 'text'),
+            ],
             rows: [
               ['2026-10-01', '점심', '12,000'],
             ],
@@ -413,7 +418,7 @@ void main() {
           ),
           ExportPreviewTable(
             type: 'memo',
-            columns: ['title'],
+            columns: [ExportPreviewColumn(key: 'title', kind: 'text')],
             rows: [],
             totalCount: 0,
           ),
@@ -452,24 +457,36 @@ void main() {
       expect(res.size, PResultSize.medium);
     });
 
-    testWidgets('en 미리보기 — 탭 이름은 type 키를 번역하고 한글이 없다', (tester) async {
+    testWidgets('en 미리보기 — 탭 이름 · 셀 값은 키를 번역하고 한글이 없다', (tester) async {
       final en = lookupAppLocalizations(const Locale('en'));
       final hangul = RegExp('[ㄱ-ㆎ가-힣]');
       final repo = _ExportRepo(
         tables: const [
           ExportPreviewTable(
             type: 'expense',
-            columns: ['date', 'type', 'amount', 'refunded'],
+            columns: [
+              ExportPreviewColumn(key: 'date', kind: 'text'),
+              ExportPreviewColumn(key: 'type', kind: 'expenseType'),
+              ExportPreviewColumn(key: 'amount', kind: 'text'),
+              ExportPreviewColumn(key: 'paymentMethod', kind: 'paymentMethod'),
+              ExportPreviewColumn(key: 'refunded', kind: 'boolean'),
+            ],
             rows: [
-              ['2026-12-01 09:00', 'EXPENSE', '12000', 'N'],
+              ['2026-12-01 09:00', 'EXPENSE', '12000', 'CARD', 'false'],
             ],
             totalCount: 1,
           ),
           ExportPreviewTable(
             type: 'asset',
-            columns: ['assetName', 'balance', 'amountHidden'],
+            columns: [
+              ExportPreviewColumn(key: 'assetName', kind: 'text'),
+              ExportPreviewColumn(key: 'type', kind: 'assetType'),
+              ExportPreviewColumn(key: 'balance', kind: 'text'),
+              ExportPreviewColumn(key: 'includedInTotal', kind: 'boolean'),
+              ExportPreviewColumn(key: 'amountHidden', kind: 'boolean'),
+            ],
             rows: [
-              ['Card', '-5000', 'N'],
+              ['Card', 'CREDIT_CARD', '-5000', 'true', 'false'],
             ],
             totalCount: 1,
           ),
@@ -495,6 +512,12 @@ void main() {
           .widgetList<PListItem>(find.byType(PListItem))
           .firstWhere((i) => i.title == '2026-12-01 09:00');
       expect(item.suffix, isA<PListValue>());
+      List<String> tagsOf(PListItem i) => [
+        for (final t in (i.detailChild! as PTagGroup).items) t.label,
+      ];
+      // 셀 — 유형 · 결제수단 · 예/아니오는 키를 번역(다른 화면과 같은 이름)
+      expect(tagsOf(item), [en.expTypeExpense, en.expPayCard, en.commonNo]);
+      expect(tagsOf(item).join(' '), isNot(contains(hangul)));
       // 자산 탭 — 금액 숨김(amountHidden) 열을 금액으로 잘못 잡지 않는다(머리 글에 '금액' 이 든 열)
       await tester.tap(
         find.descendant(
@@ -507,6 +530,12 @@ void main() {
           .widgetList<PListItem>(find.byType(PListItem))
           .firstWhere((i) => i.title == 'Card');
       expect(asset.suffix, isNull);
+      expect(tagsOf(asset), [
+        en.assetTypeCreditCard,
+        '-5000',
+        en.commonYes,
+        en.commonNo,
+      ]);
     });
 
     testWidgets('바닥 글 합계 — 고른 종류가 비면 0, 미리보기 표 건수가 아니다', (tester) async {
@@ -514,7 +543,7 @@ void main() {
         tables: const [
           ExportPreviewTable(
             type: 'budget',
-            columns: ['categoryName'],
+            columns: [ExportPreviewColumn(key: 'categoryName', kind: 'text')],
             rows: [
               ['식비'],
             ],

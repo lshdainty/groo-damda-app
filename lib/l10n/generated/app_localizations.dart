@@ -266,6 +266,18 @@ abstract class AppLocalizations {
   /// **'뒤로'**
   String get actionBack;
 
+  /// No description provided for @commonYes.
+  ///
+  /// In ko, this message translates to:
+  /// **'예'**
+  String get commonYes;
+
+  /// No description provided for @commonNo.
+  ///
+  /// In ko, this message translates to:
+  /// **'아니오'**
+  String get commonNo;
+
   /// No description provided for @actionNext.
   ///
   /// In ko, this message translates to:
@@ -2527,6 +2539,18 @@ abstract class AppLocalizations {
   /// **'완료'**
   String get todoStatusCompleted;
 
+  /// No description provided for @todoStatusInProgress.
+  ///
+  /// In ko, this message translates to:
+  /// **'진행 중'**
+  String get todoStatusInProgress;
+
+  /// No description provided for @todoTypeTask.
+  ///
+  /// In ko, this message translates to:
+  /// **'할 일'**
+  String get todoTypeTask;
+
   /// No description provided for @todoPriorityMedium.
   ///
   /// In ko, this message translates to:
@@ -2958,6 +2982,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'공휴일'**
   String get calHolidays;
+
+  /// No description provided for @calEventTypePersonal.
+  ///
+  /// In ko, this message translates to:
+  /// **'개인'**
+  String get calEventTypePersonal;
+
+  /// No description provided for @calEventTypeWork.
+  ///
+  /// In ko, this message translates to:
+  /// **'업무'**
+  String get calEventTypeWork;
+
+  /// No description provided for @calEventTypeBirthday.
+  ///
+  /// In ko, this message translates to:
+  /// **'생일'**
+  String get calEventTypeBirthday;
+
+  /// No description provided for @calEventTypeHoliday.
+  ///
+  /// In ko, this message translates to:
+  /// **'공휴일'**
+  String get calEventTypeHoliday;
 
   /// No description provided for @calManageShareSettings.
   ///

@@ -10,6 +10,7 @@ import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/features/export/data/export_repository.dart';
+import 'package:groo_damda_app/features/export/presentation/export_cell.dart';
 import 'package:groo_damda_app/features/import/presentation/import_view.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
@@ -740,7 +741,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   // ── 미리보기 — 폰이라 표가 아니라 List 줄(table.md "폰이라 List 줄로") ──
 
   /// 금액 열 — 열 키가 amount 인 열(R13 줄 금액으로 뒤에 둔다). 없으면 -1.
-  int _amountColumn(List<String> columns) => columns.indexOf('amount');
+  int _amountColumn(List<ExportPreviewColumn> columns) =>
+      columns.indexWhere((c) => c.key == 'amount');
+
+  /// 셀 값 — 열의 셀 종류로 키를 번역한다(글 칸은 그대로).
+  String _cell(AppLocalizations l, ExportPreviewTable t, int i, String v) =>
+      exportCellText(l, i < t.columns.length ? t.columns[i].kind : 'text', v);
 
   Widget _previewBody(AppLocalizations l) {
     final c = context.colors;
@@ -793,11 +799,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             children: [
               for (final row in active.rows)
                 PListItem(
-                  title: row.isEmpty ? '' : row.first,
+                  title: row.isEmpty ? '' : _cell(l, active, 0, row.first),
                   detailChild: PTagGroup(
                     items: [
                       for (var i = 1; i < row.length; i++)
-                        if (i != amountAt && row[i].isNotEmpty) PTag(row[i]),
+                        if (i != amountAt && row[i].isNotEmpty)
+                          PTag(_cell(l, active, i, row[i])),
                     ],
                   ),
                   // 뒤 금액(R13 줄 금액) — 금액 열이 있을 때

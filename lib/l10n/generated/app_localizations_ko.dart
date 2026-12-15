@@ -93,6 +93,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get actionBack => '뒤로';
 
   @override
+  String get commonYes => '예';
+
+  @override
+  String get commonNo => '아니오';
+
+  @override
   String get actionNext => '다음';
 
   @override
@@ -1367,6 +1373,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get todoStatusCompleted => '완료';
 
   @override
+  String get todoStatusInProgress => '진행 중';
+
+  @override
+  String get todoTypeTask => '할 일';
+
+  @override
   String get todoPriorityMedium => '보통';
 
   @override
@@ -1597,6 +1609,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get calHolidays => '공휴일';
+
+  @override
+  String get calEventTypePersonal => '개인';
+
+  @override
+  String get calEventTypeWork => '업무';
+
+  @override
+  String get calEventTypeBirthday => '생일';
+
+  @override
+  String get calEventTypeHoliday => '공휴일';
 
   @override
   String get calManageShareSettings => '캘린더 관리 · 공유 설정';
