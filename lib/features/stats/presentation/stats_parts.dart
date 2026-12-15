@@ -698,9 +698,7 @@ class StatsHeatmapSection extends StatelessWidget {
     if (total == 0) {
       return statsSection(
         header: head,
-        children: [
-          BudgetEmptyLine(l.statsTooFewTx(periodInSentence(period.now(l)))),
-        ],
+        children: [BudgetEmptyLine(l.statsTooFewTx(period.nowInSentence(l)))],
       );
     }
     final days = weekdayLabels(mondayFirst: true);
@@ -1028,13 +1026,13 @@ class StatsHighlightsSection extends StatelessWidget {
                 ? PDeltaDirection.up
                 : (diff < 0 ? PDeltaDirection.down : PDeltaDirection.flat),
             value: statsChangeRate(periodTotal, prevTotal),
-            text: l.statsMomMonth(periodInSentence(period.previous(l))),
+            text: l.statsMomMonth(period.previousInSentence(l)),
           );
         } else {
           avgDetail = detailText(
             prevLoading
-                ? l.statsMomCalculating(periodInSentence(period.previous(l)))
-                : l.statsMomUnavailable(periodInSentence(period.previous(l))),
+                ? l.statsMomCalculating(period.previousInSentence(l))
+                : l.statsMomUnavailable(period.previousInSentence(l)),
           );
         }
       }

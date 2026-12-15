@@ -207,6 +207,7 @@ class StatsCompareSummarySection extends StatelessWidget {
     String money(int v) => statsWon(v, masked);
     final nowName = period.now(l);
     final prevName = period.previous(l);
+    final prevInSentence = period.previousInSentence(l);
     final base = PTypography.t4.copyWith(color: c.fgNeutral);
     return statsSection(
       children: [
@@ -230,8 +231,7 @@ class StatsCompareSummarySection extends StatelessWidget {
               style: base,
               children: [
                 TextSpan(
-                  text:
-                      '${keepAll(l.statsVsLastPrefix(periodInSentence(prevName)))} ',
+                  text: '${keepAll(l.statsVsLastPrefix(prevInSentence))} ',
                 ),
                 TextSpan(
                   text:
@@ -239,15 +239,14 @@ class StatsCompareSummarySection extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 TextSpan(
-                  text:
-                      ' ${keepAll(l.statsVsLastSuffix(periodInSentence(prevName)))}',
+                  text: ' ${keepAll(l.statsVsLastSuffix(prevInSentence))}',
                 ),
               ],
             ),
           )
         else
           Text(
-            keepAll(l.statsNoDataFor(periodInSentence(prevName))),
+            keepAll(l.statsNoDataFor(prevInSentence)),
             style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
           ),
         const SizedBox(height: PSpacing.x4),
@@ -600,9 +599,9 @@ class _StatsCompareWeekdaySectionState
 
     // 인사이트 — 변화의 절댓값이 가장 큰 요일 하나(웹과 한 벌). 줄어든 요일을 먼저 말하지 않는다. 변화가 없으면 "{기간}과 비슷해요."
     final big = weekdayBiggestChange(now, prev);
-    final prevText = periodInSentence(prevName);
+    final prevText = widget.period.previousInSentence(l);
     final insight = big.index < 0
-        ? l.statsWeekdayInsightSame(periodWithJosa(prevName))
+        ? l.statsWeekdayInsightSame(periodWithJosa(prevText))
         : big.delta < 0
         ? l.statsWeekdayInsightDown(
             prevText,
