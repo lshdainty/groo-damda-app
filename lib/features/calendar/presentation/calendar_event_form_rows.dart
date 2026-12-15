@@ -84,7 +84,7 @@ class CalendarRowValue {
               ),
             ),
           // 낱말 단위로 줄을 바꾼다(Typography v114 — keepAll)
-          TextSpan(text: keepAll(text), semanticsLabel: text),
+          TextSpan(text: keepAll(text)),
         ],
       ),
       textAlign: TextAlign.end,

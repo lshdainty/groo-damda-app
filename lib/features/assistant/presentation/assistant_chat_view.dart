@@ -306,11 +306,7 @@ class AssistantAnswerText extends StatelessWidget {
       TextSpan(
         children: [
           for (final s in spans)
-            TextSpan(
-              text: keepAll(s.text),
-              semanticsLabel: s.text,
-              style: s.bold ? bold : null,
-            ),
+            TextSpan(text: keepAll(s.text), style: s.bold ? bold : null),
         ],
       ),
       style: style,

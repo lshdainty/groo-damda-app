@@ -309,10 +309,9 @@ Widget keepAllListValue(Widget w) {
   final span = w.textSpan;
   final data = w.data;
   if (data == null && span == null) return w;
-  // 읽는 이름이 없으면 글에서 만든다 — 호출처가 이미 keepAll 을 건 글이면 이음 문자를 걷는다
+  // 읽는 이름이 없으면 원래 글 — keepAll 을 건 글을 넘기는 호출처는 읽는 이름을 함께 준다(keep_all_semantics_guard_test)
   final label =
-      w.semanticsLabel ??
-      withoutJoiners(data ?? span!.toPlainText(includePlaceholders: false));
+      w.semanticsLabel ?? data ?? span!.toPlainText(includePlaceholders: false);
   if (data != null) {
     return Text(
       keepAll(data),

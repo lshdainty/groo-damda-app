@@ -180,7 +180,7 @@ class StatsNameAmount extends StatelessWidget {
     final nameText = Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: keepAll(name), semanticsLabel: name),
+          TextSpan(text: keepAll(name)),
           if (times != null)
             TextSpan(
               text: ' ${keepAll(times!)}',
