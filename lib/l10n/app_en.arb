@@ -4637,7 +4637,7 @@
     }
   },
   "txfKrwAmount": "Amount (₩)",
-  "txfInstallmentValue": "{months} months · about {amount} a month",
+  "txfInstallmentValue": "{months} months · About {amount} a month",
   "@txfInstallmentValue": {
     "placeholders": {
       "months": {

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
@@ -101,6 +102,7 @@ Future<_FakeRepo> _open(
   Budget? edit,
   bool overallNew = false,
   Set<int> used = const {},
+  Locale locale = const Locale('ko'),
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -116,7 +118,7 @@ Future<_FakeRepo> _open(
         theme: GrooTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('ko'),
+        locale: locale,
         home: Scaffold(
           body: Consumer(
             builder: (ctx, ref, _) {
@@ -155,6 +157,18 @@ void main() {
   late AppLocalizations l;
   setUpAll(() async {
     l = await AppLocalizations.delegate.load(const Locale('ko'));
+  });
+
+  testWidgets('영어 — 제안 칩은 ₩ 를 붙인 원 단위 돈(₩1,500,000, 웹 money 와 같다)', (
+    tester,
+  ) async {
+    // 돈 포맷터는 전역 로케일을 읽는다(앱은 MaterialApp.builder 의 syncIntlLocale)
+    Intl.defaultLocale = 'en';
+    addTearDown(() => Intl.defaultLocale = null);
+    await _open(tester, overallNew: true, locale: const Locale('en'));
+    expect(_t('₩1,500,000'), findsOneWidget);
+    expect(_t('₩3,000,000'), findsOneWidget);
+    expect(_t('1,500,000'), findsNothing);
   });
 
   testWidgets('총 예산(없음) — 제목 · 칸 이름 · 제안 칩 넷 · 머리 카드 없음 · [추가]', (

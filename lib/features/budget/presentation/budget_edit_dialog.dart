@@ -48,10 +48,10 @@ const kBudgetCategoryPresets = [
   1000000,
 ];
 
-/// 한국어는 '10만원', 영어는 통화 포맷 — 웹 `isEn() ? money(p) : `${p/10000}만원`` 미러.
+/// 한국어는 '10만원', 영어는 ₩ 를 붙인 원 단위 돈('₩100,000') — 웹 `isEn() ? money(p) : `${p/10000}만원`` 미러.
 String _presetLabel(BuildContext context, int v) {
   final locale = Localizations.localeOf(context).languageCode;
-  if (locale == 'en') return krw(v);
+  if (locale == 'en') return krwWithUnit(v);
   return '${(v / 10000).round()}만원';
 }
 
