@@ -303,6 +303,7 @@ void main() {
   });
 
   _nameRefGroup(en);
+  _oneNameGroup(en);
 }
 
 // 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 값 전체가 이름표인
@@ -377,5 +378,54 @@ void _nameRefGroup(Map<String, String> en) {
       );
       expect(known.containsAll(['Memos', 'To-dos']), isTrue);
     });
+  });
+}
+
+/// 통계 탭 이름표 — 한 가지는 웹 · 앱 어디서나 한 이름(groo-design 판정). 웹 탭 이름표가 기준이다.
+/// 앱 시험은 웹 값을 읽을 수 없어 웹 탭 이름표를 이 목록에 글자 그대로 둔다. 웹 시험(groo-damda-front
+/// tests/en-screen-names.test.ts 의 STATS_TAB_LABELS)도 같은 목록을 두고 웹 이름표를 맞춰 본다 — 양쪽이 같은
+/// 목록을 본다. 한쪽을 바꾸면 다른 쪽 목록도 함께 바꾼다.
+const _statsTabLabels = ['Category', 'Trends', 'Compare', 'Fixed vs. variable'];
+
+/// 통계 화면 PTab 이 쓰는 이름표 키(stats_screen.dart) — 위 목록과 같은 차례
+const _statsTabKeys = [
+  'expCategory',
+  'statsTabTrend',
+  'statsTabCompare',
+  'statsTabFixed',
+];
+
+/// 금액 가리기에서 화면을 고르는 줄(페이지 칸 · 화면 한 장을 통째로 가리는 카드)은 그 화면 이름표와 같은 글자다
+/// ("Asset detail" 이 아니라 화면 제목 그대로 "Asset details"). 금액 가리기 키 → 그 화면 이름표 키.
+/// 한 화면의 일부만 가리는 카드(Net worth · Holdings …)와 화면 이름이 하나로 정해지지 않은 줄(거래 상세 — 화면 제목이
+/// Income/Expense/Transfer details 로 갈림, 검색 결과 — 화면 Search 의 결과 목록)은 여기 두지 않는다.
+const _hideScreenRows = {
+  'hideAmountsPageHome': 'navHome',
+  'hideAmountsPageAsset': 'navAsset',
+  'hideAmountsPageLedger': 'navExpense',
+  'hideAmountsPageStats': 'navStats',
+  'hideAmountsPageBudget': 'navBudget',
+  'hideAmountsPageStocks': 'moreItemStocks',
+  'hideAmountsPageDutchpay': 'navDutchPay',
+  'hideCardAssetDetail': 'assetDetailTitle',
+  'hideCardAssetManage': 'assetManageTitle',
+  'hideCardBudgetManage': 'budgetSetup',
+  'hideCardStocksDetail': 'stocksDetailTitle',
+  'hideCardEtcRecurring': 'navRecurring',
+  'hideCardEtcPreset': 'presetManageTitle',
+};
+
+void _oneNameGroup(Map<String, String> en) {
+  group('한 가지는 웹 · 앱 어디서나 한 이름', () {
+    test('앱 통계 탭 이름표가 웹 통계 탭 이름표(공유 목록)와 같다', () {
+      expect([for (final k in _statsTabKeys) en[k]], _statsTabLabels);
+    });
+
+    for (final r in _hideScreenRows.entries) {
+      test('금액 가리기 화면 줄 ${r.key} = ${r.value}', () {
+        expect(en[r.value], isNotNull);
+        expect(en[r.key], en[r.value]);
+      });
+    }
   });
 }

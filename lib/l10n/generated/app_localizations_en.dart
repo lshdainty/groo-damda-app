@@ -3883,7 +3883,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideCardAssetUpcoming => 'Upcoming payments';
 
   @override
-  String get hideCardAssetDetail => 'Asset detail';
+  String get hideCardAssetDetail => 'Asset details';
 
   @override
   String get hideCardAssetManage => 'Accounts & cards';
@@ -3904,7 +3904,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideCardStatsCategory => 'Category tab';
 
   @override
-  String get hideCardStatsTrend => 'Trend tab';
+  String get hideCardStatsTrend => 'Trends tab';
 
   @override
   String get hideCardStatsCompare => 'Compare tab';
@@ -3934,7 +3934,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideCardStocksHoldings => 'Holdings';
 
   @override
-  String get hideCardStocksDetail => 'Stock detail';
+  String get hideCardStocksDetail => 'Stock details';
 
   @override
   String get hideCardDutchpaySummary => 'Dutch pay summary';
@@ -4911,7 +4911,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchNoResults => 'No results';
 
   @override
-  String get statsTabTrend => 'Trend';
+  String get statsTabTrend => 'Trends';
 
   @override
   String get statsTabCompare => 'Compare';
