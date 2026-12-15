@@ -894,34 +894,46 @@ void _numberUnitGroup(Map<String, String> en) {
       ], isEmpty);
     });
 
-    test(
-      '검사기가 U+0020 · 붙은 꼴을 잡고 U+00A0 · 숫자 아닌 자리 · 낱말 속 · ICU 고르기 이름은 넘긴다',
-      () {
-        expect(spacedNumberUnits('{n} shares'), ['{n} shares']);
-        expect(spacedNumberUnits('Last 3 months'), ['3 months']);
-        expect(spacedNumberUnits('Every Monday at 9 AM'), ['9 AM']);
-        expect(
-          spacedNumberUnits('{count, plural, =1{1 time} other{{count} times}}'),
-          ['1 time', '{count} times'],
-        );
-        for (final v in [
-          '{n}\u00A0shares',
-          'Last 3\u00A0months',
-          '{name} budget',
-          '{monthName} charges',
-          '{count} more',
-          'On the 1st of each month',
-          '5 wrong tries',
-          '{id, select, gem{Gem} stars{Stars} other{Other}}',
-        ]) {
-          expect(spacedNumberUnits(v), isEmpty, reason: v);
-        }
-        expect(gluedNumberUnits('0.5units'), ['5units']);
-        expect(gluedNumberUnits('{n}units'), ['{n}units']);
-        expect(gluedNumberUnits('{n}\u00A0units'), isEmpty);
-        expect(gluedNumberUnits('1st'), isEmpty);
-      },
-    );
+    test('검사기가 U+0020 · 붙은 꼴을 잡고 U+00A0 · 숫자 아닌 자리 · 낱말 속 · ICU 고르기 이름은 넘긴다', () {
+      expect(spacedNumberUnits('{n} shares'), ['{n} shares']);
+      expect(spacedNumberUnits('Last 3 months'), ['3 months']);
+      expect(spacedNumberUnits('Every Monday at 9 AM'), ['9 AM']);
+      expect(
+        spacedNumberUnits('{count, plural, =1{1 time} other{{count} times}}'),
+        ['1 time', '{count} times'],
+      );
+      for (final v in [
+        '{n}\u00A0shares',
+        'Last 3\u00A0months',
+        '{name} budget',
+        '{monthName} charges',
+        '{count} more',
+        'On the 1st of each month',
+        '5 wrong tries',
+        '{id, select, gem{Gem} stars{Stars} other{Other}}',
+      ]) {
+        expect(spacedNumberUnits(v), isEmpty, reason: v);
+      }
+      expect(gluedNumberUnits('0.5units'), ['5units']);
+      expect(gluedNumberUnits('{n}units'), ['{n}units']);
+      expect(gluedNumberUnits('{n}\u00A0units'), isEmpty);
+      expect(gluedNumberUnits('1st'), isEmpty);
+      // g 는 한 글자라 숫자(자리) 바로 뒤 · 낱말 끝일 때만 잡는다 — "3.75g" 는 잡고 "2 gifts" · "4G" · "5 GB" · "{n}\u00A0g" 는 넘긴다
+      expect(gluedNumberUnits('3.75g'), ['5g']);
+      expect(gluedNumberUnits('{n}g · live'), ['{n}g']);
+      expect(spacedNumberUnits('{n} g · live'), ['{n} g']);
+      for (final v in [
+        '{n}\u00A0g',
+        'Get 2 gifts',
+        '4G',
+        '5 GB',
+        '3 groups',
+        '1go',
+      ]) {
+        expect(gluedNumberUnits(v), isEmpty, reason: v);
+        expect(spacedNumberUnits(v), isEmpty, reason: v);
+      }
+    });
 
     test('코인 수량은 수에 맞춰 낱말을 다 쓰고 띄운다 — 1 unit · 0.5 units', () {
       expect(
