@@ -8,6 +8,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/change_rate.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/core/format/date.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/percent.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
@@ -93,7 +94,9 @@ class StatsPeriodButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final text = period.label();
+    // 빌드 시점의 화면 로케일로 짓는다 — 전역 로케일이 어긋나도 영어 화면은 "Dec 2026", 언어를 바꾸면 바로 바뀐다
+    final en = localeIsEnOf(context);
+    final text = period.label(en: en);
     return Semantics(
       container: true,
       button: true,
@@ -101,7 +104,7 @@ class StatsPeriodButton extends StatelessWidget {
       onTap: onPressed,
       excludeSemantics: true,
       child: PButton(
-        label: period.buttonLabel(),
+        label: period.buttonLabel(en: en),
         variant: PButtonVariant.neutralOutline,
         size: PButtonSize.small,
         suffixIcon: LucideIcons.chevronDown,
@@ -339,7 +342,7 @@ class _StatsDonutSectionState extends State<StatsDonutSection> {
             FixedView.all => l.statsPeriodSpending(
               widget.period.seg == StatsSeg.custom
                   ? l.statsCustomPeriod
-                  : widget.period.label(),
+                  : widget.period.label(en: localeIsEnOf(context)),
             ),
           };
 
@@ -454,7 +457,10 @@ class _StatsDonutSectionState extends State<StatsDonutSection> {
     String pct(int v) => formatShareOf(v, total, underOne: l.percentUnderTenth);
     String money(int v) => statsWon(v, masked);
     final totalText = money(total);
-    final name = l.statsChartDonutName(widget.period.label(), totalText);
+    final name = l.statsChartDonutName(
+      widget.period.label(en: localeIsEnOf(context)),
+      totalText,
+    );
     final keys = [
       for (var i = 0; i < colored.length; i++)
         '${colored[i].item.rowId < 0 ? 'others' : colored[i].item.rowId}-$i',
@@ -702,7 +708,10 @@ class StatsHeatmapSection extends StatelessWidget {
     final heads = weekdayRowLabels(mondayFirst: true);
     final narrowHeads = weekdayRowNarrowLabels(mondayFirst: true);
     final totalText = statsWon(total, masked);
-    final name = l.statsChartHeatName(period.label(), totalText);
+    final name = l.statsChartHeatName(
+      period.label(en: localeIsEnOf(context)),
+      totalText,
+    );
     final rowDefs = [
       for (var r = 0; r < heatRowHours.length; r++)
         PHeatmapRow(key: 'row$r', label: heatRowLabel(l, r), sub: heatSub(r)),

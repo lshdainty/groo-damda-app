@@ -11,6 +11,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
 import 'package:groo_damda_app/core/format/date.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
@@ -730,11 +731,11 @@ class AssetSavingGoalRow extends StatelessWidget {
   final SavingGoal goal;
   final bool masked;
 
-  String? _deadline() {
+  String? _deadline(BuildContext context) {
     final raw = goal.deadlineDate;
     if (raw == null || raw.isEmpty) return null;
     final d = DateTime.tryParse(raw);
-    return d == null ? null : yearMonth(d);
+    return d == null ? null : yearMonth(d, en: localeIsEnOf(context));
   }
 
   @override
@@ -756,7 +757,7 @@ class AssetSavingGoalRow extends StatelessWidget {
           titleSuffix: goal.achieved
               ? [PBadge(label: l.savingGoalAchieved, tone: PBadgeTone.positive)]
               : null,
-          detail: '${_deadline() ?? l.savingGoalNoDeadline} · $amounts',
+          detail: '${_deadline(context) ?? l.savingGoalNoDeadline} · $amounts',
           prefix: PListTile(
             background: softBg(context, color),
             color: color,

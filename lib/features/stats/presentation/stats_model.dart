@@ -43,6 +43,9 @@ DateSpan yearRangeOf(DateTime base) =>
 /// 통계가 보는 "지금" — 기간 이름("이번 달" ↔ 실제 이름)이 이 값으로 갈린다. 시험 · 렌더 하네스가 오늘을 고정한다(홈의 dashboardNow 와 같은 결).
 DateTime Function() statsNow = DateTime.now;
 
+/// 문구 묶음이 영어인가 — 기간 이름을 [AppLocalizations] 와 같은 로케일로 짓는다(전역 로케일이 아니라).
+bool _isEn(AppLocalizations l) => l.localeName.startsWith('en');
+
 /// 시트에서 고른 기간 → 통계 기간. 달력에는 월 · 분기 · 년 구분이 없으므로(칸 하나 · 달력 하나), 고른 기간이
 /// 어떤 달력 달 · 분기 · 해 하나를 정확히 덮으면 그 보기(월 · 분기 · 년)로 두고 — 옛 탭이 ‹ › 로 지난 기간을 보던 것과 같다
 /// (지난 달 → 그 달 월 보기, 이전 기간 비교는 그 전달) — 그 밖은 직접이다. 바뀐 게 없으면 지금 값을 그대로 돌려준다.
@@ -146,20 +149,26 @@ class StatsPeriod {
 
   /// 기간 버튼 글 — 다른 해에 걸친 직접 기간은 두 자리 연도 한 줄("25. 11. 10.~26. 11. 10.", 11-10 7C),
   /// 그 밖에는 [label] 그대로(같은 해 기간 포함).
-  String buttonLabel() => spansYears ? dateRangeShortYear(from, to) : label();
+  ///
+  /// [en] — 화면이 빌드할 때의 로케일(`localeIsEnOf(context)` · [AppLocalizations.localeName]). 전역 로케일이 화면과
+  /// 어긋나도 영어 화면은 "Dec 2026" 이고, 언어를 바꾸면 그 빌드에서 바로 바뀐다. 주지 않으면 전역 로케일.
+  String buttonLabel({bool? en}) =>
+      spansYears ? dateRangeShortYear(from, to, en: en) : label(en: en);
 
-  String label() {
+  /// 기간 이름 — ko "2026년 12월" · "2026년 4분기" · "2026년" / en "Dec 2026" · "Q4 2026" · "2026"(웹 `periodLabel` 과 같다).
+  String label({bool? en}) {
+    final isEn = en ?? localeIsEn();
     switch (seg) {
       case StatsSeg.month:
-        return yearMonth(from);
+        return yearMonth(from, en: isEn);
       case StatsSeg.quarter:
         final q = (from.month - 1) ~/ 3 + 1;
-        return localeIsEn() ? 'Q$q ${from.year}' : '${from.year}년 $q분기';
+        return isEn ? 'Q$q ${from.year}' : '${from.year}년 $q분기';
       case StatsSeg.year:
-        return yearOnly(from);
+        return yearOnly(from, en: isEn);
       case StatsSeg.custom:
         // 날짜 규칙 — 올해는 "10월 29일~11월 7일", 해가 섞이면 양끝 연도(앞 0 · 슬래시 표기 없음)
-        return dateRange(from, to);
+        return dateRange(from, to, en: isEn);
     }
   }
 
@@ -174,7 +183,7 @@ class StatsPeriod {
   /// 기간 이름 — 오늘을 품은 달 · 분기 · 해는 상대 말("이번 달"), 지난 기간은 실제 이름("2026년 9월"), 직접은 "선택 기간".
   String now(AppLocalizations l, [DateTime? today]) {
     if (seg == StatsSeg.custom) return l.statsCustomPeriod;
-    if (!containsToday(today)) return label();
+    if (!containsToday(today)) return label(en: _isEn(l));
     return switch (seg) {
       StatsSeg.month => l.expThisMonth,
       StatsSeg.quarter => l.statsThisQuarter,
@@ -186,7 +195,11 @@ class StatsPeriod {
   String previous(AppLocalizations l, [DateTime? today]) {
     if (seg == StatsSeg.custom) return l.statsPrevPeriod;
     if (!containsToday(today)) {
-      return StatsPeriod(seg: seg, from: prev.from, to: prev.to).label();
+      return StatsPeriod(
+        seg: seg,
+        from: prev.from,
+        to: prev.to,
+      ).label(en: _isEn(l));
     }
     return switch (seg) {
       StatsSeg.month => l.statsLastMonth,

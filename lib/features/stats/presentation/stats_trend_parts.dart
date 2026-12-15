@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/format/percent.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -83,7 +84,7 @@ class _StatsTrendSectionState extends State<StatsTrendSection> {
     final sumOut = data.fold<int>(0, (s, d) => s + d.expense);
     String money(int v) => statsWon(v, masked);
     final name = l.statsChartTrendName(
-      widget.period.label(),
+      widget.period.label(en: localeIsEnOf(context)),
       money(sumIn),
       money(sumOut),
     );
@@ -691,7 +692,10 @@ class StatsSavingsBarsSection extends StatelessWidget {
       );
     }
     String shown(double v) => _savingsText(v, masked);
-    final name = l.statsChartSavingsName(period.label(), title);
+    final name = l.statsChartSavingsName(
+      period.label(en: localeIsEnOf(context)),
+      title,
+    );
     return statsSection(
       header: head,
       children: [
@@ -848,7 +852,9 @@ class StatsCatTrendSection extends StatelessWidget {
     final names = t.names;
     final labels = t.labels;
     String money(int v) => statsWon(v, masked);
-    final name = l.statsChartCatTrendName(period.label());
+    final name = l.statsChartCatTrendName(
+      period.label(en: localeIsEnOf(context)),
+    );
     return statsSection(
       header: head,
       children: [

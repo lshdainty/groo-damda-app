@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 
@@ -36,6 +37,8 @@ class MonthRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // 빌드 시점의 화면 로케일 — 언어를 바꾸면 바로 "Dec 2026" · "2026년 12월" 로 바뀐다
+    final label = yearMonth(month, en: localeIsEnOf(context));
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
       child: Padding(
@@ -57,7 +60,7 @@ class MonthRow extends StatelessWidget {
                       semantics: (child, enabled, onTap) => Semantics(
                         container: true,
                         button: true,
-                        label: yearMonth(month),
+                        label: label,
                         onTap: onTap,
                         excludeSemantics: true,
                         child: child,
@@ -81,7 +84,7 @@ class MonthRow extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                yearMonth(month),
+                                label,
                                 style: labelStyle.copyWith(
                                   color: c.fgNeutral,
                                   fontWeight: FontWeight.w700,
