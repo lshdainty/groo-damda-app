@@ -914,7 +914,8 @@ class _WatchLine extends StatelessWidget {
         nameEn: item.nameEn,
         symbol: item.symbol,
       ),
-      detail: '${item.symbol} · ${stockMarketLabel(l, item.marketCode)}',
+      detail:
+          '${item.symbol} · ${stockExchangeLabel(l, exchangeCode: item.exchangeCode, marketCode: item.marketCode)}',
       amount: last == null ? null : fmtByCurrency(last, item.currency),
       pct: changePctOf(last, quote?.previousClose),
       onTap: onTap,
@@ -1163,8 +1164,16 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
     final fxRate = (fxRaw != null && fxRaw > 0) ? fxRaw : null;
 
     final marketText = master != null
-        ? stockMarketLabel(l, master.marketCode)
-        : stockMarketLabel(l, info?.marketCode ?? '');
+        ? stockExchangeLabel(
+            l,
+            exchangeCode: master.exchangeCode,
+            marketCode: master.marketCode,
+          )
+        : stockExchangeLabel(
+            l,
+            exchangeCode: info?.exchangeCode,
+            marketCode: info?.marketCode ?? '',
+          );
     final typeText = info?.isEtf == true
         ? 'ETF'
         : stockSecurityTypeLabel(l, master?.securityType ?? 'STOCK');
@@ -1911,7 +1920,11 @@ class _StockInfoCard extends ConsumerWidget {
       (
         l.stocksMarket,
         info?.marketCode?.isNotEmpty == true
-            ? stockMarketLabel(l, info!.marketCode!)
+            ? stockExchangeLabel(
+                l,
+                exchangeCode: info!.exchangeCode,
+                marketCode: info.marketCode!,
+              )
             : (isUs ? l.stocksMarketUs : l.stocksMarketKr),
         null,
       ),

@@ -409,7 +409,8 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
         nameEn: item.nameEn,
         symbol: item.symbol,
       ),
-      detail: '${item.symbol} · ${stockMarketLabel(l, item.marketCode)}',
+      detail:
+          '${item.symbol} · ${stockExchangeLabel(l, exchangeCode: item.exchangeCode, marketCode: item.marketCode)}',
       amount: q == null ? null : fmtByCurrency(q.price, q.currency),
       pct: q == null ? null : changePctOf(q.price, q.previousClose),
       onTap: () => _openDetail(item.symbol),

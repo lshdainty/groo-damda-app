@@ -1,5 +1,5 @@
 // 시장코드를 손에 쥐고 버리던 걸 고쳤다 — 종목 검색 응답은 marketCode 를 주고 검색 결과
-// 줄에 "AAPL · NAS" 로 찍어 주기까지 하는데, 보유로 담을 때 심볼만 남겼다. 같은 티커가
+// 줄에 "AAPL · 나스닥" 으로 찍어 주기까지 하는데, 보유로 담을 때 심볼만 남겼다. 같은 티커가
 // 여러 시장에 걸리는 종목(SPY·IVV·JEPI·SOXL)은 서버가 심볼만 보고 확정하지 못한다.
 //
 // 저장 요청 바디에 실제로 실리는지, 그리고 없을 땐 아예 안 나가는지(선택 필드라 서버가
@@ -53,7 +53,7 @@ void main() {
       holdings: const [
         AssetHolding(
           linked: true,
-          marketCode: 'NAS',
+          marketCode: 'US',
           tossSymbol: 'SPY',
           quantity: '3',
         ),
@@ -61,7 +61,7 @@ void main() {
     );
 
     final h = _firstHolding(captured.single);
-    expect(h['marketCode'], 'NAS');
+    expect(h['marketCode'], 'US');
     expect(h['tossSymbol'], 'SPY');
   });
 
@@ -86,7 +86,7 @@ void main() {
       assetName: '증권계좌',
       assetType: 'INVESTMENT',
       holdings: const [
-        AssetHolding(marketCode: 'NAS', holdingName: '금괴', holdingValue: 1000),
+        AssetHolding(marketCode: 'US', holdingName: '금괴', holdingValue: 1000),
       ],
     );
 

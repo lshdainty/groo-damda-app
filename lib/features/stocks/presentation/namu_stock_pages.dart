@@ -250,7 +250,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
             : !detailAsync.hasValue && !detailAsync.hasError);
 
     final sub = master != null
-        ? '$symbol · ${stockMarketLabel(l, master.marketCode)}'
+        ? '$symbol · ${stockExchangeLabel(l, exchangeCode: master.exchangeCode, marketCode: master.marketCode)}'
         : symbol;
 
     final head = PScreenSection(
@@ -586,7 +586,11 @@ class _NamuInfoBand extends StatelessWidget {
                 context,
                 l.stocksMarket,
                 m != null
-                    ? stockMarketLabel(l, m.marketCode)
+                    ? stockExchangeLabel(
+                        l,
+                        exchangeCode: m.exchangeCode,
+                        marketCode: m.marketCode,
+                      )
                     : (currency == 'USD' ? l.stocksMarketUs : l.stocksMarketKr),
               ),
               stocksKvLine(

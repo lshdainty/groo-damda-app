@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
+import 'package:groo_damda_app/features/stocks/presentation/stock_market_label.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/searchable_list/p_searchable_list.dart';
@@ -104,7 +105,8 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
               nameEn: s.nameEn,
               symbol: s.symbol,
             ),
-            detail: '${s.symbol} · ${s.marketCode}',
+            detail:
+                '${s.symbol} · ${stockExchangeLabel(l, exchangeCode: s.exchangeCode, marketCode: s.marketCode)}',
           ),
         manualRow,
       ],

@@ -29,6 +29,7 @@ import 'package:groo_damda_app/features/stocks/presentation/watch_actions.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
 import 'package:groo_damda_app/features/subscription/data/subscription_repository.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/l10n/generated/app_localizations_en.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations_ko.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart_donut.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
@@ -651,25 +652,52 @@ void main() {
   group('거래소 이름은 사용자 말로 (코드 그대로 노출 금지)', () {
     late AppLocalizationsKo l;
     setUp(() => l = AppLocalizationsKo());
-    test('한 표 — 국내 · 미국 · 그 밖', () {
+    test('한 표 — 국내 · 미국(시장 · 거래소) · 그 밖', () {
       const table = {
         'KOSPI': '코스피',
         'KOSDAQ': '코스닥',
         'KONEX': '코넥스',
-        'NAS': '나스닥',
+        'US': '미국',
         'NASDAQ': '나스닥',
-        'NYS': '뉴욕',
         'NYSE': '뉴욕',
-        'AMS': '아멕스',
-        'AMEX': '아멕스',
+        'NYSE_AMERICAN': 'NYSE 아메리칸',
+        'CBOE': 'CBOE',
+        'OTC': '장외',
+        'TXSE': '텍사스',
         'TSE': '도쿄',
         'HKS': '홍콩',
+        // 토스 종목 정보의 시장 글 — 다른 원천이라 그대로 받는다
+        'AMEX': 'NYSE 아메리칸',
+        'KR_ETC': '국내 기타',
+        'US_ETC': '미국 기타',
       };
       table.forEach((code, name) => expect(stockMarketLabel(l, code), name));
     });
     test('모르는 코드만 원문', () {
       expect(stockMarketLabel(l, 'ZZZ'), 'ZZZ');
       expect(stockMarketLabel(l, ''), '');
+    });
+    test('영어 — 미국 거래소', () {
+      final en = AppLocalizationsEn();
+      expect(stockMarketLabel(en, 'US'), 'US');
+      expect(stockMarketLabel(en, 'NYSE_AMERICAN'), 'NYSE American');
+      expect(stockMarketLabel(en, 'AMEX'), 'NYSE American');
+      expect(stockMarketLabel(en, 'CBOE'), 'Cboe');
+      expect(stockMarketLabel(en, 'OTC'), 'OTC');
+      expect(stockMarketLabel(en, 'TXSE'), 'TXSE');
+    });
+    test('마스터 종목은 거래소가 먼저, 없으면 시장코드', () {
+      expect(
+        stockExchangeLabel(l, exchangeCode: 'NASDAQ', marketCode: 'US'),
+        '나스닥',
+      );
+      expect(
+        stockExchangeLabel(l, exchangeCode: 'KOSPI', marketCode: 'KOSPI'),
+        '코스피',
+      );
+      // 아직 거래소를 못 채운 행 — 시장 라벨로 내려간다
+      expect(stockExchangeLabel(l, marketCode: 'US'), '미국');
+      expect(stockExchangeLabel(l, exchangeCode: '', marketCode: 'US'), '미국');
     });
   });
 
@@ -684,7 +712,7 @@ void main() {
     });
   });
 
-  testWidgets('미국 종목 상세 — 머리 · 기본 정보에 NAS 가 아니라 나스닥, 상장일은 한국어 날짜', (
+  testWidgets('미국 종목 상세 — 머리 · 기본 정보에 US 가 아니라 거래소(나스닥), 상장일은 한국어 날짜', (
     tester,
   ) async {
     await _tall(tester);
@@ -695,7 +723,8 @@ void main() {
           info: () async => SecuritiesInstrument.fromJson(const {
             'symbol': 'AAPL',
             'name': '애플',
-            'marketCode': 'NAS',
+            'marketCode': 'US',
+            'exchangeCode': 'NASDAQ',
             'securityType': 'STOCK',
             'currency': 'USD',
             'listingDate': '2010-01-04',
@@ -706,7 +735,8 @@ void main() {
     );
     await _settle(tester);
     expect(_tc('AAPL · 나스닥 · 주식'), findsOneWidget);
-    expect(_tc('NAS'), findsNothing);
+    expect(_tc('AAPL · 미국'), findsNothing);
+    expect(_tc('NASDAQ'), findsNothing);
     expect(_t('나스닥'), findsOneWidget, reason: '기본 정보 시장 칸');
     expect(_t('2010년 1월 4일'), findsOneWidget);
     expect(_tc('2010-01-04'), findsNothing);

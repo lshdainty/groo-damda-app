@@ -1083,12 +1083,14 @@ as String?,
 mixin _$AssetHolding {
 
  int? get rowId;// 구버전 응답엔 없음 — 없거나 모르는 값이면 주식으로 본다(하위호환).
-@JsonKey(unknownEnumValue: AssetHoldingType.stock) AssetHoldingType get holdingType; bool get linked;/// 종목 마스터 기준 시장코드(NAS·KOSPI …) — 선택.
+@JsonKey(unknownEnumValue: AssetHoldingType.stock) AssetHoldingType get holdingType; bool get linked;/// 종목 마스터 기준 시장코드(US·KOSPI …) — 선택.
 ///
 /// 같은 티커가 여러 시장에 걸린다(SPY·IVV·JEPI·SOXL). 종목 검색 응답이 이미 들고
 /// 있으니 저장할 때 그대로 돌려보내면 서버가 종목을 확정한다. 안 보내면 서버가
 /// 심볼로 해석하고, 여러 시장에 걸리면 비워 둔다.
- String? get marketCode; String? get tossSymbol;// 코인 0.05·금 3.75g 등 소수 허용. 미연동도 기록 가능(선택).
+ String? get marketCode;/// 종목 마스터 거래소 — [marketCode] 와 나란히(미국은 NASDAQ · NYSE …, 그 밖은 시장코드와 같은 값). 서버 응답 전용 —
+/// 저장 요청에는 싣지 않는다. 못 찾으면 null.
+ String? get exchangeCode; String? get tossSymbol;// 코인 0.05·금 3.75g 등 소수 허용. 미연동도 기록 가능(선택).
 // 서버 계약은 BigDecimal(decimal(28,8)) — double 로 담으면 십진 소수가 깎이므로
 // 클라이언트는 문자열로 들고 다닌다. 전송도 문자열 그대로(Jackson 이 BigDecimal 로 받는다).
 @JsonKey(fromJson: decimalStringFromJson) String? get quantity; String? get holdingName;/// 종목 마스터의 한글 · 영문 이름 — 서버가 연동 · 미연동 모두 채운다(못 찾으면 null). 화면은 이름을 직접 고르지 않고
@@ -1113,16 +1115,16 @@ $AssetHoldingCopyWith<AssetHolding> get copyWith => _$AssetHoldingCopyWithImpl<A
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssetHolding&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.holdingType, holdingType) || other.holdingType == holdingType)&&(identical(other.linked, linked) || other.linked == linked)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.holdingName, holdingName) || other.holdingName == holdingName)&&(identical(other.nameKr, nameKr) || other.nameKr == nameKr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.holdingAlias, holdingAlias) || other.holdingAlias == holdingAlias)&&(identical(other.holdingValue, holdingValue) || other.holdingValue == holdingValue)&&(identical(other.totalCost, totalCost) || other.totalCost == totalCost)&&(identical(other.avgPrice, avgPrice) || other.avgPrice == avgPrice)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssetHolding&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.holdingType, holdingType) || other.holdingType == holdingType)&&(identical(other.linked, linked) || other.linked == linked)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.exchangeCode, exchangeCode) || other.exchangeCode == exchangeCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.holdingName, holdingName) || other.holdingName == holdingName)&&(identical(other.nameKr, nameKr) || other.nameKr == nameKr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.holdingAlias, holdingAlias) || other.holdingAlias == holdingAlias)&&(identical(other.holdingValue, holdingValue) || other.holdingValue == holdingValue)&&(identical(other.totalCost, totalCost) || other.totalCost == totalCost)&&(identical(other.avgPrice, avgPrice) || other.avgPrice == avgPrice)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,rowId,holdingType,linked,marketCode,tossSymbol,quantity,holdingName,nameKr,nameEn,holdingAlias,holdingValue,totalCost,avgPrice,sortOrder);
+int get hashCode => Object.hash(runtimeType,rowId,holdingType,linked,marketCode,exchangeCode,tossSymbol,quantity,holdingName,nameKr,nameEn,holdingAlias,holdingValue,totalCost,avgPrice,sortOrder);
 
 @override
 String toString() {
-  return 'AssetHolding(rowId: $rowId, holdingType: $holdingType, linked: $linked, marketCode: $marketCode, tossSymbol: $tossSymbol, quantity: $quantity, holdingName: $holdingName, nameKr: $nameKr, nameEn: $nameEn, holdingAlias: $holdingAlias, holdingValue: $holdingValue, totalCost: $totalCost, avgPrice: $avgPrice, sortOrder: $sortOrder)';
+  return 'AssetHolding(rowId: $rowId, holdingType: $holdingType, linked: $linked, marketCode: $marketCode, exchangeCode: $exchangeCode, tossSymbol: $tossSymbol, quantity: $quantity, holdingName: $holdingName, nameKr: $nameKr, nameEn: $nameEn, holdingAlias: $holdingAlias, holdingValue: $holdingValue, totalCost: $totalCost, avgPrice: $avgPrice, sortOrder: $sortOrder)';
 }
 
 
@@ -1133,7 +1135,7 @@ abstract mixin class $AssetHoldingCopyWith<$Res>  {
   factory $AssetHoldingCopyWith(AssetHolding value, $Res Function(AssetHolding) _then) = _$AssetHoldingCopyWithImpl;
 @useResult
 $Res call({
- int? rowId,@JsonKey(unknownEnumValue: AssetHoldingType.stock) AssetHoldingType holdingType, bool linked, String? marketCode, String? tossSymbol,@JsonKey(fromJson: decimalStringFromJson) String? quantity, String? holdingName, String? nameKr, String? nameEn, String? holdingAlias, int? holdingValue, int? totalCost,@JsonKey(fromJson: decimalStringFromJson) String? avgPrice, int? sortOrder
+ int? rowId,@JsonKey(unknownEnumValue: AssetHoldingType.stock) AssetHoldingType holdingType, bool linked, String? marketCode, String? exchangeCode, String? tossSymbol,@JsonKey(fromJson: decimalStringFromJson) String? quantity, String? holdingName, String? nameKr, String? nameEn, String? holdingAlias, int? holdingValue, int? totalCost,@JsonKey(fromJson: decimalStringFromJson) String? avgPrice, int? sortOrder
 });
 
 
@@ -1150,12 +1152,13 @@ class _$AssetHoldingCopyWithImpl<$Res>
 
 /// Create a copy of AssetHolding
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? rowId = freezed,Object? holdingType = null,Object? linked = null,Object? marketCode = freezed,Object? tossSymbol = freezed,Object? quantity = freezed,Object? holdingName = freezed,Object? nameKr = freezed,Object? nameEn = freezed,Object? holdingAlias = freezed,Object? holdingValue = freezed,Object? totalCost = freezed,Object? avgPrice = freezed,Object? sortOrder = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? rowId = freezed,Object? holdingType = null,Object? linked = null,Object? marketCode = freezed,Object? exchangeCode = freezed,Object? tossSymbol = freezed,Object? quantity = freezed,Object? holdingName = freezed,Object? nameKr = freezed,Object? nameEn = freezed,Object? holdingAlias = freezed,Object? holdingValue = freezed,Object? totalCost = freezed,Object? avgPrice = freezed,Object? sortOrder = freezed,}) {
   return _then(_self.copyWith(
 rowId: freezed == rowId ? _self.rowId : rowId // ignore: cast_nullable_to_non_nullable
 as int?,holdingType: null == holdingType ? _self.holdingType : holdingType // ignore: cast_nullable_to_non_nullable
 as AssetHoldingType,linked: null == linked ? _self.linked : linked // ignore: cast_nullable_to_non_nullable
 as bool,marketCode: freezed == marketCode ? _self.marketCode : marketCode // ignore: cast_nullable_to_non_nullable
+as String?,exchangeCode: freezed == exchangeCode ? _self.exchangeCode : exchangeCode // ignore: cast_nullable_to_non_nullable
 as String?,tossSymbol: freezed == tossSymbol ? _self.tossSymbol : tossSymbol // ignore: cast_nullable_to_non_nullable
 as String?,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,holdingName: freezed == holdingName ? _self.holdingName : holdingName // ignore: cast_nullable_to_non_nullable
@@ -1251,10 +1254,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? rowId, @JsonKey(unknownEnumValue: AssetHoldingType.stock)  AssetHoldingType holdingType,  bool linked,  String? marketCode,  String? tossSymbol, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  String? holdingName,  String? nameKr,  String? nameEn,  String? holdingAlias,  int? holdingValue,  int? totalCost, @JsonKey(fromJson: decimalStringFromJson)  String? avgPrice,  int? sortOrder)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? rowId, @JsonKey(unknownEnumValue: AssetHoldingType.stock)  AssetHoldingType holdingType,  bool linked,  String? marketCode,  String? exchangeCode,  String? tossSymbol, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  String? holdingName,  String? nameKr,  String? nameEn,  String? holdingAlias,  int? holdingValue,  int? totalCost, @JsonKey(fromJson: decimalStringFromJson)  String? avgPrice,  int? sortOrder)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AssetHolding() when $default != null:
-return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_that.tossSymbol,_that.quantity,_that.holdingName,_that.nameKr,_that.nameEn,_that.holdingAlias,_that.holdingValue,_that.totalCost,_that.avgPrice,_that.sortOrder);case _:
+return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_that.exchangeCode,_that.tossSymbol,_that.quantity,_that.holdingName,_that.nameKr,_that.nameEn,_that.holdingAlias,_that.holdingValue,_that.totalCost,_that.avgPrice,_that.sortOrder);case _:
   return orElse();
 
 }
@@ -1272,10 +1275,10 @@ return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? rowId, @JsonKey(unknownEnumValue: AssetHoldingType.stock)  AssetHoldingType holdingType,  bool linked,  String? marketCode,  String? tossSymbol, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  String? holdingName,  String? nameKr,  String? nameEn,  String? holdingAlias,  int? holdingValue,  int? totalCost, @JsonKey(fromJson: decimalStringFromJson)  String? avgPrice,  int? sortOrder)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? rowId, @JsonKey(unknownEnumValue: AssetHoldingType.stock)  AssetHoldingType holdingType,  bool linked,  String? marketCode,  String? exchangeCode,  String? tossSymbol, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  String? holdingName,  String? nameKr,  String? nameEn,  String? holdingAlias,  int? holdingValue,  int? totalCost, @JsonKey(fromJson: decimalStringFromJson)  String? avgPrice,  int? sortOrder)  $default,) {final _that = this;
 switch (_that) {
 case _AssetHolding():
-return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_that.tossSymbol,_that.quantity,_that.holdingName,_that.nameKr,_that.nameEn,_that.holdingAlias,_that.holdingValue,_that.totalCost,_that.avgPrice,_that.sortOrder);case _:
+return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_that.exchangeCode,_that.tossSymbol,_that.quantity,_that.holdingName,_that.nameKr,_that.nameEn,_that.holdingAlias,_that.holdingValue,_that.totalCost,_that.avgPrice,_that.sortOrder);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1292,10 +1295,10 @@ return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? rowId, @JsonKey(unknownEnumValue: AssetHoldingType.stock)  AssetHoldingType holdingType,  bool linked,  String? marketCode,  String? tossSymbol, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  String? holdingName,  String? nameKr,  String? nameEn,  String? holdingAlias,  int? holdingValue,  int? totalCost, @JsonKey(fromJson: decimalStringFromJson)  String? avgPrice,  int? sortOrder)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? rowId, @JsonKey(unknownEnumValue: AssetHoldingType.stock)  AssetHoldingType holdingType,  bool linked,  String? marketCode,  String? exchangeCode,  String? tossSymbol, @JsonKey(fromJson: decimalStringFromJson)  String? quantity,  String? holdingName,  String? nameKr,  String? nameEn,  String? holdingAlias,  int? holdingValue,  int? totalCost, @JsonKey(fromJson: decimalStringFromJson)  String? avgPrice,  int? sortOrder)?  $default,) {final _that = this;
 switch (_that) {
 case _AssetHolding() when $default != null:
-return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_that.tossSymbol,_that.quantity,_that.holdingName,_that.nameKr,_that.nameEn,_that.holdingAlias,_that.holdingValue,_that.totalCost,_that.avgPrice,_that.sortOrder);case _:
+return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_that.exchangeCode,_that.tossSymbol,_that.quantity,_that.holdingName,_that.nameKr,_that.nameEn,_that.holdingAlias,_that.holdingValue,_that.totalCost,_that.avgPrice,_that.sortOrder);case _:
   return null;
 
 }
@@ -1307,19 +1310,22 @@ return $default(_that.rowId,_that.holdingType,_that.linked,_that.marketCode,_tha
 @JsonSerializable()
 
 class _AssetHolding implements AssetHolding {
-  const _AssetHolding({this.rowId, @JsonKey(unknownEnumValue: AssetHoldingType.stock) this.holdingType = AssetHoldingType.stock, this.linked = false, this.marketCode, this.tossSymbol, @JsonKey(fromJson: decimalStringFromJson) this.quantity, this.holdingName, this.nameKr, this.nameEn, this.holdingAlias, this.holdingValue, this.totalCost, @JsonKey(fromJson: decimalStringFromJson) this.avgPrice, this.sortOrder});
+  const _AssetHolding({this.rowId, @JsonKey(unknownEnumValue: AssetHoldingType.stock) this.holdingType = AssetHoldingType.stock, this.linked = false, this.marketCode, this.exchangeCode, this.tossSymbol, @JsonKey(fromJson: decimalStringFromJson) this.quantity, this.holdingName, this.nameKr, this.nameEn, this.holdingAlias, this.holdingValue, this.totalCost, @JsonKey(fromJson: decimalStringFromJson) this.avgPrice, this.sortOrder});
   factory _AssetHolding.fromJson(Map<String, dynamic> json) => _$AssetHoldingFromJson(json);
 
 @override final  int? rowId;
 // 구버전 응답엔 없음 — 없거나 모르는 값이면 주식으로 본다(하위호환).
 @override@JsonKey(unknownEnumValue: AssetHoldingType.stock) final  AssetHoldingType holdingType;
 @override@JsonKey() final  bool linked;
-/// 종목 마스터 기준 시장코드(NAS·KOSPI …) — 선택.
+/// 종목 마스터 기준 시장코드(US·KOSPI …) — 선택.
 ///
 /// 같은 티커가 여러 시장에 걸린다(SPY·IVV·JEPI·SOXL). 종목 검색 응답이 이미 들고
 /// 있으니 저장할 때 그대로 돌려보내면 서버가 종목을 확정한다. 안 보내면 서버가
 /// 심볼로 해석하고, 여러 시장에 걸리면 비워 둔다.
 @override final  String? marketCode;
+/// 종목 마스터 거래소 — [marketCode] 와 나란히(미국은 NASDAQ · NYSE …, 그 밖은 시장코드와 같은 값). 서버 응답 전용 —
+/// 저장 요청에는 싣지 않는다. 못 찾으면 null.
+@override final  String? exchangeCode;
 @override final  String? tossSymbol;
 // 코인 0.05·금 3.75g 등 소수 허용. 미연동도 기록 가능(선택).
 // 서버 계약은 BigDecimal(decimal(28,8)) — double 로 담으면 십진 소수가 깎이므로
@@ -1356,16 +1362,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssetHolding&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.holdingType, holdingType) || other.holdingType == holdingType)&&(identical(other.linked, linked) || other.linked == linked)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.holdingName, holdingName) || other.holdingName == holdingName)&&(identical(other.nameKr, nameKr) || other.nameKr == nameKr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.holdingAlias, holdingAlias) || other.holdingAlias == holdingAlias)&&(identical(other.holdingValue, holdingValue) || other.holdingValue == holdingValue)&&(identical(other.totalCost, totalCost) || other.totalCost == totalCost)&&(identical(other.avgPrice, avgPrice) || other.avgPrice == avgPrice)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssetHolding&&(identical(other.rowId, rowId) || other.rowId == rowId)&&(identical(other.holdingType, holdingType) || other.holdingType == holdingType)&&(identical(other.linked, linked) || other.linked == linked)&&(identical(other.marketCode, marketCode) || other.marketCode == marketCode)&&(identical(other.exchangeCode, exchangeCode) || other.exchangeCode == exchangeCode)&&(identical(other.tossSymbol, tossSymbol) || other.tossSymbol == tossSymbol)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.holdingName, holdingName) || other.holdingName == holdingName)&&(identical(other.nameKr, nameKr) || other.nameKr == nameKr)&&(identical(other.nameEn, nameEn) || other.nameEn == nameEn)&&(identical(other.holdingAlias, holdingAlias) || other.holdingAlias == holdingAlias)&&(identical(other.holdingValue, holdingValue) || other.holdingValue == holdingValue)&&(identical(other.totalCost, totalCost) || other.totalCost == totalCost)&&(identical(other.avgPrice, avgPrice) || other.avgPrice == avgPrice)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,rowId,holdingType,linked,marketCode,tossSymbol,quantity,holdingName,nameKr,nameEn,holdingAlias,holdingValue,totalCost,avgPrice,sortOrder);
+int get hashCode => Object.hash(runtimeType,rowId,holdingType,linked,marketCode,exchangeCode,tossSymbol,quantity,holdingName,nameKr,nameEn,holdingAlias,holdingValue,totalCost,avgPrice,sortOrder);
 
 @override
 String toString() {
-  return 'AssetHolding(rowId: $rowId, holdingType: $holdingType, linked: $linked, marketCode: $marketCode, tossSymbol: $tossSymbol, quantity: $quantity, holdingName: $holdingName, nameKr: $nameKr, nameEn: $nameEn, holdingAlias: $holdingAlias, holdingValue: $holdingValue, totalCost: $totalCost, avgPrice: $avgPrice, sortOrder: $sortOrder)';
+  return 'AssetHolding(rowId: $rowId, holdingType: $holdingType, linked: $linked, marketCode: $marketCode, exchangeCode: $exchangeCode, tossSymbol: $tossSymbol, quantity: $quantity, holdingName: $holdingName, nameKr: $nameKr, nameEn: $nameEn, holdingAlias: $holdingAlias, holdingValue: $holdingValue, totalCost: $totalCost, avgPrice: $avgPrice, sortOrder: $sortOrder)';
 }
 
 
@@ -1376,7 +1382,7 @@ abstract mixin class _$AssetHoldingCopyWith<$Res> implements $AssetHoldingCopyWi
   factory _$AssetHoldingCopyWith(_AssetHolding value, $Res Function(_AssetHolding) _then) = __$AssetHoldingCopyWithImpl;
 @override @useResult
 $Res call({
- int? rowId,@JsonKey(unknownEnumValue: AssetHoldingType.stock) AssetHoldingType holdingType, bool linked, String? marketCode, String? tossSymbol,@JsonKey(fromJson: decimalStringFromJson) String? quantity, String? holdingName, String? nameKr, String? nameEn, String? holdingAlias, int? holdingValue, int? totalCost,@JsonKey(fromJson: decimalStringFromJson) String? avgPrice, int? sortOrder
+ int? rowId,@JsonKey(unknownEnumValue: AssetHoldingType.stock) AssetHoldingType holdingType, bool linked, String? marketCode, String? exchangeCode, String? tossSymbol,@JsonKey(fromJson: decimalStringFromJson) String? quantity, String? holdingName, String? nameKr, String? nameEn, String? holdingAlias, int? holdingValue, int? totalCost,@JsonKey(fromJson: decimalStringFromJson) String? avgPrice, int? sortOrder
 });
 
 
@@ -1393,12 +1399,13 @@ class __$AssetHoldingCopyWithImpl<$Res>
 
 /// Create a copy of AssetHolding
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? rowId = freezed,Object? holdingType = null,Object? linked = null,Object? marketCode = freezed,Object? tossSymbol = freezed,Object? quantity = freezed,Object? holdingName = freezed,Object? nameKr = freezed,Object? nameEn = freezed,Object? holdingAlias = freezed,Object? holdingValue = freezed,Object? totalCost = freezed,Object? avgPrice = freezed,Object? sortOrder = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? rowId = freezed,Object? holdingType = null,Object? linked = null,Object? marketCode = freezed,Object? exchangeCode = freezed,Object? tossSymbol = freezed,Object? quantity = freezed,Object? holdingName = freezed,Object? nameKr = freezed,Object? nameEn = freezed,Object? holdingAlias = freezed,Object? holdingValue = freezed,Object? totalCost = freezed,Object? avgPrice = freezed,Object? sortOrder = freezed,}) {
   return _then(_AssetHolding(
 rowId: freezed == rowId ? _self.rowId : rowId // ignore: cast_nullable_to_non_nullable
 as int?,holdingType: null == holdingType ? _self.holdingType : holdingType // ignore: cast_nullable_to_non_nullable
 as AssetHoldingType,linked: null == linked ? _self.linked : linked // ignore: cast_nullable_to_non_nullable
 as bool,marketCode: freezed == marketCode ? _self.marketCode : marketCode // ignore: cast_nullable_to_non_nullable
+as String?,exchangeCode: freezed == exchangeCode ? _self.exchangeCode : exchangeCode // ignore: cast_nullable_to_non_nullable
 as String?,tossSymbol: freezed == tossSymbol ? _self.tossSymbol : tossSymbol // ignore: cast_nullable_to_non_nullable
 as String?,quantity: freezed == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as String?,holdingName: freezed == holdingName ? _self.holdingName : holdingName // ignore: cast_nullable_to_non_nullable

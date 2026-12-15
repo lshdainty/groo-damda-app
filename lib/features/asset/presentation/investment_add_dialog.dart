@@ -317,6 +317,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
             // 검색 결과가 시장을 알고 있다 — 여기서 안 담으면 서버는 심볼로 되짚어야 하고,
             // 여러 시장에 걸리는 티커(SPY·IVV 등)는 확정하지 못한다.
             marketCode: s.marketCode,
+            exchangeCode: s.exchangeCode,
             tossSymbol: s.symbol,
             quantity: '1',
             // 표시용 마스터 이름 — 서버 응답과 같은 칸이라 저장 전에도 같은 함수(displayName)로 읽는다.
@@ -347,6 +348,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
               symbol: s.symbol,
             ),
             marketCode: s.marketCode,
+            exchangeCode: s.exchangeCode,
             tossSymbol: s.symbol,
             nameKr: s.nameKr,
             nameEn: s.nameEn,
@@ -413,6 +415,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
             holdingType: AssetHoldingType.gold,
             linked: true,
             marketCode: s.marketCode,
+            exchangeCode: s.exchangeCode,
             tossSymbol: s.symbol,
             quantity: '1',
             // 표시용 마스터 이름 — 저장 요청에는 싣지 않는다(연동 줄은 코드 · 수량만)

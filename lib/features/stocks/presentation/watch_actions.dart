@@ -501,7 +501,7 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
               symbol: s.symbol,
             ),
             detail:
-                '${s.symbol} · ${stockMarketLabel(l, s.marketCode)}'
+                '${s.symbol} · ${stockExchangeLabel(l, exchangeCode: s.exchangeCode, marketCode: s.marketCode)}'
                 ' · ${stockSecurityTypeLabel(l, s.securityType)}',
           ),
       ],

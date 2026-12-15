@@ -53,6 +53,7 @@ class SecuritiesQuote {
     required this.currency,
     this.previousClose,
     this.marketCode,
+    this.exchangeCode,
     this.marketState,
     this.asOf,
     this.stale = false,
@@ -65,8 +66,11 @@ class SecuritiesQuote {
   /// 전일 종가. 못 구하면 null — 등락 표시에만 쓰이고 평가액에는 영향이 없다. 토스도 서버가 일봉으로 채운다.
   final double? previousClose;
 
-  /// stock_master 시장코드(`KOSPI` · `NAS` …). 마스터에 없는 종목이면 null.
+  /// stock_master 시장코드(`KOSPI` · `US` …). 마스터에 없는 종목이면 null.
   final String? marketCode;
+
+  /// stock_master 거래소 — 미국은 `NASDAQ` · `NYSE` …, 그 밖은 [marketCode] 와 같은 값. 모르면 null.
+  final String? exchangeCode;
 
   /// 장 상태(`REGULAR` · `PRE` …). 증권사가 안 주면 null.
   final String? marketState;
@@ -83,6 +87,7 @@ class SecuritiesQuote {
     currency: _s(j['currency']) ?? 'KRW',
     previousClose: _d(j['previousClose']),
     marketCode: _s(j['marketCode']),
+    exchangeCode: _s(j['exchangeCode']),
     marketState: _s(j['marketState']),
     asOf: _s(j['asOf']),
     stale: j['stale'] == true,
@@ -193,6 +198,7 @@ class SecuritiesQuoteDetail {
   const SecuritiesQuoteDetail({
     this.symbol,
     this.marketCode,
+    this.exchangeCode,
     this.name,
     this.currency,
     this.price,
@@ -210,6 +216,9 @@ class SecuritiesQuoteDetail {
 
   final String? symbol;
   final String? marketCode;
+
+  /// stock_master 거래소 — 미국은 `NASDAQ` · `NYSE` …, 그 밖은 [marketCode] 와 같은 값. 모르면 null.
+  final String? exchangeCode;
   final String? name;
   final String? currency;
   final double? price;
@@ -228,6 +237,7 @@ class SecuritiesQuoteDetail {
       SecuritiesQuoteDetail(
         symbol: _s(j['symbol']),
         marketCode: _s(j['marketCode']),
+        exchangeCode: _s(j['exchangeCode']),
         name: _s(j['name']),
         currency: _s(j['currency']),
         price: _pos(j['price']),
@@ -369,6 +379,7 @@ class SecuritiesInstrument {
   const SecuritiesInstrument({
     required this.symbol,
     this.marketCode,
+    this.exchangeCode,
     this.name,
     this.securityType,
     this.currency,
@@ -382,8 +393,11 @@ class SecuritiesInstrument {
 
   final String symbol;
 
-  /// stock_master 시장코드(`KOSPI` · `NAS` …).
+  /// stock_master 시장코드(`KOSPI` · `US` …).
   final String? marketCode;
+
+  /// stock_master 거래소 — 미국은 `NASDAQ` · `NYSE` …, 그 밖은 [marketCode] 와 같은 값. 모르면 null.
+  final String? exchangeCode;
   final String? name;
 
   /// 증권사 원문 유형(`ETF` …).
@@ -409,6 +423,7 @@ class SecuritiesInstrument {
     return SecuritiesInstrument(
       symbol: _s(j['symbol']) ?? '',
       marketCode: _s(j['marketCode']),
+      exchangeCode: _s(j['exchangeCode']),
       name: _s(j['name']),
       securityType: _s(j['securityType']),
       currency: _s(j['currency']),

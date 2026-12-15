@@ -30,6 +30,9 @@ abstract class AssetTrade with _$AssetTrade {
     /// 이 매매가 가리키는 보유의 시장코드 · 종목코드 — 연동이면 [tossSymbol] 이 [holdingKey] 와 같고, 수동 매매도 보유 줄이
     /// 코드를 가졌으면 실린다(다 팔아 지워진 줄 포함). 없으면 null.
     String? marketCode,
+
+    /// 종목 마스터 거래소 — [marketCode] 와 나란히(보유의 `exchangeCode` 와 같은 뜻). 못 찾으면 null.
+    String? exchangeCode,
     String? tossSymbol,
 
     /// 이 매매가 가리키는 보유의 사용자 별칭(지워진 보유 포함) — 없으면 null. 이름 고르기의 맨 앞이다.
