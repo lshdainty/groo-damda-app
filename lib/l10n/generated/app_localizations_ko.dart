@@ -8978,7 +8978,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get dutchShareUnit => '몫';
+  String dutchRatioLabel(String name) {
+    return '$name 몫';
+  }
 
   @override
   String get dutchNoteTitle => '메모';

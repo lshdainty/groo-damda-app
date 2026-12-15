@@ -9553,7 +9553,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dutchShareUnit => 'share';
+  String dutchRatioLabel(String name) {
+    return '$name\'s share';
+  }
 
   @override
   String get dutchNoteTitle => 'Note';

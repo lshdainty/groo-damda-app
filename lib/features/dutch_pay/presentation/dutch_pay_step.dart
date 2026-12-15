@@ -716,8 +716,8 @@ class _DutchStepFlowState extends ConsumerState<DutchStepFlow> {
             child: PInput(
               key: p.ratioKey,
               controller: p.ratioCtrl,
-              semanticLabel: '$name ${l.dutchShareUnit}',
-              suffixText: l.dutchShareUnit,
+              // 칸에는 숫자만 — 칸이 무엇인지는 칸 이름이 알린다(단위 붙이개를 두면 en "shares" 가 96 칸을 넘었다)
+              semanticLabel: l.dutchRatioLabel(name),
               textAlign: TextAlign.end,
               invalid: _attempted && _rowBad(p),
               tabularFigures: true,

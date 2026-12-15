@@ -65,6 +65,7 @@ Future<(DutchFakeRepo, AppLocalizations)> openDutchFlow(
   Expense expense = dutchTestExpense,
   Future<void>? repoGate,
   void Function()? onListLoad,
+  Locale locale = const Locale('ko'),
 }) async {
   final repo = DutchFakeRepo();
   tester.view.physicalSize = size;
@@ -89,7 +90,7 @@ Future<(DutchFakeRepo, AppLocalizations)> openDutchFlow(
         theme: GrooTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('ko'),
+        locale: locale,
         builder: (c, child) => MediaQuery(
           data: MediaQuery.of(
             c,
@@ -116,6 +117,6 @@ Future<(DutchFakeRepo, AppLocalizations)> openDutchFlow(
   );
   await tester.tap(findText('open'));
   await tester.pumpAndSettle();
-  final l = await AppLocalizations.delegate.load(const Locale('ko'));
+  final l = await AppLocalizations.delegate.load(locale);
   return (repo, l);
 }

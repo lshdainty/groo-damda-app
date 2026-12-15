@@ -372,6 +372,7 @@ void main() {
   _netWorthGroup(en);
   _vsLastMonthGroup(en);
   _tradeHeldSummaryGroup(en);
+  _dutchRatioLabelGroup(en);
   _numberUnitGroup(en);
   _periodRateGroup(en);
   _readCountGroup(en);
@@ -819,7 +820,38 @@ void _qtyUnitAbbrevGroup(Map<String, String> en) {
         '{count, plural, =1{{n}\u00A0share} other{{n}\u00A0shares}}',
       );
       expect(en['assetSharesUnit'], 'shares');
-      expect(en['dutchShareUnit'], 'share');
+    });
+  });
+}
+
+/// 더치페이 비율 칸 이름 — 칸에는 숫자만 두고 단위를 붙이지 않는다(사용자 결정 2026-12-16 — en "shares" 가 칸 폭 96 을 넘어 수가
+/// 잘렸다). 칸이 무엇인지는 칸 이름이 알린다. 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의 DUTCH_RATIO_LABEL)도
+/// 이 값을 자리 이름만 웹 관례({{name}})로 바꿔 글자 그대로 둔다 — 앱 `dutchRatioLabel`, 웹 `fromTx.ratioLabel`. 한쪽을 바꾸면
+/// 다른 쪽도 함께 바꾼다.
+const _dutchRatioLabel = {'ko': '{name} 몫', 'en': "{name}'s share"};
+
+void _dutchRatioLabelGroup(Map<String, String> en) {
+  group('더치페이 비율 칸 이름은 웹 · 앱 같은 꼴', () {
+    test("칸 이름은 하나 — {이름} 몫 · {name}'s share", () {
+      expect(en['dutchRatioLabel'], _dutchRatioLabel['en']);
+      expect(
+        lookupAppLocalizations(const Locale('en')).dutchRatioLabel('Jiho'),
+        "Jiho's share",
+      );
+      expect(
+        lookupAppLocalizations(const Locale('ko')).dutchRatioLabel('지호'),
+        '지호 몫',
+      );
+    });
+
+    test('칸 뒤 단위 글(값이 소문자 share · shares 하나뿐인 dutch 키)이 없다 — 칸에는 숫자만', () {
+      final unitKeys = [
+        for (final e in en.entries)
+          if (e.key.startsWith('dutch') &&
+              RegExp(r'^shares?$').hasMatch(e.value))
+            e.key,
+      ];
+      expect(unitKeys, isEmpty);
     });
   });
 }
