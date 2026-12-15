@@ -45,8 +45,11 @@ DayLabel formatDay(DateTime d) {
 /// 결제일처럼 문장 안에 드는 날짜에 쓴다. 문장은 웹과 한 글자도 같아야 하는데(문구는
 /// 웹·앱 한 벌), [formatDay] 는 올해가 아니면 연도를 붙여(반복 거래 목록용) 12월에
 /// "2027년 1월 25일에 결제돼요" 가 됐다 — 웹은 "1월 25일에 결제돼요"(QA 28 4).
-String monthDay(DateTime d) =>
-    localeIsEn() ? DateFormat.MMMd('en').format(d) : '${d.month}월 ${d.day}일';
+///
+/// [en] — 화면이 빌드할 때의 로케일([localeIsEnOf]). 주지 않으면 전역 로케일([localeIsEn])을 읽는다. 아래 [en] 도 같다.
+String monthDay(DateTime d, {bool? en}) => (en ?? localeIsEn())
+    ? DateFormat.MMMd('en').format(d)
+    : '${d.month}월 ${d.day}일';
 
 /// porest-desk-front `formatMonthDayDow` 포팅 — ko "8월 3일 (월)" / en "Aug 3 (Mon)".
 ///
@@ -65,33 +68,35 @@ String monthDayDow(DateTime d) {
 }
 
 /// 구간 기호 — 로케일 문구(`dateRangeSeparator`): 한국어 "~", 영어 en dash "–". 앞뒤를 붙여 쓴다(DESIGN.desk.md:3652).
-String rangeSeparator() => lookupAppLocalizations(
-  Locale(localeIsEn() ? 'en' : 'ko'),
+String rangeSeparator({bool? en}) => lookupAppLocalizations(
+  Locale((en ?? localeIsEn()) ? 'en' : 'ko'),
 ).dateRangeSeparator;
 
 /// 기간 줄 — ko "11월 2일~11월 8일" · en "Nov 2–8"(같은 달) / "Nov 2–Dec 1"(날짜 규칙: 올해 줄임, 0 채움 없음).
 /// 둘 중 하나라도 올해가 아니면 두 끝 모두 연도를 붙인다(ko "2025년 12월 29일~2026년 1월 4일" · en "Dec 29, 2025–Jan 4, 2026").
-String dateRange(DateTime from, DateTime to) {
-  final sep = rangeSeparator();
+String dateRange(DateTime from, DateTime to, {bool? en}) {
+  final isEn = en ?? localeIsEn();
+  final sep = rangeSeparator(en: isEn);
   final thisYear = DateTime.now().year;
   final crossYear = from.year != thisYear || to.year != thisYear;
-  if (localeIsEn() && !crossYear && from.month == to.month) {
+  if (isEn && !crossYear && from.month == to.month) {
     // "Nov 2–8" — 같은 달은 뒤쪽 달 이름을 줄인다
-    return '${monthDay(from)}$sep${to.day}';
+    return '${monthDay(from, en: isEn)}$sep${to.day}';
   }
-  final f = crossYear ? fullDate(from) : monthDay(from);
-  final t = crossYear ? fullDate(to) : monthDay(to);
+  final f = crossYear ? fullDate(from, en: isEn) : monthDay(from, en: isEn);
+  final t = crossYear ? fullDate(to, en: isEn) : monthDay(to, en: isEn);
   return '$f$sep$t';
 }
 
 /// 좁은 자리(통계 기간 버튼)의 해가 다른 기간 한 줄 — 두 자리 연도(11-10 7C): ko "25. 11. 10.~26. 11. 10."
 /// (점 표기 · 앞 0 없음 · 연도만 두 자리), en 같은 꼴의 짧은 글 "Nov 10, '25–Nov 10, '26". 구간 기호는 로케일 문구.
 /// 같은 해 기간에는 쓰지 않는다 — 그 자리는 [dateRange] 그대로다.
-String dateRangeShortYear(DateTime from, DateTime to) {
-  final sep = rangeSeparator();
+String dateRangeShortYear(DateTime from, DateTime to, {bool? en}) {
+  final isEn = en ?? localeIsEn();
+  final sep = rangeSeparator(en: isEn);
   String one(DateTime d) {
     final yy = (d.year % 100).toString().padLeft(2, '0');
-    return localeIsEn()
+    return isEn
         ? "${DateFormat.MMMd('en').format(d)}, '$yy"
         : '$yy. ${d.month}. ${d.day}.';
   }
@@ -128,7 +133,7 @@ String timeOfDay12(DateTime d) {
 }
 
 /// 연도가 붙은 전체 날짜 — ko "2010년 1월 4일" / en "Jan 4, 2010"(International v106). 상장일처럼 연도가 뜻인 값에 쓴다.
-String fullDate(DateTime d) => localeIsEn()
+String fullDate(DateTime d, {bool? en}) => (en ?? localeIsEn())
     ? DateFormat.yMMMd('en').format(d)
     : '${d.year}년 ${d.month}월 ${d.day}일';
 
@@ -142,12 +147,13 @@ String fullDateOf(String raw) {
 DateTime parseIsoDate(String s) => DateTime.parse(s);
 
 /// "YYYY년 M월" 헤더 포맷 (en: "Jul 2026"). ko 는 기존 수동 포맷 그대로.
-String yearMonth(DateTime d) =>
-    localeIsEn() ? DateFormat.yMMM('en').format(d) : '${d.year}년 ${d.month}월';
+String yearMonth(DateTime d, {bool? en}) => (en ?? localeIsEn())
+    ? DateFormat.yMMM('en').format(d)
+    : '${d.year}년 ${d.month}월';
 
 /// "YYYY년" (en: "2026"). ko 는 기존 수동 포맷 그대로.
-String yearOnly(DateTime d) =>
-    localeIsEn() ? DateFormat.y('en').format(d) : '${d.year}년';
+String yearOnly(DateTime d, {bool? en}) =>
+    (en ?? localeIsEn()) ? DateFormat.y('en').format(d) : '${d.year}년';
 
 /// "M월" (en: "Jul"). ko 는 기존 수동 포맷 그대로.
 String monthOnly(DateTime d) =>

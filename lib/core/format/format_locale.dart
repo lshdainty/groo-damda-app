@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show BuildContext, Locale, Localizations;
 import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/core/settings/user_locale.dart';
@@ -11,6 +11,16 @@ import 'package:groo_damda_app/core/settings/user_locale.dart';
 /// 돈 · 날짜는 한국어("Annual fee 1,234,567원")로 나오던 것을 막는다(DESIGN.md 숫자 · 돈: 영어 = ₩1,234,567).
 bool localeIsEn() =>
     (Intl.defaultLocale ?? UserLocale.current?.languageCode) == 'en';
+
+/// 이 위젯이 빌드되는 로케일이 영어인가 — 위젯 트리의 [Localizations] 를 읽는다. 전역 [Intl.defaultLocale] 은
+/// 앱 위쪽 builder 가 맞춰 줄 때만 맞는 값이라, 화면 로케일과 어긋나면(로케일만 바꾼 위젯 트리 · 전역을 아직
+/// 맞추기 전) 영어 화면에 "2026년 12월" 이 나왔다. 여기서 읽으면 로케일 의존이 걸려 언어를 바꾸는 즉시 다시 그린다.
+/// 기간 · 달 이름표(통계 기간 버튼 · 가계부 · 할 일 · 예산 달 버튼 등)는 이것을 날짜 함수의 `en:` 에 넘긴다.
+/// [Localizations] 가 없는 트리(카탈로그 조각 등)에서는 전역 로케일로 폴백한다.
+bool localeIsEnOf(BuildContext context) {
+  final locale = Localizations.maybeLocaleOf(context);
+  return locale == null ? localeIsEn() : locale.languageCode == 'en';
+}
 
 /// 화면이 쓰는 로케일(`Localizations.localeOf`)을 숫자·날짜 포맷터의 전역 로케일에 맞춘다. 앱 위쪽(`MaterialApp.builder`)에서
 /// 부른다. 사용자가 고른 로케일이든 시스템을 따르든, 글이 영어면 돈 · 날짜도 영어다. 지원하지 않는 언어는 ko.

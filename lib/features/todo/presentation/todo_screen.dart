@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/features/constellation/application/constellation_providers.dart';
 import 'package:groo_damda_app/features/constellation/domain/constellation.dart';
@@ -385,7 +386,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
       children: [
         const SizedBox(height: PSpacing.x2),
         LedgerMonthNav(
-          label: yearMonth(_month),
+          label: yearMonth(_month, en: localeIsEnOf(context)),
           onPick: _pickMonth,
           // 거르기는 받아 온 할 일을 화면에서 거른다 — 받지 못했으면 거를 것이 없어 단추를 걷는다(달 이동은 남긴다)
           onOpenFilter: failed ? null : () => _openFilter(all ?? const []),

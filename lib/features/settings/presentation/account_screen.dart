@@ -9,6 +9,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
 import 'package:groo_damda_app/core/auth/oauth_browser.dart';
 import 'package:groo_damda_app/core/format/date.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/lock/app_lock.dart';
 import 'package:groo_damda_app/core/lock/app_lock_toggle.dart';
@@ -257,7 +258,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen>
               planKnown: subKnown,
               joined: user?.joinedAt == null
                   ? null
-                  : l.accountJoined(yearMonth(user!.joinedAt!)),
+                  : l.accountJoined(
+                      yearMonth(user!.joinedAt!, en: localeIsEnOf(context)),
+                    ),
             ),
             // ── 보안
             _Group(

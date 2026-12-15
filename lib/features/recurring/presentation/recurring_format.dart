@@ -84,7 +84,12 @@ String? recEndPiece(AppLocalizations l, RecurringTransaction it) {
   if (e != null && e.length >= 7) {
     final y = int.tryParse(e.substring(0, 4)) ?? 0;
     final m = int.tryParse(e.substring(5, 7)) ?? 0;
-    return l.recUntilMonth(y, m, yearMonth(DateTime(y, m)));
+    return l.recUntilMonth(
+      y,
+      m,
+      // 문구 묶음과 같은 로케일로 — 전역 로케일이 어긋나도 영어 문장에 "2027년 12월" 이 끼지 않는다
+      yearMonth(DateTime(y, m), en: l.localeName.startsWith('en')),
+    );
   }
   return null;
 }
