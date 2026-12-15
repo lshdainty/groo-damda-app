@@ -181,6 +181,7 @@ const _metaLineKeys = <String>{
   'subYearlyPerMonth', // ≈ {amount}/mo · Save {pct}% — 월 환산 칸 + 절약 칸(경계 줄, 웹 subscription:pricePerMonthNote)
   'constHeroGuardInfo', // Guard {count} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todoPriorityImportant · Medium · Relaxed)
   'tradeHeldSummary', // Holding {qty} · Avg. {avg} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄, 웹 asset:trade.heldSummary)
+  'txfInstallmentValue', // {months} months · About {amount} a month — 개월 칸(expInstallmentMonths) + 한 달 몫 칸(웹 addTx.installmentMonths · installmentHint 를 이어 붙인 줄)
 };
 
 /// 메타 줄에서 가운뎃점 뒤 칸이 대문자로 시작하지 않는 낱말 — {자리}로 시작하는 칸은 보지 않는다

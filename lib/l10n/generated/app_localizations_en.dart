@@ -9300,7 +9300,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String txfInstallmentValue(String months, String amount) {
-    return '$months months · about $amount a month';
+    return '$months months · About $amount a month';
   }
 
   @override
