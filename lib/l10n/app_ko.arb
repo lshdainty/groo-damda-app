@@ -4293,9 +4293,36 @@
   "dsAttachRemoveNamed": "{name} 지우기",
   "@dsAttachRemoveNamed": {"description": "ds 컴포넌트 문구", "placeholders": {"name": {"type": "String"}}},
   "dsAvatarUploading": "프로필 사진 올리는 중",
-  "dsDeltaNoChangeSentence": "변화가 없어요",
-  "dsDeltaIncreased": "늘었어요",
-  "dsDeltaDecreased": "줄었어요",
+  "dsDeltaSentenceUp": "{text} {value} 늘었어요",
+  "@dsDeltaSentenceUp": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceDown": "{text} {value} 줄었어요",
+  "@dsDeltaSentenceDown": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dsDeltaSentenceFlat": "{text} 변화가 없어요",
+  "@dsDeltaSentenceFlat": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "dsDeltaNone": "변화 없음",
   "dsChartHeatValue": "지출",
   "dsChartHeatNone": "없음",

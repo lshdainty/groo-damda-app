@@ -183,7 +183,7 @@ const _metaLineKeys = <String>{
   'subYearlyPerMonth', // ≈ {amount}/mo · Save {pct}% — 월 환산 칸 + 절약 칸(경계 줄, 웹 subscription:pricePerMonthNote)
   'constHeroGuardInfo', // Guard {count} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todoPriorityImportant · Medium · Relaxed)
   'tradeHeldSummary', // Holding {qtyUnit} · Avg. {avg} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄, 웹 asset:trade.heldSummary)
-  'txfInstallmentValue', // {months} months · About {amount} a month — 개월 칸(expInstallmentMonths) + 한 달 몫 칸(웹 addTx.installmentMonths · installmentHint 를 이어 붙인 줄)
+  'txfInstallmentValue', // {months} months · About {amount} a month(가운데 U+00A0 · a 와 month 사이 U+00A0) — 개월 칸(expInstallmentMonths) + 한 달 몫 칸(웹 addTx.installmentMonths · installmentHint 를 이어 붙인 줄)
 };
 
 /// 메타 줄에서 가운뎃점 뒤 칸이 대문자로 시작하지 않는 낱말 — {자리}로 시작하는 칸은 보지 않는다
@@ -373,6 +373,7 @@ void main() {
   _vsLastMonthGroup(en);
   _tradeHeldSummaryGroup(en);
   _numberUnitGroup(en);
+  _periodRateGroup(en);
 }
 
 // 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 값 전체가 이름표인
@@ -966,6 +967,75 @@ void _numberUnitGroup(Map<String, String> en) {
       expect(en['assetHoldingUnitCount'], 'units');
       // 금 · 코인 보유 줄의 수량 + 단위 칸 — "3.75 g"(가운데 U+00A0)
       expect(en['assetHoldingQtyUnit'], '{qty}\u00A0{unit}');
+    });
+  });
+}
+
+/// 기간 단위 구 — "About ₩1,666 a month" · "₩3,000 a day" 의 "a month" · "a day" 는 "/mo" 와 같은 기간 단위다(디자인시스템 판정
+/// 2026-12-15). 숫자 · 단위 묶기와 같은 갈래라 "a" 와 기간 낱말 사이를 U+00A0 으로 묶는다 — 꺾이면 "About ₩1,666" / "a month"
+/// 처럼 금액 뒤에서 넘어가고 "About ₩1,666 a" / "month" 가 되지 않는다. 금액과 "a" 사이(U+0020)는 그대로 끊을 자리다.
+/// 수(숫자 · 숫자 자리 · 그 자리를 감싼 태그 끝 `</b>`) 바로 뒤에 오는 "a · an · per + 기간 낱말" 만 본다 — "tap a day"(날 하나를
+/// 누르기) · "Day 5 each month"(날짜)는 기간 단위가 아니다.
+///
+/// 관사 목록 · 기간 낱말 목록은 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의 PERIOD_RATE_ARTICLES ·
+/// PERIOD_RATE_WORDS)과 글자 그대로 같은 목록이다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+const _periodRateArticles = ['a', 'an', 'per'];
+const _periodRateWords = [
+  'second',
+  'minute',
+  'hour',
+  'day',
+  'week',
+  'month',
+  'quarter',
+  'year',
+];
+
+/// 값 안에서 "수 + 띄어쓰기 + a/an/per + U+0020 + 기간 낱말" — 관사와 기간 낱말 사이가 끊을 자리로 남은 곳
+List<String> spacedPeriodRates(String value) => [
+  for (final m in RegExp(
+    '(?:\\{\\w+\\}|\\d)(?:</\\w+>)?[ \\u00A0]'
+    '(?:${_periodRateArticles.join('|')}) '
+    '(?:${_periodRateWords.join('|')})(?![\\w{])',
+  ).allMatches(value))
+    m[0]!,
+];
+
+void _periodRateGroup(Map<String, String> en) {
+  group('기간 단위 구(a month · a day · per year)는 U+00A0 으로 묶는다', () {
+    test('영어 값에 수 + a/an/per + U+0020 + 기간 낱말이 없다', () {
+      expect([
+        for (final e in en.entries)
+          if (spacedPeriodRates(e.value).isNotEmpty)
+            '${e.key}: ${spacedPeriodRates(e.value).join(' | ')} ← ${e.value}',
+      ], isEmpty);
+    });
+
+    test('할부 값 · 하루 평균은 묶은 꼴이다', () {
+      expect(
+        en['txfInstallmentValue'],
+        '{months} months · About {amount} a month',
+      );
+      expect(en['dashDailyAvg'], 'You spent {amount} a day on average.');
+    });
+
+    test('검사기가 수 뒤 기간 단위 구만 잡고 묶은 꼴 · 수 아닌 자리는 넘긴다', () {
+      expect(spacedPeriodRates('About {amount} a month'), ['{amount} a month']);
+      expect(spacedPeriodRates('<b>{amount}</b> a day'), [
+        '{amount}</b> a day',
+      ]);
+      expect(spacedPeriodRates('₩1,000 per year'), ['0 per year']);
+      expect(spacedPeriodRates('2 an hour'), ['2 an hour']);
+      for (final v in [
+        'About {amount} a month',
+        'You can pick a day from the transaction day',
+        'tap a day to jump to it',
+        'Day {day} each month',
+        '{n} a monthly',
+        '3 a weekend',
+      ]) {
+        expect(spacedPeriodRates(v), isEmpty, reason: v);
+      }
     });
   });
 }

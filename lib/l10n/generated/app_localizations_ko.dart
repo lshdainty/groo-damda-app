@@ -7145,13 +7145,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dsAvatarUploading => '프로필 사진 올리는 중';
 
   @override
-  String get dsDeltaNoChangeSentence => '변화가 없어요';
+  String dsDeltaSentenceUp(String text, String value) {
+    return '$text $value 늘었어요';
+  }
 
   @override
-  String get dsDeltaIncreased => '늘었어요';
+  String dsDeltaSentenceDown(String text, String value) {
+    return '$text $value 줄었어요';
+  }
 
   @override
-  String get dsDeltaDecreased => '줄었어요';
+  String dsDeltaSentenceFlat(String text) {
+    return '$text 변화가 없어요';
+  }
 
   @override
   String get dsDeltaNone => '변화 없음';

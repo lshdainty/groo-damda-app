@@ -1128,4 +1128,63 @@ void main() {
       expect(text, isNot(contains('391,234,568')));
     });
   });
+
+  // 순자산 증감 낭독 — 영어는 보이는 순서(▼ 11.78% vs. last month)와 같은 어순 "Down 11.78% vs. last month"(옛 "vs. last month
+  // 11.78% decreased"). 웹 홈 순자산 카드(Delta 읽는 글)와 같은 꼴. 한국어 문장은 그대로다.
+  group('순자산 증감 낭독 — 보이는 순서대로', () {
+    AssetSummary summary(double pct, {int last = 90000000000}) => AssetSummary(
+      netWorth: 98765432100,
+      totalAssets: 99998888777,
+      totalDebt: 1233456677,
+      lastMonthNetWorth: last,
+      changePercent: pct,
+    );
+
+    for (final c in [
+      (pct: -11.78, en: 'Down 11.78% vs. last month', ko: '지난달 대비 11.78% 줄었어요'),
+      (pct: 11.78, en: 'Up 11.78% vs. last month', ko: '지난달 대비 11.78% 늘었어요'),
+      (pct: 0.0, en: 'No change vs. last month', ko: '지난달 대비 변화가 없어요'),
+    ]) {
+      testWidgets('영어 ${c.pct}% — "${c.en}"', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(
+          tester,
+          locale: 'en',
+          prefs: {'pd-locale': 'en'},
+          summary: summary(c.pct),
+        );
+        expect(find.bySemanticsLabel(c.en), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(RegExp('decreased|increased')),
+          findsNothing,
+        );
+        handle.dispose();
+      });
+
+      testWidgets('한국어 ${c.pct}% — "${c.ko}"(그대로)', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(tester, summary: summary(c.pct));
+        expect(find.bySemanticsLabel(c.ko), findsOneWidget);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('지난달 기록이 없으면 증감 대신 글 — "No record for last month"', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        locale: 'en',
+        prefs: {'pd-locale': 'en'},
+        summary: summary(0, last: 0),
+      );
+      expect(find.bySemanticsLabel(RegExp('vs\\. last month')), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('No record for last month')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+  });
 }

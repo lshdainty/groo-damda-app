@@ -12757,23 +12757,23 @@ abstract class AppLocalizations {
   /// **'프로필 사진 올리는 중'**
   String get dsAvatarUploading;
 
-  /// No description provided for @dsDeltaNoChangeSentence.
+  /// No description provided for @dsDeltaSentenceUp.
   ///
   /// In ko, this message translates to:
-  /// **'변화가 없어요'**
-  String get dsDeltaNoChangeSentence;
+  /// **'{text} {value} 늘었어요'**
+  String dsDeltaSentenceUp(String text, String value);
 
-  /// No description provided for @dsDeltaIncreased.
+  /// No description provided for @dsDeltaSentenceDown.
   ///
   /// In ko, this message translates to:
-  /// **'늘었어요'**
-  String get dsDeltaIncreased;
+  /// **'{text} {value} 줄었어요'**
+  String dsDeltaSentenceDown(String text, String value);
 
-  /// No description provided for @dsDeltaDecreased.
+  /// No description provided for @dsDeltaSentenceFlat.
   ///
   /// In ko, this message translates to:
-  /// **'줄었어요'**
-  String get dsDeltaDecreased;
+  /// **'{text} 변화가 없어요'**
+  String dsDeltaSentenceFlat(String text);
 
   /// No description provided for @dsDeltaNone.
   ///
