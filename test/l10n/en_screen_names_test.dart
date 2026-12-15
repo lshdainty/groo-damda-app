@@ -367,6 +367,7 @@ void main() {
   _weekdayInsightGroup(en);
   _categoryDeltaHeadGroup(en);
   _netWorthGroup(en);
+  _vsLastMonthGroup(en);
 }
 
 // 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 값 전체가 이름표인
@@ -721,5 +722,21 @@ void _netWorthGroup(Map<String, String> en) {
         ['a', 'b'],
       );
     });
+  });
+}
+
+/// 지난달 대비 — 홈 순자산 카드 · 자산 화면 · 웹 같은 자리(groo-design 규칙 ① 같은 것은 웹 · 앱 · 자리마다 같은 글,
+/// 줄임말 마침표). more/less 없는 "than last month" 는 영어 문장이 되지 않는다.
+/// 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의 VS_LAST_MONTH)도 이 값을 글자 그대로 둔다 —
+/// 웹 · 앱 같은 값. 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+const _vsLastMonth = 'vs. last month';
+
+void _vsLastMonthGroup(Map<String, String> en) {
+  group('지난달 대비는 웹 · 앱 같은 글', () {
+    for (final k in ['dashVsLastMonth', 'assetVsLastMonth']) {
+      test('$k = vs. last month', () {
+        expect(en[k], _vsLastMonth);
+      });
+    }
   });
 }
