@@ -161,19 +161,31 @@ List<String> titleCaseWords(String value) {
 
 /// 가운뎃점(·) 목록 — 첫 낱말만 대문자, 가운뎃점 뒤는 소문자("Goals · progress", groo-design Writing · 사용자 결정 B).
 /// 가운뎃점 바로 뒤 낱말이 대문자로 시작해도 되는 것: 약어(CSV · KRW · US …, 모두 대문자) · 고유명사(위 _properWords ·
-/// _properPhrases 낱말 단위) · 메타 줄(아래 키 단위). {자리}는 보지 않는다.
+/// _properPhrases 낱말 단위). {자리}는 보지 않는다.
 ///
-/// 메타 줄 — B 는 한 덩어리로 쓴 설명 · 안내 줄에만 적용한다(사용자 결정 2026-12-15). 다른 자리에서도 따로 쓰이는
-/// 이름표 · 값을 가운뎃점으로 이어 붙인 줄("Expense −₩… · Income ₩0")은 칸마다 제 표기라 가운뎃점 뒤가 대문자일 수 있다.
-/// 검사기는 둘을 가르지 못하니 메타 줄을 키로 뺀다(괄호 안은 따로 쓰이는 그 이름표 키). 값은 지금 소문자 그대로 두고,
-/// 대문자로 되돌릴지는 디자인시스템 판정 뒤 정한다.
-const _dotOkKeys = <String>{
-  'expInterestSplit', // Principal {principal} · Interest {interest} (expInterest)
-  'expRefundDateToday', // {date} · Today (dateToday)
-  'expSplitItemHelp', // Other items {rest} · Total {total} (expTotal)
-  'subBrokerStatusConnectedAt', // Connected · Checked {date} (웹 subscription:broker.verifiedOn)
-  'constHeroGuardInfo', // Guard {count} · High · Medium · Low (todoPriorityImportant · Medium · Relaxed)
+/// 메타 줄 — B 는 한 덩어리로 쓴 설명 · 안내 줄에만 적용한다. 다른 자리에서도 따로 쓰이는 이름표 · 값을 가운뎃점으로
+/// 이어 붙인 줄은 칸마다 제 표기라(groo-design 스펙 #300 "이어 붙인 메타 줄은 칸마다 제 표기" — 규칙 ① 같은 이름은
+/// 어디서나 같은 꼴 · ② 문장 꼴) 가운뎃점 뒤 각 칸의 첫 글자가 대문자다. 그 줄은 아래 키 목록으로 거꾸로 지킨다 —
+/// 가운뎃점 뒤 칸이 소문자로 시작하면 실패한다. 주석은 그 칸이 따로 쓰이는 이름표 · 까닭.
+/// 대문자 경계 줄(이름표 + 값 칸 — "Split total {sum}" · "Save {pct}%")도 여기 둔다. 반대로 한 덩어리 목록인
+/// "Order book · trades" · "Category · trends · compare" 는 B(소문자)다(웹 tests/en-screen-names.test.ts META_LINE_KEYS 와 한 벌).
+const _metaLineKeys = <String>{
+  'expInterestSplit', // Principal {principal} · Interest {interest} — 이름표 + 값 칸(expInterest "Interest")
+  'expRefundDateToday', // {date} · Today — 날짜 칸 + 오늘 칸(dateToday "Today")
+  'expSplitItemHelp', // Other items {rest} · Total {total} — 이름표 + 값 칸 둘(expTotal)
+  'txfSplitMismatchBody', // New total {total} · Split total {sum} — {diffText} — 이름표 + 값 칸 둘(경계 줄)
+  'expSplitReconcileShort', // Split total {sum} · New total {total} — … short. — 위와 같은 두 칸(경계 줄)
+  'expSplitReconcileOver', // Split total {sum} · New total {total} — … over. — 위와 같은 두 칸(경계 줄)
+  'subBrokerStatusConnectedAt', // Connected · Checked {date} — 상태 칸 + 확인 날짜 칸(웹 subscription:broker.verifiedOn)
+  'subYearlyPerMonth', // ≈ {amount}/mo · Save {pct}% — 월 환산 칸 + 절약 칸(경계 줄, 웹 subscription:pricePerMonthNote)
+  'constHeroGuardInfo', // Guard {count} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todoPriorityImportant · Medium · Relaxed)
 };
+
+/// 메타 줄에서 가운뎃점 뒤 칸이 대문자로 시작하지 않는 낱말 — {자리}로 시작하는 칸은 보지 않는다
+List<String> metaLineLower(String value) => [
+  for (final m in RegExp(r'·\s*(\S+)').allMatches(value))
+    if (!m[1]!.startsWith('{') && !RegExp('^[A-Z]').hasMatch(m[1]!)) m[1]!,
+];
 
 List<String> afterDotCaps(String value) {
   var v = value.replaceAll(RegExp(r'\{[^{}]*\}'), 'x');
@@ -290,19 +302,41 @@ void main() {
   });
 
   group('가운뎃점 목록은 첫 낱말만 대문자', () {
-    test('영어 값의 가운뎃점 뒤에 대문자로 시작하는 낱말이 없다(약어 · 고유명사 · 허용 키만)', () {
+    test('영어 값의 가운뎃점 뒤에 대문자로 시작하는 낱말이 없다(약어 · 고유명사만 — 메타 줄 키는 아래에서 따로)', () {
       expect([
         for (final e in en.entries)
-          if (!_dotOkKeys.contains(e.key) && afterDotCaps(e.value).isNotEmpty)
+          if (!_metaLineKeys.contains(e.key) &&
+              afterDotCaps(e.value).isNotEmpty)
             '${e.key}: ${e.value}',
       ], isEmpty);
     });
 
-    test('메타 줄 예외 키는 모두 있는 키다(지운 키가 남지 않는다)', () {
+    test('메타 줄은 가운뎃점 뒤 각 칸의 첫 글자가 대문자다(스펙 #300 — 칸마다 제 표기)', () {
       expect([
-        for (final k in _dotOkKeys)
-          if (!en.containsKey(k)) k,
+        for (final k in _metaLineKeys)
+          if (metaLineLower(en[k] ?? '').isNotEmpty) '$k: ${en[k]}',
       ], isEmpty);
+    });
+
+    test('메타 줄 키는 모두 있는 키이고 가운뎃점이 든 값이다(지운 키가 남지 않는다)', () {
+      expect([
+        for (final k in _metaLineKeys)
+          if (!(en[k] ?? '').contains('·')) k,
+      ], isEmpty);
+    });
+
+    test('메타 줄 대표 값 — 대문자로 되돌린 그대로', () {
+      expect(en['expRefundDateToday'], '{date} · Today');
+      expect(
+        en['constHeroGuardInfo'],
+        'Guard {count} · High +3 · Medium +2 · Low +1',
+      );
+      expect(en['subYearlyPerMonth'], '≈ {amount}/mo · Save {pct}%');
+    });
+
+    test('한 덩어리 목록 줄은 B(소문자) 그대로', () {
+      expect(en['stocksOrderbookTrades'], 'Order book · trades');
+      expect(en['moreDescStats'], 'Category · trends · compare');
     });
 
     test('검사기가 가운뎃점 뒤 대문자를 잡고 약어 · 고유명사는 넘긴다', () {
@@ -313,6 +347,9 @@ void main() {
       expect(afterDotCaps('Excel · Google Sheets'), isEmpty);
       expect(afterDotCaps('Stock name or code (KR + US · CN · VN)'), isEmpty);
       expect(afterDotCaps('EasyBudget · Money Manager'), isEmpty);
+      expect(metaLineLower('{date} · today'), ['today']);
+      expect(metaLineLower('Guard {count} · High +3 · medium +2'), ['medium']);
+      expect(metaLineLower('Connected · Checked {date}'), isEmpty);
     });
 
     test('원화 이름은 South Korean won', () {

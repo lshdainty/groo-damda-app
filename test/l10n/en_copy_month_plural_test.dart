@@ -48,8 +48,6 @@ const _alwaysMany = {
   'dateDaysAgo',
   // 앞의 n건만 보일 때만 — 전체가 보이는 수보다 크다
   'importFailuresCapped',
-  // 한 문장에 수가 셋(행 · 종류 · 합계) — 복수형 하나로 못 맞춘다. 따로 다룬다(웹 export:section.previewFooter 와 같다)
-  'exportPreviewFooter',
 };
 
 void main() {
@@ -171,6 +169,34 @@ void main() {
       expect(en.tdmTodayLeft(1), '1 to-do today');
       expect(ko.recEndSentenceCount(1, 0), '1번 반복해요(0번 했어요)');
     });
+
+    test(
+      'QA — 내보내기 미리보기 "Top 1 rows · 1 selected types" — 행 · 종류 수마다 따로 단 · 복수',
+      () {
+        // 한 문장에 수가 둘(행 · 종류) — ICU plural 둘을 잇는다(웹 export:section.previewRows · previewTypes 와 한 벌)
+        expect(
+          en.exportPreviewFooter(1, 1, 1),
+          'Top 1 row · 1 selected type, about 1 in total',
+        );
+        expect(
+          en.exportPreviewFooter(2, 2, 30),
+          'Top 2 rows · 2 selected types, about 30 in total',
+        );
+        expect(
+          en.exportPreviewFooter(1, 3, 1234),
+          'Top 1 row · 3 selected types, about 1,234 in total',
+        );
+        expect(
+          en.exportPreviewFooter(1234, 1, 5),
+          'Top 1,234 rows · 1 selected type, about 5 in total',
+        );
+        // 한국어는 그대로
+        expect(
+          ko.exportPreviewFooter(1, 3, 1234),
+          '상위 1행 미리보기 · 선택한 3종 합계 약 1,234건',
+        );
+      },
+    );
 
     test('지킴 — `{수} 명사s` 영어 문구는 복수형(plural)이다', () {
       final koArb = _arb('ko');
