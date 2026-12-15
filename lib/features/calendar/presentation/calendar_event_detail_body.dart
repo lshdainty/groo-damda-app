@@ -89,7 +89,7 @@ class CalendarEventDetailBody extends StatelessWidget {
               spacing: PSpacing.x2,
               children: [
                 for (final p in pieces)
-                  Text(keepAll(p), textAlign: TextAlign.end),
+                  Text(keepAll(p), semanticsLabel: p, textAlign: TextAlign.end),
                 // 여러 날 종일 — 한 글, 줄은 구간 기호 뒤가 첫째 자리(KeepAllRange)
                 ?range,
               ],
@@ -130,6 +130,7 @@ class CalendarEventDetailBody extends StatelessWidget {
                 children: [
                   Text(
                     keepAll(e.title),
+                    semanticsLabel: e.title,
                     key: const ValueKey('calendar-detail-title'),
                     style: PTypography.t7.copyWith(
                       color: c.fgNeutral,
@@ -226,6 +227,7 @@ class CalendarEventDetailBody extends StatelessWidget {
                 ),
                 child: Text(
                   keepAll(description),
+                  semanticsLabel: description,
                   key: const ValueKey('calendar-detail-description'),
                   style: PTypography.articleBody.copyWith(color: c.fgNeutral),
                 ),

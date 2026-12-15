@@ -653,6 +653,7 @@ class _SelectBoxFrameState extends State<_SelectBoxFrame> {
 
   Widget _label(PColors c, bool enabled) => Text(
     keepAll(widget.label),
+    semanticsLabel: widget.label,
     key: const ValueKey('select-box-label'),
     style: PTypography.t5.copyWith(
       fontWeight: FontWeight.w500,
@@ -705,6 +706,7 @@ class _SelectBoxFrameState extends State<_SelectBoxFrame> {
           if (widget.description != null)
             Text(
               keepAll(widget.description!),
+              semanticsLabel: widget.description!,
               key: const ValueKey('select-box-description'),
               style: PTypography.t3.copyWith(
                 color: enabled ? c.fgNeutralMuted : c.fgDisabled,

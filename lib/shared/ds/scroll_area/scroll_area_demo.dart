@@ -38,7 +38,7 @@ Widget _text() => Column(
     for (final line in _policy)
       Padding(
         padding: const EdgeInsets.symmetric(vertical: PSpacing.x1_5),
-        child: Text(keepAll(line), style: PTypography.t4),
+        child: Text(keepAll(line), semanticsLabel: line, style: PTypography.t4),
       ),
   ],
 );
@@ -131,7 +131,11 @@ class _ContextDemo extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                 vertical: PSpacing.x2_5,
                               ),
-                              child: Text(keepAll(line), style: PTypography.t4),
+                              child: Text(
+                                keepAll(line),
+                                semanticsLabel: line,
+                                style: PTypography.t4,
+                              ),
                             ),
                           ),
                         ),

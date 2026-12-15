@@ -265,6 +265,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
               children: [
                 Text(
                   keepAll(name),
+                  semanticsLabel: name,
                   style: PTypography.t7.copyWith(
                     fontWeight: FontWeight.w700,
                     color: c.fgNeutral,
@@ -281,6 +282,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
                 if (last != null)
                   Text(
                     keepAllAmount(fmtByCurrency(last, currency)),
+                    semanticsLabel: fmtByCurrency(last, currency),
                     style: PTypography.t12.copyWith(
                       fontWeight: FontWeight.w700,
                       color: c.fgNeutral,
@@ -804,6 +806,7 @@ class _NamuDailyBand extends ConsumerWidget {
                   children: [
                     Text(
                       keepAllAmount(fmtByCurrency(r.close, currency)),
+                      semanticsLabel: fmtByCurrency(r.close, currency),
                       style: stocksMoneyStyle(context),
                     ),
                     const SizedBox(height: 2),

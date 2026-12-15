@@ -121,6 +121,7 @@ class PTagGroup extends StatelessWidget {
                 ),
               TextSpan(
                 text: keepAll(items[i].label),
+                semanticsLabel: items[i].label,
                 style: itemStyle(items[i]),
               ),
               if (items[i].icon != null && items[i].iconAfter)

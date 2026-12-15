@@ -57,6 +57,7 @@ class CollectionCard extends StatelessWidget {
                   headingLevel: 2,
                   child: Text(
                     keepAll(l.constCollectionTitle),
+                    semanticsLabel: l.constCollectionTitle,
                     style: PTypography.t5.copyWith(
                       color: c.fgNeutral,
                       fontWeight: FontWeight.w700,
@@ -87,6 +88,7 @@ class CollectionCard extends StatelessWidget {
           ),
           child: Text(
             keepAll(l.constCollectionSubtitle),
+            semanticsLabel: l.constCollectionSubtitle,
             style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
           ),
         ),
@@ -196,6 +198,9 @@ class _CollectionRow extends StatelessWidget {
                   ? constellationDesc(info)
                   : l.fcolLockedHint(info.starCount),
             ),
+            semanticsLabel: owned
+                ? constellationDesc(info)
+                : l.fcolLockedHint(info.starCount),
             style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
           ),
         ],

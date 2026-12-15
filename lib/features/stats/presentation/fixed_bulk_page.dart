@@ -227,6 +227,7 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
               ),
               child: Text(
                 keepAll(l.statsFixedBulkDesc(_rangeText(widget.range))),
+                semanticsLabel: l.statsFixedBulkDesc(_rangeText(widget.range)),
                 style: PTypography.t3.copyWith(color: c.fgNeutralMuted),
               ),
             ),

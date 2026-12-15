@@ -415,6 +415,7 @@ class _EmptyLine extends StatelessWidget {
     child: Center(
       child: Text(
         keepAll(text),
+        semanticsLabel: text,
         textAlign: TextAlign.center,
         style: PTypography.t4.copyWith(color: context.colors.fgNeutralSubtle),
       ),
@@ -880,13 +881,21 @@ class _MonthSection extends StatelessWidget {
                       text: keepAllAmount(
                         krwSigned(dailyAvg, expenseMasked, unit: true),
                       ),
+                      semanticsLabel: krwSigned(
+                        dailyAvg,
+                        expenseMasked,
+                        unit: true,
+                      ),
                       style: strong,
                     ),
                   ]),
                   if (prevExpense > 0) ...[
                     const TextSpan(text: ' '),
                     if (same)
-                      TextSpan(text: keepAll(l.dashVsPrevSame))
+                      TextSpan(
+                        text: keepAll(l.dashVsPrevSame),
+                        semanticsLabel: l.dashVsPrevSame,
+                      )
                     else
                       ...messageSpans(
                         savingsPct > 0

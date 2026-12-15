@@ -744,6 +744,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
               padding: const EdgeInsets.only(bottom: PSpacing.x2),
               child: Text(
                 keepAll(remainErr ?? countErr ?? rowErr!),
+                semanticsLabel: remainErr ?? countErr ?? rowErr!,
                 key: const ValueKey('split-error'),
                 textAlign: TextAlign.end,
                 style: PTypography.t3.copyWith(color: c.fgCritical),

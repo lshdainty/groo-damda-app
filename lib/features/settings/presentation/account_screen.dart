@@ -489,6 +489,7 @@ class _AccountHead extends StatelessWidget {
           // 이름은 낱말 단위로 줄을 바꾸고, 낱말이 한 줄보다 길면 칸 끝에서 끊는다
           Text(
             keepAll(name),
+            semanticsLabel: name,
             key: const ValueKey('account-name'),
             textAlign: TextAlign.center,
             style: PTypography.t7.copyWith(

@@ -309,8 +309,10 @@ Widget keepAllListValue(Widget w) {
   final span = w.textSpan;
   final data = w.data;
   if (data == null && span == null) return w;
+  // 읽는 이름이 없으면 글에서 만든다 — 호출처가 이미 keepAll 을 건 글이면 이음 문자를 걷는다
   final label =
-      w.semanticsLabel ?? data ?? span!.toPlainText(includePlaceholders: false);
+      w.semanticsLabel ??
+      withoutJoiners(data ?? span!.toPlainText(includePlaceholders: false));
   if (data != null) {
     return Text(
       keepAll(data),
@@ -927,7 +929,10 @@ class _PListRowFrameState extends State<PListRowFrame> {
                   key: const ValueKey('plist-title'),
                   TextSpan(
                     children: [
-                      TextSpan(text: keepAll(widget.title)),
+                      TextSpan(
+                        text: keepAll(widget.title),
+                        semanticsLabel: widget.title,
+                      ),
                       // 제목 ↔ 배지 6(Card 머리 덧붙임과 같은 값)
                       for (final b in widget.titleSuffix!)
                         WidgetSpan(

@@ -820,6 +820,7 @@ class _ExpenseScreenState extends ConsumerState<ExpenseScreen> {
           children: [
             TextSpan(
               text: keepAll(less ? l.txmInsightLessPre : l.txmInsightMorePre),
+              semanticsLabel: less ? l.txmInsightLessPre : l.txmInsightMorePre,
             ),
             TextSpan(
               text: keepAll(
@@ -827,6 +828,9 @@ class _ExpenseScreenState extends ConsumerState<ExpenseScreen> {
                     ? l.txmInsightLessHl(shownAmount)
                     : l.txmInsightMoreHl(shownAmount),
               ),
+              semanticsLabel: less
+                  ? l.txmInsightLessHl(shownAmount)
+                  : l.txmInsightMoreHl(shownAmount),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: less ? c.fgBrand : c.fgCritical,
@@ -834,6 +838,9 @@ class _ExpenseScreenState extends ConsumerState<ExpenseScreen> {
             ),
             TextSpan(
               text: keepAll(less ? l.txmInsightLessPost : l.txmInsightMorePost),
+              semanticsLabel: less
+                  ? l.txmInsightLessPost
+                  : l.txmInsightMorePost,
             ),
           ],
         ),
@@ -861,12 +868,19 @@ class _ExpenseScreenState extends ConsumerState<ExpenseScreen> {
       TextSpan(
         style: subStyle,
         children: [
-          TextSpan(text: keepAll(l.txmInsightTopCatPre)),
+          TextSpan(
+            text: keepAll(l.txmInsightTopCatPre),
+            semanticsLabel: l.txmInsightTopCatPre,
+          ),
           TextSpan(
             text: keepAll(topName),
+            semanticsLabel: topName,
             style: TextStyle(fontWeight: FontWeight.w700, color: c.fgBrand),
           ),
-          TextSpan(text: keepAll(l.txmInsightTopCatPost)),
+          TextSpan(
+            text: keepAll(l.txmInsightTopCatPost),
+            semanticsLabel: l.txmInsightTopCatPost,
+          ),
         ],
       ),
     );

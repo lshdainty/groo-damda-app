@@ -1195,6 +1195,7 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
               children: [
                 Text(
                   keepAll(name),
+                  semanticsLabel: name,
                   style: PTypography.t7.copyWith(
                     fontWeight: FontWeight.w700,
                     color: c.fgNeutral,
@@ -1211,6 +1212,7 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
                 if (last != null)
                   Text(
                     keepAllAmount(fmtByCurrency(last, currency)),
+                    semanticsLabel: fmtByCurrency(last, currency),
                     style: PTypography.t12.copyWith(
                       fontWeight: FontWeight.w700,
                       color: c.fgNeutral,
@@ -1650,6 +1652,7 @@ class _DailyBand extends ConsumerWidget {
                   children: [
                     Text(
                       keepAllAmount(fmt(r.close)),
+                      semanticsLabel: fmt(r.close),
                       style: stocksMoneyStyle(context),
                     ),
                     const SizedBox(height: 2),
@@ -2088,6 +2091,7 @@ class _OrderBook extends StatelessWidget {
                   ),
                   child: Text(
                     keepAllAmount(krw(q)),
+                    semanticsLabel: krw(q),
                     textAlign: alignRight ? TextAlign.end : TextAlign.start,
                     style: PTypography.t3.copyWith(
                       color: context.colors.fgNeutralSubtle,

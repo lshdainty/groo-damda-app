@@ -227,6 +227,7 @@ class PResultSection extends StatelessWidget {
                 padding: const EdgeInsets.only(top: PSpacing.x2),
                 child: Text(
                   keepAll(more),
+                  semanticsLabel: more,
                   textAlign: TextAlign.center,
                   style: s.description.copyWith(
                     color: colors.description,

@@ -2498,6 +2498,9 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
                       ? l.expMoneyLockedNote
                       : l.expMoneyLockedPaidOffNote,
                 ),
+                semanticsLabel: rewritable
+                    ? l.expMoneyLockedNote
+                    : l.expMoneyLockedPaidOffNote,
                 style: noteStyle,
               ),
               if (rewritable) ...[

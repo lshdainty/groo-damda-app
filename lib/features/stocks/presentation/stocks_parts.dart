@@ -167,6 +167,7 @@ class StocksLine extends StatelessWidget {
             children: [
               Text(
                 keepAllAmount(amount ?? '—'),
+                semanticsLabel: amount ?? '—',
                 textAlign: TextAlign.right,
                 style: stocksMoneyStyle(context),
               ),
@@ -517,6 +518,7 @@ Widget stocksKvLine(
           valueWidget ??
           Text(
             keepAllAmount(value),
+            semanticsLabel: value,
             textAlign: TextAlign.right,
             style: stocksMoneyStyle(context).copyWith(color: valueColor),
           ),

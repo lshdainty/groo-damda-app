@@ -903,12 +903,14 @@ class _ItemRowState<T> extends State<_ItemRow<T>> {
                 // 선택지 글은 목록 안에서 줄바꿈된다(자르지 않는다)
                 Text(
                   keepAll(item.label),
+                  semanticsLabel: item.label,
                   key: const ValueKey('select-item-label'),
                   style: PTypography.t5.copyWith(color: labelColor),
                 ),
                 if (item.description != null)
                   Text(
                     keepAll(item.description!),
+                    semanticsLabel: item.description!,
                     key: const ValueKey('select-item-description'),
                     style: PTypography.t3.copyWith(color: descColor),
                   ),

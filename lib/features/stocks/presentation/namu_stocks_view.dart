@@ -900,6 +900,7 @@ class _NamuMarketBandState extends ConsumerState<NamuMarketBand> {
                       : (fx != null && fx > 0)
                       ? Text(
                           keepAllAmount(fmtFxRate(fx)),
+                          semanticsLabel: fmtFxRate(fx),
                           style: stocksMoneyStyle(context),
                         )
                       : PText(

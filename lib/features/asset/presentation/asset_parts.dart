@@ -195,6 +195,7 @@ class AssetSummarySection extends StatelessWidget {
     if (!hasLastMonth) {
       delta = Text(
         keepAll(l.dashNoLastMonth),
+        semanticsLabel: l.dashNoLastMonth,
         style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
       );
     } else {
@@ -256,6 +257,7 @@ class AssetSummarySection extends StatelessWidget {
                   Flexible(
                     child: Text(
                       keepAll(l.assetTotalNetWorth),
+                      semanticsLabel: l.assetTotalNetWorth,
                       style: PTypography.t3.copyWith(
                         color: c.fgNeutralSubtle,
                         fontWeight: FontWeight.w500,

@@ -10,7 +10,7 @@ import 'package:groo_damda_app/shared/ds/catalog/demo_kit.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
-import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 
 /// 카탈로그(/dev/ds) — 글 카드(머리 + 본문) · 목록 카드 · 아코디언 카드 · 누름 셋(none · whole · peers) · 지표(large · small ·
 /// 증감 셋 · 가장 나쁜 값) · 순자산(hero) · 기다림 · 실패. 웹 견본과 같은 구성이다. 카드는 늘 회색 바닥 위에 둔다 — 폰은 카드 사이 8.
@@ -212,12 +212,12 @@ class _ListCardDemo extends StatelessWidget {
                           value: 'fuel',
                           title: '주유 할인',
                           description: '리터당 60원 청구 할인',
-                          child: Text(keepAll('주유소 · 충전소에서 월 2회까지 받아요.')),
+                          child: PText('주유소 · 충전소에서 월 2회까지 받아요.'),
                         ),
                         PAccordionItem(
                           value: 'coffee',
                           title: '커피 할인',
-                          child: Text(keepAll('월 3회 · 건당 최대 3,000원까지 받아요.')),
+                          child: PText('월 3회 · 건당 최대 3,000원까지 받아요.'),
                         ),
                       ],
                     ),

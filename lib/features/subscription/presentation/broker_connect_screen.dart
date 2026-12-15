@@ -416,6 +416,7 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen> {
         padding: gutter.copyWith(top: PSpacing.x4),
         child: Text(
           keepAll(l.subBrokerKeyNotice(c.displayName)),
+          semanticsLabel: l.subBrokerKeyNotice(c.displayName),
           style: PTypography.t4.copyWith(color: colors.fgNeutralSubtle),
         ),
       ),
@@ -497,6 +498,7 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen> {
           ),
           child: Text(
             keepAll(l.subBrokerPrimaryNotice),
+            semanticsLabel: l.subBrokerPrimaryNotice,
             style: PTypography.t4.copyWith(color: colors.fgNeutralSubtle),
           ),
         ),

@@ -23,13 +23,17 @@ List<InlineSpan> messageSpans(String message, List<InlineSpan> values) {
   for (final rune in text.runes) {
     final i = rune - 0xE000;
     if (i >= 0 && i < values.length) {
-      if (buf.isNotEmpty) out.add(TextSpan(text: buf.toString()));
+      if (buf.isNotEmpty) out.add(_span(buf.toString()));
       buf.clear();
       out.add(values[i]);
     } else {
       buf.writeCharCode(rune);
     }
   }
-  if (buf.isNotEmpty) out.add(TextSpan(text: buf.toString()));
+  if (buf.isNotEmpty) out.add(_span(buf.toString()));
   return out;
 }
+
+// 문장 조각 — 보이는 글은 keepAll 을 거쳤고 읽는 이름은 이음 문자를 걷은 글(ARB 문장에는 이음 문자가 없다)
+TextSpan _span(String shown) =>
+    TextSpan(text: shown, semanticsLabel: withoutJoiners(shown));

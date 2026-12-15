@@ -378,6 +378,7 @@ Widget stocksBuyingPowerRow(
   } else {
     value = Text(
       masked ? kHideMask : keepAllAmount(format(state.amount!)),
+      semanticsLabel: masked ? kHideMask : format(state.amount!),
       textAlign: TextAlign.right,
       style: stocksMoneyStyle(context),
     );

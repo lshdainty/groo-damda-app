@@ -117,6 +117,7 @@ class _HideAmountsUnlockStepState extends ConsumerState<HideAmountsUnlockStep> {
         children: [
           Text(
             keepAll(l.unlockBody),
+            semanticsLabel: l.unlockBody,
             style: PTypography.t5.copyWith(color: c.fgNeutralMuted),
           ),
           PField(

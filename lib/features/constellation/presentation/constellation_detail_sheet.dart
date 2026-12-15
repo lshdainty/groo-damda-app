@@ -162,6 +162,7 @@ class ConstellationDetailSheet extends StatelessWidget {
               ),
               child: Text(
                 keepAll(desc),
+                semanticsLabel: desc,
                 style: PTypography.t5.copyWith(color: c.fgNeutralMuted),
               ),
             ),
@@ -279,6 +280,7 @@ class _TodayProgress extends StatelessWidget {
               Expanded(
                 child: Text(
                   keepAll(l.constDetailTodayProgress),
+                  semanticsLabel: l.constDetailTodayProgress,
                   style: PTypography.t4.copyWith(
                     color: c.fgNeutral,
                     fontWeight: FontWeight.w500,
@@ -313,6 +315,7 @@ class _TodayProgress extends StatelessWidget {
         ExcludeSemantics(
           child: Text(
             keepAll(bottom),
+            semanticsLabel: bottom,
             style: PTypography.t2.copyWith(
               color: c.fgNeutralSubtle,
               fontFeatures: tabular,

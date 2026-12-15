@@ -302,15 +302,22 @@ class _Overview extends StatelessWidget {
             TextSpan(
               style: PTypography.t3.copyWith(color: c.fgNeutralMuted),
               children: [
-                TextSpan(text: '${keepAll(_insight(l, s, isExpense))} '),
+                TextSpan(
+                  text: '${keepAll(_insight(l, s, isExpense))} ',
+                  semanticsLabel: '${_insight(l, s, isExpense)} ',
+                ),
                 TextSpan(
                   text: keepAllAmount(statsWon(s.variable, masked)),
+                  semanticsLabel: statsWon(s.variable, masked),
                   style: TextStyle(
                     color: c.fgNeutral,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                TextSpan(text: keepAll(l.statsFixedInsightTail)),
+                TextSpan(
+                  text: keepAll(l.statsFixedInsightTail),
+                  semanticsLabel: l.statsFixedInsightTail,
+                ),
               ],
             ),
           ),
@@ -694,6 +701,9 @@ class _CategoryBars extends StatelessWidget {
                       keepAll(
                         l.statsFixedCategoryFixedPart(_share(l, s.fixedShare)),
                       ),
+                      semanticsLabel: l.statsFixedCategoryFixedPart(
+                        _share(l, s.fixedShare),
+                      ),
                       style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
                     ),
                   ],
@@ -730,6 +740,7 @@ class _CategoryBars extends StatelessWidget {
                       Flexible(
                         child: Text(
                           keepAll(l.statsFixedManageHint),
+                          semanticsLabel: l.statsFixedManageHint,
                           style: PTypography.t3.copyWith(
                             color: c.fgNeutralSubtle,
                           ),

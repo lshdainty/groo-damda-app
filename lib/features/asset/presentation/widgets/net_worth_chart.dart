@@ -49,6 +49,7 @@ class NetWorthChart extends ConsumerWidget {
         child: Center(
           child: Text(
             keepAll(l.assetTrendEmpty),
+            semanticsLabel: l.assetTrendEmpty,
             textAlign: TextAlign.center,
             style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
           ),

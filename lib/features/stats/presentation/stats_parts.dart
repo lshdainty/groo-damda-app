@@ -180,7 +180,7 @@ class StatsNameAmount extends StatelessWidget {
     final nameText = Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: keepAll(name)),
+          TextSpan(text: keepAll(name), semanticsLabel: name),
           if (times != null)
             TextSpan(
               text: ' ${keepAll(times!)}',
@@ -371,6 +371,7 @@ class _StatsDonutSectionState extends State<StatsDonutSection> {
                   offset: const Offset(-kTextButtonPaddingX, 0),
                   child: Text(
                     keepAll(activeParent?.name ?? ''),
+                    semanticsLabel: activeParent?.name ?? '',
                     style: PTypography.t5.copyWith(
                       color: c.fgNeutral,
                       fontWeight: FontWeight.w700,
@@ -850,6 +851,7 @@ class StatsHighlightsSection extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: PSpacing.x2),
               child: Text(
                 keepAll(label),
+                semanticsLabel: label,
                 style: PTypography.t3.copyWith(
                   color: c.fgNeutralSubtle,
                   fontWeight: FontWeight.w500,
@@ -911,6 +913,7 @@ class StatsHighlightsSection extends StatelessWidget {
           ),
           child: Text(
             keepAll(label),
+            semanticsLabel: label,
             style: PTypography.t3.copyWith(
               color: c.fgNeutralSubtle,
               fontWeight: FontWeight.w500,
@@ -923,6 +926,7 @@ class StatsHighlightsSection extends StatelessWidget {
 
     Widget detailText(String text) => Text(
       keepAll(text),
+      semanticsLabel: text,
       style: TextStyle(color: c.fgNeutralSubtle, fontFeatures: tabularFigures),
     );
 

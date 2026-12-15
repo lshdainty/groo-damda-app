@@ -105,6 +105,7 @@ class RefundStepBody extends StatelessWidget {
           child: onlyMark
               ? Text(
                   keepAll(l.expRefundConfirmBodyRecordOnly),
+                  semanticsLabel: l.expRefundConfirmBodyRecordOnly,
                   key: const ValueKey('refund-text'),
                   style: textStyle,
                 )
@@ -151,6 +152,7 @@ class RefundStepBody extends StatelessWidget {
           child: Text(
             key: const ValueKey('refund-hint'),
             keepAll(l.expRefundDateHint(monthDay(txDay ?? range.first))),
+            semanticsLabel: l.expRefundDateHint(monthDay(txDay ?? range.first)),
             style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
           ),
         ),

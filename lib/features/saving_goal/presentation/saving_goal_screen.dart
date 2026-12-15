@@ -103,6 +103,7 @@ class SavingGoalScreen extends ConsumerWidget {
             children: [
               Text(
                 keepAll(l.savingGoalOverallProgress),
+                semanticsLabel: l.savingGoalOverallProgress,
                 style: PTypography.t3.copyWith(
                   color: c.fgNeutralSubtle,
                   fontWeight: FontWeight.w500,

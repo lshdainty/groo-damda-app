@@ -44,6 +44,15 @@ bool _breakable(String g) {
 // 이미 이음 문자(U+2060)인 자리 — 그 앞뒤는 이어져 있어 또 넣지 않는다
 bool _joiner(String g) => g.runes.first == 0x2060;
 
+/// 보이는 글에서 이음 문자(U+2060)와 너비 0 공백(U+200B)을 걷은 읽는 글 — [keepAll] · [keepAllAmount] · [keepAllFit] 을 이미
+/// 거친 글만 받는 자리(원래 글이 없는 ds 부품 안)에서 읽는 이름을 만들 때 쓴다. 원래 글이 있으면 그것을 `semanticsLabel` 로
+/// 넘긴다 — 보이는 글을 그대로 읽는 이름에 두면 낭독 라벨에 글자마다 이음 문자가 든다(QA 3225 #8).
+String withoutJoiners(String shown) => shown.replaceAll(_joinerChars, '');
+
+final RegExp _joinerChars = RegExp(
+  '[${String.fromCharCode(0x2060)}${String.fromCharCode(0x200B)}]',
+);
+
 /// 금액 — [keepAll] 처럼 낱말 단위로 묶되 **쉼표 뒤에서만** 줄을 바꿀 수 있게 한다(03-D 결정 2 B, Typography v114 의
 /// 예외). 지표 · 순자산 · 목록 금액이 칸보다 길 때 숫자 한가운데(`−123,4` / `56,789,`)가 아니라 `−123,` / `456,` /
 /// `789원` 처럼 쉼표 자리에서 끊긴다. 웹은 `<wbr>`, 앱은 쉼표 바로 뒤의 이음 문자(U+2060) 한 자리를 너비 0 공백

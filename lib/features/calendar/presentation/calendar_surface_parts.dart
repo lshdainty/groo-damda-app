@@ -52,6 +52,7 @@ class CalendarSurfaceEmptyLine extends StatelessWidget {
         children: [
           Text(
             keepAll(text),
+            semanticsLabel: text,
             textAlign: TextAlign.center,
             style: PTypography.t4.copyWith(
               color: context.colors.fgNeutralSubtle,
@@ -61,6 +62,7 @@ class CalendarSurfaceEmptyLine extends StatelessWidget {
             const SizedBox(height: PSpacing.x1),
             Text(
               keepAll(hint!),
+              semanticsLabel: hint!,
               textAlign: TextAlign.center,
               style: PTypography.t3.copyWith(
                 color: context.colors.fgNeutralSubtle,
