@@ -325,10 +325,7 @@ class _AssistantSettingsSectionState
             title: l.assistantSettingsSection,
             variant: PListHeaderVariant.boldSolid,
           ),
-          PList(
-            semanticLabel: l.assistantSettingsSection,
-            children: [_switchRow(l, s), _keyRow(l, s)],
-          ),
+          PList(children: [_switchRow(l, s), _keyRow(l, s)]),
           if (s.enabled && s.consentRequired)
             Padding(
               padding: _gutter.copyWith(top: PSpacing.x2),

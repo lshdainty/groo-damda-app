@@ -133,7 +133,6 @@ class WatchGroupBlockState extends ConsumerState<WatchGroupBlock> {
             )
           else
             PList(
-              semanticLabel: g.groupName,
               children: [for (final item in g.items) widget.lineBuilder(item)],
             ),
         ],
@@ -400,7 +399,6 @@ Future<void> toggleWatch(
         flushBody: true,
         scrollFog: true,
         body: PList(
-          semanticLabel: l.stocksWatchPickGroup,
           children: [
             for (final g in groups)
               PListButtonItem(

@@ -444,7 +444,6 @@ class _ImportViewState extends ConsumerState<ImportView> {
               _section(
                 l.importFileTitle,
                 PList(
-                  semanticLabel: l.importFileTitle,
                   children: [
                     PListItem(
                       // 앞 = 아이콘 22(list.yaml icon) — 회색 타일이 아니다
@@ -589,7 +588,6 @@ class _ImportViewState extends ConsumerState<ImportView> {
           ),
         ),
         PList(
-          semanticLabel: l.exportPreview,
           children: [
             for (final r in a.preview)
               PListItem(
@@ -669,9 +667,6 @@ class _ImportViewState extends ConsumerState<ImportView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         PList(
-                          semanticLabel: l.importCreatedCatTitle(
-                            r.createdCategoryCount,
-                          ),
                           children: [
                             for (final n in r.createdCategories)
                               PListItem(title: n),
@@ -702,7 +697,6 @@ class _ImportViewState extends ConsumerState<ImportView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         PList(
-                          semanticLabel: l.importFailuresTitle(r.failed),
                           children: [
                             for (final f in r.failures)
                               PListItem(

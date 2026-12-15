@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/l10n/ds_l10n.dart';
 import 'package:groo_damda_app/shared/ds/wheel_picker/p_wheel_picker.dart';
 
@@ -38,6 +39,7 @@ class PTimePickerLabels {
     required this.minute,
     required this.am,
     required this.pm,
+    this.periodAfter = false,
   });
 
   /// 휠 이름 — 칸 라벨이 없을 때("시간 선택").
@@ -47,6 +49,9 @@ class PTimePickerLabels {
   final String minute;
   final String am;
   final String pm;
+
+  /// 칸 글에서 오전 · 오후가 시각 뒤에 오는가 — 영어 "3:07 PM"(CLDR `h:mm a`), 한국어 "오후 3:07"(`a h:mm`)는 앞.
+  final bool periodAfter;
 
   /// 지금 로케일의 한 벌 — 로케일이 없는 호스트에서는 한국어([ko]).
   factory PTimePickerLabels.of(BuildContext context) {
@@ -59,6 +64,7 @@ class PTimePickerLabels {
       minute: l.dsTimeMinute,
       am: l.dsTimeAm,
       pm: l.dsTimePm,
+      periodAfter: localeIsEnOf(context),
     );
   }
 
@@ -89,14 +95,17 @@ DateTime roundDateTimeToStep(DateTime d, int step) {
   return DateTime(d.year, d.month, d.day, 0, rounded);
 }
 
-/// 칸에 넣는 글 — "오후 3:00"(International Design v106 — 오전 · 오후 12시간, 초 없음). 비었으면 "".
+/// 칸에 넣는 글 — 한국어 "오후 3:00" · 영어 "3:00 PM"(International Design v106 — 오전 · 오후 12시간, 초 없음, 웹
+/// `formatTimeValue` 와 같다). 오전 · 오후의 자리는 [PTimePickerLabels.periodAfter] 가 정한다. 비었으면 "".
 String formatTimeValue(
   PTimeValue? value, {
   PTimePickerLabels labels = PTimePickerLabels.ko,
 }) {
   if (value == null) return '';
   final h = value.hour % 12 == 0 ? 12 : value.hour % 12;
-  return '${value.hour < 12 ? labels.am : labels.pm} $h:${_pad2(value.minute)}';
+  final period = value.hour < 12 ? labels.am : labels.pm;
+  final clock = '$h:${_pad2(value.minute)}';
+  return labels.periodAfter ? '$clock $period' : '$period $clock';
 }
 
 /// Time Picker — 시각을 고르는 12시간 휠(오전·오후 → 시 → 분). 구조는 SEED Time Picker(2026-10-03), 수치 원본은

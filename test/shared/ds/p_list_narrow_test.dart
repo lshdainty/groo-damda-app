@@ -53,8 +53,7 @@ Widget _tile() => const PListTile(
   child: Icon(LucideIcons.utensils),
 );
 
-PList _list(List<Widget> children) =>
-    PList(semanticLabel: '거래', children: children);
+PList _list(List<Widget> children) => PList(children: children);
 
 /// 값이 글인 줄 — 앞 타일 · 제목 · 설명 · 글 값 + 화살표.
 Widget _textRow({bool arrow = true}) => _list([

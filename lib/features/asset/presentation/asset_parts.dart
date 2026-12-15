@@ -534,15 +534,18 @@ class AssetRow extends StatelessWidget {
                 masked: masked,
               ),
               const SizedBox(height: PSpacing.x2),
-              BudgetBarCaption(
-                left: masked
-                    ? kHideMask
-                    : '${assetWon(used, false)} / ${assetWon(limit, false)}',
-                right: over
-                    ? l.dsProgressOver(assetWon(used - limit, masked))
-                    : '',
-                rightColor: over ? c.fgCritical : null,
-                rightBold: over,
+              // 막대 이름("{카드} 한도: {한도} 중 {사용}") · 값("88%" · "N원 초과")이 이 글을 다 말한다 — 다시 읽지 않는다
+              ExcludeSemantics(
+                child: BudgetBarCaption(
+                  left: masked
+                      ? kHideMask
+                      : '${assetWon(used, false)} / ${assetWon(limit, false)}',
+                  right: over
+                      ? l.dsProgressOver(assetWon(used - limit, masked))
+                      : '',
+                  rightColor: over ? c.fgCritical : null,
+                  rightBold: over,
+                ),
               ),
             ],
           ),
@@ -671,7 +674,6 @@ class AssetGroupSection extends StatelessWidget {
           BudgetEmptyLine(l.assetGroupEmpty)
         else
           PList(
-            semanticLabel: title,
             children: [
               for (final a in assets)
                 AssetRow(
@@ -848,7 +850,6 @@ class AssetSavingGoalsSection extends StatelessWidget {
           )
         else
           PList(
-            semanticLabel: l.navSavingGoals,
             children: [
               for (final g in goals)
                 AssetSavingGoalRow(

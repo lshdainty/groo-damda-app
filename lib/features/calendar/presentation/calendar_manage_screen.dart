@@ -543,7 +543,6 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
             variant: PListHeaderVariant.boldSolid,
           ),
           PList(
-            semanticLabel: l.calFieldCalendar,
             children: [
               PickerRow(
                 title: l.calFieldName,
@@ -604,7 +603,6 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
             onRetry: () => ref.invalidate(calendarMembersProvider(cal.rowId)),
           ),
           data: (members) => PList(
-            semanticLabel: l.calMembers,
             children: [
               for (final m in members)
                 _memberRow(
@@ -621,7 +619,6 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
           // 되돌릴 수 없는 동작을 멤버 줄과 떼어 놓는 흰 여백
           const SizedBox(height: PSpacing.x2),
           PList(
-            semanticLabel: exitLabel,
             children: [
               PListButtonItem(
                 title: exitLabel,

@@ -96,7 +96,6 @@ class StocksTodayBand extends StatelessWidget {
       return const SizedBox.shrink();
     } else {
       body = PList(
-        semanticLabel: l.stocksTodayQuote,
         children: [
           for (final r in rows)
             stocksKvLine(context, r.label, r.value, valueColor: r.color),
@@ -220,7 +219,6 @@ class StocksInvestorBand extends StatelessWidget {
       }
 
       body = PList(
-        semanticLabel: l.stocksInvestorTitle,
         children: [
           for (final d in days!.take(5))
             PListItem(

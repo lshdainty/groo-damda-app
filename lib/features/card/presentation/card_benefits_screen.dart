@@ -317,7 +317,6 @@ class _CardBenefitsScreenState extends ConsumerState<CardBenefitsScreen> {
 
     return [
       PList(
-        semanticLabel: l.cardBenefitsTitle,
         children: [
           for (final card in _cards)
             CardRow(

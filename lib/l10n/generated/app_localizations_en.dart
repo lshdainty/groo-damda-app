@@ -767,9 +767,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tradeSell => 'Sell';
 
   @override
-  String get tradeHolding => 'Holding';
-
-  @override
   String get tradeQuantity => 'Quantity';
 
   @override
@@ -827,9 +824,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tradeAmountRequired => 'Enter the trade amount.';
-
-  @override
-  String get tradePreview => 'Preview after the trade';
 
   @override
   String get tradeHistory => 'Trade log';
@@ -1587,12 +1581,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calFormTitleRequired => 'Enter a title';
 
   @override
-  String get calFormRows => 'Event details';
-
-  @override
-  String get calFormRowsMore => 'Repeat, reminder, location and description';
-
-  @override
   String get calFormSaveFailed =>
       'Couldn\'t save the event. Please try again in a moment.';
 
@@ -1699,7 +1687,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calEventTotalCount(int count) {
-    return '$count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events',
+      one: '1 event',
+      zero: 'No events',
+    );
+    return '$_temp0';
   }
 
   @override

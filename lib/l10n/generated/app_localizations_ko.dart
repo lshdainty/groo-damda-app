@@ -737,9 +737,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tradeSell => '매도';
 
   @override
-  String get tradeHolding => '종목';
-
-  @override
   String get tradeQuantity => '수량';
 
   @override
@@ -794,9 +791,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tradeAmountRequired => '거래대금을 넣어주세요.';
-
-  @override
-  String get tradePreview => '거래 후 미리보기';
 
   @override
   String get tradeHistory => '거래 기록';
@@ -1512,12 +1506,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get calFormTitleRequired => '제목을 입력해주세요';
-
-  @override
-  String get calFormRows => '일정 정보';
-
-  @override
-  String get calFormRowsMore => '반복 · 알림 · 장소 · 설명';
 
   @override
   String get calFormSaveFailed => '일정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';

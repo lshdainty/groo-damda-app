@@ -483,7 +483,6 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
           )
         else
           PList(
-            semanticLabel: l.stocksTabHoldings,
             children: [
               for (final r in shown)
                 StocksLine(

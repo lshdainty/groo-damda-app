@@ -357,7 +357,6 @@
   "tradeTitle": "Buy / Sell",
   "tradeBuy": "Buy",
   "tradeSell": "Sell",
-  "tradeHolding": "Holding",
   "tradeQuantity": "Quantity",
   "tradeAmount": "Trade amount (KRW)",
   "tradeAmountHelp": "Excluding fees. Enter fees separately below.",
@@ -383,8 +382,6 @@
   "tradeInsufficientQty": "Cannot sell more than you hold.",
   "tradeQtyRequired": "Enter the quantity.",
   "tradeAmountRequired": "Enter the trade amount.",
-  "tradePreview": "Preview after the trade",
-  "tradeHolding": "Holding",
   "tradeHistory": "Trade log",
   "tradeDeleted": "Trade cancelled.",
   "tradeDeleteTitle": "Cancel trade",
@@ -842,8 +839,6 @@
   "calFormEndTime": "End time",
   "calFormEndBeforeStart": "End cannot be before the start",
   "calFormTitleRequired": "Enter a title",
-  "calFormRows": "Event details",
-  "calFormRowsMore": "Repeat, reminder, location and description",
   "calFormSaveFailed": "Couldn't save the event. Please try again in a moment.",
   "calFormDeleteFailed": "Couldn't delete the event.",
   "calReminderMinutesBefore": "{n} min before",
@@ -927,7 +922,7 @@
   "calHolidays": "Holidays",
   "calManageShareSettings": "Calendars",
   "calNoEventsThisDay": "No events on this day.",
-  "calEventTotalCount": "{count}",
+  "calEventTotalCount": "{count, plural, =0{No events} =1{1 event} other{{count} events}}",
   "@calEventTotalCount": {
     "placeholders": {
       "count": {

@@ -1139,7 +1139,6 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
           ),
           if (!_isTransfer)
             PList(
-              semanticLabel: l.presetFixedTitleExpense,
               children: [
                 PListSwitchItem(
                   title: _type == 'INCOME'

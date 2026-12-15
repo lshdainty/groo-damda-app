@@ -574,7 +574,6 @@ class _CategoryPickSheet extends ConsumerWidget {
               ),
             ),
           PList(
-            semanticLabel: l.expCategory,
             children: [
               for (final cat in list)
                 _pickItem(context, cat, usedCategoryIds.contains(cat.rowId), l),

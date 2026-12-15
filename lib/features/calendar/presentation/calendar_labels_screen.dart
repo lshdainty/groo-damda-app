@@ -159,9 +159,6 @@ class _CalendarLabelsScreenState extends ConsumerState<CalendarLabelsScreen> {
                               )
                             else
                               PList(
-                                semanticLabel: l.calAllLabelsCount(
-                                  labels.length,
-                                ),
                                 children: [
                                   for (final label in labels)
                                     // 밀면 수정·삭제(폰 지름길). 줄 누름은 지금 그대로 편집 시트다
@@ -453,7 +450,6 @@ class _LabelFormState extends ConsumerState<_LabelForm> {
             ),
           ),
           PList(
-            semanticLabel: isEdit ? l.calEditLabel : l.calNewLabel,
             children: [
               PickerRow(
                 title: l.calFieldColor,

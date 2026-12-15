@@ -100,7 +100,6 @@ void main() {
           await tester.pumpWidget(
             _host(
               PList(
-                semanticLabel: '폼',
                 children: [
                   PListButtonItem(
                     title: '장소',
@@ -140,7 +139,6 @@ void main() {
     await tester.pumpWidget(
       _host(
         PList(
-          semanticLabel: '폼',
           children: [
             PListButtonItem(
               title: '장소',
@@ -160,7 +158,6 @@ void main() {
     await tester.pumpWidget(
       _host(
         PList(
-          semanticLabel: '폼',
           children: [
             PListButtonItem(
               title: _noSpace,
@@ -185,7 +182,6 @@ void main() {
     await tester.pumpWidget(
       _host(
         const PList(
-          semanticLabel: '계정',
           children: [
             PListItem(
               prefix: Icon(LucideIcons.mail),
@@ -222,7 +218,6 @@ void main() {
     await tester.pumpWidget(
       _host(
         PList(
-          semanticLabel: '폼',
           children: [
             PListButtonItem(
               title: '장소',
@@ -248,7 +243,6 @@ void main() {
     await tester.pumpWidget(
       _host(
         PList(
-          semanticLabel: '값',
           children: [
             PListItem(
               title: '일간 손익',

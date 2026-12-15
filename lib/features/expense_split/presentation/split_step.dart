@@ -576,7 +576,6 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
     final over = remainder < 0;
 
     final source = PList(
-      semanticLabel: l.expSplitSourceNote,
       children: [
         PListItem(
           key: const ValueKey('split-source'),
@@ -698,7 +697,6 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
           ),
         ),
         PList(
-          semanticLabel: l.expSplitItemsHeader(rows.length),
           children: [
             for (var i = 0; i < rows.length; i++)
               _itemRow(context, l, i, rows[i], cats, masked, sign),
@@ -974,7 +972,6 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
                 ),
                 if (index >= 0)
                   PList(
-                    semanticLabel: l.expSplitDropItem,
                     children: [
                       PListButtonItem(
                         key: const ValueKey('split-drop-item'),

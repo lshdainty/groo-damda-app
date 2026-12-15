@@ -735,7 +735,6 @@ class _HoldingsSection extends ConsumerWidget {
           )
         else
           PList(
-            semanticLabel: l.assetHoldings,
             children: [
               for (final h in holdings)
                 _HoldingRow(
@@ -814,7 +813,6 @@ class _TradeHistory extends ConsumerWidget {
           topInset: PSpacing.x4,
         ),
         PList(
-          semanticLabel: title,
           children: [
             for (final tr in trades)
               _tradeRow(
@@ -1963,7 +1961,6 @@ class _CardPerfBadge extends ConsumerWidget {
     final month = int.parse(ym.substring(5, 7));
     String money(int v) => krwSigned(v, false, unit: true);
     return PList(
-      semanticLabel: l.assetPerfTitle('$month', monthNameOf(month)),
       children: [
         PListItem(
           gutter: gutter,
@@ -2738,7 +2735,6 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
         if (mix) ...[
           mixHeader(),
           PList(
-            semanticLabel: l.assetCycleMix,
             children: [
               ...dueRows(),
               // 일시불·선결제 요약 — 할부와 함께 있어야 예정액 합이 설명된다.
@@ -2776,10 +2772,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
           ),
         ],
         // 닫힌 회차의 할부 회차분 — 같은 줄, 동작 없음.
-        if (closedMix) ...[
-          mixHeader(),
-          PList(semanticLabel: l.assetCycleMix, children: dueRows()),
-        ],
+        if (closedMix) ...[mixHeader(), PList(children: dueRows())],
 
         // 동작(4-3A) — [지금 결제] [결제 취소]. 하나만 보이면 그 하나가 폭 전체.
         if (showPayNow || cancellable != null)
@@ -2862,29 +2855,36 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
                   children: [
                     Flexible(
                       flex: 3,
-                      child: KeepAllFitText(
-                        masked
-                            ? kHideMask
-                            : l.assetLimitOf(won(used), won(limit)),
-                        style: PTypography.t3.copyWith(
-                          color: c.fgNeutralSubtle,
+                      // 막대 이름("{카드} 한도: {한도} 중 {사용}")이 같은 말이다 — 다시 읽지 않는다. 오른쪽 "남음" 은 막대에 없어 읽는다
+                      child: ExcludeSemantics(
+                        child: KeepAllFitText(
+                          masked
+                              ? kHideMask
+                              : l.assetLimitOf(won(used), won(limit)),
+                          style: PTypography.t3.copyWith(
+                            color: c.fgNeutralSubtle,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: PSpacing.x2),
                     Flexible(
                       flex: 2,
-                      child: KeepAllFitText(
-                        masked
-                            ? kHideMask
-                            : (over
-                                  ? l.dsProgressOver(won(used - limit))
-                                  : l.assetLimitRemain(won(limit - used))),
-                        textAlign: TextAlign.end,
-                        style: PTypography.t3.copyWith(
-                          color: over ? c.fgCritical : c.fgNeutralSubtle,
-                          fontWeight: over ? FontWeight.w700 : null,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                      // 넘쳤을 때 "N원 초과" 는 막대 값과 같은 말이라 읽지 않는다
+                      child: ExcludeSemantics(
+                        excluding: over,
+                        child: KeepAllFitText(
+                          masked
+                              ? kHideMask
+                              : (over
+                                    ? l.dsProgressOver(won(used - limit))
+                                    : l.assetLimitRemain(won(limit - used))),
+                          textAlign: TextAlign.end,
+                          style: PTypography.t3.copyWith(
+                            color: over ? c.fgCritical : c.fgNeutralSubtle,
+                            fontWeight: over ? FontWeight.w700 : null,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ),

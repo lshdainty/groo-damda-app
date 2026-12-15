@@ -146,7 +146,6 @@ class CalendarEventDetailBody extends StatelessWidget {
               ),
             ),
             PList(
-              semanticLabel: l.calFormRows,
               children: [
                 if (cal != null)
                   row(

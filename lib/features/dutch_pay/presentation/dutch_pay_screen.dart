@@ -122,7 +122,6 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
                   description: l.dutchEmptyFriendsSub,
                 )
               : PList(
-                  semanticLabel: l.dutchTabFriends,
                   children: [
                     for (final f in friends)
                       _FriendRow(friend: f, masked: masked),
@@ -282,7 +281,6 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
   }
 
   Widget _rows(List<DutchPay> items, bool masked) => PList(
-    semanticLabel: AppLocalizations.of(context).dutchTitle,
     children: [
       for (final d in items)
         _SessionRow(

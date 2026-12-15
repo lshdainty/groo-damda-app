@@ -27,9 +27,9 @@ Widget _host(Widget child, {double width = 360}) => MaterialApp(
 
 void _noop() {}
 
-/// 접근성 트리를 읽는 순서대로 — 이름이 있는 노드만.
-List<String> _reading(WidgetTester tester, String start) => tester.semantics
-    .simulatedAccessibilityTraversal(startNode: find.semantics.byLabel(start))
+/// 접근성 트리를 읽는 순서대로 — 이름이 있는 노드만. 목록 노드는 이름이 없어 멈추지 않는다(목록 제목은 머리말이 한 번 읽는다).
+List<String> _reading(WidgetTester tester) => tester.semantics
+    .simulatedAccessibilityTraversal()
     .map((n) => n.label)
     .where((l) => l.isNotEmpty)
     .toList();
@@ -41,7 +41,6 @@ void main() {
       await tester.pumpWidget(
         _host(
           PList(
-            semanticLabel: '설정',
             children: [
               PListButtonItem(
                 title: '기본 통화',
@@ -55,7 +54,7 @@ void main() {
           ),
         ),
       );
-      expect(_reading(tester, '설정'), ['설정', '기본 통화\n표시할 통화\n대한민국 원']);
+      expect(_reading(tester), ['기본 통화\n표시할 통화\n대한민국 원']);
       final node = tester.getSemantics(find.bySemanticsLabel(RegExp('^기본 통화')));
       expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
@@ -67,7 +66,6 @@ void main() {
       await tester.pumpWidget(
         _host(
           PList(
-            semanticLabel: '거래',
             children: [
               PListButtonItem(
                 title: '점심 식사',
@@ -80,7 +78,7 @@ void main() {
           ),
         ),
       );
-      expect(_reading(tester, '거래'), ['거래', '점심 식사\n−12,000원']);
+      expect(_reading(tester), ['점심 식사\n−12,000원']);
       handle.dispose();
     });
 
@@ -89,7 +87,6 @@ void main() {
       await tester.pumpWidget(
         _host(
           PList(
-            semanticLabel: '메모',
             children: [
               PListButtonItem(
                 title: '장보기 메모',
@@ -113,7 +110,7 @@ void main() {
           ),
         ),
       );
-      expect(_reading(tester, '메모'), ['메모', '장보기 메모\n3개', '삭제']);
+      expect(_reading(tester), ['장보기 메모\n3개', '삭제']);
       handle.dispose();
     });
 
@@ -124,7 +121,6 @@ void main() {
       await tester.pumpWidget(
         _host(
           PList(
-            semanticLabel: '설정',
             children: [
               PListButtonItem(
                 title: '기본 통화',
@@ -139,7 +135,7 @@ void main() {
         ),
       );
       expect(find.byKey(const ValueKey('plist-value-below')), findsOneWidget);
-      expect(_reading(tester, '설정'), ['설정', '기본 통화\n표시할 통화\n대한민국 원']);
+      expect(_reading(tester), ['기본 통화\n표시할 통화\n대한민국 원']);
       handle.dispose();
     });
 
@@ -148,7 +144,6 @@ void main() {
       await tester.pumpWidget(
         _host(
           const PList(
-            semanticLabel: '설정',
             children: [
               PListButtonItem(
                 title: '기본 통화',
@@ -170,12 +165,11 @@ void main() {
       await tester.pumpWidget(
         _host(
           const PList(
-            semanticLabel: '정보',
             children: [PListItem(title: '결제 알림', suffix: Text('켜짐'))],
           ),
         ),
       );
-      expect(_reading(tester, '정보'), ['정보', '결제 알림\n켜짐']);
+      expect(_reading(tester), ['결제 알림\n켜짐']);
       handle.dispose();
     });
   });
@@ -186,7 +180,6 @@ void main() {
       await tester.pumpWidget(
         _host(
           PList(
-            semanticLabel: '도움말',
             children: [
               PListLinkItem(
                 title: '설명서',
@@ -200,7 +193,7 @@ void main() {
           ),
         ),
       );
-      expect(_reading(tester, '도움말'), ['도움말', '설명서\n자세히 알아보세요\n새 창']);
+      expect(_reading(tester), ['설명서\n자세히 알아보세요\n새 창']);
       final node = tester.getSemantics(find.bySemanticsLabel(RegExp('^설명서')));
       expect(node.getSemanticsData().flagsCollection.isLink, isTrue);
       handle.dispose();
@@ -209,7 +202,6 @@ void main() {
 
   group('부모 줄 · 하위 줄', () {
     Widget food({bool open = true}) => PList(
-      semanticLabel: '지출 카테고리',
       children: [
         PListParentItem(
           title: '식비',
@@ -238,8 +230,7 @@ void main() {
     testWidgets('읽는 순서 — 꺾쇠 단추 → 줄(값 포함) → 하위 줄 → 다음 줄', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_host(food()));
-      expect(_reading(tester, '지출 카테고리'), [
-        '지출 카테고리',
+      expect(_reading(tester), [
         '식비 하위 카테고리',
         '식비\n지출 · 하위 2개\n45,000원',
         '외식\n30,000원',
@@ -277,12 +268,7 @@ void main() {
     testWidgets('접히면 하위 줄은 읽지 않는다', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_host(food(open: false)));
-      expect(_reading(tester, '지출 카테고리'), [
-        '지출 카테고리',
-        '식비 하위 카테고리',
-        '식비\n지출 · 하위 2개\n45,000원',
-        '기타',
-      ]);
+      expect(_reading(tester), ['식비 하위 카테고리', '식비\n지출 · 하위 2개\n45,000원', '기타']);
       handle.dispose();
     });
   });

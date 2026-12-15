@@ -478,7 +478,6 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen> {
     final colors = context.colors;
     return [
       PList(
-        semanticLabel: c.displayName,
         children: [
           PListItem(
             prefix: PLogoTile(name: c.displayName),

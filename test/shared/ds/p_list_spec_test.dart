@@ -300,7 +300,6 @@ Widget _flatList(
 }) {
   final c = _colors(mode);
   return PList(
-    semanticLabel: '설정',
     children: [
       PListButtonItem(
         align: combo['align'] == 'top' ? PListAlign.top : PListAlign.center,
@@ -519,7 +518,6 @@ Widget _parentList(
   Widget tile(Color bg, Color fg, IconData icon) =>
       PListTile(background: bg, color: fg, child: Icon(icon));
   return PList(
-    semanticLabel: '지출 카테고리',
     children: [
       PListParentItem(
         prefix: tile(c.chartOrangeWeak, c.chartOrange, LucideIcons.utensils),
@@ -931,10 +929,7 @@ void _headerTests() {
               title: '카테고리별 예산',
               action: PTextButton(label: '전체 보기', onPressed: _noop),
             ),
-            const PList(
-              semanticLabel: '카테고리별 예산',
-              children: [PListItem(title: '식비')],
-            ),
+            const PList(children: [PListItem(title: '식비')]),
           ],
         ),
       ),
@@ -965,7 +960,6 @@ void _headerTests() {
               action: PTextButton(label: '전체 보기', onPressed: _noop),
             ),
             const PList(
-              semanticLabel: '카테고리별 예산',
               children: [PListItem(title: '식비', suffix: Text('240,000원'))],
             ),
           ],
@@ -992,7 +986,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           const PList(
-            semanticLabel: '계정 정보',
             children: [PListItem(title: '가입일', suffix: Text('2026년 3월 2일'))],
           ),
         ),
@@ -1034,7 +1027,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           const PList(
-            semanticLabel: '알림',
             children: [
               PListItem(
                 title: '결제 알림',
@@ -1075,7 +1067,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           PList(
-            semanticLabel: '설정',
             children: [
               PListButtonItem(
                 prefix: const Icon(LucideIcons.user),
@@ -1106,7 +1097,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           const PList(
-            semanticLabel: '설정',
             children: [PListButtonItem(title: '주간 리포트', onTap: null)],
           ),
         ),
@@ -1132,7 +1122,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           PList(
-            semanticLabel: '설정',
             children: [PListButtonItem(title: '계정', onTap: () => taps++)],
           ),
         ),
@@ -1150,7 +1139,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           PList(
-            semanticLabel: '설정',
             children: [
               PListButtonItem(
                 title: '기본 통화',
@@ -1198,7 +1186,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           PList(
-            semanticLabel: '거래',
             children: [
               PListButtonItem(
                 title: '카페 · 아메리카노',
@@ -1244,7 +1231,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           PList(
-            semanticLabel: '거래',
             children: [
               PListButtonItem(
                 title: '카페 · 아메리카노',
@@ -1293,7 +1279,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           PList(
-            semanticLabel: '도움말',
             children: [
               PListLinkItem(
                 title: '도움말',
@@ -1322,7 +1307,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           const PList(
-            semanticLabel: '구분선',
             children: [
               PListItem(title: '가입일'),
               PListDivider(),
@@ -1356,18 +1340,28 @@ void _kindTests() {
       semantics.dispose();
     });
 
-    testWidgets('목록 이름을 읽는다', (tester) async {
+    testWidgets('목록 노드는 이름 없이 줄만 읽는다 — 목록 제목은 머리말이 한 번 읽는다(QA 앱 238)', (
+      tester,
+    ) async {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(
         _host(
           Brightness.light,
-          const PList(
-            semanticLabel: '일반',
-            children: [PListItem(title: '계정')],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PListHeader(title: '일반'),
+              const PList(children: [PListItem(title: '계정')]),
+            ],
           ),
         ),
       );
-      expect(find.bySemanticsLabel('일반'), findsOneWidget);
+      final labels = tester.semantics
+          .simulatedAccessibilityTraversal()
+          .map((n) => n.label)
+          .where((l) => l.isNotEmpty)
+          .toList();
+      expect(labels, ['일반', '계정']);
       semantics.dispose();
     });
 
@@ -1378,7 +1372,6 @@ void _kindTests() {
         _host(
           Brightness.light,
           const PList(
-            semanticLabel: '거래',
             children: [
               PListItem(title: '무신사', detailChild: Text('쇼핑 · 10월 2일')),
             ],
@@ -1400,7 +1393,6 @@ Widget _pressRow({
   double itemRadius = PRounded.r2_5,
   Color? titleColor,
 }) => PList(
-  semanticLabel: '설정',
   itemRadius: itemRadius,
   children: [
     PListButtonItem(
@@ -1427,7 +1419,6 @@ void _pressTests() {
             // 좁은 폭에서는 앞 · 뒤 붙이개 없이 제목만 — 줄 높이가 기준 길이가 된다
             width < 100
                 ? const PList(
-                    semanticLabel: '설정',
                     children: [PListButtonItem(title: '가', onTap: _noop)],
                   )
                 : _pressRow(),
@@ -1701,7 +1692,6 @@ void _controlTests() {
       required bool checked,
       required ValueChanged<bool>? onChanged,
     }) => PList(
-      semanticLabel: '알림',
       children: [
         PListSwitchItem(
           prefix: const Icon(LucideIcons.bell),
@@ -2326,7 +2316,6 @@ Widget _food({
   bool withChildren = true,
   VoidCallback? onChild,
 }) => PList(
-  semanticLabel: '지출 카테고리',
   children: [
     PListParentItem(
       align: align,
@@ -2554,7 +2543,6 @@ void _parentTests() {
         _host(
           Brightness.light,
           PList(
-            semanticLabel: '지출 카테고리',
             children: [
               PListParentItem(
                 prefix: tile,
@@ -2776,14 +2764,11 @@ void _parentTests() {
         _host(Brightness.light, _food(defaultOpen: true)),
       );
       final labels = tester.semantics
-          .simulatedAccessibilityTraversal(
-            startNode: find.semantics.byLabel('지출 카테고리'),
-          )
+          .simulatedAccessibilityTraversal()
           .map((n) => n.label)
           .where((l) => l.isNotEmpty)
           .toList();
       expect(labels, [
-        '지출 카테고리',
         '식비 하위 카테고리',
         '식비\n지출 · 하위 2개',
         '외식\n지출',
@@ -2977,7 +2962,6 @@ void _worstTests() {
           Brightness.light,
           SingleChildScrollView(
             child: PList(
-              semanticLabel: '거래',
               children: [
                 PListButtonItem(
                   align: PListAlign.top,
@@ -3041,7 +3025,6 @@ void _worstTests() {
               _host(
                 Brightness.light,
                 PList(
-                  semanticLabel: '긴 값',
                   children: [
                     PListItem(
                       prefix: const Icon(LucideIcons.mail),
@@ -3080,7 +3063,6 @@ void _worstTests() {
           _host(
             Brightness.light,
             PList(
-              semanticLabel: '금액',
               children: [
                 PListItem(
                   prefix: const Icon(LucideIcons.wallet),
@@ -3119,7 +3101,6 @@ void _worstTests() {
         _host(
           Brightness.light,
           PList(
-            semanticLabel: '금액',
             children: [
               PListItem(
                 prefix: const Icon(LucideIcons.wallet),
@@ -3167,7 +3148,6 @@ void _worstTests() {
           _host(
             Brightness.light,
             PList(
-              semanticLabel: '값',
               children: [PListItem(title: '이메일', suffix: Text(value))],
             ),
             width: width,
@@ -3201,7 +3181,6 @@ void _worstTests() {
           _host(
             Brightness.light,
             const PList(
-              semanticLabel: '자산',
               children: [
                 PListItem(
                   title: '입출금 통장',
@@ -3241,7 +3220,6 @@ void _worstTests() {
           Brightness.light,
           const SingleChildScrollView(
             child: PList(
-              semanticLabel: '긴 낱말',
               children: [
                 PListItem(
                   title: '입출금 통장 이름이 아주 긴 경우',
@@ -3269,7 +3247,6 @@ void _worstTests() {
 
     testWidgets('접힌 하위 줄이 많은 부모는 줄 하나 — 펼치면 48 줄', (tester) async {
       Widget many(bool open) => PList(
-        semanticLabel: '카테고리',
         children: [
           PListParentItem(
             title: '식비',
@@ -3297,10 +3274,7 @@ void _worstTests() {
 
     testWidgets('빈 목록 · 줄이 하나인 목록도 그린다', (tester) async {
       await tester.pumpWidget(
-        _host(
-          Brightness.light,
-          const PList(semanticLabel: '빈 목록', children: []),
-        ),
+        _host(Brightness.light, const PList(children: [])),
       );
       expect(tester.getSize(find.byType(PList)).height, 0);
       await tester.pumpWidget(

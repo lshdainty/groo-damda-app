@@ -167,7 +167,6 @@ class ConstellationDetailSheet extends StatelessWidget {
               ),
             ),
           PList(
-            semanticLabel: name,
             children: [
               PListItem(
                 title: l.constDetailStarCountLabel,

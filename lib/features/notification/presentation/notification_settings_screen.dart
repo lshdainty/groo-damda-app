@@ -281,7 +281,6 @@ class _Content extends ConsumerWidget {
       children: [
         // 1) 푸시 알림 (맨 위 · 묶음 제목 없음)
         PList(
-          semanticLabel: l.notiPush,
           children: [
             _switchRow(
               context,
@@ -303,7 +302,6 @@ class _Content extends ConsumerWidget {
           topInset: 16,
         ),
         PList(
-          semanticLabel: l.notiKindTitle,
           children: [
             _switchRow(
               context,
@@ -404,7 +402,6 @@ class _Content extends ConsumerWidget {
           topInset: 16,
         ),
         PList(
-          semanticLabel: l.notiQuietTitle,
           children: [
             _switchRow(
               context,
@@ -460,7 +457,6 @@ class _Content extends ConsumerWidget {
           topInset: 16,
         ),
         PList(
-          semanticLabel: l.notiSoundTitle,
           children: [
             PListButtonItem(
               prefix: const Icon(LucideIcons.volume2),
@@ -511,7 +507,6 @@ class _Content extends ConsumerWidget {
           topInset: 16,
         ),
         PList(
-          semanticLabel: l.notiEmailTitle,
           children: [
             _switchRow(
               context,

@@ -413,7 +413,6 @@ class _DutchStepFlowState extends ConsumerState<DutchStepFlow> {
             ),
           ),
         PList(
-          semanticLabel: l.dutchStartTitle,
           children: [
             PListItem(
               key: const ValueKey('dutch-source'),
@@ -502,7 +501,6 @@ class _DutchStepFlowState extends ConsumerState<DutchStepFlow> {
           ),
         ),
         PList(
-          semanticLabel: l.dutchSharesHeader,
           children: [
             for (var i = 0; i < list.length; i++)
               _shareRow(l, list[i], i, shares, meName, masked),

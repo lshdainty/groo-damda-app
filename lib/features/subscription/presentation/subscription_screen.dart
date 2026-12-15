@@ -378,7 +378,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   ),
                   PList(
                     key: const ValueKey('subscription-features'),
-                    semanticLabel: l.subFeatureCompare,
                     children: [
                       for (final f in _featuresOf(l))
                         PListItem(

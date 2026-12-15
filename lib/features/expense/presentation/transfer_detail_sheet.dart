@@ -359,7 +359,6 @@ class _TransferDetailState extends ConsumerState<_TransferDetail> {
           key: const ValueKey('transfer-detail-accounts'),
           padding: EdgeInsets.zero,
           child: PList(
-            semanticLabel: '${l.transferFromLabel} · ${l.transferToLabel}',
             children: [
               _accountRow(
                 name: tr.fromAssetName,
@@ -375,7 +374,6 @@ class _TransferDetailState extends ConsumerState<_TransferDetail> {
           ),
         ),
         TxKvList(
-          semanticLabel: l.transferDetailTitle,
           rows: [
             // 통화가 다른 두 계좌 사이 — 받는 쪽이 그 통화로 받은 금액(서버 toAmount)
             if (tr.toAmount != null)

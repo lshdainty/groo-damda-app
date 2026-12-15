@@ -102,7 +102,6 @@ class AssistantHistoryView extends ConsumerWidget {
           )
         else
           PList(
-            semanticLabel: l.assistantChatHistory,
             children: [
               for (final item in h.items)
                 PSwipeActions(

@@ -251,10 +251,7 @@ class _DetailSheetState extends ConsumerState<_DetailSheet> {
                 description: l.dutchRequestSoon,
               ),
             ),
-          PList(
-            semanticLabel: l.dutchParticipant,
-            children: [for (final p in d.participants) row(p)],
-          ),
+          PList(children: [for (final p in d.participants) row(p)]),
         ],
       ),
       // 완료 = [삭제] 하나(받을 것이 없다) · 왼쪽 글자만큼. 진행 중 = 왼쪽 [삭제] 글자만큼 + 남은 폭 [모두 받음] — 큰 글자로

@@ -219,9 +219,8 @@ Widget txKvValue(BuildContext context, String value, {Color? color}) {
 
 /// 키-값 목록 — 줄 사이 선 없음.
 class TxKvList extends StatelessWidget {
-  const TxKvList({super.key, required this.rows, this.semanticLabel});
+  const TxKvList({super.key, required this.rows});
   final List<TxKvRow> rows;
-  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -233,7 +232,7 @@ class TxKvList extends StatelessWidget {
     return Padding(
       key: const ValueKey('tx-detail-kv'),
       padding: const EdgeInsets.only(top: PSpacing.x1),
-      child: PList(semanticLabel: semanticLabel, children: shown),
+      child: PList(children: shown),
     );
   }
 }
@@ -301,7 +300,6 @@ class TxMoreSection extends StatelessWidget {
       children: [
         TxSectionHeader(title: l.expDetailMore),
         PList(
-          semanticLabel: l.expDetailMore,
           children: [
             for (final r in rows)
               PListButtonItem(
@@ -411,10 +409,7 @@ class TxSplitSection extends StatelessWidget {
             ),
           ),
         ),
-        PList(
-          semanticLabel: l.expSplitHeader(splits.length),
-          children: [for (final s in splits) _splitRow(context, s)],
-        ),
+        PList(children: [for (final s in splits) _splitRow(context, s)]),
       ],
     );
   }

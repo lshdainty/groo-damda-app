@@ -73,10 +73,7 @@ class _CalendarFilterSheet extends ConsumerWidget {
         children: [
           PListHeader(title: l.calMyCalendars),
           if (calendars.isEmpty)
-            PList(
-              semanticLabel: l.calMyCalendars,
-              children: [PListItem(title: l.calNoCalendars)],
-            )
+            PList(children: [PListItem(title: l.calNoCalendars)])
           else
             PListCheckGroup(
               semanticLabel: l.calMyCalendars,
