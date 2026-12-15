@@ -361,6 +361,8 @@ void main() {
   _nameRefGroup(en);
   _oneNameGroup(en);
   _abbrevGroup(en);
+  _unusedAbbrevGroup(en);
+  _weekdayInsightGroup(en);
 }
 
 // 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 값 전체가 이름표인
@@ -591,5 +593,84 @@ void _abbrevGroup(Map<String, String> en) {
       expect(en['tradeHeldSummary'], 'Holding {qty} · Avg. {avg}');
       expect(en['dateMinutesAgo'], '{n} min ago');
     });
+  });
+}
+
+/// 쓰지 않는 줄임말 — groo-design Writing(스펙: 줄임말을 쓰지 않음). 마침표를 찍어도 안 되고 낱말을 다 쓴다
+/// (qty → quantity). 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의 UNUSED_ABBREVIATIONS)도 이 목록을
+/// 글자 그대로 둔다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다. 날짜 꼴(요일 Mon · Mo, 달 Jun 2026 · Sep 30)과
+/// 단위(/ mo · / yr · {months}-mo)는 줄임말 검사 대상이 아니다 — 두 검사기 모두 넘긴다.
+const _unusedAbbreviations = ['qty'];
+
+final _unusedAbbrevRe = RegExp(
+  '\\b(${_unusedAbbreviations.join('|')})\\b',
+  caseSensitive: false,
+);
+
+/// 값 안에서 쓴, 쓰지 않는 줄임말 — {자리} 이름({qty})은 화면 글이 아니라 보지 않는다
+List<String> unusedAbbrevs(String value) {
+  final v = value.replaceAll(RegExp(r'\{\w+\}'), '0');
+  return [for (final m in _unusedAbbrevRe.allMatches(v)) m[1]!];
+}
+
+void _unusedAbbrevGroup(Map<String, String> en) {
+  group('쓰지 않는 줄임말은 낱말을 다 쓴다', () {
+    test('영어 값에 qty 가 없다', () {
+      expect([
+        for (final e in en.entries)
+          if (unusedAbbrevs(e.value).isNotEmpty) '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test('검사기가 qty 를 잡고 자리 이름 · quantity 는 넘긴다', () {
+      expect(unusedAbbrevs('Price {price} × qty'), ['qty']);
+      expect(unusedAbbrevs('Price {price} × qty.'), ['qty']);
+      expect(unusedAbbrevs('Qty'), ['Qty']);
+      expect(unusedAbbrevs('Price {price} × quantity'), isEmpty);
+      expect(unusedAbbrevs('Holding {qty} · Avg. {avg}'), isEmpty);
+      expect(
+        unusedAbbrevs('{count, plural, =1{{qty} share} other{{qty} shares}}'),
+        isEmpty,
+      );
+    });
+
+    test('날짜 꼴 · 단위는 두 검사기 모두 넘긴다', () {
+      for (final v in [
+        'Mon',
+        'Mo',
+        'Mon · Tue · Sun',
+        'Jun 2026',
+        'Sep 30',
+        '₩9,900 / mo',
+        '₩99,000 / yr',
+        '{months}-mo',
+      ]) {
+        expect(missingAbbrevPeriods(v), isEmpty, reason: v);
+        expect(unusedAbbrevs(v), isEmpty, reason: v);
+      }
+    });
+
+    test('연동 종목 보조 줄 — quantity 를 다 쓴 그대로', () {
+      expect(en['assetHoldingLinkedSub'], 'Price {price} × quantity');
+    });
+  });
+}
+
+/// 통계 비교의 요일 문장 — 웹 · 앱 같은 꼴(groo-design 규칙 ①). 웹 시험(groo-damda-front
+/// tests/en-screen-names.test.ts 의 WEEKDAY_INSIGHT)이 이 값을 자리 이름만 웹 관례({{dow}} · {{amt}} · {{prev}})로 바꿔
+/// 고정 목록으로 둔다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+const _weekdayInsight = {
+  'statsWeekdayInsightDown': '{day} spending dropped by {amount} vs. {prev}.',
+  'statsWeekdayInsightUp': '{day} spending rose by {amount} vs. {prev}.',
+  'statsWeekdayInsightSame': 'Similar to {prev}.',
+};
+
+void _weekdayInsightGroup(Map<String, String> en) {
+  group('통계 비교 요일 문장은 웹 · 앱 같은 꼴', () {
+    for (final e in _weekdayInsight.entries) {
+      test('${e.key} = ${e.value}', () {
+        expect(en[e.key], e.value);
+      });
+    }
   });
 }
