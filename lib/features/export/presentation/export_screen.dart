@@ -73,6 +73,12 @@ String _typeLabel(AppLocalizations l, String name) => switch (name) {
   _ => l.exportTypeTodo,
 };
 
+/// 서버 미리보기 표의 type(slug) → 종류 이름 — 체크 목록과 같은 이름.
+String _typeLabelOfSlug(AppLocalizations l, String slug) => _typeLabel(
+  l,
+  _types.firstWhere((t) => t.slug == slug, orElse: () => _types.last).name,
+);
+
 String _formatDesc(AppLocalizations l, String value) => switch (value) {
   'EXCEL' => l.exportFormatExcelDesc,
   'JSON' => l.exportFormatJsonDesc,
@@ -733,10 +739,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   // ── 미리보기 — 폰이라 표가 아니라 List 줄(table.md "폰이라 List 줄로") ──
 
-  /// 금액 열 — 머리 이름이 금액인 열(R13 줄 금액으로 뒤에 둔다). 없으면 -1.
-  int _amountColumn(List<String> headers) => headers.indexWhere(
-    (h) => h.contains('금액') || h.toLowerCase().contains('amount'),
-  );
+  /// 금액 열 — 열 키가 amount 인 열(R13 줄 금액으로 뒤에 둔다). 없으면 -1.
+  int _amountColumn(List<String> columns) => columns.indexOf('amount');
 
   Widget _previewBody(AppLocalizations l) {
     final c = context.colors;
@@ -747,13 +751,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           ? tables.first
           : const ExportPreviewTable(
               type: '',
-              displayName: '',
-              headers: [],
+              columns: [],
               rows: [],
               totalCount: 0,
             ),
     );
-    final amountAt = _amountColumn(active.headers);
+    final amountAt = _amountColumn(active.columns);
     // 합계 = 고른 종류의 건수 합(빈 종류는 0) — 미리보기 표 건수가 아니다. 웹과 같은 셈
     final total = _selected.fold<int>(
       0,
@@ -774,7 +777,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             onChanged: (v) => setState(() => _previewTab = v),
             items: [
               for (final tb in tables)
-                PTab(value: tb.type, label: tb.displayName),
+                PTab(value: tb.type, label: _typeLabelOfSlug(l, tb.type)),
             ],
           ),
         if (active.rows.isEmpty)

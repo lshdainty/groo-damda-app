@@ -10,45 +10,37 @@ import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/dio_provider.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
 
-/// 종별 건수 (체크박스 배지).
+/// 종별 건수 (체크박스 배지). type 은 slug(expense …) — 이름은 화면이 번역한다.
 class ExportTypeCount {
-  const ExportTypeCount({
-    required this.type,
-    required this.displayName,
-    required this.count,
-  });
+  const ExportTypeCount({required this.type, required this.count});
   final String type;
-  final String displayName;
   final int count;
 
   factory ExportTypeCount.fromJson(Map<String, dynamic> json) =>
       ExportTypeCount(
         type: json['type'] as String? ?? '',
-        displayName: json['displayName'] as String? ?? '',
         count: (json['count'] as num?)?.toInt() ?? 0,
       );
 }
 
-/// 종별 미리보기 표 (상위 N행).
+/// 종별 미리보기 표 (상위 N행). 서버는 화면 글을 주지 않는다 —
+/// 탭 이름은 [type](slug), 열은 [columns](열 키 — 행 셀과 같은 순서)로 화면이 정한다.
 class ExportPreviewTable {
   const ExportPreviewTable({
     required this.type,
-    required this.displayName,
-    required this.headers,
+    required this.columns,
     required this.rows,
     required this.totalCount,
   });
   final String type;
-  final String displayName;
-  final List<String> headers;
+  final List<String> columns;
   final List<List<String>> rows;
   final int totalCount;
 
   factory ExportPreviewTable.fromJson(Map<String, dynamic> json) =>
       ExportPreviewTable(
         type: json['type'] as String? ?? '',
-        displayName: json['displayName'] as String? ?? '',
-        headers: ((json['headers'] as List?) ?? [])
+        columns: ((json['columns'] as List?) ?? [])
             .map((e) => e.toString())
             .toList(),
         rows: ((json['rows'] as List?) ?? [])
