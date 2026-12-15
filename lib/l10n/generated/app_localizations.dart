@@ -2077,6 +2077,12 @@ abstract class AppLocalizations {
   /// **'{n}주'**
   String assetSharesCount(String n, num count);
 
+  /// No description provided for @assetUnitsCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}개'**
+  String assetUnitsCount(String n, num count);
+
   /// No description provided for @assetUnlink.
   ///
   /// In ko, this message translates to:

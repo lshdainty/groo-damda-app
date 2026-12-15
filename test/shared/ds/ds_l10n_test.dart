@@ -41,7 +41,7 @@ void main() {
     final icon = PIconPickerTexts.of(c);
     expect(icon.title, 'Icon');
     expect(icon.emptyTitle('uni'), "No icons for 'uni'");
-    expect(icon.countLabel(2), '2 results');
+    expect(icon.countLabel(2), '2\u00A0results');
     final date = PDatePickerLabels.of(c);
     expect(date.root, 'Select date');
     // 영어 요일 줄은 두 글자 · 칸에 들지 않으면 한 글자(date-picker.md ⓔ Weekday, groo-design #250)

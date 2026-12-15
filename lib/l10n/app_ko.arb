@@ -617,6 +617,17 @@
       }
     }
   },
+  "assetUnitsCount": "{n}개",
+  "@assetUnitsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "assetUnlink": "연결 해제",
   "stockSecurityTypeIndex": "지수",
   "stockSecurityTypeWarrant": "워런트",

@@ -1227,9 +1227,15 @@ class _HoldingRow extends ConsumerWidget {
     // {g 당 원화} 연동" / manual: 수량을 적어 뒀으면 "{qty}{단위} · 직접 입력", 없으면 "직접 입력".
     final qty = formatHoldingQty(h.quantity, h.holdingType);
     final isStock = h.holdingType == AssetHoldingType.stock;
-    final qtyWithUnit = isStock
-        ? l.assetSharesCount(qty, h.quantityValue)
-        : l.assetHoldingQtyUnit(qty, holdingUnitLabel(l, h.holdingType));
+    final qtyWithUnit = switch (h.holdingType) {
+      AssetHoldingType.stock => l.assetSharesCount(qty, h.quantityValue),
+      // 코인은 수에 맞춰 "1 unit" · "0.5 units"(웹 holdingQtyText 와 같은 복수형)
+      AssetHoldingType.crypto => l.assetUnitsCount(qty, h.quantityValue),
+      AssetHoldingType.gold => l.assetHoldingQtyUnit(
+        qty,
+        holdingUnitLabel(l, h.holdingType),
+      ),
+    };
     final String sub;
     if (h.linked) {
       sub = rawPrice == null
