@@ -449,7 +449,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
   }
 
   /// 코인은 검색 대상이 아니다(토스·마스터 모두 미제공) — 빈 행으로만 담는다. 금은 [_openGoldSheet] 가 상품을 고르게 한다.
-  /// 기관이 보유 유형을 정한다 — 증권사에서 코인을, 금거래소에서 주식을 담을 일은 없다.
+  /// 기관이 보유 유형을 정한다 — 증권사에서 코인을, 금거래소에서 주식을 담을 일은 없다(증권사의 금은 [_manualAddTypes]).
   /// 모르는 기관(구버전 데이터·직접 입력)이면 종전대로 셋 다 열어 둔다.
   String? get _brandHoldingType {
     for (final e in bankEntries) {
@@ -481,6 +481,9 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     }
   }
 
+  /// 종목 추가 옆에 두는 유형 단추(금 · 코인). 상품거래소 = 금, 코인거래소 = 코인, 기관 없음 = 금 · 코인.
+  /// 증권사도 금은 연다 — KRX 금시장은 증권사 계좌(주식 앱)에서 사는 상품이다. 코인은 증권사에서 담지 않는다.
+  /// 이 단추는 [_manualHoldingType](검색 시트 "직접 추가" 줄의 유형 — 증권사면 늘 주식)과 따로다.
   List<AssetHoldingType> get _manualAddTypes {
     switch (_brandHoldingType) {
       case 'GOLD':
@@ -488,7 +491,7 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
       case 'CRYPTO':
         return const [AssetHoldingType.crypto];
       case 'STOCK':
-        return const [];
+        return const [AssetHoldingType.gold];
       default:
         return const [AssetHoldingType.gold, AssetHoldingType.crypto];
     }
@@ -1014,7 +1017,7 @@ class _HoldingsEditor extends StatelessWidget {
         children: [
           // 종목 추가 — 주식은 검색 시트, 금은 금현물 상품 · 직접 입력을 고르는 시트, 코인은 검색 대상이 아니라 직접 추가로만
           // 담는다(토스 · 마스터 모두 미제공).
-          // 기관이 유형을 정하므로 증권사면 금 · 코인 단추가 없다.
+          // 기관이 유형을 정한다 — 증권사면 종목 · 금(KRX 금시장은 증권사 계좌에서 산다), 코인 단추는 없다.
           if (allowStock || manualAddTypes.isNotEmpty || showFxAdd)
             Wrap(
               spacing: PSpacing.x2,

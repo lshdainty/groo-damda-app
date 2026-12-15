@@ -21,7 +21,9 @@ import 'package:groo_damda_app/features/subscription/application/subscription_pr
 import 'package:groo_damda_app/features/subscription/data/subscription_repository.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
+import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/select_box/p_select_box.dart';
 import 'package:groo_damda_app/shared/ds/switch/p_switch.dart';
 
@@ -105,6 +107,9 @@ Future<void> _host(
         myFeaturesProvider.overrideWith((ref) async => MyFeatures.empty),
         stockSearchProvider.overrideWith(
           (ref, q) async => const <StockMasterItem>[],
+        ),
+        goldProductsProvider.overrideWith(
+          (ref) async => const <StockMasterItem>[],
         ),
       ],
       child: MaterialApp(
@@ -448,11 +453,52 @@ void main() {
       expect(fieldWithLabel(l.assetHoldingsTotalLabel), findsNothing);
     });
 
-    testWidgets('금 · 코인 추가 단추는 증권사가 아닐 때만 — 증권사면 종목 추가만', (tester) async {
+    testWidgets('증권사면 종목 · 금 추가 단추 — 코인 단추는 없다(KRX 금시장은 증권사 계좌에서 산다)', (
+      tester,
+    ) async {
       await _host(tester, (c) => showAssetKindForm(c, AssetKind.investment));
-      // 첫 기관(증권사)이 기본이라 금 · 코인 단추가 없다
-      expect(buttonLabeled(l.assetHoldingAddGold), findsNothing);
+      // 첫 기관(증권사)이 기본이다
       expect(buttonLabeled(l.assetAddStock), findsOneWidget);
+      expect(buttonLabeled(l.assetHoldingAddGold), findsOneWidget);
+      expect(buttonLabeled(l.assetHoldingAddCrypto), findsNothing);
+    });
+
+    testWidgets('증권사에서 금 단추는 금 상품 시트를 열고, 검색의 직접 추가 줄은 그대로 주식이다', (
+      tester,
+    ) async {
+      await _host(tester, (c) => showAssetKindForm(c, AssetKind.investment));
+
+      // 금 추가 → 금 상품 시트(제목 "금 추가") → 직접 입력 → 금 묶음의 줄
+      await tester.tap(buttonLabeled(l.assetHoldingAddGold));
+      await tester.pumpAndSettle();
+      expect(_title(tester), l.assetHoldingAddGold);
+      await tester.tap(find.byKey(const ValueKey('gold-add-manual')));
+      await tester.pumpAndSettle();
+
+      // 종목 추가 → 검색 → 직접 추가 줄 — 금이 이미 담겨 있어도 증권사면 주식 줄이다
+      await tester.tap(buttonLabeled(l.assetAddStock));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '가나 전자');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(findPlain(l.assetHoldingAddManual('가나 전자')));
+      await tester.pumpAndSettle();
+
+      final headers = [
+        for (final h in tester.widgetList<PListHeader>(
+          find.byType(PListHeader),
+        ))
+          h.title,
+      ];
+      expect(headers, [l.assetHoldingTypeStock, l.assetHoldingTypeGold]);
+      // 수량 칸 단위 — 주식 줄은 "주", 금 줄은 "g"
+      final units = [
+        for (final i in tester.widgetList<PInput>(
+          pInputOf(l.assetHoldingQuantity),
+        ))
+          i.suffixText,
+      ];
+      expect(units, [l.assetSharesUnit, l.assetHoldingUnitGram]);
     });
   });
 
