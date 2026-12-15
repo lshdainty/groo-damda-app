@@ -27,6 +27,7 @@ import 'package:groo_damda_app/features/saving_goal/domain/saving_goal.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/progress/p_progress.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
@@ -419,8 +420,20 @@ void main() {
 
     testWidgets('가림 꺼짐 — 등락 줄이 보이고 값은 % (±금액)', (tester) async {
       await _pump(tester, valuation: val);
+      // 값은 % 만, 변화액은 amount 로 넘겨 값 뒤 괄호로 보이고 낭독은 문장 끝에 한 번("…늘었어요(+12,345원)")
       expect(deltaValue(tester), contains('%'));
-      expect(deltaValue(tester), contains('12,345원'));
+      final d = tester.widget<PDelta>(
+        find.byKey(const ValueKey('asset-delta-7')),
+      );
+      expect(d.amountShown, isTrue);
+      expect(d.amount, contains('12,345원'));
+      final shown = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('asset-delta-7')),
+          matching: find.byKey(const ValueKey('delta-value')),
+        ),
+      );
+      expect(withoutJoiners(shown.data!), contains('12,345원)'));
     });
 
     testWidgets('투자 카드 가림 — 줄은 두고 값만 ••••', (tester) async {
