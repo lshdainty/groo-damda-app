@@ -1014,9 +1014,9 @@ void _periodRateGroup(Map<String, String> en) {
     test('할부 값 · 하루 평균은 묶은 꼴이다', () {
       expect(
         en['txfInstallmentValue'],
-        '{months} months · About {amount} a month',
+        '{months}\u00A0months · About {amount} a\u00A0month',
       );
-      expect(en['dashDailyAvg'], 'You spent {amount} a day on average.');
+      expect(en['dashDailyAvg'], 'You spent {amount} a\u00A0day on average.');
     });
 
     test('검사기가 수 뒤 기간 단위 구만 잡고 묶은 꼴 · 수 아닌 자리는 넘긴다', () {
@@ -1027,7 +1027,7 @@ void _periodRateGroup(Map<String, String> en) {
       expect(spacedPeriodRates('₩1,000 per year'), ['0 per year']);
       expect(spacedPeriodRates('2 an hour'), ['2 an hour']);
       for (final v in [
-        'About {amount} a month',
+        'About {amount} a\u00A0month',
         'You can pick a day from the transaction day',
         'tap a day to jump to it',
         'Day {day} each month',
