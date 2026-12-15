@@ -3324,7 +3324,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expInterestSplit(String principal, String interest) {
-    return 'Principal $principal · interest $interest';
+    return 'Principal $principal · Interest $interest';
   }
 
   @override
@@ -5597,7 +5597,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subYearlyPerMonth(String amount, int pct) {
-    return '≈ $amount/mo · save $pct%';
+    return '≈ $amount/mo · Save $pct%';
   }
 
   @override
@@ -5686,7 +5686,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subBrokerStatusConnectedAt(String date) {
-    return 'Connected · checked $date';
+    return 'Connected · Checked $date';
   }
 
   @override
@@ -5957,7 +5957,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String constHeroGuardInfo(int count) {
-    return 'Guard $count · high +3 · medium +2 · low +1';
+    return 'Guard $count · High +3 · Medium +2 · Low +1';
   }
 
   @override
@@ -6370,7 +6370,19 @@ class AppLocalizationsEn extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return 'Top $rowsString rows · $types selected types, about $totalString in total';
+    String _temp0 = intl.Intl.pluralLogic(
+      rows,
+      locale: localeName,
+      other: '$rowsString rows',
+      one: '$rowsString row',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      types,
+      locale: localeName,
+      other: '$types selected types',
+      one: '$types selected type',
+    );
+    return 'Top $_temp0 · $_temp1, about $totalString in total';
   }
 
   @override
@@ -9154,7 +9166,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expRefundDateToday(String date) {
-    return '$date · today';
+    return '$date · Today';
   }
 
   @override
@@ -9284,7 +9296,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String txfSplitMismatchBody(String total, String sum, String diffText) {
-    return 'New total $total · split total $sum — $diffText';
+    return 'New total $total · Split total $sum — $diffText';
   }
 
   @override
@@ -9401,7 +9413,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expSplitItemHelp(String rest, String total) {
-    return 'Other items $rest · total $total';
+    return 'Other items $rest · Total $total';
   }
 
   @override
@@ -9423,12 +9435,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expSplitReconcileShort(String sum, String total, String diff) {
-    return 'Split total $sum · new total $total — $diff short.';
+    return 'Split total $sum · New total $total — $diff short.';
   }
 
   @override
   String expSplitReconcileOver(String sum, String total, String diff) {
-    return 'Split total $sum · new total $total — $diff over.';
+    return 'Split total $sum · New total $total — $diff over.';
   }
 
   @override

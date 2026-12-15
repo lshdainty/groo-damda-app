@@ -1894,7 +1894,7 @@
   "expAccountCard": "Account/Card",
   "expInterest": "Interest",
   "expInterestHint": "The interest portion — debt decreases only by the rest",
-  "expInterestSplit": "Principal {principal} · interest {interest}",
+  "expInterestSplit": "Principal {principal} · Interest {interest}",
   "@expInterestSplit": {
     "placeholders": {
       "principal": {
@@ -2951,7 +2951,7 @@
       }
     }
   },
-  "subYearlyPerMonth": "≈ {amount}/mo · save {pct}%",
+  "subYearlyPerMonth": "≈ {amount}/mo · Save {pct}%",
   "@subYearlyPerMonth": {
     "placeholders": {
       "amount": {
@@ -3015,7 +3015,7 @@
     }
   },
   "subConnected": "Connected",
-  "subBrokerStatusConnectedAt": "Connected · checked {date}",
+  "subBrokerStatusConnectedAt": "Connected · Checked {date}",
   "@subBrokerStatusConnectedAt": {
     "placeholders": {
       "date": {
@@ -3212,7 +3212,7 @@
       }
     }
   },
-  "constHeroGuardInfo": "Guard {count} · high +3 · medium +2 · low +1",
+  "constHeroGuardInfo": "Guard {count} · High +3 · Medium +2 · Low +1",
   "@constHeroGuardInfo": {
     "placeholders": {
       "count": {
@@ -3372,7 +3372,7 @@
   "withdrawCodeHint": "If you do not see it, check your spam folder.",
   "withdrawPasswordWrong": "The password is wrong. Please check it again.",
   "withdrawLoadFailedDescription": "Please try again in a moment.",
-  "exportPreviewFooter": "Top {rows} rows · {types} selected types, about {total} in total",
+  "exportPreviewFooter": "Top {rows, plural, =1{{rows} row} other{{rows} rows}} · {types, plural, =1{{types} selected type} other{{types} selected types}}, about {total} in total",
   "@exportPreviewFooter": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}, "types": {"type": "int"}, "total": {"type": "int", "format": "decimalPattern"}}},
   "exportPreviewEmptyTitle": "Nothing to preview",
   "importCreatedCatTitle": "{count, plural, =1{1 category created} other{{count} categories created}}",
@@ -4530,7 +4530,7 @@
   "expSplitLoadFailed": "Couldn't load the split items",
   "expSplitLoadFailedDesc": "Please try again in a moment.",
   "txHistoryLoadFailed": "Couldn't load the previous transactions info",
-  "expRefundDateToday": "{date} · today",
+  "expRefundDateToday": "{date} · Today",
   "@expRefundDateToday": {
     "placeholders": {
       "date": {
@@ -4645,7 +4645,7 @@
     }
   },
   "txfSplitMismatchTitle": "The split items don't match the amount",
-  "txfSplitMismatchBody": "New total {total} · split total {sum} — {diffText}",
+  "txfSplitMismatchBody": "New total {total} · Split total {sum} — {diffText}",
   "@txfSplitMismatchBody": {
     "placeholders": {
       "total": {
@@ -4714,7 +4714,7 @@
   "expSplitDropItem": "Remove this item",
   "expSplitItemName": "Name",
   "expSplitItemNamePh": "Item name",
-  "expSplitItemHelp": "Other items {rest} · total {total}",
+  "expSplitItemHelp": "Other items {rest} · Total {total}",
   "@expSplitItemHelp": {"placeholders": {"rest": {"type": "String"}, "total": {"type": "String"}}},
   "expSplitRemaining": "Remaining",
   "expSplitShortBy": "{amount} short",
@@ -4722,9 +4722,9 @@
   "expSplitOverBy": "{amount} over",
   "@expSplitOverBy": {"placeholders": {"amount": {"type": "String"}}},
   "expSplitReconcileTitle": "The total changed, so the split needs to match",
-  "expSplitReconcileShort": "Split total {sum} · new total {total} — {diff} short.",
+  "expSplitReconcileShort": "Split total {sum} · New total {total} — {diff} short.",
   "@expSplitReconcileShort": {"placeholders": {"sum": {"type": "String"}, "total": {"type": "String"}, "diff": {"type": "String"}}},
-  "expSplitReconcileOver": "Split total {sum} · new total {total} — {diff} over.",
+  "expSplitReconcileOver": "Split total {sum} · New total {total} — {diff} over.",
   "@expSplitReconcileOver": {"placeholders": {"sum": {"type": "String"}, "total": {"type": "String"}, "diff": {"type": "String"}}},
   "expSplitActProportional": "Proportional",
   "expSplitActLargest": "Apply to largest",
