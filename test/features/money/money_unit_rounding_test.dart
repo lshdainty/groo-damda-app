@@ -16,6 +16,9 @@ import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
+/// 부호 뒤 잇는 글자(U+2060) — 부호와 통화 기호(₩ · $) 사이에서 줄이 꺾이지 않게 공용 포매터가 넣는다(sign_joiner_test).
+final _wj = String.fromCharCode(0x2060);
+
 void main() {
   tearDown(() => Intl.defaultLocale = null);
 
@@ -26,7 +29,7 @@ void main() {
       expect(krwWithUnit(-1000), '−1,000원');
       Intl.defaultLocale = 'en';
       expect(krwWithUnit(1548), '₩1,548');
-      expect(krwWithUnit(-1000), '−₩1,000');
+      expect(krwWithUnit(-1000), '−$_wj₩1,000');
     });
 
     test('ARB — 글이 금액 단위를 들지 않는다(ko "{금액}원" · "원 썼어요" · en "₩{금액}" 이 0)', () {

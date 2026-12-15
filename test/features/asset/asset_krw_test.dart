@@ -55,6 +55,9 @@ Asset _acc(int rowId, String currency, double rate) => Asset(
   exchangeRate: rate,
 );
 
+/// 부호 뒤 잇는 글자(U+2060) — 부호와 통화 기호(₩ · $) 사이에서 줄이 꺾이지 않게 공용 포매터가 넣는다(sign_joiner_test).
+final _wj = String.fromCharCode(0x2060);
+
 void main() {
   group('① 외화 투자 1건 — 줄 금액은 서버 식과 같은 값', () {
     test('서버 balanceInKrw 를 그대로 읽는다: 10,130,000 (13,000,130,000 이 아니다)', () {
@@ -196,7 +199,7 @@ void main() {
       expect(formatAssetAmount(897, 'EUR', 'ko'), '€897');
     });
     test('음수는 기호 앞 U+2212', () {
-      expect(formatAssetAmount(-900, 'USD', 'ko'), '−\$900');
+      expect(formatAssetAmount(-900, 'USD', 'ko'), '−$_wj\$900');
     });
     test('시세 · 단가는 지금 규칙(formatOriginalAmount) 그대로 — 소수 둘째 자리', () {
       expect(formatOriginalAmount(100, 'USD', 'en'), r'$100.00');

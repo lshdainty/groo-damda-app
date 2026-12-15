@@ -364,6 +364,7 @@ void main() {
   _oneNameGroup(en);
   _abbrevGroup(en);
   _unusedAbbrevGroup(en);
+  _qtyUnitAbbrevGroup(en);
   _weekdayInsightGroup(en);
   _categoryDeltaHeadGroup(en);
   _netWorthGroup(en);
@@ -738,5 +739,61 @@ void _vsLastMonthGroup(Map<String, String> en) {
         expect(en[k], _vsLastMonth);
       });
     }
+  });
+}
+
+/// 수량 단위 줄임말 — 주식 수량 "20sh" · "5sh" 는 줄임말이다(스펙은 줄임말을 쓰지 않고, sh 는 단위 기호 min · hr · K 에도 들지 않는다).
+/// "20 shares" · "1 share" 로 다 쓴다. 단위 값은 숫자 뒤에 붙는 글이라 값 "sh" 하나만 있어도 잡는다 — 숫자 · 띄어쓰기 · 자리({n}) 뒤나
+/// 값 맨 앞의 "sh" 낱말만 보고, 낱말 속 "sh"(Cash · Refresh · Fish)는 넘긴다. 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의
+/// QTY_UNIT_ABBREVIATIONS)도 같은 목록 · 같은 꼴이다.
+const _qtyUnitAbbreviations = ['sh'];
+
+final _qtyUnitAbbrevRe = RegExp(
+  '(?<![A-Za-z])(${_qtyUnitAbbreviations.join('|')})\\b',
+  caseSensitive: false,
+);
+
+/// 값 안에서 쓴 수량 단위 줄임말 — {자리} 는 숫자 0 으로 보고 잰다("{n}sh" → "0sh")
+List<String> qtyUnitAbbrevs(String value) {
+  final v = value.replaceAll(RegExp(r'\{\w+\}'), '0');
+  return [for (final m in _qtyUnitAbbrevRe.allMatches(v)) m[1]!];
+}
+
+void _qtyUnitAbbrevGroup(Map<String, String> en) {
+  group('수량 단위는 줄이지 않는다 — 20 shares', () {
+    test('영어 값에 수량 줄임말 sh 가 없다', () {
+      expect([
+        for (final e in en.entries)
+          if (qtyUnitAbbrevs(e.value).isNotEmpty) '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test('검사기가 숫자 뒤 · 홀로 선 sh 를 잡고 낱말 속 sh 는 넘긴다', () {
+      expect(qtyUnitAbbrevs('sh'), ['sh']);
+      expect(qtyUnitAbbrevs('20sh'), ['sh']);
+      expect(qtyUnitAbbrevs('{n}sh'), ['sh']);
+      expect(qtyUnitAbbrevs('{qty} sh · live at {price}'), ['sh']);
+      for (final v in [
+        'Cash',
+        'Brokerage cash',
+        'Refresh',
+        'Fish',
+        'Push notifications',
+        '{count, plural, =1{{n} share} other{{n} shares}}',
+        '1 share',
+        'Shares',
+      ]) {
+        expect(qtyUnitAbbrevs(v), isEmpty, reason: v);
+      }
+    });
+
+    test('주식 수량 · 단위는 낱말을 다 쓴다', () {
+      expect(
+        en['assetSharesCount'],
+        '{count, plural, =1{{n} share} other{{n} shares}}',
+      );
+      expect(en['assetSharesUnit'], 'shares');
+      expect(en['dutchShareUnit'], 'share');
+    });
   });
 }

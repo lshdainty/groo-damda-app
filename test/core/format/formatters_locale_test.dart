@@ -11,6 +11,9 @@ import 'package:groo_damda_app/core/format/krw.dart';
 /// en 그룹은 새 포맷(₩ 접두 · compact · DateFormat 스켈레톤)을 검증한다.
 ///
 /// 포맷터는 `Intl.defaultLocale` 로 로케일을 판정하므로 그룹별로 세팅한다.
+/// 부호 뒤 잇는 글자(U+2060) — 부호와 통화 기호(₩ · $) 사이에서 줄이 꺾이지 않게 공용 포매터가 넣는다(sign_joiner_test).
+final _wj = String.fromCharCode(0x2060);
+
 void main() {
   // 요일 배열은 date.dart 의 private `_dows` 와 동일 — ko dow 기대값 산출용.
   const dows = ['일', '월', '화', '수', '목', '금', '토'];
@@ -187,7 +190,7 @@ void main() {
 
     test('krwSigned: ₩ 접두 (부호는 최선두)', () {
       expect(krwSigned(10000, false, unit: true), '₩10,000');
-      expect(krwSigned(10000, false, sign: '−', unit: true), '−₩10,000');
+      expect(krwSigned(10000, false, sign: '−', unit: true), '−$_wj₩10,000');
       expect(krwSigned(10000, false), '10,000'); // unit=false → 숫자만
     });
 

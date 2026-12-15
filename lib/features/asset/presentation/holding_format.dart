@@ -55,6 +55,20 @@ String holdingUnitLabel(AppLocalizations l, AssetHoldingType type) =>
       AssetHoldingType.crypto => l.assetHoldingUnitCount,
     };
 
+/// 수량 + 단위 — 주식 ko "20주" · en "20 shares"(1 이면 "1 share", ICU 복수형 `assetSharesCount`), 금 · 코인은 숫자 뒤에
+/// 단위("3.75g"). 영어 "20sh" 같은 줄임말을 쓰지 않는다(Writing — 줄임말 금지). 웹 `holdingQtyText`(holding-format.ts) 미러.
+String holdingQtyWithUnit(
+  AppLocalizations l,
+  String? quantity, [
+  AssetHoldingType type = AssetHoldingType.stock,
+]) {
+  final qty = formatHoldingQty(quantity, type);
+  if (type == AssetHoldingType.stock) {
+    return l.assetSharesCount(qty, double.tryParse(quantity ?? '') ?? 0);
+  }
+  return '$qty${holdingUnitLabel(l, type)}';
+}
+
 /// 유형별 수량 표시 소수 자릿수 — 코인은 잘게 쪼개 사니 8자리까지 보여준다(0.00012345 BTC).
 int _qtyMaxDecimals(AssetHoldingType type) =>
     type == AssetHoldingType.crypto ? 8 : 3;
@@ -248,8 +262,9 @@ String formatFxAmount(String? amount, String currency, {bool plus = false}) {
   );
   final body =
       '${currencySymbol(currency)}$grouped${digits > 0 ? '.$frac' : ''}';
-  if (v.isNegative) return '$kMinus$body';
-  return plus && v > BigInt.zero ? '+$body' : body;
+  // 부호와 기호 사이는 끊을 자리가 아니다 — 부호 뒤에 U+2060([joinSign])
+  if (v.isNegative) return '${joinSign(kMinus)}$body';
+  return plus && v > BigInt.zero ? '${joinSign('+')}$body' : body;
 }
 
 /// 환율 표기 — 천단위 쉼표, 소수는 뒤 0 을 뗀 그대로(서버 6자리 꼴 "1385.500000" → "1,385.5"). 못 읽으면 '—'.

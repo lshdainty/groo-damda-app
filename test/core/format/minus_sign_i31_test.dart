@@ -9,6 +9,9 @@ import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
 
 /// I-31 — 음수 금액·수량·축의 빼기 기호는 U+2212 하나다(chart.md "빼기는 U+2212").
 /// 출력에 ASCII 하이픈이 한 글자도 없어야 하고, 부호 뒤는 절댓값이다.
+/// 부호 뒤 잇는 글자(U+2060) — 부호와 통화 기호(₩ · $) 사이에서 줄이 꺾이지 않게 공용 포매터가 넣는다(sign_joiner_test).
+final _wj = String.fromCharCode(0x2060);
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting();
@@ -60,7 +63,7 @@ void main() {
 
   test('en: 단위 ₩ 는 부호 뒤 — −₩1,000 · 축 −52K · −5.2M', () {
     Intl.defaultLocale = 'en';
-    expect(krwSigned(-1000, false, unit: true), '−₩1,000');
+    expect(krwSigned(-1000, false, unit: true), '−$_wj₩1,000');
     expect(krwSigned(1000, false, unit: true), '₩1,000');
     expect(formatChartAxis(-52000), '−52K');
     expect(formatChartAxis(-5200000), '−5.2M');
@@ -75,9 +78,9 @@ void main() {
   });
 
   test('formatOriginalAmount 음수는 기호 앞에 U+2212', () {
-    expect(formatOriginalAmount(-5.5, 'USD', 'en'), '−\$5.50');
+    expect(formatOriginalAmount(-5.5, 'USD', 'en'), '−$_wj\$5.50');
     expect(formatOriginalAmount(5.5, 'USD', 'en'), '\$5.50');
-    expect(formatOriginalAmount(-1280, 'JPY', 'en'), '−¥1,280');
+    expect(formatOriginalAmount(-1280, 'JPY', 'en'), '−$_wj¥1,280');
     expect(formatOriginalAmount(-5.5, 'USD', 'en').contains('-'), isFalse);
   });
 }

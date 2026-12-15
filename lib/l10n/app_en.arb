@@ -496,7 +496,7 @@
       }
     }
   },
-  "assetSharesUnit": "sh",
+  "assetSharesUnit": "shares",
   "assetHoldingTypeStock": "Stocks",
   "assetHoldingTypeGold": "Gold",
   "assetHoldingTypeCrypto": "Crypto",
@@ -4757,7 +4757,7 @@
   "dutchPayerShort": "Paid",
   "dutchRemainIncluded": "Includes {amount} left over",
   "@dutchRemainIncluded": {"placeholders": {"amount": {"type": "String"}}},
-  "dutchShareUnit": "sh",
+  "dutchShareUnit": "share",
   "dutchNoteTitle": "Note",
   "dutchNotePh": "A note to keep with this split",
   "dutchPerPersonMe": "{amount} · {rest} is mine",

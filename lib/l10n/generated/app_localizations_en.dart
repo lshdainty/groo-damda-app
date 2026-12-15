@@ -996,7 +996,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get assetSharesUnit => 'sh';
+  String get assetSharesUnit => 'shares';
 
   @override
   String get assetHoldingTypeStock => 'Stocks';
@@ -9541,7 +9541,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dutchShareUnit => 'sh';
+  String get dutchShareUnit => 'share';
 
   @override
   String get dutchNoteTitle => 'Note';

@@ -81,7 +81,8 @@ String formatOriginalAmount(double amount, String code, String locale) {
   // 자릿수에서 0 이 되는 음수(−0.001)는 부호 없이 `$0.00` 이다(0 에는 부호를 붙이지 않는다 — krwSigned 와 같다)
   final body = '${currencySymbol(code)}${f.format(amount.abs())}';
   final zero = (amount.abs() * math.pow(10, digits)).round() == 0;
-  return amount < 0 && !zero ? '$kMinus$body' : body;
+  // 부호와 기호 사이는 끊을 자리가 아니다 — 부호 뒤에 U+2060([joinSign])
+  return amount < 0 && !zero ? '${joinSign(kMinus)}$body' : body;
 }
 
 /// 자산 금액 표기 — 외화 예수금 · 잔액 · 이체 금액은 서버가 **정수 1단위**로 저장하므로 소수 없이 `$100` · `−$1,000`(I-13).
@@ -93,7 +94,7 @@ String formatAssetAmount(num amount, String code, String locale) {
   final rounded = amount.abs().round();
   final body = '${currencySymbol(code)}${f.format(rounded)}';
   // 반올림해 0 이면 부호 없이 `$0`(0 에는 부호를 붙이지 않는다 — krwSigned 와 같다)
-  return amount < 0 && rounded != 0 ? '$kMinus$body' : body;
+  return amount < 0 && rounded != 0 ? '${joinSign(kMinus)}$body' : body;
 }
 
 /// 옛 식(balance × 환율) — 서버 원화 합계 칸(`balanceInKrw`)이 없는 옛 서버일 때만 쓰는 폴백이다.

@@ -314,7 +314,7 @@ class _GroupSection extends ConsumerWidget {
     final totalText = masked
         ? kHideMask
         : (debt && total != 0
-              ? '$kMinus${assetWon(total, false)}'
+              ? '${joinWonSign(kMinus)}${assetWon(total, false)}'
               : assetWon(total, false));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

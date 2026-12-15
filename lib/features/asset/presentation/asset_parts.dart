@@ -215,7 +215,7 @@ class AssetSummarySection extends StatelessWidget {
         masked
             ? kHideMask
             : (cardsTotal > 0
-                  ? '$kMinus${assetWon(cardsTotal, false)}'
+                  ? '${joinWonSign(kMinus)}${assetWon(cardsTotal, false)}'
                   : assetWon(cardsTotal, false)),
       ),
     ];
@@ -652,7 +652,7 @@ class AssetGroupSection extends StatelessWidget {
     final totalText = masked
         ? kHideMask
         : (negativeTotal && total != 0
-              ? '$kMinus${assetWon(total, false)}'
+              ? '${joinWonSign(kMinus)}${assetWon(total, false)}'
               : assetWon(total, false));
     return BudgetListSection(
       header: BudgetHead(

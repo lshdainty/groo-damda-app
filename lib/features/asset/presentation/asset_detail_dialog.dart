@@ -948,7 +948,7 @@ String tradeQtyText(AppLocalizations l, AssetTrade tr) {
     (t) => t.wire == tr.holdingType,
     orElse: () => AssetHoldingType.stock,
   );
-  return '${formatHoldingQty(tr.quantity, type)}${holdingUnitLabel(l, type)}';
+  return holdingQtyWithUnit(l, tr.quantity, type);
 }
 
 /// 실현손익 — 부호를 붙인 원화(ko "+1,000원" · en "+₩1,000", 0 은 부호 없이 "0원"). 단위 · 0 은 공용 [krwSigned] 가 정한다.
@@ -1243,7 +1243,7 @@ class _HoldingRow extends ConsumerWidget {
           : l.assetHoldingLinkedDetailQty(qtyWithUnit, _fmtRawPrice(rawPrice!));
     } else {
       sub = h.quantityValue > 0
-          ? '${l.assetHoldingQtyUnit(qty, holdingUnitLabel(l, h.holdingType))} · ${l.assetHoldingManualDetail}'
+          ? '$qtyWithUnit · ${l.assetHoldingManualDetail}'
           : l.assetHoldingManualDetail;
     }
 
