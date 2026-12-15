@@ -255,7 +255,7 @@ void main() {
     // 평단가는 원화 — 앱의 원화 표기(ko "545원" · en "₩545")로 단위를 붙인다(QA 3123: "평단가 545")
     for (final (locale, want) in [
       ('ko', '보유 1,234.5 · 평단가 545원'),
-      ('en', 'Holding 1,234.5 · avg ₩545'),
+      ('en', 'Holding 1,234.5 · Avg. ₩545'),
     ]) {
       testWidgets('매수 · 매도 시트 머리 — 평단가에 원화 단위($locale)', (tester) async {
         const holding = AssetHolding(

@@ -404,7 +404,7 @@
   "tradeDateTime": "Trade date",
   "tradeDeleteConfirmTarget": "Cancel the {kind} of {qty} {name} on {date}? Cash and quantity return to their pre-trade state.",
   "tradeCancelFailed": "Couldn't cancel the trade.",
-  "holdingAvgPriceInline": "avg {avg}",
+  "holdingAvgPriceInline": "Avg. {avg}",
   "@holdingAvgPriceInline": {
     "placeholders": {
       "avg": {
@@ -413,7 +413,7 @@
     }
   },
   "holdingTotalCost": "Cost basis",
-  "tradeHeldSummary": "Holding {qty} · avg {avg}",
+  "tradeHeldSummary": "Holding {qty} · Avg. {avg}",
   "@tradeHeldSummary": {
     "placeholders": {
       "qty": {
@@ -1303,8 +1303,8 @@
   "expTypeTransfer": "Transfer",
   "expFee": "Fee",
   "expFilter": "Filter",
-  "expFilterMin": "Min",
-  "expFilterMax": "Max",
+  "expFilterMin": "Min.",
+  "expFilterMax": "Max.",
   "expFilterPeriod": "Period",
   "expSplit": "Split transaction",
   "expConvertRecurring": "To recurring",
@@ -1465,9 +1465,9 @@
     }
   },
   "budgetComplianceTitle": "Last 6 months compliance",
-  "budgetComplianceSubtitle": "Spending vs limit %",
+  "budgetComplianceSubtitle": "Spending vs. limit %",
   "budgetNoComplianceData": "No compliance data yet",
-  "budgetVsLimit": "vs limit",
+  "budgetVsLimit": "vs. limit",
   "budgetLimit": "Limit",
   "budgetSetup": "Budget settings",
   "budgetCopyLastMonth": "Copy last month's budget?",
@@ -1925,8 +1925,8 @@
   "expDateRangeError": "Start date can't be after end date.",
   "expTxType": "Transaction type",
   "expAmountRange": "Amount range",
-  "expMinAmount": "Min amount",
-  "expMaxAmount": "Max amount",
+  "expMinAmount": "Min. amount",
+  "expMaxAmount": "Max. amount",
   "expAddAmount": "Extra amount",
   "expSplitEven": "Split evenly",
   "exportTitle": "Data export",
@@ -2703,10 +2703,10 @@
   "statsTopMerchant": "Top merchant",
   "statsIncomeExpenseTrend": "Income & expense trend",
   "statsNoTrendData": "No trend data",
-  "statsAvgIncome": "Avg income",
-  "statsAvgExpense": "Avg expense",
+  "statsAvgIncome": "Avg. income",
+  "statsAvgExpense": "Avg. expense",
   "statsNetSavings": "Net savings",
-  "statsAvgSavings": "Avg savings",
+  "statsAvgSavings": "Avg. savings",
   "statsSavingsRate": "Savings rate",
   "statsSavingsInsight": "You're saving {pct} of your average income",
   "statsSavingsNoIncome": "No income, so there's no savings rate to show",
@@ -2727,8 +2727,8 @@
   "statsSortByChange": "Biggest changes",
   "statsNoCompareData": "No data to compare",
   "statsWeekdayTitle": "Spending by weekday",
-  "statsWeekdayInsightDown": "{day} spending dropped by {amount} vs {prev}.",
-  "statsWeekdayInsightUp": "{day} spending rose by {amount} vs {prev}.",
+  "statsWeekdayInsightDown": "{day} spending dropped by {amount} vs. {prev}.",
+  "statsWeekdayInsightUp": "{day} spending rose by {amount} vs. {prev}.",
   "statsWeekdayInsightSame": "Similar to {prev}.",
   "statsVsLastPrefix": "You spent",
   "statsVsLastDirLess": "less",
