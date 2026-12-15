@@ -255,7 +255,10 @@ String _savingsText(double v, bool masked) {
   if (masked) return kHideMask;
   final n = v.round();
   final text = statsWon(n.abs(), false);
-  return n > 0 ? '+$text' : (n < 0 ? '$kChartMinus$text' : text);
+  // 영어는 부호와 ₩ 사이를 잇는다(joinWonSign)
+  return n > 0
+      ? '${joinWonSign('+')}$text'
+      : (n < 0 ? '${joinWonSign(kChartMinus)}$text' : text);
 }
 
 /// 0 이 대부분인 날마다의 합 — 켠 계열에서 값(0 이 아닌 점)이 있는 날이 [kTrendDotsMaxValues] 개 이하이면 늘 찍는 점(`dots`)을

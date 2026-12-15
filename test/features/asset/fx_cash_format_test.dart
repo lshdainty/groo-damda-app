@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
 
+/// 부호 뒤 잇는 글자(U+2060) — 부호와 통화 기호(₩ · $) 사이에서 줄이 꺾이지 않게 공용 포매터가 넣는다(sign_joiner_test).
+final _wj = String.fromCharCode(0x2060);
+
 void main() {
   group('formatFxAmount — 통화 자릿수 · 부호', () {
     test('센트까지 늘 두 자리', () {
@@ -15,20 +18,20 @@ void main() {
     });
 
     test('음수는 기호 앞 U+2212', () {
-      expect(formatFxAmount('-10.5', 'USD'), '−\$10.50');
-      expect(formatFxAmount('-1185.79', 'USD'), '−\$1,185.79');
+      expect(formatFxAmount('-10.5', 'USD'), '−$_wj\$10.50');
+      expect(formatFxAmount('-1185.79', 'USD'), '−$_wj\$1,185.79');
     });
 
     test('서버 8자리 꼴은 통화 자릿수로 HALF_UP', () {
       expect(formatFxAmount('1234.56000000', 'USD'), r'$1,234.56');
       expect(formatFxAmount('0.005', 'USD'), r'$0.01');
-      expect(formatFxAmount('-0.005', 'USD'), '−\$0.01');
+      expect(formatFxAmount('-0.005', 'USD'), '−$_wj\$0.01');
       expect(formatFxAmount('0.004', 'USD'), r'$0.00');
     });
 
     test('plus 는 양수에만 +', () {
-      expect(formatFxAmount('12', 'USD', plus: true), r'+$12.00');
-      expect(formatFxAmount('-12', 'USD', plus: true), '−\$12.00');
+      expect(formatFxAmount('12', 'USD', plus: true), '+$_wj\$12.00');
+      expect(formatFxAmount('-12', 'USD', plus: true), '−$_wj\$12.00');
       expect(formatFxAmount('0', 'USD', plus: true), r'$0.00');
     });
 

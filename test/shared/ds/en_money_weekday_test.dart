@@ -44,6 +44,9 @@ Widget _app(Widget child, {required Locale locale, double scale = 1}) =>
       ),
     );
 
+/// 부호 뒤 잇는 글자(U+2060) — 부호와 통화 기호(₩ · $) 사이에서 줄이 꺾이지 않게 공용 포매터가 넣는다(sign_joiner_test).
+final _wj = String.fromCharCode(0x2060);
+
 void main() {
   tearDown(() => Intl.defaultLocale = null);
 
@@ -83,7 +86,7 @@ void main() {
     test('영어 ₩1,240,000 · 빼기는 기호 앞', () {
       Intl.defaultLocale = 'en';
       expect(formatWon(1240000), '₩1,240,000');
-      expect(formatWon(-1000), '−₩1,000');
+      expect(formatWon(-1000), '−$_wj₩1,000');
       expect(formatWon(0), '₩0');
     });
 

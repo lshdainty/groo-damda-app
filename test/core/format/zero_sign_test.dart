@@ -25,6 +25,9 @@ import 'package:groo_damda_app/features/stocks/presentation/stocks_parts.dart'
     show stocksRoleTrend;
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 
+/// 부호 뒤 잇는 글자(U+2060) — 부호와 통화 기호(₩ · $) 사이에서 줄이 꺾이지 않게 공용 포매터가 넣는다(sign_joiner_test).
+final _wj = String.fromCharCode(0x2060);
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting();
@@ -32,7 +35,7 @@ void main() {
 
   for (final (loc, zero, plus, minus) in [
     ('ko', '0원', '+1,000원', '−1,000원'),
-    ('en', '₩0', '+₩1,000', '−₩1,000'),
+    ('en', '₩0', '+$_wj₩1,000', '−$_wj₩1,000'),
   ]) {
     group(loc, () {
       setUp(() => Intl.defaultLocale = loc);
@@ -78,14 +81,14 @@ void main() {
       test('formatAssetAmount — 반올림해 0 이면 부호 없이', () {
         expect(formatAssetAmount(0, 'USD', loc), r'$0');
         expect(formatAssetAmount(-0.4, 'USD', loc), r'$0');
-        expect(formatAssetAmount(-1.6, 'USD', loc), r'−$2');
+        expect(formatAssetAmount(-1.6, 'USD', loc), '−$_wj\$2');
         expect(formatAssetAmount(100, 'USD', loc), r'$100');
       });
 
       test('formatOriginalAmount — 자릿수에서 0 이면 부호 없이', () {
         expect(formatOriginalAmount(-0.001, 'USD', loc), r'$0.00');
         expect(formatOriginalAmount(-0.4, 'JPY', loc), '¥0');
-        expect(formatOriginalAmount(-5.5, 'USD', loc), r'−$5.50');
+        expect(formatOriginalAmount(-5.5, 'USD', loc), '−$_wj\$5.50');
         expect(formatOriginalAmount(5.5, 'USD', loc), r'$5.50');
       });
 

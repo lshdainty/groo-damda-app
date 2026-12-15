@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
+import 'package:groo_damda_app/core/format/krw.dart' show joinSign;
 
 /// Chart 의 값 · 숫자 · 색 — 수치 원본은 groo-design `specs/components/chart.yaml`(값은
 /// `test/fixtures/design_spec/chart.json`), 색은 DESIGN.md v110(차트 10색 — 라이트 팔레트 700 · 다크 800-dark) ·
@@ -201,7 +202,8 @@ String formatWon(num value) {
   final v = value.toDouble();
   final sign = v < 0 ? kChartMinus : '';
   final body = _group(_jsRound(v.abs()));
-  return localeIsEn() ? '$sign₩$body' : '$sign$body원';
+  // 영어는 부호와 ₩ 사이를 잇는다(U+2060 — 그 사이에서 줄이 꺾이지 않게, 앱 `joinSign`)
+  return localeIsEn() ? '${joinSign(sign)}₩$body' : '$sign$body원';
 }
 
 // ── 축 · 격자 ─────────────────────────────────────────────────

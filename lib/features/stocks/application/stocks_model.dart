@@ -235,7 +235,7 @@ String fmtByCurrency(double price, String currency) {
     final dot = fixed.indexOf('.');
     final body =
         '${krw(int.parse(fixed.substring(0, dot)))}${fixed.substring(dot)}';
-    return price < 0 ? '$kMinus\$$body' : '\$$body';
+    return price < 0 ? '${joinSign(kMinus)}\$$body' : '\$$body';
   }
   if (currency == 'KRW') return krwSigned(price.round(), false, unit: true);
   final cents = (price * 100).round();

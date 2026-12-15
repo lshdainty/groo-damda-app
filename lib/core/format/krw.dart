@@ -79,8 +79,9 @@ String krwSigned(int n, bool masked, {String sign = '', bool unit = false}) {
   if (n == 0) sign = '';
   // 통화 단위: ko '원' 접미 / en '₩' 접두 (부호는 항상 최선두). unit=false 면 숫자만.
   // 음수면 U+2212 도 ₩ 앞에 온다 — `−₩1,000` (웹 money() en 과 같다).
+  // 부호와 ₩ 사이는 끊을 자리가 아니다 — 부호 뒤에 U+2060 을 둔다([joinSign]). 둘 다 앞붙이라 그 사이가 줄바꿈 자리가 된다.
   if (unit && localeIsEn()) {
-    return n < 0 ? '$sign$kMinus₩${krw(n.abs())}' : '$sign₩${krw(n)}';
+    return '${joinSign(n < 0 ? '$sign$kMinus' : sign)}₩${krw(n.abs())}';
   }
   return '$sign${krw(n)}${unit ? '원' : ''}';
 }
@@ -90,6 +91,22 @@ String krwSigned(int n, bool masked, {String sign = '', bool unit = false}) {
 /// 입력필드 suffixText·표시 라벨 등 **독립 단위 라벨 자리** 정적 분기용.
 /// (금액+단위 동시 포맷은 [krwSigned]`(unit:true)` 사용 — en 은 접두 ₩.)
 String wonUnit() => localeIsEn() ? '₩' : '원';
+
+/// 부호 잇기 — U+2060 WORD JOINER(보이지 않고 읽히지 않는 글자). 부호(− · +)와 통화 기호(영어 ₩ · 외화 $ € ¥)는 줄바꿈
+/// 규칙(UAX #14)에서 둘 다 앞붙이라 그 사이가 끊을 자리가 되어 "−" | "₩230,000" 으로 꺾인다. 스펙 돈 규칙("줄은 띄어쓰기에서 먼저
+/// 넘기고, 쉼표 뒤는 금액 낱말 하나가 칸보다 길 때만")에서 부호와 금액 사이는 끊을 자리가 아니다 — 부호 바로 뒤에 이 글자를 둔다.
+/// 부호 앞(띄어쓰기)은 그대로 끊을 수 있다. 웹 `shared/ds/i18n.ts` 의 `SIGN_JOINER` 와 같다.
+/// (포매터가 \u 이스케이프를 보이지 않는 글자 그대로 풀어 버려 코드 값으로 만든다 — keep_all.dart 와 같은 까닭)
+final String kSignJoiner = String.fromCharCode(0x2060);
+
+/// 부호 뒤에 [kSignJoiner] — 바로 뒤에 통화 기호가 오는 자리(외화 `−$5.50` · 영어 원화 `−₩1,000`)에 쓴다. 빈 부호는 빈 글,
+/// 이미 이어 둔 부호는 그대로. 웹 `joinSign` 미러.
+String joinSign(String sign) =>
+    sign.isEmpty || sign.endsWith(kSignJoiner) ? sign : '$sign$kSignJoiner';
+
+/// 원화 금액 앞 부호 — 영어만 잇는다(영어 원화는 부호 뒤에 ₩ 가 온다). 한국어는 부호 뒤가 숫자라(`−1,000원`) 이미 붙어 있어
+/// 글을 바꾸지 않는다. [krwSigned] 밖에서 손으로 원화 금액 앞에 부호를 붙이는 자리(`'$kMinus${assetWon(…)}'`)가 쓴다. 웹 `joinWonSign` 미러.
+String joinWonSign(String sign) => localeIsEn() ? joinSign(sign) : sign;
 
 /// 손으로 붙이는 금액 부호는 U+2212(−) 하나로 통일한다.
 ///
