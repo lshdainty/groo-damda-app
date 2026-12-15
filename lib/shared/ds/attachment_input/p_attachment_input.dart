@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/percent.dart';
 import 'package:groo_damda_app/l10n/ds_l10n.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -656,7 +657,7 @@ class _PAttachmentInputState extends State<PAttachmentInput> {
     PAttachmentStatus status,
     String? badge,
   ) {
-    final parts = [e.name, formatFileSize(e.size)];
+    final parts = [e.name, formatFileSize(e.size, en: localeIsEnOf(context))];
     if (badge != null) parts.add(badge);
     if (status == PAttachmentStatus.uploading) {
       final pct = formatProgress(

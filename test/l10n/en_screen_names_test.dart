@@ -833,6 +833,9 @@ void _qtyUnitAbbrevGroup(Map<String, String> en) {
 /// NON_NUMERIC_SLOTS)과 글자 그대로 같은 목록이다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
 const _numberUnits = [
   'AM',
+  'GB',
+  'KB',
+  'MB',
   'PM',
   'accounts?',
   'benefits?',
@@ -945,16 +948,14 @@ void _numberUnitGroup(Map<String, String> en) {
       expect(gluedNumberUnits('1st'), isEmpty);
       // g 는 한 글자라 숫자(자리) 바로 뒤 · 낱말 끝일 때만 잡는다 — "3.75g" 는 잡고 "2 gifts" · "4G" · "5 GB" · "{n}\u00A0g" 는 넘긴다
       expect(gluedNumberUnits('3.75g'), ['5g']);
+      // 파일 크기 기호 KB · MB · GB 도 숫자와 띄운다 — "10MB" · "10 MB"(U+0020) 는 잡고 "10\u00A0MB" 는 넘긴다
+      expect(gluedNumberUnits('Up to 10MB.'), ['0MB']);
+      expect(spacedNumberUnits('5 GB'), ['5 GB']);
+      expect(spacedNumberUnits('Up to 10\u00A0MB.'), isEmpty);
+      expect(gluedNumberUnits('84\u00A0KB'), isEmpty);
       expect(gluedNumberUnits('{n}g · live'), ['{n}g']);
       expect(spacedNumberUnits('{n} g · live'), ['{n} g']);
-      for (final v in [
-        '{n}\u00A0g',
-        'Get 2 gifts',
-        '4G',
-        '5 GB',
-        '3 groups',
-        '1go',
-      ]) {
+      for (final v in ['{n}\u00A0g', 'Get 2 gifts', '4G', '3 groups', '1go']) {
         expect(gluedNumberUnits(v), isEmpty, reason: v);
         expect(spacedNumberUnits(v), isEmpty, reason: v);
       }
@@ -968,6 +969,20 @@ void _numberUnitGroup(Map<String, String> en) {
       expect(en['assetHoldingUnitCount'], 'units');
       // 금 · 코인 보유 줄의 수량 + 단위 칸 — "3.75 g"(가운데 U+00A0)
       expect(en['assetHoldingQtyUnit'], '{qty}\u00A0{unit}');
+    });
+
+    test('불러오기 파일 크기 한도는 10 MB — ko 는 10MB 그대로', () {
+      final ko = lookupAppLocalizations(const Locale('ko'));
+      expect(
+        en['importUploadDesc'],
+        'Upload a CSV or Excel (.xlsx, .xls) file. Up to 10\u00A0MB.',
+      );
+      expect(
+        en['importFileTooLarge'],
+        'Files up to 10\u00A0MB can be uploaded.',
+      );
+      expect(ko.importUploadDesc, endsWith('최대 10MB.'));
+      expect(ko.importFileTooLarge, '파일은 10MB까지 올릴 수 있어요.');
     });
   });
 }

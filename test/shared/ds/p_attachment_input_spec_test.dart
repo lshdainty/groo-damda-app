@@ -26,33 +26,37 @@ import '../../support/spec_check.dart';
 
 const _mb = 1024 * 1024;
 
-Widget _host(Brightness mode, Widget child, {double width = 342}) =>
-    MaterialApp(
-      theme: mode == Brightness.dark ? GrooTheme.dark() : GrooTheme.light(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('ko'),
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: SizedBox(
-              width: width,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // 칸 위의 칸(라벨 · 설명) — × 의 누르는 자리가 위로 겹치는 자리
-                  const SizedBox(height: 40),
-                  child,
-                ],
-              ),
-            ),
+Widget _host(
+  Brightness mode,
+  Widget child, {
+  double width = 342,
+  Locale locale = const Locale('ko'),
+}) => MaterialApp(
+  theme: mode == Brightness.dark ? GrooTheme.dark() : GrooTheme.light(),
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  locale: locale,
+  home: Scaffold(
+    body: Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: SizedBox(
+          width: width,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 칸 위의 칸(라벨 · 설명) — × 의 누르는 자리가 위로 겹치는 자리
+              const SizedBox(height: 40),
+              child,
+            ],
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 PAttachmentEntry _entry(
   String id, {
@@ -1007,10 +1011,19 @@ void main() {
       expect(codes['셋.png'], [PAttachmentRejectionCode.tooManyFiles]);
     });
 
-    test('formatFileSize — B · KB · MB(소수 한 자리)', () {
-      expect(formatFileSize(512), '512B');
-      expect(formatFileSize(84 * 1024), '84KB');
-      expect(formatFileSize(9 * _mb + 800 * 1024), '9.8MB');
+    test('formatFileSize — ko 는 B · KB · MB(소수 한 자리) · GB 를 붙여 쓴다', () {
+      expect(formatFileSize(512, en: false), '512B');
+      expect(formatFileSize(84 * 1024, en: false), '84KB');
+      expect(formatFileSize(9 * _mb + 800 * 1024, en: false), '9.8MB');
+      expect(formatFileSize(1024 * _mb, en: false), '1.0GB');
+    });
+
+    test('formatFileSize — en 은 숫자와 단위를 U+00A0 으로 띄운다', () {
+      expect(formatFileSize(0, en: true), '0\u00A0B');
+      expect(formatFileSize(512, en: true), '512\u00A0B');
+      expect(formatFileSize(84 * 1024, en: true), '84\u00A0KB');
+      expect(formatFileSize(9 * _mb + 800 * 1024, en: true), '9.8\u00A0MB');
+      expect(formatFileSize(1024 * _mb, en: true), '1.0\u00A0GB');
     });
 
     testWidgets('다 차면 타일이 막힌다 — 눌러도 아무 일이 없고 초점은 남는다', (tester) async {
@@ -1741,6 +1754,25 @@ void main() {
   });
 
   group('접근성', () {
+    testWidgets('영어 화면은 크기를 "9.8 MB" 로 띄운다(U+00A0) — 카드 글 · 낭독 이름', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          Brightness.light,
+          _input(entries: [_entry('a', name: 'receipt.pdf', image: false)]),
+          locale: const Locale('en'),
+        ),
+      );
+      final sizeText = tester.widget<Text>(
+        find.byKey(const ValueKey('attachment-size')),
+      );
+      expect(sizeText.data, '9.8\u00A0MB');
+      expect(find.bySemanticsLabel('receipt.pdf, 9.8\u00A0MB'), findsOneWidget);
+      handle.dispose();
+    });
+
     testWidgets('항목 이름은 전체 파일 이름 + 크기 + 상태 · × · 다시 시도 이름 · 타일 이름', (
       tester,
     ) async {

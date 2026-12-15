@@ -95,15 +95,19 @@ typedef PAttachmentPickFiles =
       int limit,
     );
 
-/// 파일 크기 글 — "512B" · "84KB" · "9.8MB"(MB · GB 는 소수 한 자리, 띄어 쓰지 않는다). 웹 formatFileSize 와 같다.
-String formatFileSize(int bytes) {
+/// 파일 크기 글 — ko "512B" · "84KB" · "9.8MB"(붙여 쓴다), [en] 이면 "512 B" · "84 KB" · "9.8 MB"(숫자와 단위 사이 U+00A0 —
+/// 줄이 바뀌어도 "9.8" / "MB" 로 갈리지 않는다). MB · GB 는 소수 한 자리. 웹 formatFileSize 와 같다.
+String formatFileSize(int bytes, {required bool en}) {
+  final gap = en ? '\u00A0' : '';
   final b = bytes < 0 ? 0 : bytes;
-  if (b < 1024) return '${b}B';
-  if (b < 1024 * 1024) return '${(b / 1024).round().clamp(1, 1 << 30)}KB';
-  if (b < 1024 * 1024 * 1024) {
-    return '${(b / (1024 * 1024)).toStringAsFixed(1)}MB';
+  if (b < 1024) return '$b${gap}B';
+  if (b < 1024 * 1024) {
+    return '${(b / 1024).round().clamp(1, 1 << 30)}${gap}KB';
   }
-  return '${(b / (1024 * 1024 * 1024)).toStringAsFixed(1)}GB';
+  if (b < 1024 * 1024 * 1024) {
+    return '${(b / (1024 * 1024)).toStringAsFixed(1)}${gap}MB';
+  }
+  return '${(b / (1024 * 1024 * 1024)).toStringAsFixed(1)}${gap}GB';
 }
 
 final RegExp _imageExt = RegExp(
