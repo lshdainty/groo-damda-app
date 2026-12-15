@@ -205,6 +205,10 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
   String _paymentMethod = '';
   int? _assetRowId;
   int? _toAssetRowId;
+
+  /// 수정으로 연 반복이 지운 계좌를 가리켰다 — 칸은 비운 채 열고, 사람이 다시 고를 때까지 칸 오류 자리에 알린다.
+  bool _assetDeleted = false;
+  bool _toAssetDeleted = false;
   String _fee = '';
   String _interest = '';
   late DateTime _startDate;
@@ -288,6 +292,15 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
         : (x?.assetRowId ?? seed?.fromAssetRowId);
     _description = r?.description ?? x?.description ?? seed?.description ?? '';
     _toAssetRowId = r?.toAssetRowId ?? seed?.toAssetRowId;
+    // 지운 계좌는 고를 수 없다 — 목록이 오기 전에 저장해도 지운 계좌가 실려 나가지 않게 처음부터 비운다
+    if (r != null && r.assetDeleted && _assetRowId == r.assetRowId) {
+      _assetRowId = null;
+      _assetDeleted = true;
+    }
+    if (r != null && r.toAssetDeleted && _toAssetRowId == r.toAssetRowId) {
+      _toAssetRowId = null;
+      _toAssetDeleted = true;
+    }
     final fee = r?.fee ?? seed?.fee;
     _fee = (fee ?? 0) > 0 ? '$fee' : '';
     final interest = r?.interestAmount ?? seed?.interestAmount;
@@ -503,6 +516,16 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
 
   String? _errFrom(AppLocalizations l) =>
       _isTransfer && _assetRowId == null ? l.recErrFrom : null;
+
+  /// 지운 계좌 안내 — 저장을 누르기 전부터 보인다. 다시 고르면(없음을 골라도) 걷는다.
+  String? _deletedNotice(AppLocalizations l, {required bool to}) {
+    if (to) {
+      return _isTransfer && _toAssetDeleted && _toAssetRowId == null
+          ? l.recErrAssetDeleted
+          : null;
+    }
+    return _assetDeleted && _assetRowId == null ? l.recErrAssetDeleted : null;
+  }
 
   String? _errTo(AppLocalizations l) =>
       _isTransfer && (_toAssetRowId == null || _toAssetRowId == _assetRowId)
@@ -763,7 +786,10 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
           : null,
     );
     if (picked == null || !mounted) return;
-    setState(() => _assetRowId = picked == _kNoAsset ? null : picked);
+    setState(() {
+      _assetRowId = picked == _kNoAsset ? null : picked;
+      _assetDeleted = false;
+    });
   }
 
   Future<void> _pickFrom() async {
@@ -777,6 +803,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
     if (picked == null || !mounted) return;
     setState(() {
       _assetRowId = picked;
+      _assetDeleted = false;
       if (_toAssetRowId == picked) _toAssetRowId = null;
       _normalize();
     });
@@ -796,6 +823,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
     if (picked == null || !mounted) return;
     setState(() {
       _toAssetRowId = picked;
+      _toAssetDeleted = false;
       _normalize();
     });
   }
@@ -1542,7 +1570,9 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               prefix: const Icon(LucideIcons.wallet),
               value: from?.assetName,
               placeholder: l.recSelectOf(l.recTransferFrom),
-              errorMessage: _attempted ? _errFrom(l) : null,
+              errorMessage:
+                  _deletedNotice(l, to: false) ??
+                  (_attempted ? _errFrom(l) : null),
               onTap: _pickFrom,
             ),
             PickerRow(
@@ -1550,7 +1580,9 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               prefix: const Icon(LucideIcons.wallet),
               value: to?.assetName,
               placeholder: l.recSelectOf(l.recTransferTo),
-              errorMessage: _attempted ? _errTo(l) : null,
+              errorMessage:
+                  _deletedNotice(l, to: true) ??
+                  (_attempted ? _errTo(l) : null),
               onTap: _pickTo,
             ),
             _stepRow(
@@ -1612,6 +1644,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               placeholder: l.recNoneOf(
                 income ? l.recDepositAccount : l.recurringAssetCard,
               ),
+              errorMessage: _deletedNotice(l, to: false),
               onTap: _pickAssetRow,
             ),
           ],

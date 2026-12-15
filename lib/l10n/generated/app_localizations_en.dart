@@ -645,6 +645,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String assetDeleteRecurringStop(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The $count recurring transactions using this asset ($names) will also be paused.',
+      one:
+          'The recurring transaction using this asset ($names) will also be paused.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assetDeleteRecurringMore(String names, int count) {
+    return '$names and $count more';
+  }
+
+  @override
+  String get assetDeleteRecurringUnknown =>
+      'Any recurring transactions using this asset will also be paused.';
+
+  @override
+  String get assetDeleteConfirmStop => 'Delete and pause';
+
+  @override
   String get assetBrokerExchange => 'Brokerage / exchange';
 
   @override
@@ -9124,6 +9149,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recErrInterestTooBig => 'Interest can\'t be more than the amount.';
+
+  @override
+  String get recErrAssetDeleted =>
+      'This account was deleted. Choose another one.';
+
+  @override
+  String get recDeletedAssetBadge => 'Deleted';
 
   @override
   String recSelectOf(String field) {

@@ -308,6 +308,12 @@
       }
     }
   },
+  "assetDeleteRecurringStop": "이 자산을 쓰는 반복 거래 {count}개({names})도 함께 일시정지돼요.",
+  "@assetDeleteRecurringStop": {"placeholders": {"count": {"type": "int"}, "names": {"type": "String"}}},
+  "assetDeleteRecurringMore": "{names} 외 {count}개",
+  "@assetDeleteRecurringMore": {"placeholders": {"names": {"type": "String"}, "count": {"type": "int"}}},
+  "assetDeleteRecurringUnknown": "이 자산을 쓰는 반복 거래가 있으면 함께 일시정지돼요.",
+  "assetDeleteConfirmStop": "삭제하고 일시정지",
   "assetBrokerExchange": "증권사 · 거래소",
   "assetInvestSearchHint": "증권사 이름 검색",
   "assetProductPlaceholder": "예: 연금저축, 금 보유분",
@@ -4846,6 +4852,8 @@
   "recErrCountMax": "{max}번까지 입력할 수 있어요.",
   "@recErrCountMax": {"placeholders": {"max": {"type": "int"}}},
   "recErrInterestTooBig": "이자는 금액보다 클 수 없어요.",
+  "recErrAssetDeleted": "삭제된 계좌예요. 다시 골라주세요.",
+  "recDeletedAssetBadge": "삭제됨",
   "recSelectOf": "{field} 선택",
   "@recSelectOf": {"placeholders": {"field": {"type": "String"}}},
   "recNoneOf": "{field} 없음",

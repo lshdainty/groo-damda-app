@@ -621,6 +621,22 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String assetDeleteRecurringStop(int count, String names) {
+    return '이 자산을 쓰는 반복 거래 $count개($names)도 함께 일시정지돼요.';
+  }
+
+  @override
+  String assetDeleteRecurringMore(String names, int count) {
+    return '$names 외 $count개';
+  }
+
+  @override
+  String get assetDeleteRecurringUnknown => '이 자산을 쓰는 반복 거래가 있으면 함께 일시정지돼요.';
+
+  @override
+  String get assetDeleteConfirmStop => '삭제하고 일시정지';
+
+  @override
   String get assetBrokerExchange => '증권사 · 거래소';
 
   @override
@@ -8566,6 +8582,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recErrInterestTooBig => '이자는 금액보다 클 수 없어요.';
+
+  @override
+  String get recErrAssetDeleted => '삭제된 계좌예요. 다시 골라주세요.';
+
+  @override
+  String get recDeletedAssetBadge => '삭제됨';
 
   @override
   String recSelectOf(String field) {

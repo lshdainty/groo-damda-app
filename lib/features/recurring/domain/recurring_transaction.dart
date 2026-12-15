@@ -52,6 +52,12 @@ abstract class RecurringTransaction with _$RecurringTransaction {
 
     /// 고정 수입·지출 — 이 반복이 만든 거래가 표식을 물려받는다. 이체는 늘 false. 옛 서버면 false.
     @Default(false) bool isFixed,
+
+    /// 보내는(결제) 계좌를 지웠다 — 이름은 그대로 실린다. 상세는 이름 옆에 "삭제됨", 수정 폼은 "다시 골라주세요". 옛 서버면 false.
+    @Default(false) bool assetDeleted,
+
+    /// 받는 계좌를 지웠다. 옛 서버면 false.
+    @Default(false) bool toAssetDeleted,
   }) = _RecurringTransaction;
 
   factory RecurringTransaction.fromJson(Map<String, dynamic> json) =>

@@ -40,6 +40,8 @@ _RecurringTransaction _$RecurringTransactionFromJson(
   autoLog: json['autoLog'] as bool? ?? false,
   notifyDayBefore: json['notifyDayBefore'] as bool? ?? false,
   isFixed: json['isFixed'] as bool? ?? false,
+  assetDeleted: json['assetDeleted'] as bool? ?? false,
+  toAssetDeleted: json['toAssetDeleted'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$RecurringTransactionToJson(
@@ -76,4 +78,6 @@ Map<String, dynamic> _$RecurringTransactionToJson(
   'autoLog': instance.autoLog,
   'notifyDayBefore': instance.notifyDayBefore,
   'isFixed': instance.isFixed,
+  'assetDeleted': instance.assetDeleted,
+  'toAssetDeleted': instance.toAssetDeleted,
 };

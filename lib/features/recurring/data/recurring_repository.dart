@@ -17,11 +17,27 @@ class RecurringRepository {
     bool? upcoming,
     int? limit,
     bool silent = false,
+  }) => _getList(
+    '/recurring-transactions',
+    queryParameters: {'upcoming': ?upcoming, 'limit': ?limit},
+    silent: silent,
+  );
+
+  /// 이 자산을 보내는(결제) · 받는 계좌로 쓰는 **켜 둔** 반복 — 자산을 지우기 전 확인창이 개수 · 이름을 보인다.
+  Future<List<RecurringTransaction>> listActiveUsingAsset(
+    int assetId, {
+    bool silent = false,
+  }) => _getList('/asset/$assetId/recurring-transactions', silent: silent);
+
+  Future<List<RecurringTransaction>> _getList(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    bool silent = false,
   }) async {
     try {
       final res = await _dio.get<Map<String, dynamic>>(
-        '/recurring-transactions',
-        queryParameters: {'upcoming': ?upcoming, 'limit': ?limit},
+        path,
+        queryParameters: queryParameters,
         options: _opts(silent),
       );
       final body = ApiResponse<Map<String, dynamic>>.fromJson(

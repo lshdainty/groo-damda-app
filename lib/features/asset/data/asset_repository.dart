@@ -317,10 +317,17 @@ class AssetRepository {
     'exchangeRate': f.exchangeRate,
   };
 
-  Future<void> delete(int id, {bool silent = false}) async {
+  /// [stopRecurrings] — 이 자산을 쓰는 켜 둔 반복도 함께 일시정지한다. 안 실으면 그런 반복이 있을 때 서버가 409 로 지우지 않는다
+  /// (지우면 반복이 지운 계좌를 가리킨 채 남는다). 확인창이 반복을 보여 준 뒤에 싣는다.
+  Future<void> delete(
+    int id, {
+    required bool stopRecurrings,
+    bool silent = false,
+  }) async {
     try {
       await _dio.delete<void>(
         '/asset/$id',
+        queryParameters: {'stopRecurrings': stopRecurrings},
         options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
       );
     } catch (e, s) {
