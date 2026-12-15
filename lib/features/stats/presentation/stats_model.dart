@@ -208,6 +208,23 @@ class StatsPeriod {
     };
   }
 
+  /// 문장 속 이름 — 영어 상대 이름은 첫 글자만 소문자("Last month" → "last month"), 실제 기간 이름은 그대로
+  /// ("Nov 2026" · "Q3 2026" · "2026" · 날짜 범위 — 고유명사는 원래 표기). 한국어는 [now] 그대로(웹 `relativeNames` 의
+  /// `nowInline` 과 같은 규칙).
+  String nowInSentence(AppLocalizations l, [DateTime? today]) =>
+      _inSentence(l, now(l, today), today);
+
+  /// 문장 속 이전 기간 이름 — [nowInSentence] 와 같은 규칙(웹 `prevInline`).
+  String previousInSentence(AppLocalizations l, [DateTime? today]) =>
+      _inSentence(l, previous(l, today), today);
+
+  /// 상대 이름(직접 · 오늘을 품은 기간)일 때만 영어 첫 글자를 내린다.
+  String _inSentence(AppLocalizations l, String name, DateTime? today) {
+    final relative = seg == StatsSeg.custom || containsToday(today);
+    if (!relative || !_isEn(l) || name.isEmpty) return name;
+    return name[0].toLowerCase() + name.substring(1);
+  }
+
   String avgLabel(AppLocalizations l) =>
       useDailyAvg ? l.statsDailyAvg : l.statsMonthlyAvg;
 
@@ -500,13 +517,10 @@ String heatRowLabel(AppLocalizations l, int i) => switch (i) {
   _ => l.statsTimeDawn,
 };
 
-/// 문장 속 기간 이름 — 영어는 소문자("last month"), 한국어는 그대로("지난 달").
-String periodInSentence(String name) =>
-    localeIsEn() ? name.toLowerCase() : name;
-
-/// "{기간}과 비슷해요" 의 앞 — 한국어는 받침에 따라 과 · 와("지난 달과" · "지난 분기와"), 영어는 그대로.
+/// "{기간}과 비슷해요" 의 앞 — 한국어는 받침에 따라 과 · 와("지난 달과" · "지난 분기와"), 영어는 그대로
+/// (문장 속 이름은 [StatsPeriod.previousInSentence] 로 받는다).
 String periodWithJosa(String name) {
-  if (localeIsEn() || name.isEmpty) return periodInSentence(name);
+  if (localeIsEn() || name.isEmpty) return name;
   final last = name.runes.last;
   final hasBatchim =
       last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 != 0;
