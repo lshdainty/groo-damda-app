@@ -161,12 +161,16 @@ abstract class AssetHolding with _$AssetHolding {
     AssetHoldingType holdingType,
     @Default(false) bool linked,
 
-    /// 종목 마스터 기준 시장코드(NAS·KOSPI …) — 선택.
+    /// 종목 마스터 기준 시장코드(US·KOSPI …) — 선택.
     ///
     /// 같은 티커가 여러 시장에 걸린다(SPY·IVV·JEPI·SOXL). 종목 검색 응답이 이미 들고
     /// 있으니 저장할 때 그대로 돌려보내면 서버가 종목을 확정한다. 안 보내면 서버가
     /// 심볼로 해석하고, 여러 시장에 걸리면 비워 둔다.
     String? marketCode,
+
+    /// 종목 마스터 거래소 — [marketCode] 와 나란히(미국은 NASDAQ · NYSE …, 그 밖은 시장코드와 같은 값). 서버 응답 전용 —
+    /// 저장 요청에는 싣지 않는다. 못 찾으면 null.
+    String? exchangeCode,
     String? tossSymbol,
     // 코인 0.05·금 3.75g 등 소수 허용. 미연동도 기록 가능(선택).
     // 서버 계약은 BigDecimal(decimal(28,8)) — double 로 담으면 십진 소수가 깎이므로

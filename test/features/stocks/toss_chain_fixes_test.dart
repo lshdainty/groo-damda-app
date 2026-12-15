@@ -58,7 +58,7 @@ SecuritiesInstrument _info({String? currency, bool? suspended}) =>
     SecuritiesInstrument(
       symbol: 'A1',
       name: '가',
-      marketCode: currency == 'USD' ? 'NAS' : 'KOSPI',
+      marketCode: currency == 'USD' ? 'US' : 'KOSPI',
       securityType: 'STOCK',
       currency: currency,
       tradingSuspended: suspended,

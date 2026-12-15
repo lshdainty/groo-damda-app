@@ -1185,13 +1185,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockMarketKrxIdx => 'KRX index';
 
   @override
-  String get stockMarketNas => 'NASDAQ';
+  String get stockMarketUs => 'US';
 
   @override
-  String get stockMarketNys => 'NYSE';
+  String get stockMarketNasdaq => 'NASDAQ';
 
   @override
-  String get stockMarketAms => 'AMEX';
+  String get stockMarketNyse => 'NYSE';
+
+  @override
+  String get stockMarketNyseAmerican => 'NYSE American';
+
+  @override
+  String get stockMarketCboe => 'Cboe';
+
+  @override
+  String get stockMarketOtc => 'OTC';
+
+  @override
+  String get stockMarketTxse => 'TXSE';
 
   @override
   String get stockMarketShs => 'Shanghai';

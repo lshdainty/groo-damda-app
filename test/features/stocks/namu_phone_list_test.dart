@@ -625,7 +625,7 @@ void main() {
   group('상세 — 13-1 검수 고침(H5 · M4 · M13)', () {
     const usMaster = StockMasterItem(
       countryCode: 'US',
-      marketCode: 'NAS',
+      marketCode: 'US',
       symbol: 'ZZUS',
       nameKr: '구름 소프트',
       securityType: 'STOCK',

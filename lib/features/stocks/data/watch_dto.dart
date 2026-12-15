@@ -11,6 +11,7 @@ class WatchItem {
     required this.nameKr,
     required this.securityType,
     required this.currency,
+    this.exchangeCode,
     this.nameEn,
   });
 
@@ -18,6 +19,10 @@ class WatchItem {
   final int stockMasterRowId;
   final String countryCode;
   final String marketCode;
+
+  /// 거래소 — 미국은 NASDAQ · NYSE · NYSE_AMERICAN · CBOE · OTC · TXSE, 그 밖은 [marketCode] 와 같은 값.
+  /// 아직 못 채운 행이면 null — 화면은 `exchangeCode ?? marketCode` 로 읽는다(`stockExchangeLabel`).
+  final String? exchangeCode;
   final String symbol;
   final String nameKr;
   final String securityType;
@@ -33,6 +38,7 @@ class WatchItem {
     nameKr: (j['nameKr'] as String?) ?? '',
     securityType: (j['securityType'] as String?) ?? '',
     currency: (j['currency'] as String?) ?? '',
+    exchangeCode: j['exchangeCode'] as String?,
     nameEn: j['nameEn'] as String?,
   );
 }

@@ -2119,23 +2119,47 @@ abstract class AppLocalizations {
   /// **'KRX 지수'**
   String get stockMarketKrxIdx;
 
-  /// No description provided for @stockMarketNas.
+  /// No description provided for @stockMarketUs.
+  ///
+  /// In ko, this message translates to:
+  /// **'미국'**
+  String get stockMarketUs;
+
+  /// No description provided for @stockMarketNasdaq.
   ///
   /// In ko, this message translates to:
   /// **'나스닥'**
-  String get stockMarketNas;
+  String get stockMarketNasdaq;
 
-  /// No description provided for @stockMarketNys.
+  /// No description provided for @stockMarketNyse.
   ///
   /// In ko, this message translates to:
   /// **'뉴욕'**
-  String get stockMarketNys;
+  String get stockMarketNyse;
 
-  /// No description provided for @stockMarketAms.
+  /// No description provided for @stockMarketNyseAmerican.
   ///
   /// In ko, this message translates to:
-  /// **'아멕스'**
-  String get stockMarketAms;
+  /// **'NYSE 아메리칸'**
+  String get stockMarketNyseAmerican;
+
+  /// No description provided for @stockMarketCboe.
+  ///
+  /// In ko, this message translates to:
+  /// **'CBOE'**
+  String get stockMarketCboe;
+
+  /// No description provided for @stockMarketOtc.
+  ///
+  /// In ko, this message translates to:
+  /// **'장외'**
+  String get stockMarketOtc;
+
+  /// No description provided for @stockMarketTxse.
+  ///
+  /// In ko, this message translates to:
+  /// **'텍사스'**
+  String get stockMarketTxse;
 
   /// No description provided for @stockMarketShs.
   ///

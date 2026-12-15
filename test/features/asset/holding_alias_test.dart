@@ -109,7 +109,7 @@ class _Prices extends SecuritiesRepository {
 
 const _apple = StockMasterItem(
   countryCode: 'US',
-  marketCode: 'NAS',
+  marketCode: 'US',
   symbol: 'AAPL',
   nameKr: '애플',
   nameEn: 'APPLE INC',
@@ -128,7 +128,7 @@ const _aliased = Asset(
     AssetHolding(
       rowId: 5,
       holdingName: 'APPLE INC',
-      marketCode: 'NAS',
+      marketCode: 'US',
       tossSymbol: 'AAPL',
       nameKr: '애플',
       nameEn: 'APPLE INC',
@@ -280,7 +280,7 @@ void main() {
       const manual = AssetHolding(
         rowId: 5,
         holdingName: 'APPLE INC',
-        marketCode: 'NAS',
+        marketCode: 'US',
         tossSymbol: 'AAPL',
         nameKr: '애플',
         nameEn: 'APPLE INC',
@@ -305,7 +305,7 @@ void main() {
         assetRowId: 30,
         tradeType: 'SELL',
         holdingKey: 'APPLE INC',
-        marketCode: 'NAS',
+        marketCode: 'US',
         tossSymbol: 'AAPL',
         nameKr: '애플',
         nameEn: 'APPLE INC',
@@ -347,7 +347,7 @@ void main() {
           'rowId': 1,
           'linked': false,
           'holdingName': 'APPLE INC',
-          'marketCode': 'NAS',
+          'marketCode': 'US',
           'tossSymbol': 'AAPL',
           'holdingAlias': '내 애플',
         });
@@ -358,11 +358,11 @@ void main() {
           'assetRowId': 2,
           'tradeType': 'BUY',
           'holdingKey': 'APPLE INC',
-          'marketCode': 'NAS',
+          'marketCode': 'US',
           'tossSymbol': 'AAPL',
           'holdingAlias': '내 애플',
         });
-        expect(t.marketCode, 'NAS');
+        expect(t.marketCode, 'US');
         expect(t.tossSymbol, 'AAPL');
         expect(t.holdingAlias, '내 애플');
       },
@@ -380,7 +380,7 @@ void main() {
           holdings: const [
             AssetHolding(
               holdingName: 'APPLE INC',
-              marketCode: 'NAS',
+              marketCode: 'US',
               tossSymbol: 'AAPL',
               holdingAlias: '내 애플',
               holdingValue: 100000,
@@ -397,7 +397,7 @@ void main() {
               holdingType: AssetHoldingType.gold,
               holdingName: '금괴',
               tossSymbol: 'AAPL',
-              marketCode: 'NAS',
+              marketCode: 'US',
               holdingValue: 1,
             ),
             AssetHolding(
@@ -410,7 +410,7 @@ void main() {
         );
         final [set, clear, plain, gold, linked] = adapter.holdings;
         expect(set['linked'], isFalse);
-        expect(set['marketCode'], 'NAS');
+        expect(set['marketCode'], 'US');
         expect(set['tossSymbol'], 'AAPL');
         expect(set['holdingName'], 'APPLE INC');
         expect(set['holdingAlias'], '내 애플');
@@ -460,7 +460,7 @@ void main() {
       final added = adapter.holdings.last;
       expect(added['linked'], isFalse);
       expect(added['holdingType'], 'STOCK');
-      expect(added['marketCode'], 'NAS');
+      expect(added['marketCode'], 'US');
       expect(added['tossSymbol'], 'AAPL');
       expect(added['holdingName'], '애플');
       expect(added.containsKey('holdingAlias'), isFalse);
@@ -493,7 +493,7 @@ void main() {
       expect(apple['holdingAlias'], '노후 애플');
       expect(apple['holdingName'], 'APPLE INC');
       expect(apple['tossSymbol'], 'AAPL');
-      expect(apple['marketCode'], 'NAS');
+      expect(apple['marketCode'], 'US');
       expect(plain['holdingName'], '비상장 A');
       expect(plain.containsKey('holdingAlias'), isFalse);
     });

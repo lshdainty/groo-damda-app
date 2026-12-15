@@ -380,6 +380,43 @@ void main() {
       expect(picked?.found?.symbol, '000001');
     });
 
+    testWidgets('종목 줄 부제는 코드 그대로가 아니라 거래소 라벨 — 거래소가 없으면 시장', (tester) async {
+      await _pump(
+        tester,
+        (ctx) => showStockAddPicker(ctx, excludeSymbols: {}).then((_) {}),
+        overrides: [
+          stockSearchProvider.overrideWith(
+            (ref, q) async => q.isEmpty
+                ? []
+                : const [
+                    StockMasterItem(
+                      countryCode: 'US',
+                      marketCode: 'US',
+                      exchangeCode: 'NASDAQ',
+                      symbol: 'ZZUS',
+                      nameKr: '구름 소프트',
+                      securityType: 'STOCK',
+                      currency: 'USD',
+                    ),
+                    StockMasterItem(
+                      countryCode: 'US',
+                      marketCode: 'US',
+                      symbol: 'ZZOT',
+                      nameKr: '구름 장외',
+                      securityType: 'STOCK',
+                      currency: 'USD',
+                    ),
+                  ],
+          ),
+        ],
+      );
+      await tester.enterText(find.byType(TextField), '구름');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(findPlain('ZZUS · 나스닥'), findsOneWidget);
+      expect(findPlain('ZZOT · 미국'), findsOneWidget);
+    });
+
     testWidgets('0건이면 안내가 먼저, 직접 추가 줄은 늘 맨 아래', (tester) async {
       await _pump(
         tester,
