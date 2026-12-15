@@ -179,6 +179,7 @@ const _metaLineKeys = <String>{
   'subBrokerStatusConnectedAt', // Connected · Checked {date} — 상태 칸 + 확인 날짜 칸(웹 subscription:broker.verifiedOn)
   'subYearlyPerMonth', // ≈ {amount}/mo · Save {pct}% — 월 환산 칸 + 절약 칸(경계 줄, 웹 subscription:pricePerMonthNote)
   'constHeroGuardInfo', // Guard {count} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todoPriorityImportant · Medium · Relaxed)
+  'tradeHeldSummary', // Holding {qty} · Avg. {avg} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄, 웹 asset:trade.heldSummary)
 };
 
 /// 메타 줄에서 가운뎃점 뒤 칸이 대문자로 시작하지 않는 낱말 — {자리}로 시작하는 칸은 보지 않는다
@@ -359,6 +360,7 @@ void main() {
 
   _nameRefGroup(en);
   _oneNameGroup(en);
+  _abbrevGroup(en);
 }
 
 // 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 값 전체가 이름표인
@@ -499,5 +501,95 @@ void _oneNameGroup(Map<String, String> en) {
         expect(r.value, matches(RegExp(r'\bdetails$', caseSensitive: false)));
       });
     }
+  });
+}
+
+/// 줄임말 마침표 — groo-design Writing(사용자 결정 "찍음"). 낱말을 줄인 줄임말은 마침표를 찍는다
+/// (Avg. · vs. · approx. · est. · Min. · Max. · etc. · e.g. · i.e.). 숫자 뒤 단위 기호는 마침표 없이 그대로 —
+/// "3 min ago" · "5 hr ago" · "≈ {amount}/mo" · "1.2K" · "3M". min 은 숫자 · {자리} 바로 뒤면 시간 단위(분)라 넘기고,
+/// 그 밖의 min 은 최소(minimum) 줄임말이라 잡는다. 고유명사 · 약어(CSV · KRW · PIN …)는 목록에 없어 보지 않는다.
+/// 웹 시험(groo-damda-front tests/en-screen-names.test.ts 의 ABBREVIATIONS)도 이 목록을 글자 그대로 둔다 —
+/// 웹 · 앱 같은 목록. 한쪽을 바꾸면 다른 쪽 목록도 함께 바꾼다.
+const _abbreviations = [
+  'avg',
+  'vs',
+  'approx',
+  'est',
+  'min',
+  'max',
+  'etc',
+  'e.g',
+  'i.e',
+];
+
+/// 숫자 바로 뒤에 오면 단위 기호로 읽는 줄임말(3 min = 3분)
+const _unitAfterNumber = {'min'};
+
+/// 화면 글이 아니라 검색에 쓰는 낱말 묶음(아이콘 찾기 별칭 — 사용자가 치는 그대로 "etc" 로 맞춘다)
+const _notDisplayText = {'dsCategoryIconAliases'};
+
+final _abbrevRe = RegExp(
+  '\\b(${_abbreviations.map((a) => a.replaceAll('.', r'\.')).join('|')})\\b(?!\\.)',
+  caseSensitive: false,
+);
+
+/// 값 안에서 마침표 없이 쓴 줄임말 — {자리}는 숫자(0)로 본다
+List<String> missingAbbrevPeriods(String value) {
+  final v = value.replaceAll(RegExp(r'\{\w+\}'), '0');
+  return [
+    for (final m in _abbrevRe.allMatches(v))
+      if (!(_unitAfterNumber.contains(m[1]!.toLowerCase()) &&
+          RegExp(r'\d\s*$').hasMatch(v.substring(0, m.start))))
+        m[1]!,
+  ];
+}
+
+void _abbrevGroup(Map<String, String> en) {
+  group('줄임말은 마침표(단위 기호는 그대로)', () {
+    test('영어 값에 마침표 없는 줄임말이 없다', () {
+      expect([
+        for (final e in en.entries)
+          if (!_notDisplayText.contains(e.key) &&
+              missingAbbrevPeriods(e.value).isNotEmpty)
+            '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test('검사기가 마침표 없는 줄임말을 잡고 단위 기호 · 마침표 찍은 줄임말은 넘긴다', () {
+      expect(missingAbbrevPeriods('Avg income'), ['Avg']);
+      expect(missingAbbrevPeriods('vs limit'), ['vs']);
+      expect(missingAbbrevPeriods('Spending vs limit %'), ['vs']);
+      expect(missingAbbrevPeriods('Holding {qty} · avg {avg}'), ['avg']);
+      expect(missingAbbrevPeriods('Min amount'), ['Min']);
+      expect(missingAbbrevPeriods('Max'), ['Max']);
+      expect(missingAbbrevPeriods('approx 3 days, est cost'), [
+        'approx',
+        'est',
+      ]);
+      expect(missingAbbrevPeriods('e.g Lunch'), ['e.g']);
+      expect(missingAbbrevPeriods('Avg. income'), isEmpty);
+      expect(missingAbbrevPeriods('vs. {prev}'), isEmpty);
+      expect(missingAbbrevPeriods('Min. amount'), isEmpty);
+      expect(missingAbbrevPeriods('e.g. Lunch'), isEmpty);
+      // 단위 기호 — 숫자 · {자리} 뒤 min · hr · /mo · K · M 은 그대로
+      expect(missingAbbrevPeriods('3 min ago'), isEmpty);
+      expect(missingAbbrevPeriods('{n} min ago'), isEmpty);
+      expect(missingAbbrevPeriods('5 hr ago'), isEmpty);
+      expect(missingAbbrevPeriods('≈ ₩2,500/mo'), isEmpty);
+      expect(missingAbbrevPeriods('≈ {amount}/mo · Save {pct}%'), isEmpty);
+      expect(missingAbbrevPeriods('₩1.2K · ₩3M'), isEmpty);
+      // {min} · {max} 자리는 줄임말이 아니다
+      expect(missingAbbrevPeriods('Set it between {min} and {max}'), isEmpty);
+    });
+
+    test('줄임말 대표 값 — 마침표 찍은 그대로', () {
+      expect(en['statsAvgIncome'], 'Avg. income');
+      expect(en['budgetVsLimit'], 'vs. limit');
+      expect(en['budgetComplianceSubtitle'], 'Spending vs. limit %');
+      expect(en['assetVsLastMonth'], 'vs. last month');
+      expect(en['holdingAvgPriceInline'], 'Avg. {avg}');
+      expect(en['tradeHeldSummary'], 'Holding {qty} · Avg. {avg}');
+      expect(en['dateMinutesAgo'], '{n} min ago');
+    });
   });
 }

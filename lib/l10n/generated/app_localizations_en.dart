@@ -899,7 +899,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String holdingAvgPriceInline(String avg) {
-    return 'avg $avg';
+    return 'Avg. $avg';
   }
 
   @override
@@ -907,7 +907,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tradeHeldSummary(String qty, String avg) {
-    return 'Holding $qty · avg $avg';
+    return 'Holding $qty · Avg. $avg';
   }
 
   @override
@@ -2301,10 +2301,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expFilter => 'Filter';
 
   @override
-  String get expFilterMin => 'Min';
+  String get expFilterMin => 'Min.';
 
   @override
-  String get expFilterMax => 'Max';
+  String get expFilterMax => 'Max.';
 
   @override
   String get expFilterPeriod => 'Period';
@@ -2551,13 +2551,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetComplianceTitle => 'Last 6 months compliance';
 
   @override
-  String get budgetComplianceSubtitle => 'Spending vs limit %';
+  String get budgetComplianceSubtitle => 'Spending vs. limit %';
 
   @override
   String get budgetNoComplianceData => 'No compliance data yet';
 
   @override
-  String get budgetVsLimit => 'vs limit';
+  String get budgetVsLimit => 'vs. limit';
 
   @override
   String get budgetLimit => 'Limit';
@@ -3369,10 +3369,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expAmountRange => 'Amount range';
 
   @override
-  String get expMinAmount => 'Min amount';
+  String get expMinAmount => 'Min. amount';
 
   @override
-  String get expMaxAmount => 'Max amount';
+  String get expMaxAmount => 'Max. amount';
 
   @override
   String get expAddAmount => 'Extra amount';
@@ -5052,16 +5052,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsNoTrendData => 'No trend data';
 
   @override
-  String get statsAvgIncome => 'Avg income';
+  String get statsAvgIncome => 'Avg. income';
 
   @override
-  String get statsAvgExpense => 'Avg expense';
+  String get statsAvgExpense => 'Avg. expense';
 
   @override
   String get statsNetSavings => 'Net savings';
 
   @override
-  String get statsAvgSavings => 'Avg savings';
+  String get statsAvgSavings => 'Avg. savings';
 
   @override
   String get statsSavingsRate => 'Savings rate';
@@ -5109,12 +5109,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String statsWeekdayInsightDown(String prev, String day, String amount) {
-    return '$day spending dropped by $amount vs $prev.';
+    return '$day spending dropped by $amount vs. $prev.';
   }
 
   @override
   String statsWeekdayInsightUp(String prev, String day, String amount) {
-    return '$day spending rose by $amount vs $prev.';
+    return '$day spending rose by $amount vs. $prev.';
   }
 
   @override
