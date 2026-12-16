@@ -76,6 +76,7 @@ Widget _rows(BuildContext context) {
     style: TextStyle(fontWeight: FontWeight.w700, color: c.fgNeutral),
   );
   return PList(
+    semanticLabel: '오늘 쓴 돈',
     children: [
       PListButtonItem(
         prefix: PListTile(

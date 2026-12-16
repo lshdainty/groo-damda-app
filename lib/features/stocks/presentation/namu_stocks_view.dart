@@ -483,6 +483,7 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
           )
         else
           PList(
+            semanticLabel: l.stocksTabHoldings,
             children: [
               for (final r in shown)
                 StocksLine(
@@ -512,6 +513,7 @@ PDelta namuPnlDelta(
   String currency,
   bool masked, {
   String? text,
+  String? basis,
 }) {
   final d = directionOf(pnl);
   final amount = masked ? kHideMask : fmtByCurrency(pnl.abs(), currency);
@@ -521,6 +523,7 @@ PDelta namuPnlDelta(
         ? null
         : '$amount · ${formatChangeRateAbs(pct)}',
     text: text,
+    basis: basis,
   );
 }
 
@@ -632,13 +635,15 @@ class NamuInvestBand extends ConsumerWidget {
         masked ? kHideMask : krwSigned(v.round(), false, unit: true);
     String cur(SecuritiesHoldingSummary t) =>
         masked ? kHideMask : fmtByCurrency(t.evalAmount ?? 0, t.currency);
-    PDelta pnl(SecuritiesHoldingSummary t, {String? text}) => namuPnlDelta(
-      t.profitLoss ?? 0,
-      t.profitRate ?? 0,
-      t.currency,
-      masked,
-      text: text,
-    );
+    PDelta pnl(SecuritiesHoldingSummary t, {String? text, String? basis}) =>
+        namuPnlDelta(
+          t.profitLoss ?? 0,
+          t.profitRate ?? 0,
+          t.currency,
+          masked,
+          text: text,
+          basis: basis,
+        );
 
     // 지표 — 섞였고 환율이 있으면 원화 환산 합계, 아니면 있는 통화 하나(국내 먼저).
     final total = view.mixed && view.totalKrw != null;
@@ -657,7 +662,7 @@ class NamuInvestBand extends ConsumerWidget {
           ? l.namuDomesticValue
           : l.namuOverseasValue;
       amount = cur(main);
-      delta = pnl(main, text: l.stocksVsPurchase);
+      delta = pnl(main, text: l.stocksVsPurchase, basis: l.stocksPurchaseBasis);
     } else {
       label = l.namuDomesticValue;
       amount = won(0);

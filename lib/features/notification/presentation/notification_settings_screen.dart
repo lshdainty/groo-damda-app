@@ -281,6 +281,7 @@ class _Content extends ConsumerWidget {
       children: [
         // 1) 푸시 알림 (맨 위 · 묶음 제목 없음)
         PList(
+          semanticLabel: l.notiPush,
           children: [
             _switchRow(
               context,

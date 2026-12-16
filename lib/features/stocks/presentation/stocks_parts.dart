@@ -96,6 +96,7 @@ PDelta stocksPnlDelta(
   bool masked, {
   String currency = 'KRW',
   String? text,
+  String? basis,
 }) {
   final d = directionOf(pnl.toDouble());
   final amount = masked
@@ -107,6 +108,7 @@ PDelta stocksPnlDelta(
         ? null
         : (pct == null ? amount : '$amount · ${formatChangeRateAbs(pct)}'),
     text: text,
+    basis: basis,
   );
 }
 
@@ -570,6 +572,7 @@ class StocksCompositionBody extends StatelessWidget {
           ),
           const SizedBox(height: PSpacing.x3),
           PList(
+            semanticLabel: l.stocksPortfolioTitle,
             children: [
               for (var i = 0; i < comp.length; i++)
                 PListItem(

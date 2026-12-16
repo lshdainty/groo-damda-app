@@ -102,7 +102,8 @@ void main() {
       deltaSentence(
         PDeltaDirection.down,
         '12%',
-        '지난달보다',
+        '지난달 대비',
+        basis: '지난달',
         l10n: AppLocalizations.of(c),
       ),
       '지난달보다 12% 줄었어요',

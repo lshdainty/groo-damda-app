@@ -138,6 +138,7 @@ class _KindsDemoState extends State<_KindsDemo> {
           children: [
             _Cell(
               child: PList(
+                semanticLabel: '계정 정보',
                 children: const [
                   PListItem(title: '가입일', suffix: Text('2026년 3월 2일')),
                   PListItem(title: '이메일', suffix: Text('groo@mail.kr')),
@@ -151,6 +152,7 @@ class _KindsDemoState extends State<_KindsDemo> {
           children: [
             _Cell(
               child: PList(
+                semanticLabel: '설정 · 누르는 줄',
                 children: [
                   PListButtonItem(
                     prefix: const Icon(LucideIcons.user),
@@ -176,6 +178,7 @@ class _KindsDemoState extends State<_KindsDemo> {
           children: [
             _Cell(
               child: PList(
+                semanticLabel: '도움말 · 링크 줄',
                 children: [
                   PListLinkItem(
                     prefix: const Icon(LucideIcons.info),
@@ -194,6 +197,7 @@ class _KindsDemoState extends State<_KindsDemo> {
           children: [
             _Cell(
               child: PList(
+                semanticLabel: '알림 · 스위치 줄',
                 children: [
                   PListSwitchItem(
                     prefix: const Icon(LucideIcons.bell),
@@ -332,6 +336,7 @@ class _PrefixDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '설정',
                     children: [
                       PListButtonItem(
                         prefix: const Icon(LucideIcons.lock),
@@ -348,6 +353,7 @@ class _PrefixDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '거래 · 타일',
                     children: [
                       PListButtonItem(
                         prefix: _tile(
@@ -372,6 +378,7 @@ class _PrefixDemo extends StatelessWidget {
                 ),
                 _Cell(
                   child: PList(
+                    semanticLabel: '거래 · 이체와 아이콘 없는 카테고리',
                     children: [
                       PListButtonItem(
                         prefix: _tile(
@@ -400,6 +407,7 @@ class _PrefixDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '자산 · 로고 타일 자리',
                     children: [
                       PListButtonItem(
                         // 로고 타일(Logo Tile)은 따로 만든다 — 같은 40 · 모서리 12 의 자리만(기관 색 + 첫 글자)
@@ -429,6 +437,7 @@ class _PrefixDemo extends StatelessWidget {
                 ),
                 _Cell(
                   child: PList(
+                    semanticLabel: '카드 혜택 · 카드 그림 자리',
                     children: [
                       PListButtonItem(
                         // 카드 그림 56(Image Frame 의 카드 그림)은 따로 만든다 — 폭 56 · 카드 비율의 자리만
@@ -455,6 +464,7 @@ class _PrefixDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '참여자 · 한 줄 36',
                     children: [
                       PListButtonItem(
                         prefix: const PAvatar(
@@ -470,6 +480,7 @@ class _PrefixDemo extends StatelessWidget {
                 ),
                 _Cell(
                   child: PList(
+                    semanticLabel: '참여자 · 두 줄 42',
                     children: [
                       PListButtonItem(
                         prefix: const PAvatar(
@@ -497,6 +508,7 @@ class _PrefixDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '값 글자',
                     children: [
                       const PListItem(title: '앱 버전', suffix: Text('1.23.1')),
                       PListButtonItem(
@@ -521,6 +533,7 @@ class _PrefixDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '금액',
                     children: [
                       PListItem(
                         title: '이번 달 지출',
@@ -540,6 +553,7 @@ class _PrefixDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '줄 안의 누르는 것은 셋까지',
                     children: [
                       PListButtonItem(
                         prefix: _tile(context, _Tone.green, LucideIcons.coffee),
@@ -585,6 +599,7 @@ class _PrefixDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '설명',
                     children: [
                       const PListItem(title: '알림 시각', detail: '오전 9시'),
                       const PListItem(
@@ -643,6 +658,7 @@ class _AlignHighlightDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '가운데 맞춤',
                     children: [
                       PListButtonItem(
                         prefix: const Icon(LucideIcons.info),
@@ -656,6 +672,7 @@ class _AlignHighlightDemo extends StatelessWidget {
                 ),
                 _Cell(
                   child: PList(
+                    semanticLabel: '위 맞춤',
                     children: [
                       PListButtonItem(
                         align: PListAlign.top,
@@ -681,6 +698,7 @@ class _AlignHighlightDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '알림 · 안 읽음',
                     children: [
                       PListButtonItem(
                         highlighted: true,
@@ -707,6 +725,7 @@ class _AlignHighlightDemo extends StatelessWidget {
                 ),
                 _Cell(
                   child: PList(
+                    semanticLabel: '알림 · 읽음',
                     children: [
                       PListButtonItem(
                         prefix: _tile(context, _Tone.green, LucideIcons.car),
@@ -731,6 +750,7 @@ class _AlignHighlightDemo extends StatelessWidget {
               children: [
                 _Cell(
                   child: PList(
+                    semanticLabel: '합계에 안 드는 거래',
                     children: [
                       PListButtonItem(
                         prefix: _tile(
@@ -821,6 +841,7 @@ class _StateSample extends StatelessWidget {
     switch (kind) {
       case _Kind.button:
         list = PList(
+          semanticLabel: label,
           children: [
             PListButtonItem(
               highlighted: highlighted,
@@ -835,6 +856,7 @@ class _StateSample extends StatelessWidget {
       case _Kind.link:
         // 링크 줄은 막지 않는다 — 비활성 견본이 없다
         list = PList(
+          semanticLabel: label,
           children: [
             PListLinkItem(
               highlighted: highlighted,
@@ -848,6 +870,7 @@ class _StateSample extends StatelessWidget {
         );
       case _Kind.tile:
         list = PList(
+          semanticLabel: label,
           children: [
             PListButtonItem(
               prefix: _tile(context, _Tone.orange, LucideIcons.utensils),
@@ -866,6 +889,7 @@ class _StateSample extends StatelessWidget {
         );
       case _Kind.switchRow:
         list = PList(
+          semanticLabel: label,
           children: [
             PListSwitchItem(
               highlighted: highlighted,
@@ -1046,6 +1070,7 @@ class _HeaderDividerDemo extends StatelessWidget {
               children: [
                 const _Cell(
                   child: PList(
+                    semanticLabel: '구분선 없음',
                     children: [
                       PListItem(title: '가입일', suffix: Text('2026년 3월 2일')),
                       PListItem(title: '이메일', suffix: Text('groo@mail.kr')),
@@ -1054,6 +1079,7 @@ class _HeaderDividerDemo extends StatelessWidget {
                 ),
                 const _Cell(
                   child: PList(
+                    semanticLabel: '구분선 · 줄 폭 전체',
                     children: [
                       PListItem(title: '가입일', suffix: Text('2026년 3월 2일')),
                       PListDivider(),
@@ -1063,6 +1089,7 @@ class _HeaderDividerDemo extends StatelessWidget {
                 ),
                 _Cell(
                   child: PList(
+                    semanticLabel: '구분선 · 들임',
                     children: [
                       PListButtonItem(
                         prefix: const Icon(LucideIcons.user),
@@ -1125,6 +1152,7 @@ class _NestedDemoState extends State<_NestedDemo> {
             _Cell(
               width: 400,
               child: PList(
+                semanticLabel: '지출 카테고리 · 식비 펼침',
                 children: [
                   PListParentItem(
                     prefix: _tile(context, _Tone.orange, LucideIcons.utensils),
@@ -1153,6 +1181,7 @@ class _NestedDemoState extends State<_NestedDemo> {
             _Cell(
               width: 400,
               child: PList(
+                semanticLabel: '지출 카테고리 · 접힘',
                 children: [
                   PListParentItem(
                     prefix: _tile(context, _Tone.pink, LucideIcons.shoppingBag),
@@ -1191,6 +1220,7 @@ class _NestedDemoState extends State<_NestedDemo> {
             _Cell(
               width: 400,
               child: PList(
+                semanticLabel: '지출 카테고리 · 편집 모드(꺾쇠 없이 늘 펼침)',
                 children: [
                   PListParentItem(
                     prefix: _tile(context, _Tone.violet, LucideIcons.coffee),
@@ -1214,6 +1244,7 @@ class _NestedDemoState extends State<_NestedDemo> {
             _Cell(
               width: 400,
               child: PList(
+                semanticLabel: '직접 눌러 보기 · 식비',
                 children: [
                   PListParentItem(
                     prefix: _tile(context, _Tone.orange, LucideIcons.utensils),
@@ -1238,6 +1269,7 @@ class _NestedDemoState extends State<_NestedDemo> {
                 child: _preview(
                   state == _State.pressed ? PListPreviewTarget.row : null,
                   PList(
+                    semanticLabel: '부모 줄 · ${_stateLabel[state]}',
                     children: [
                       PListParentItem(
                         prefix: _tile(
@@ -1262,6 +1294,7 @@ class _NestedDemoState extends State<_NestedDemo> {
               child: _preview(
                 PListPreviewTarget.expandButton,
                 PList(
+                  semanticLabel: '부모 줄 · 꺾쇠 단추 누름',
                   children: [
                     PListParentItem(
                       prefix: _tile(
@@ -1311,6 +1344,7 @@ class _WorstDemo extends StatelessWidget {
             _Cell(
               width: 320,
               child: PList(
+                semanticLabel: '가장 나쁜 값 · 거래',
                 children: [
                   PListButtonItem(
                     align: PListAlign.top,
@@ -1333,6 +1367,7 @@ class _WorstDemo extends StatelessWidget {
             _Cell(
               width: 320,
               child: PList(
+                semanticLabel: '가장 나쁜 값 · 큰 금액 한 줄',
                 children: [
                   PListButtonItem(
                     title: '입출금 통장',
@@ -1349,6 +1384,7 @@ class _WorstDemo extends StatelessWidget {
           children: [
             const _Cell(
               child: PList(
+                semanticLabel: '가장 나쁜 값 · 긴 낱말',
                 children: [
                   PListItem(
                     prefix: Icon(LucideIcons.mail),
@@ -1374,6 +1410,7 @@ class _WorstDemo extends StatelessWidget {
           children: [
             _Cell(
               child: PList(
+                semanticLabel: '가장 나쁜 값 · 접힌 하위 줄 많은 부모',
                 children: [
                   PListParentItem(
                     prefix: _tile(context, _Tone.orange, LucideIcons.utensils),

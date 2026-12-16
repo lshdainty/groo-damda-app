@@ -22,8 +22,9 @@ enum PListHeaderVariant { mediumWeak, boldSolid }
 /// 좌우 24(줄과 같다 — 제목과 줄의 왼쪽이 맞는다) · 위아래 8 · 제목과 오른쪽 작은 버튼(도움말 · 전체 보기) 사이 10.
 /// 제목은 글(String)이고 낱말 단위로 줄을 바꾼다. 화면 맨 위 제목 · 카드 제목은 목록 제목이 아니다.
 ///
-/// 읽기 — 제목은 머리말(header)로 한 번 읽는다(제목 글만 — 오른쪽 버튼 글이 섞이지 않는다). 아래 [PList] 는 이름을 따로 두지 않는다
-/// (웹 `aria-labelledby` 와 달리 앱에서는 같은 글을 한 번 더 읽는 자리가 된다). 오른쪽 버튼은 따로 읽힌다.
+/// 읽기 — 제목은 머리말(header)로 한 번 읽는다(제목 글만 — 오른쪽 버튼 글이 섞이지 않는다). 이 머리말이 아래 목록의 이름이라
+/// 아래 [PList] 에는 `semanticLabel` 을 주지 않는다(웹 `aria-labelledby` 와 달리 앱에서는 같은 글을 한 번 더 읽는 자리가 된다).
+/// 오른쪽 버튼은 따로 읽힌다.
 class PListHeader extends StatelessWidget {
   const PListHeader({
     super.key,

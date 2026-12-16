@@ -104,6 +104,7 @@ class _TodoDetailSheetState extends ConsumerState<_TodoDetailSheet> {
           ),
           const SizedBox(height: PSpacing.x2),
           PList(
+            semanticLabel: l.todoDetailTitle,
             children: [
               PListItem(
                 title: l.todoDueDate,

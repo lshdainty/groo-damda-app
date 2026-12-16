@@ -991,16 +991,17 @@ void main() {
 
     test('읽는 문장 — 방향에서 만든다', () {
       expect(
-        deltaSentence(PDeltaDirection.up, '+12%', '지난달보다'),
+        deltaSentence(PDeltaDirection.up, '+12%', '지난달 대비', basis: '지난달'),
         '지난달보다 12% 늘었어요',
       );
       expect(
-        deltaSentence(PDeltaDirection.down, '−3%', '지난달보다'),
+        deltaSentence(PDeltaDirection.down, '−3%', '지난달 대비', basis: '지난달'),
         '지난달보다 3% 줄었어요',
       );
+      // 0 은 "{기준}과 같아요"
       expect(
-        deltaSentence(PDeltaDirection.flat, null, '지난달보다'),
-        '지난달보다 변화가 없어요',
+        deltaSentence(PDeltaDirection.flat, null, '지난달 대비', basis: '지난달'),
+        '지난달과 같아요',
       );
     });
 
@@ -1015,6 +1016,7 @@ void main() {
                 direction: PDeltaDirection.up,
                 value: '+12%',
                 text: '지난달보다',
+                basis: '지난달',
               ),
               PDelta(
                 direction: PDeltaDirection.up,

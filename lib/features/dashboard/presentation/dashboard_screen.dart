@@ -539,6 +539,7 @@ class _NetWorthBand extends StatelessWidget {
                   direction: deltaDirection(changePct),
                   value: formatChangeRateAbs(changePct),
                   text: l.dashVsLastMonth,
+                  basis: l.deltaBasisLastMonth,
                 ),
               ),
             ),

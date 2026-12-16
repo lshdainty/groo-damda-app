@@ -453,6 +453,7 @@ class _InvestBand extends ConsumerWidget {
                 s.pnlPct,
                 masked,
                 text: l.stocksVsPurchase,
+                basis: l.stocksPurchaseBasis,
               ),
             ),
           ),
@@ -870,6 +871,7 @@ class _HoldingsList extends StatelessWidget {
       );
     }
     final list = PList(
+      semanticLabel: l.stocksTabHoldings,
       children: [
         for (final h in items)
           StocksLine(
