@@ -12,6 +12,12 @@ import 'package:groo_damda_app/core/settings/user_locale.dart';
 bool localeIsEn() =>
     (Intl.defaultLocale ?? UserLocale.current?.languageCode) == 'en';
 
+/// 영어 12시간 시각의 시각과 AM/PM 사이 — U+00A0(끊기지 않는 띄어쓰기). "10:07" / "PM" 으로 두 줄에 갈리지 않게 한 덩어리로
+/// 묶는다(디자인시스템 판정 2026-12-16 — 숫자와 낱말 단위 "20 shares" 를 묶는 것과 같은 갈래). 한국어 "오후 10:07" 은 낱말이 수
+/// 앞에 와 이 규칙 밖이다(그대로 U+0020). 웹 `shared/ds/i18n.ts` 의 `joinDayPeriod` 와 같은 글자다.
+/// (포매터가 \u 이스케이프를 보이지 않는 글자 그대로 풀어 버려 코드 값으로 만든다 — krw.dart [kSignJoiner] 와 같은 까닭)
+final String kDayPeriodSpace = String.fromCharCode(0x00A0);
+
 /// 이 위젯이 빌드되는 로케일이 영어인가 — 위젯 트리의 [Localizations] 를 읽는다. 전역 [Intl.defaultLocale] 은
 /// 앱 위쪽 builder 가 맞춰 줄 때만 맞는 값이라, 화면 로케일과 어긋나면(로케일만 바꾼 위젯 트리 · 전역을 아직
 /// 맞추기 전) 영어 화면에 "2026년 12월" 이 나왔다. 여기서 읽으면 로케일 의존이 걸려 언어를 바꾸는 즉시 다시 그린다.

@@ -128,7 +128,10 @@ String yearMonthDot(DateTime d) =>
 String timeOfDay12(DateTime d) {
   final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
   final mm = d.minute.toString().padLeft(2, '0');
-  if (localeIsEn()) return '$h12:$mm ${d.hour < 12 ? 'AM' : 'PM'}';
+  // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다([kDayPeriodSpace])
+  if (localeIsEn()) {
+    return '$h12:$mm$kDayPeriodSpace${d.hour < 12 ? 'AM' : 'PM'}';
+  }
   return '${d.hour < 12 ? '오전' : '오후'} $h12:$mm';
 }
 

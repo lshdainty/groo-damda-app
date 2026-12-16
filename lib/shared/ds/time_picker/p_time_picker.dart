@@ -105,7 +105,10 @@ String formatTimeValue(
   final h = value.hour % 12 == 0 ? 12 : value.hour % 12;
   final period = value.hour < 12 ? labels.am : labels.pm;
   final clock = '$h:${_pad2(value.minute)}';
-  return labels.periodAfter ? '$clock $period' : '$period $clock';
+  // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다([kDayPeriodSpace]) — 한국어 "오후 10:07" 은 그대로
+  return labels.periodAfter
+      ? '$clock$kDayPeriodSpace$period'
+      : '$period $clock';
 }
 
 /// Time Picker — 시각을 고르는 12시간 휠(오전·오후 → 시 → 분). 구조는 SEED Time Picker(2026-10-03), 수치 원본은

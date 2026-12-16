@@ -203,14 +203,14 @@ void main() {
       expect(
         formatDayDowTime(iso(thisYear)),
         matches(
-          RegExp(r'^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2} at \d{1,2}:05 [AP]M$'),
+          RegExp(r'^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2} at \d{1,2}:05 [AP]M$'),
         ),
       );
       expect(
         formatDayDowTime(iso(otherYear)),
         matches(
           RegExp(
-            r'^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, 2020 at \d{1,2}:05 [AP]M$',
+            r'^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, 2020 at \d{1,2}:05 [AP]M$',
           ),
         ),
       );
@@ -231,8 +231,8 @@ void main() {
     Intl.defaultLocale = 'en';
     addTearDown(() => Intl.defaultLocale = prev);
     expect(rangeSeparator(), '–');
-    expect(heatSub(0), '6–10 AM');
-    expect(heatSub(1), '10 AM–2 PM');
+    expect(heatSub(0), '6–10\u00A0AM');
+    expect(heatSub(1), '10\u00A0AM–2\u00A0PM');
   });
 
   test(

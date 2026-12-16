@@ -80,13 +80,12 @@ class TransferRow extends StatelessWidget {
     final masked = flags.of(MaskKind.transfer);
     final locale = Localizations.localeOf(context).toString();
     // 외화 금액(정수 — "$100", I-13) · 원화는 지금 그대로
-    String money(int n, String? code, {String sign = '', bool unit = true}) =>
-        masked
+    String money(int n, String? code, {String sign = ''}) => masked
         ? kHideMask
         : isForeignCurrency(code)
         // 0 은 부호 없이 "$0"(krwSigned 와 같다)
         ? '${n == 0 ? '' : joinSign(sign)}${formatAssetAmount(n.abs(), code!, locale)}'
-        : krwSigned(n, false, sign: sign, unit: unit);
+        : krwSigned(n, false, sign: sign, unit: true);
 
     final route =
         '${transfer.fromAssetName ?? '-'} → ${transfer.toAssetName ?? '-'}';
@@ -102,7 +101,8 @@ class TransferRow extends StatelessWidget {
         PTag(route, shrink: 2),
         if (fee > 0)
           PTag(
-            '${l.transferFeePrefix} ${money(fee, fromCurrency, unit: false)}',
+            // 단위까지 — ko "수수료 1,000원" · en "Fee ₩1,000"(디자인시스템 판정 2026-12-16)
+            '${l.transferFeePrefix} ${money(fee, fromCurrency)}',
             shrink: 0,
           ),
         if (hhmm.isNotEmpty && hhmm != '00:00') PTag(hhmm, shrink: 0),
