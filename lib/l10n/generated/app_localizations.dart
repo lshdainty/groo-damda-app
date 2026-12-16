@@ -692,11 +692,11 @@ abstract class AppLocalizations {
   /// **'계좌'**
   String get assetCatAccount;
 
-  /// No description provided for @assetSubtypeInstallment.
+  /// No description provided for @assetSubtypeInstallmentSavings.
   ///
   /// In ko, this message translates to:
   /// **'적금'**
-  String get assetSubtypeInstallment;
+  String get assetSubtypeInstallmentSavings;
 
   /// No description provided for @assetSubtypeDeposit.
   ///

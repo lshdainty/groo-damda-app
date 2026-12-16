@@ -125,7 +125,7 @@
   "assetGroupInvestment": "투자",
   "assetGroupDebt": "대출",
   "assetCatAccount": "계좌",
-  "assetSubtypeInstallment": "적금",
+  "assetSubtypeInstallmentSavings": "적금",
   "assetSubtypeDeposit": "예금",
   "assetSubtypeOverdraft": "마이너스 통장",
   "assetEmptyState": "아직 등록된 자산이 없어요",
