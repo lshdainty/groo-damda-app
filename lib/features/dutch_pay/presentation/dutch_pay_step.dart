@@ -717,7 +717,10 @@ class _DutchStepFlowState extends ConsumerState<DutchStepFlow> {
               key: p.ratioKey,
               controller: p.ratioCtrl,
               // 칸에는 숫자만 — 칸이 무엇인지는 칸 이름이 알린다(단위 붙이개를 두면 en "shares" 가 96 칸을 넘었다)
-              semanticLabel: l.dutchRatioLabel(name),
+              // 내 칸은 "내 몫" · "Your share" — "{이름} 몫" 에 "나" 를 넣으면 "나 몫" · "Me's share" 가 된다(웹 fromTx.ratioLabelMe)
+              semanticLabel: isMe
+                  ? l.dutchRatioLabelMe
+                  : l.dutchRatioLabel(name),
               textAlign: TextAlign.end,
               invalid: _attempted && _rowBad(p),
               tabularFigures: true,

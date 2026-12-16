@@ -8520,6 +8520,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recResumeFailed => '반복을 다시 켜지 못했어요.';
 
   @override
+  String get recResumeBlockedDeletedAsset =>
+      '삭제된 계좌를 쓰는 반복이에요. 수정에서 계좌를 다시 골라주세요.';
+
+  @override
   String get recDeleteFailed => '반복 설정을 삭제하지 못했어요.';
 
   @override
@@ -9063,6 +9067,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String dutchRatioLabel(String name) {
     return '$name 몫';
   }
+
+  @override
+  String get dutchRatioLabelMe => '내 몫';
 
   @override
   String get dutchNoteTitle => '메모';

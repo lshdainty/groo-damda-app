@@ -10,6 +10,7 @@ import 'package:groo_damda_app/features/recurring/application/recurring_provider
 import 'package:groo_damda_app/features/recurring/domain/recurring_schedule.dart';
 import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_actions.dart';
+import 'package:groo_damda_app/features/recurring/presentation/recurring_form.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_format.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_view.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -60,8 +61,29 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
 
   Future<void> _toggle(RecurringTransaction it) async {
     if (_busy) return;
+    final sheet = PBottomSheet.of(context);
+    final nav = Navigator.of(context);
+    final container = ProviderScope.containerOf(context);
     setState(() => _busy = true);
-    await toggleRecurringWithNotice(context, ref, it);
+    await toggleRecurringWithNotice(
+      context,
+      ref,
+      it,
+      // 지운 계좌라 다시 켜지 못했을 때의 [수정] — 시트가 열려 있으면 상세의 [수정] 과 같은 길(닫으며 수정을 알린다), 그새 닫혔으면
+      // 수정 시트를 바로 연다
+      onEdit: () {
+        if (mounted) {
+          sheet.close(RecurringDetailAction.edit);
+        } else if (nav.mounted) {
+          final fresh = container
+              .read(recurringListProvider)
+              .value
+              ?.where((e) => e.rowId == it.rowId)
+              .firstOrNull;
+          showRecurringFormSheet(nav.context, recurring: fresh ?? it);
+        }
+      },
+    );
     if (mounted) setState(() => _busy = false);
   }
 
@@ -268,20 +290,23 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
           text: keepAll(l.recSentenceLead(recCycleOf(l, it), end)),
           semanticsLabel: l.recSentenceLead(recCycleOf(l, it), end),
         ),
-        const TextSpan(text: ' '),
-        TextSpan(
-          text: keepAll(l.recSentenceNextPre),
-          semanticsLabel: l.recSentenceNextPre,
-        ),
-        TextSpan(
-          text: keepAll(recNoBreak(next)),
-          semanticsLabel: next,
-          style: bold,
-        ),
-        TextSpan(
-          text: keepAll(l.recSentenceNextPost),
-          semanticsLabel: l.recSentenceNextPost,
-        ),
+        // 지운 계좌에 막힌 반복 — 서버가 실행하지 않아 다음 날짜가 지난 날로 멈춰 있다. "다음은 …예요" 를 보이지 않는다
+        if (!isBlockedByDeletedAsset(it)) ...[
+          const TextSpan(text: ' '),
+          TextSpan(
+            text: keepAll(l.recSentenceNextPre),
+            semanticsLabel: l.recSentenceNextPre,
+          ),
+          TextSpan(
+            text: keepAll(recNoBreak(next)),
+            semanticsLabel: next,
+            style: bold,
+          ),
+          TextSpan(
+            text: keepAll(l.recSentenceNextPost),
+            semanticsLabel: l.recSentenceNextPost,
+          ),
+        ],
       ];
     }
     return Padding(
@@ -316,13 +341,15 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
     final cat = categories.byRowId(it.categoryRowId);
     final active = it.isActive == 'Y';
     final amount = recAmountText(it, masked: masked);
-    final dates = upcomingDates(
-      ScheduleRule.of(it),
-      it.nextExecutionDate ?? '',
-      it.executedCount,
-      3,
-      active: active,
-    );
+    final dates = isBlockedByDeletedAsset(it)
+        ? const <String>[]
+        : upcomingDates(
+            ScheduleRule.of(it),
+            it.nextExecutionDate ?? '',
+            it.executedCount,
+            3,
+            active: active,
+          );
 
     return PBottomSheetContent(
       title: l.recDetailTitle,
@@ -386,7 +413,6 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
           _sentence(l, it),
           // 키-값 줄 — 값은 줄 수와 상관없이 줄 끝 오른쪽 맞춤
           PList(
-            semanticLabel: l.recDetailTitle,
             children: [
               for (final r in _rows(l, it, cat))
                 PListItem(

@@ -9079,6 +9079,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recResumeFailed => 'Couldn\'t turn the recurrence back on.';
 
   @override
+  String get recResumeBlockedDeletedAsset =>
+      'This recurring transaction uses a deleted account. Edit it and choose another account.';
+
+  @override
   String get recDeleteFailed => 'Couldn\'t delete the recurring setting.';
 
   @override
@@ -9648,6 +9652,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String dutchRatioLabel(String name) {
     return '$name\'s share';
   }
+
+  @override
+  String get dutchRatioLabelMe => 'Your share';
 
   @override
   String get dutchNoteTitle => 'Note';

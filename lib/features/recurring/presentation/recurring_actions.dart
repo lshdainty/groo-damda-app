@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/recurring/application/recurring_providers.dart';
@@ -47,19 +48,33 @@ Future<void> deleteRecurringRequest(
   }
 }
 
+/// 지운 계좌를 쓰는 반복 — 서버가 다시 켜기를 400 `EXP_052` 로 거절한다(백 #480). 다시 해도 같은 400 이라 [다시 시도] 는 소용없다 —
+/// 해결법 글(수정에서 계좌 다시 고르기) + [수정]. 글은 서버 글이 아니라 arb 의 같은 문장이다(snackbar.md "서버가 보낸 글을 쓰지
+/// 않습니다"). 웹 `recurring-errors.ts` 의 `RECURRING_DELETED_ASSET` 과 같다.
+const String kRecurringDeletedAssetCode = 'EXP_052';
+
 /// 일시정지 · 다시 켜기 — 성공하면 알림("{이름} 반복을 멈췄어요" · "… 다시 켰어요"), 실패하면 스낵바(고정 글 + 다시 시도).
 /// 성공하면 true. API 는 뒤집기만 하므로 [다시 시도] 는 **목표 상태**를 기준으로 한다 — 응답만 실패하고 서버엔 반영됐다면
 /// 목록을 먼저 받아 이미 목표 상태면 요청을 보내지 않는다. 스낵바가 시트보다 오래 살 수 있어 context · ref 를 쥐지 않는다.
+/// 지운 계좌라 다시 켜지 못하면([kRecurringDeletedAssetCode]) [onEdit] 를 [수정] 액션으로 단다(없으면 액션 없이 글만).
 Future<bool> toggleRecurringWithNotice(
   BuildContext context,
   WidgetRef ref,
   RecurringTransaction it, {
   bool retry = false,
+  VoidCallback? onEdit,
 }) async {
   final l = AppLocalizations.of(context);
   final snack = PSnackbar.of(context);
   final container = ProviderScope.containerOf(context);
-  return _toggleWithNotice(container, snack, l, it, retry: retry);
+  return _toggleWithNotice(
+    container,
+    snack,
+    l,
+    it,
+    retry: retry,
+    onEdit: onEdit,
+  );
 }
 
 Future<bool> _toggleWithNotice(
@@ -68,11 +83,19 @@ Future<bool> _toggleWithNotice(
   AppLocalizations l,
   RecurringTransaction it, {
   required bool retry,
+  VoidCallback? onEdit,
 }) async {
   // 진행 중인 같은 반복의 켜기/끄기는 막는다(다시 시도를 거듭 눌러도 한 번)
   if (!_toggling.add(it.rowId)) return false;
   try {
-    return await _toggleBody(container, snack, l, it, retry: retry);
+    return await _toggleBody(
+      container,
+      snack,
+      l,
+      it,
+      retry: retry,
+      onEdit: onEdit,
+    );
   } finally {
     _toggling.remove(it.rowId);
   }
@@ -86,6 +109,7 @@ Future<bool> _toggleBody(
   AppLocalizations l,
   RecurringTransaction it, {
   required bool retry,
+  VoidCallback? onEdit,
 }) async {
   final wantActive = it.isActive != 'Y'; // 목표: 지금 꺼져 있으면 켜기
   final name = recDisplayTitle(l, it);
@@ -114,13 +138,35 @@ Future<bool> _toggleBody(
       snack.show(message: l.unconfirmedToggle, tone: PSnackbarTone.critical);
       return false;
     }
+    if (wantActive &&
+        e is ApiException &&
+        e.code == kRecurringDeletedAssetCode) {
+      // 지운 계좌를 쓰는 반복 — 다시 해도 같은 400. [다시 시도] 대신 해결법 + [수정](동작 이름 한 마디, snackbar.md ⓔ).
+      // 같은 일을 할 다른 길(상세 바닥 [수정])도 있다
+      snack.show(
+        message: l.recResumeBlockedDeletedAsset,
+        tone: PSnackbarTone.critical,
+        action: onEdit == null
+            ? null
+            : PSnackbarAction(label: l.actionEdit, onPressed: onEdit),
+      );
+      return false;
+    }
     snack.show(
       message: wantActive ? l.recResumeFailed : l.recPauseFailed,
       tone: PSnackbarTone.critical,
       action: PSnackbarAction(
         label: l.actionRetry,
-        onPressed: () =>
-            unawaited(_toggleWithNotice(container, snack, l, it, retry: true)),
+        onPressed: () => unawaited(
+          _toggleWithNotice(
+            container,
+            snack,
+            l,
+            it,
+            retry: true,
+            onEdit: onEdit,
+          ),
+        ),
       ),
     );
     return false;

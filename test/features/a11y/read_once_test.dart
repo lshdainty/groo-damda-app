@@ -6,6 +6,11 @@
 // #712 의 keepAll 원문 라벨(Text.semanticsLabel)은 보이는 글을 갈음할 뿐 노드를 더하지 않는다 — 원인이 아니다(아래 마지막 시험).
 // (3) 판정 (나) — 목록의 이름은 웹 스펙과 같은 짜임이다. 머리말(PListHeader)이 있으면 그 머리말이 이름이고, 없으면 PList.semanticLabel
 //     이다. 머리말 바로 아래 PList 에 semanticLabel 을 주면 (1) 의 두 번 읽힘이 돌아온다 — 소스에서 막는다.
+// (4) QA 앱 254 — 시트 · 화면 제목도 제목이다. 목록 이름이 그 목록을 담은 시트 · 화면 제목(머리말 · 카드 머리 포함)과 같은 글이면
+//     제목을 읽고 목록 이름으로 한 번 더 읽는다("Expense details" · "Recurring detail" · "Event details"). 그런 PList 에는 이름을
+//     달지 않는다 — 목록 이름의 글(ko · en)이 lib 어딘가의 시트 · 화면 · 머리말 · 카드 머리 제목 글과 같으면 잡는다. 같은 글이지만
+//     다른 시트 · 화면의 제목인 자리만 [_titleTwinAllowed] 에 까닭과 함께 둔다.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -144,7 +149,118 @@ List<String> _labelledListsUnderHeader(String path, String src) {
   return hits;
 }
 
+/// [open] 괄호 안의 맨 바깥 층 인자 [name] 의 식(공백 하나로 접은 글). 없으면 null.
+String? _topArg(String src, int open, String name) {
+  final end = _closeOf(src, open);
+  if (end < 0) return null;
+  final flat = StringBuffer();
+  var depth = 0;
+  for (var k = open + 1; k < end; k++) {
+    final ch = src[k];
+    if ('([{'.contains(ch)) depth++;
+    if (')]}'.contains(ch)) depth--;
+    flat.write(depth == 0 ? ch : ' ');
+  }
+  final m = RegExp('(^|[\\s,])$name\\s*:').firstMatch(flat.toString());
+  if (m == null) return null;
+  var k = open + 1 + m.end;
+  final start = k;
+  depth = 0;
+  while (k < end) {
+    final ch = src[k];
+    if ('([{'.contains(ch)) depth++;
+    if (')]}'.contains(ch)) depth--;
+    if (ch == ',' && depth == 0) break;
+    k++;
+  }
+  return src.substring(start, k).replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// 식 안의 인자 없는 l10n 키(`l.recDetailTitle` · `AppLocalizations.of(context).dutchTitle`).
+Iterable<String> _l10nKeys(String expr) => RegExp(
+  r'(?:\bl|AppLocalizations\.of\(context\))\.([a-zA-Z0-9]+)\b(?!\()',
+).allMatches(expr).map((m) => m.group(1)!);
+
+/// 같은 글이지만 다른 시트 · 화면의 제목인 자리 — "파일|식" : 까닭.
+const _titleTwinAllowed = {
+  'lib/features/expense/presentation/refund_step.dart|l.expRefundDate':
+      '같은 글의 제목은 이 줄을 누르면 여는 날짜 고르기 시트다 — 목록을 담은 환불 단계의 제목이 아니다',
+  'lib/features/calendar/presentation/calendar_event_form_rows.dart|l.calFormRows':
+      'en "Event details" 제목은 하루 시트의 일정 상세다 — 이 목록을 담은 일정 폼 시트 제목은 "New event" · "Edit event"',
+  'lib/features/stocks/presentation/namu_stocks_view.dart|l.stocksTabHoldings':
+      'en "Holdings" 머리말은 자산 상세 화면의 것이다 — 증권 화면에는 그 제목이 없다',
+  'lib/features/stocks/presentation/toss_stocks_view.dart|l.stocksTabHoldings':
+      'en "Holdings" 머리말은 자산 상세 화면의 것이다 — 증권 화면에는 그 제목이 없다',
+};
+
+/// 목록 이름(PList · TxKvList 의 semanticLabel)이 시트 · 화면 · 머리말 · 카드 머리 제목 글과 같은 자리 — "파일:줄 식 = 글".
+List<String> _listNamesEqualToTitles() {
+  final arb = {
+    for (final lang in ['ko', 'en'])
+      lang:
+          (jsonDecode(File('lib/l10n/app_$lang.arb').readAsStringSync())
+                  as Map<String, dynamic>)
+              .map((k, v) => MapEntry(k, v is String ? v : null)),
+  };
+  final files = [
+    for (final f in Directory('lib/features').listSync(recursive: true))
+      if (f is File && f.path.endsWith('.dart'))
+        (path: f.path, src: f.readAsStringSync()),
+  ];
+  final titles = <String>{};
+  // 같은 파일의 제목 식 — l10n 키가 아닌 이름(별자리 이름 같은 값)도 같은 식이면 같은 글이다
+  final titleExprs = <String, Set<String>>{};
+  final titleCall = RegExp(
+    r'\b(PBottomSheetContent|PTopNavigation|PListHeader|BudgetHead|PCardHeader)\(',
+  );
+  for (final f in files) {
+    for (final m in titleCall.allMatches(f.src)) {
+      final expr = _topArg(f.src, m.end - 1, 'title');
+      if (expr == null) continue;
+      (titleExprs[f.path] ??= {}).add(expr);
+      for (final k in _l10nKeys(expr)) {
+        for (final lang in arb.values) {
+          final v = lang[k];
+          if (v != null) titles.add(v);
+        }
+      }
+    }
+  }
+  final hits = <String>[];
+  final listCall = RegExp(r'\b(PList|TxKvList)\(');
+  for (final f in files) {
+    for (final m in listCall.allMatches(f.src)) {
+      final expr = _topArg(f.src, m.end - 1, 'semanticLabel');
+      if (expr == null) continue;
+      if (_titleTwinAllowed.containsKey('${f.path}|$expr')) continue;
+      final line = '\n'.allMatches(f.src.substring(0, m.start)).length + 1;
+      if (titleExprs[f.path]?.contains(expr) ?? false) {
+        hits.add('${f.path}:$line $expr = 같은 파일의 제목 식');
+      }
+      for (final k in _l10nKeys(expr)) {
+        for (final lang in arb.values) {
+          final v = lang[k];
+          if (v != null && titles.contains(v)) {
+            hits.add('${f.path}:$line $expr = "$v"');
+          }
+        }
+      }
+    }
+  }
+  return hits.toSet().toList();
+}
+
 void main() {
+  test('시트 · 화면 제목과 같은 글의 목록 이름이 없다(QA 앱 254 — 제목이 이름)', () {
+    final hits = _listNamesEqualToTitles();
+    expect(
+      hits,
+      isEmpty,
+      reason:
+          '시트 · 화면 제목이 이름이다 — 아래 PList 의 semanticLabel 을 빼라:\n${hits.join('\n')}',
+    );
+  });
+
   group('머리말 아래 목록에는 이름을 다시 달지 않는다(판정 나)', () {
     test(
       '검사기 — 머리말 바로 아래 PList 의 semanticLabel 을 잡고, 머리말 없는 목록 · 줄의 이름은 넘긴다',
