@@ -14,6 +14,7 @@ import 'package:groo_damda_app/features/recurring/presentation/recurring_format.
 import 'package:groo_damda_app/features/recurring/presentation/recurring_view.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
@@ -135,24 +136,24 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
     _ => null,
   };
 
-  /// 키-값 줄 — 값 없는 줄은 그리지 않는다.
-  List<({String key, String name, String value})> _rows(
+  /// 키-값 줄 — 값 없는 줄은 그리지 않는다. [deleted] 는 지운 계좌 줄 — 이름 옆에 "삭제됨" 배지를 단다.
+  List<({String key, String name, String value, bool deleted})> _rows(
     AppLocalizations l,
     RecurringTransaction it,
     ExpenseCategory? cat,
   ) {
-    final rows = <({String key, String name, String value})>[];
-    void add(String key, String name, String? value) {
+    final rows = <({String key, String name, String value, bool deleted})>[];
+    void add(String key, String name, String? value, {bool deleted = false}) {
       if (value != null && value.isNotEmpty) {
-        rows.add((key: key, name: name, value: value));
+        rows.add((key: key, name: name, value: value, deleted: deleted));
       }
     }
 
     final isTransfer = it.expenseType == 'TRANSFER';
     final isIncome = it.expenseType == 'INCOME';
     if (isTransfer) {
-      add('from', l.recTransferFrom, it.assetName);
-      add('to', l.recTransferTo, it.toAssetName);
+      add('from', l.recTransferFrom, it.assetName, deleted: it.assetDeleted);
+      add('to', l.recTransferTo, it.toAssetName, deleted: it.toAssetDeleted);
       add(
         'fee',
         l.expFee,
@@ -176,6 +177,7 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
         'asset',
         isIncome ? l.recDepositAccount : l.recurringAssetCard,
         it.assetName,
+        deleted: it.assetDeleted,
       );
     }
     add('memo', l.expDescription, it.description);
@@ -197,6 +199,29 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
       );
     }
     return rows;
+  }
+
+  /// 줄 값 — 지운 계좌면 이름 옆에 "삭제됨"(badge.md: 상태 한 낱말 · 빠진 것은 warning · 이름 옆은 medium). 반복이 그 계좌로는
+  /// 더 돌지 않는다는 걸 이름만으로는 알 수 없어서다.
+  Widget _value(String value, {required bool deleted}) {
+    final text = Text(
+      value,
+      textAlign: TextAlign.end,
+      style: TextStyle(
+        color: context.colors.fgNeutral,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    if (!deleted) return text;
+    return PListSuffix(
+      children: [
+        text,
+        PBadge(
+          label: AppLocalizations.of(context).recDeletedAssetBadge,
+          tone: PBadgeTone.warning,
+        ),
+      ],
+    );
   }
 
   /// 주기를 문장으로 — 켜짐 "…, 끝나는 날 없이 반복해요. 다음은 **11월 25일 오전 9시**예요." · 쉬는 중 · 끝남.
@@ -366,14 +391,7 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
                 PListItem(
                   key: ValueKey('recurring-detail-${r.key}'),
                   title: r.name,
-                  suffix: Text(
-                    r.value,
-                    textAlign: TextAlign.end,
-                    style: TextStyle(
-                      color: c.fgNeutral,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  suffix: _value(r.value, deleted: r.deleted),
                 ),
             ],
           ),

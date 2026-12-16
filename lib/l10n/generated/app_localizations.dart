@@ -1256,6 +1256,30 @@ abstract class AppLocalizations {
   /// **'\"{name}\"을(를) 목록에서 삭제해요. 연결된 거래 내역은 그대로 남아요. 삭제한 자산은 되돌릴 수 없어요.'**
   String assetInvestDeleteConfirm(String name);
 
+  /// No description provided for @assetDeleteRecurringStop.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 자산을 쓰는 반복 거래 {count}개({names})도 함께 일시정지돼요.'**
+  String assetDeleteRecurringStop(int count, String names);
+
+  /// No description provided for @assetDeleteRecurringMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'{names} 외 {count}개'**
+  String assetDeleteRecurringMore(String names, int count);
+
+  /// No description provided for @assetDeleteRecurringUnknown.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 자산을 쓰는 반복 거래가 있으면 함께 일시정지돼요.'**
+  String get assetDeleteRecurringUnknown;
+
+  /// No description provided for @assetDeleteConfirmStop.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제하고 일시정지'**
+  String get assetDeleteConfirmStop;
+
   /// No description provided for @assetBrokerExchange.
   ///
   /// In ko, this message translates to:
@@ -14748,6 +14772,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'이자는 금액보다 클 수 없어요.'**
   String get recErrInterestTooBig;
+
+  /// No description provided for @recErrAssetDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제된 계좌예요. 다시 골라주세요.'**
+  String get recErrAssetDeleted;
+
+  /// No description provided for @recDeletedAssetBadge.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제됨'**
+  String get recDeletedAssetBadge;
 
   /// No description provided for @recSelectOf.
   ///

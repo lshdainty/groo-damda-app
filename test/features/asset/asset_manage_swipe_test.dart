@@ -3,6 +3,7 @@
 // 눈으로 확인하기 어려운 조합이라 테스트로 고정한다. 특히 <b>안 일어나야 하는 일</b>:
 // 삭제를 눌러도 확인 없이는 지워지지 않는다. 스와이프는 삭제까지의 거리를 줄이므로
 // 줄인 만큼을 확인 단계로 되돌려 두지 않으면 밀다가 자산이 사라진다.
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,9 @@ import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/presentation/account_card_manage_screen.dart';
+import 'package:groo_damda_app/features/recurring/application/recurring_providers.dart';
+import 'package:groo_damda_app/features/recurring/data/recurring_repository.dart';
+import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import '../../support/plain_text.dart';
 
@@ -24,11 +28,25 @@ const _account = Asset(
   isIncludedInTotal: 'Y',
 );
 
+/// 확인창은 열기 전에 이 자산을 쓰는 반복을 묻는다 — 여기서는 없다(예전 글 그대로).
+class _NoRecurrings extends RecurringRepository {
+  _NoRecurrings() : super(Dio());
+
+  @override
+  Future<List<RecurringTransaction>> listActiveUsingAsset(
+    int assetId, {
+    bool silent = false,
+  }) async => const [];
+}
+
 Future<void> _pump(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         assetsProvider.overrideWith((ref) async => [_account]),
+        recurringRepositoryProvider.overrideWith(
+          (ref) async => _NoRecurrings(),
+        ),
       ],
       child: MaterialApp(
         theme: GrooTheme.light(),

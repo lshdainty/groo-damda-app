@@ -292,6 +292,12 @@
       }
     }
   },
+  "assetDeleteRecurringStop": "{count, plural, =1{The recurring transaction using this asset ({names}) will also be paused.} other{The {count} recurring transactions using this asset ({names}) will also be paused.}}",
+  "@assetDeleteRecurringStop": {"placeholders": {"count": {"type": "int"}, "names": {"type": "String"}}},
+  "assetDeleteRecurringMore": "{names} and {count} more",
+  "@assetDeleteRecurringMore": {"placeholders": {"names": {"type": "String"}, "count": {"type": "int"}}},
+  "assetDeleteRecurringUnknown": "Any recurring transactions using this asset will also be paused.",
+  "assetDeleteConfirmStop": "Delete and pause",
   "assetBrokerExchange": "Brokerage / exchange",
   "assetInvestSearchHint": "Search brokerage name",
   "assetProductPlaceholder": "e.g. Pension savings, Gold holdings",
@@ -4544,6 +4550,8 @@
   "recErrCountMax": "You can enter up to {max} times.",
   "@recErrCountMax": {"placeholders": {"max": {"type": "int"}}},
   "recErrInterestTooBig": "Interest can't be more than the amount.",
+  "recErrAssetDeleted": "This account was deleted. Choose another one.",
+  "recDeletedAssetBadge": "Deleted",
   "recSelectOf": "Select {field}",
   "@recSelectOf": {"placeholders": {"field": {"type": "String"}}},
   "recNoneOf": "No {field}",

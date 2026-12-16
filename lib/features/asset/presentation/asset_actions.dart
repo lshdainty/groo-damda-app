@@ -7,6 +7,9 @@ import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/card/application/card_providers.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_edit_dialog.dart';
+import 'package:groo_damda_app/features/recurring/application/recurring_providers.dart';
+import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
+import 'package:groo_damda_app/features/recurring/presentation/recurring_format.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/actions/item_actions.dart';
 import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
@@ -57,19 +60,34 @@ class AssetActions implements ItemActions<Asset> {
   /// 확인창 → 삭제. 실패하면 확인창이 닫힌 뒤 critical 스낵바 + [다시 시도](묻지 않고 바로 요청).
   /// 요청은 silent 로 보내고 실패는 화면이 말한다. 성공은 true — 바로 성공했을 때만 돌려받고,
   /// [다시 시도] 로 성공하면 [onRetried] 가 불린다(둘 다 같은 뒷정리를 해야 한다).
+  ///
+  /// 확인창을 열기 전에 이 자산을 쓰는 켜 둔 반복을 받아 개수 · 이름을 설명 뒤에 붙인다 — 지우면 함께 일시정지된다
+  /// (그냥 지우면 반복이 지운 계좌를 가리킨 채 남는다). 못 받으면 "있으면 함께 일시정지돼요" 로 알리고 그대로 지운다.
   Future<bool> confirmAndDelete(
     BuildContext context,
     Asset a, {
     VoidCallback? onRetried,
-  }) {
+  }) async {
     final l = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context);
+    final recurrings = await _activeRecurrings(container, a);
+    if (!context.mounted) return false;
+    final stopping = recurrings != null && recurrings.isNotEmpty;
+    final notice = recurrings == null
+        ? l.assetDeleteRecurringUnknown
+        : stopping
+        ? l.assetDeleteRecurringStop(
+            recurrings.length,
+            _recurringNames(l, recurrings),
+          )
+        : null;
+    final base = deleteConfirmMessage(context, a);
     return askConfirmThenRequest(
       context,
       title: deleteConfirmTitle(context, a),
-      description: deleteConfirmMessage(context, a),
+      description: notice == null ? base : '$base $notice',
       cancelLabel: l.actionCancel,
-      actionLabel: l.actionDelete,
+      actionLabel: stopping ? l.assetDeleteConfirmStop : l.actionDelete,
       request: () => _request(container, a),
       failedMessage: l.assetDetailDeleteFailed,
       retryLabel: l.actionRetry,
@@ -80,10 +98,36 @@ class AssetActions implements ItemActions<Asset> {
     );
   }
 
+  /// 이 자산을 쓰는 켜 둔 반복 — 못 받으면(오류 · 5초 넘김) null.
+  Future<List<RecurringTransaction>?> _activeRecurrings(
+    ProviderContainer container,
+    Asset a,
+  ) async {
+    try {
+      return await () async {
+        final repo = await container.read(recurringRepositoryProvider.future);
+        return repo.listActiveUsingAsset(a.rowId, silent: true);
+      }().timeout(const Duration(seconds: 5));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 반복 이름 — 큰따옴표로 감싸 셋까지, 넘으면 "외 N개".
+  String _recurringNames(AppLocalizations l, List<RecurringTransaction> items) {
+    final shown = [
+      for (final r in items.take(3)) '"${recDisplayTitle(l, r)}"',
+    ].join(', ');
+    return items.length > 3
+        ? l.assetDeleteRecurringMore(shown, items.length - 3)
+        : shown;
+  }
+
   /// 서버에 지우고 뒷정리까지 — 던지면 호출처가 실패로 본다. 위젯 수명과 무관하게 container 로만 한다.
+  /// 확인창이 반복을 알린 뒤라 늘 함께 멈춘다(없으면 서버가 할 일이 없다).
   Future<void> _request(ProviderContainer container, Asset a) async {
     final repo = await container.read(assetRepositoryProvider.future);
-    await repo.delete(a.rowId, silent: true);
+    await repo.delete(a.rowId, stopRecurrings: true, silent: true);
     _refresh(container, a);
   }
 
@@ -98,6 +142,8 @@ class AssetActions implements ItemActions<Asset> {
       assetByIdProvider,
       cardBillingProvider,
       cardPerformanceProvider,
+      // 이 자산을 쓰던 반복이 함께 멈췄다 — 반복 목록 · 상세가 옛 "켜짐" 을 들고 있지 않게
+      recurringListProvider,
       // 투자는 잔액이 보유수량 × 시세라, 자산만 무효화하면 지워진 종목의 평가액이
       // 캐시에 남아 합계가 어긋난다.
       if (kind == _AssetKind.invest) investmentValuationMapProvider,
