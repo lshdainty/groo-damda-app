@@ -9080,7 +9080,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recResumeBlockedDeletedAsset =>
-      'This recurring transaction uses a deleted account. Edit it and choose another account.';
+      'This recurring transaction uses a deleted account, so choose another one.';
 
   @override
   String get recDeleteFailed => 'Couldn\'t delete the recurring setting.';

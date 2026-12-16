@@ -1,5 +1,6 @@
 // 지운 계좌를 쓰는 반복 다시 켜기(QA254) — 서버가 400 EXP_052 로 거절한다(백 #480). 다시 해도 같은 400 이라 [다시 시도] 는
-// 소용없다 — 해결법 글("삭제된 계좌를 쓰는 반복이에요. 수정에서 계좌를 다시 골라주세요.") + [수정]. [수정] 은 상세를 닫고 수정
+// 소용없다 — 해결법 글 한 문장("삭제된 계좌를 쓰는 반복이라 계좌를 다시 골라야 해요." — snackbar.md: 액션이 있으면 한 문장, 버튼 말을
+// 되풀이하지 않음) + [수정]. [수정] 은 상세를 닫고 수정
 // 시트를 연다(상세 바닥 [수정] 과 같은 길). 다른 실패는 그대로 "반복을 다시 켜지 못했어요." + [다시 시도].
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
@@ -64,7 +65,7 @@ void main() {
   testWidgets('EXP_052 — 해결법 글 + [수정], [다시 시도] 없음', (tester) async {
     final repo = await _resume(tester, 'EXP_052');
     expect(repo.toggles, 1);
-    expect(plain('삭제된 계좌를 쓰는 반복이에요. 수정에서 계좌를 다시 골라주세요.'), findsOneWidget);
+    expect(plain('삭제된 계좌를 쓰는 반복이라 계좌를 다시 골라야 해요.'), findsOneWidget);
     expect(plain('반복을 다시 켜지 못했어요.'), findsNothing);
     expect(plain('다시 시도'), findsNothing);
     final snack = find.byKey(const ValueKey('snackbar-action'));

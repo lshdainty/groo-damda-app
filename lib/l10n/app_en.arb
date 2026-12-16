@@ -4550,7 +4550,7 @@
   "@recToastDeleted": {"placeholders": {"name": {"type": "String"}}},
   "recPauseFailed": "Couldn't pause the recurrence.",
   "recResumeFailed": "Couldn't turn the recurrence back on.",
-  "recResumeBlockedDeletedAsset": "This recurring transaction uses a deleted account. Edit it and choose another account.",
+  "recResumeBlockedDeletedAsset": "This recurring transaction uses a deleted account, so choose another one.",
   "recDeleteFailed": "Couldn't delete the recurring setting.",
   "recLoadFailed": "Couldn't load recurring transactions",
   "recEmptyTitle": "No recurring transactions",

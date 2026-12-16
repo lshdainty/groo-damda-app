@@ -14608,7 +14608,7 @@ abstract class AppLocalizations {
   /// No description provided for @recResumeBlockedDeletedAsset.
   ///
   /// In ko, this message translates to:
-  /// **'삭제된 계좌를 쓰는 반복이에요. 수정에서 계좌를 다시 골라주세요.'**
+  /// **'삭제된 계좌를 쓰는 반복이라 계좌를 다시 골라야 해요.'**
   String get recResumeBlockedDeletedAsset;
 
   /// No description provided for @recDeleteFailed.
