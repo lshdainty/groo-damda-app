@@ -288,7 +288,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notiTypeBudgetAlert => 'Budget alert';
 
   @override
-  String get assetTypeBankAccount => 'Bank account';
+  String get assetTypeBankAccount => 'Checking';
 
   @override
   String get assetTypeSavings => 'Savings';
@@ -324,7 +324,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetCatAccount => 'Account';
 
   @override
-  String get assetSubtypeInstallment => 'Installment';
+  String get assetSubtypeInstallmentSavings => 'Installment savings';
 
   @override
   String get assetSubtypeDeposit => 'Deposit';

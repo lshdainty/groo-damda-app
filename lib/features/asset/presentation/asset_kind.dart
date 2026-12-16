@@ -56,7 +56,7 @@ extension AssetKindX on AssetKind {
   String label(AppLocalizations l) => switch (this) {
     AssetKind.checking => l.assetTypeBankAccount,
     AssetKind.deposit => l.assetSubtypeDeposit,
-    AssetKind.installment => l.assetSubtypeInstallment,
+    AssetKind.installment => l.assetSubtypeInstallmentSavings,
     AssetKind.overdraft => l.assetSubtypeOverdraft,
     AssetKind.cash => l.assetTypeCash,
     AssetKind.loan => l.assetTypeLoan,

@@ -315,7 +315,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetCatAccount => '계좌';
 
   @override
-  String get assetSubtypeInstallment => '적금';
+  String get assetSubtypeInstallmentSavings => '적금';
 
   @override
   String get assetSubtypeDeposit => '예금';
