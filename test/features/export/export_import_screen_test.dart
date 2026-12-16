@@ -28,6 +28,7 @@ import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart'
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/select_box/p_select_box.dart';
 import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
+import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/widgets/p_busy_scrim.dart';
 import '../../support/plain_text.dart';
@@ -79,17 +80,9 @@ class _ExportRepo extends ExportRepository {
     await gate?.future;
     if (fail) throw ApiException(code: 'X', message: 'x');
     return const [
-          ExportTypeCount(type: 'EXPENSE', displayName: '', count: 123456),
-          ExportTypeCount(type: 'ASSET', displayName: '', count: 3),
-        ]
-        .map(
-          (c) => ExportTypeCount(
-            type: c.type.toLowerCase(),
-            displayName: c.displayName,
-            count: c.count,
-          ),
-        )
-        .toList();
+      ExportTypeCount(type: 'expense', count: 123456),
+      ExportTypeCount(type: 'asset', count: 3),
+    ];
   }
 }
 
@@ -142,6 +135,7 @@ Future<void> _pump(
   bool dark = false,
   double textScale = 1,
   double height = 2400,
+  Locale locale = const Locale('ko'),
 }) async {
   tester.view.physicalSize = Size(360 * 3, height * 3);
   tester.view.devicePixelRatio = 3.0;
@@ -161,7 +155,7 @@ Future<void> _pump(
       overrides: [...overrides],
       child: MaterialApp.router(
         theme: dark ? GrooTheme.dark() : GrooTheme.light(),
-        locale: const Locale('ko'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
@@ -411,18 +405,20 @@ void main() {
       final repo = _ExportRepo(
         tables: const [
           ExportPreviewTable(
-            type: 'EXPENSE',
-            displayName: '거래 내역',
-            headers: ['날짜', '내용', '금액'],
+            type: 'expense',
+            columns: [
+              ExportPreviewColumn(key: 'date', kind: 'text'),
+              ExportPreviewColumn(key: 'description', kind: 'text'),
+              ExportPreviewColumn(key: 'amount', kind: 'text'),
+            ],
             rows: [
               ['2026-10-01', '점심', '12,000'],
             ],
             totalCount: 1,
           ),
           ExportPreviewTable(
-            type: 'MEMO',
-            displayName: '메모',
-            headers: ['제목'],
+            type: 'memo',
+            columns: [ExportPreviewColumn(key: 'title', kind: 'text')],
             rows: [],
             totalCount: 0,
           ),
@@ -461,13 +457,93 @@ void main() {
       expect(res.size, PResultSize.medium);
     });
 
+    testWidgets('en 미리보기 — 탭 이름 · 셀 값은 키를 번역하고 한글이 없다', (tester) async {
+      final en = lookupAppLocalizations(const Locale('en'));
+      final hangul = RegExp('[ㄱ-ㆎ가-힣]');
+      final repo = _ExportRepo(
+        tables: const [
+          ExportPreviewTable(
+            type: 'expense',
+            columns: [
+              ExportPreviewColumn(key: 'date', kind: 'text'),
+              ExportPreviewColumn(key: 'type', kind: 'expenseType'),
+              ExportPreviewColumn(key: 'amount', kind: 'text'),
+              ExportPreviewColumn(key: 'paymentMethod', kind: 'paymentMethod'),
+              ExportPreviewColumn(key: 'refunded', kind: 'boolean'),
+            ],
+            rows: [
+              ['2026-12-01 09:00', 'EXPENSE', '12000', 'CARD', 'false'],
+            ],
+            totalCount: 1,
+          ),
+          ExportPreviewTable(
+            type: 'asset',
+            columns: [
+              ExportPreviewColumn(key: 'assetName', kind: 'text'),
+              ExportPreviewColumn(key: 'type', kind: 'assetType'),
+              ExportPreviewColumn(key: 'balance', kind: 'text'),
+              ExportPreviewColumn(key: 'includedInTotal', kind: 'boolean'),
+              ExportPreviewColumn(key: 'amountHidden', kind: 'boolean'),
+            ],
+            rows: [
+              ['Card', 'CREDIT_CARD', '-5000', 'true', 'false'],
+            ],
+            totalCount: 1,
+          ),
+        ],
+      );
+      await _pump(
+        tester,
+        const ExportScreen(),
+        locale: const Locale('en'),
+        overrides: [exportRepositoryProvider.overrideWith((ref) async => repo)],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(findWidgetWithText(PButton, en.exportPreview));
+      await tester.pumpAndSettle();
+      final tabs = tester.widget<PTabs<String>>(
+        find.byType(PTabs<String>).last,
+      );
+      final labels = [for (final t in tabs.items) t.label];
+      expect(labels, [en.exportTypeExpense, en.exportTypeAsset]);
+      expect(labels.join(' '), isNot(contains(hangul)));
+      // 금액은 열 키(amount)로 찾는다 — 거래 줄 뒤 값
+      final item = tester
+          .widgetList<PListItem>(find.byType(PListItem))
+          .firstWhere((i) => i.title == '2026-12-01 09:00');
+      expect(item.suffix, isA<PListValue>());
+      List<String> tagsOf(PListItem i) => [
+        for (final t in (i.detailChild! as PTagGroup).items) t.label,
+      ];
+      // 셀 — 유형 · 결제수단 · 예/아니오는 키를 번역(다른 화면과 같은 이름)
+      expect(tagsOf(item), [en.expTypeExpense, en.expPayCard, en.commonNo]);
+      expect(tagsOf(item).join(' '), isNot(contains(hangul)));
+      // 자산 탭 — 금액 숨김(amountHidden) 열을 금액으로 잘못 잡지 않는다(머리 글에 '금액' 이 든 열)
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PTabs<String>).last,
+          matching: _t(en.exportTypeAsset),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final asset = tester
+          .widgetList<PListItem>(find.byType(PListItem))
+          .firstWhere((i) => i.title == 'Card');
+      expect(asset.suffix, isNull);
+      expect(tagsOf(asset), [
+        en.assetTypeCreditCard,
+        '-5000',
+        en.commonYes,
+        en.commonNo,
+      ]);
+    });
+
     testWidgets('바닥 글 합계 — 고른 종류가 비면 0, 미리보기 표 건수가 아니다', (tester) async {
       final repo = _ExportRepo(
         tables: const [
           ExportPreviewTable(
-            type: 'BUDGET',
-            displayName: '예산 설정',
-            headers: ['이름'],
+            type: 'budget',
+            columns: [ExportPreviewColumn(key: 'categoryName', kind: 'text')],
             rows: [
               ['식비'],
             ],

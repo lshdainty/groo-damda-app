@@ -99,6 +99,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionBack => 'Back';
 
   @override
+  String get commonYes => 'Yes';
+
+  @override
+  String get commonNo => 'No';
+
+  @override
   String get actionNext => 'Next';
 
   @override
@@ -1438,6 +1444,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todoStatusCompleted => 'Completed';
 
   @override
+  String get todoStatusInProgress => 'In progress';
+
+  @override
+  String get todoTypeTask => 'To-do';
+
+  @override
   String get todoPriorityMedium => 'Medium';
 
   @override
@@ -1678,6 +1690,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calHolidays => 'Holidays';
+
+  @override
+  String get calEventTypePersonal => 'Personal';
+
+  @override
+  String get calEventTypeWork => 'Work';
+
+  @override
+  String get calEventTypeBirthday => 'Birthday';
+
+  @override
+  String get calEventTypeHoliday => 'Holiday';
 
   @override
   String get calManageShareSettings => 'Calendars';
