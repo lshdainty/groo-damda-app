@@ -3076,7 +3076,7 @@ abstract class AppLocalizations {
   /// No description provided for @calEventTotalCount.
   ///
   /// In ko, this message translates to:
-  /// **'{count}건'**
+  /// **'{count, plural, =0{일정 없음} other{{count}건}}'**
   String calEventTotalCount(int count);
 
   /// No description provided for @calManageShareTitle.

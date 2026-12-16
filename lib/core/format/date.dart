@@ -125,11 +125,12 @@ String yearMonthDot(DateTime d) =>
 
 /// 시각 — 모든 화면에 오전 · 오후 12시간을 쓰고 초는 쓰지 않는다(International v106 · 01A-101):
 /// ko "오후 3:07"(`a h:mm`), en "3:07 PM"(`h:mm a`). 서버로 보내는 "HH:mm" 값은 이것으로 만들지 않는다.
-String timeOfDay12(DateTime d) {
+/// [en] 은 화면 로케일(`localeIsEnOf(context)`) — 비우면 전역 로케일.
+String timeOfDay12(DateTime d, {bool? en}) {
   final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
   final mm = d.minute.toString().padLeft(2, '0');
   // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다([kDayPeriodSpace])
-  if (localeIsEn()) {
+  if (en ?? localeIsEn()) {
     return '$h12:$mm$kDayPeriodSpace${d.hour < 12 ? 'AM' : 'PM'}';
   }
   return '${d.hour < 12 ? '오전' : '오후'} $h12:$mm';

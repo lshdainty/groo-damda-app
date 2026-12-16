@@ -1,6 +1,6 @@
 // 달력 날짜 칸의 낭독 — "{날짜}, {일정 수}". QA 앱 238: en 이 "Tue, Dec 15, 0" 으로 읽혔다(calEventTotalCount en 이 "{count}" 뿐).
-// en 은 0 "No events" · 1 "1 event" · 그 밖 "N events"(숫자와 낱말 사이 U+00A0). ko 는 지금 꼴 그대로 — 0 도 "0건" 으로 읽는다
-// (그래서 en 도 0 을 빼지 않고 "No events" 로 읽는다. 웹도 빈 칸을 "{date}, no events" 로 읽는다).
+// en 은 0 "No events" · 1 "1 event" · 그 밖 "N events"(숫자와 낱말 사이 U+00A0). ko 는 0 을 "일정 없음"(en "No events" 와 같은 뜻 —
+// 디자인시스템 판정 2026-12-16), 1 이상은 "N건" 그대로. 웹도 빈 칸을 "{date}, 일정 없음" · "{date}, No events" 로 읽는다.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -65,10 +65,10 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('한국어 — 지금 꼴 그대로("0건" 도 읽는다)', (tester) async {
+  testWidgets('한국어 — 0 "일정 없음" · 1 이상 "N건"', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester, 'ko');
-    expect(_cellLabel(tester, '12월 15일 (화)'), '12월 15일 (화), 0건');
+    expect(_cellLabel(tester, '12월 15일 (화)'), '12월 15일 (화), 일정 없음');
     expect(_cellLabel(tester, '12월 16일 (수)'), '12월 16일 (수), 1건');
     expect(_cellLabel(tester, '12월 17일 (목)'), '12월 17일 (목), 3건');
     handle.dispose();

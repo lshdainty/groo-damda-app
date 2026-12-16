@@ -480,7 +480,7 @@
       }
     }
   },
-  "assetHoldingLinkedDetail": "{count, plural, =1{{qty} share · Current price {price} linked} other{{qty} shares · Current price {price} linked}}",
+  "assetHoldingLinkedDetail": "{count, plural, =1{{qty} share · Current price {price} (linked)} other{{qty} shares · Current price {price} (linked)}}",
   "@assetHoldingLinkedDetail": {
     "placeholders": {
       "qty": {
@@ -518,7 +518,7 @@
   "assetGoldManualDetail": "Enter a name and value yourself",
   "assetGoldProductsFailed": "Couldn't load gold products",
   "assetHoldingsEmptyGold": "Add gold with the button above. Pick a gold product and its value is calculated at live price × grams.",
-  "assetHoldingLinkedDetailQty": "{qty} · Current price {price} linked",
+  "assetHoldingLinkedDetailQty": "{qty} · Current price {price} (linked)",
   "@assetHoldingLinkedDetailQty": {"placeholders": {"qty": {"type": "String"}, "price": {"type": "String"}}},
   "assetHoldingAddCrypto": "Add crypto",
   "assetFxCashUsd": "USD cash",
