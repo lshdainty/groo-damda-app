@@ -450,7 +450,6 @@ class _LabelFormState extends ConsumerState<_LabelForm> {
             ),
           ),
           PList(
-            semanticLabel: isEdit ? l.calEditLabel : l.calNewLabel,
             children: [
               PickerRow(
                 title: l.calFieldColor,

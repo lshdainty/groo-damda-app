@@ -14,6 +14,9 @@ import 'package:groo_damda_app/features/recurring/data/recurring_repository.dart
 import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_detail_sheet.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_form.dart';
+import 'package:groo_damda_app/features/recurring/presentation/recurring_format.dart';
+import 'package:groo_damda_app/features/recurring/domain/recurring_schedule.dart';
+import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 
 import 'recurring_test_support.dart';
@@ -194,6 +197,57 @@ void main() {
     testWidgets('지운 계좌가 없으면 안내도 없다', (tester) async {
       await _openEdit(tester, rec(59, '관리비', 1000).copyWith(assetRowId: 7));
       expect(plain(_deletedNotice), findsNothing);
+    });
+  });
+
+  // QA254 — 켜 둔 반복이 지운 계좌를 가리키면 서버가 실행하지 않아 다음 날짜가 지난 날로 멈춰 있다. 그 날짜를 "다음 실행" 으로
+  // 보이지 않는다 — 상세 문장은 주기 · 끝까지만, "다음 예정일" 묶음은 없고, 목록 줄 설명은 "다음 {날짜}" 없이 주기부터.
+  group('지운 계좌에 막힌 반복 — 지난 날짜를 다음 실행으로 보이지 않는다', () {
+    String sentenceOf(WidgetTester tester) => find
+        .byType(RichText)
+        .evaluate()
+        .map((e) => plainOf((e.widget as RichText).text.toPlainText()))
+        .firstWhere((t) => t.startsWith('매월 '), orElse: () => '');
+
+    for (final (what, r) in [
+      ('보내는 계좌', _expenseOnDeleted),
+      ('받는 계좌', _transferToDeleted),
+    ]) {
+      testWidgets('상세 · $what 지움 — "다음은" · 다음 예정일이 없다', (tester) async {
+        await _openDetail(tester, r.copyWith(nextExecutionDate: '2026-10-25'));
+        final sentence = sentenceOf(tester);
+        expect(sentence, startsWith('매월 25일'));
+        expect(sentence, isNot(contains('다음은')));
+        expect(plain('다음 예정일'), findsNothing);
+      });
+
+      test('목록 줄 · $what 지움 — "다음 {날짜}" 조각이 없다', () {
+        final l = lookupAppLocalizations(const Locale('ko'));
+        final parts = recRowDetailParts(l, r);
+        expect(parts.any((p) => p.startsWith('다음')), isFalse);
+        expect(parts.first, startsWith('매월'));
+      });
+    }
+
+    testWidgets('지우지 않은 계좌 · 켜 둠 — 그대로 "다음은" · 다음 예정일', (tester) async {
+      await _openDetail(tester, rec(59, '관리비', 1000));
+      expect(sentenceOf(tester), contains('다음은'));
+      expect(plain('다음 예정일'), findsOneWidget);
+    });
+
+    test('쉬는 중 · 끝남은 막힘이 아니다', () {
+      expect(isBlockedByDeletedAsset(_expenseOnDeleted), isTrue);
+      expect(
+        isBlockedByDeletedAsset(_expenseOnDeleted.copyWith(isActive: 'N')),
+        isFalse,
+      );
+      expect(
+        isBlockedByDeletedAsset(
+          _expenseOnDeleted.copyWith(maxOccurrences: 9, executedCount: 9),
+        ),
+        isFalse,
+      );
+      expect(isBlockedByDeletedAsset(rec(59, '관리비', 1000)), isFalse);
     });
   });
 }

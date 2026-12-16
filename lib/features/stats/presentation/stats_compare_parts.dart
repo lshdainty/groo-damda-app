@@ -535,16 +535,22 @@ class StatsCompareCategorySection extends StatelessWidget {
                             fontFeatures: tabularFigures,
                           ),
                         ),
-                        Text(
-                          r.prev > 0
-                              ? '${up ? '▲' : (diff < 0 ? '▼' : '')} ${statsChangeRate(r.now, r.prev)}'
-                                    .trim()
-                              : '—',
-                          style: PTypography.t3.copyWith(
-                            color: c.fgNeutralSubtle,
-                            fontFeatures: tabularFigures,
-                          ),
-                        ),
+                        // 증감률은 ds 증감 줄 — 읽기는 "404.29% 늘었어요" · "Up 404.29%" 한 문장(화살표 기호를 읽지 않는다,
+                        // 웹 Delta 와 같은 문장 · delta_sentence_cases.json). 지난 기간이 0 이면 비율이 없다 — "—" 는 보이기만
+                        r.prev > 0
+                            ? PDelta(
+                                direction: deltaDirection(diff),
+                                value: statsChangeRate(r.now, r.prev),
+                              )
+                            : ExcludeSemantics(
+                                child: Text(
+                                  '—',
+                                  style: PTypography.t3.copyWith(
+                                    color: c.fgNeutralSubtle,
+                                    fontFeatures: tabularFigures,
+                                  ),
+                                ),
+                              ),
                       ],
                     ),
                   ),

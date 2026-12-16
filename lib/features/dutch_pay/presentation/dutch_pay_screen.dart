@@ -282,7 +282,6 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
   }
 
   Widget _rows(List<DutchPay> items, bool masked) => PList(
-    semanticLabel: AppLocalizations.of(context).dutchTitle,
     children: [
       for (final d in items)
         _SessionRow(

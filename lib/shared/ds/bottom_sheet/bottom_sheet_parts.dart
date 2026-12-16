@@ -344,11 +344,21 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
       );
     }
     if (insetTop > 0 || insetBottom > 0) {
+      // 칸 + 여유가 보이는 자리보다 크면(큰 글자에 키보드가 떠 머리 · 바닥 사이가 좁을 때) 여유를 같은 비율로 줄여 칸 전체를 먼저
+      // 보인다 — bottom-sheet.md 키보드(폰) "초점 칸 전체가 바닥 위에 보이게". 여유는 흐림 띠를 피하는 몫이라 칸보다 뒤다
+      var top = insetTop;
+      var bottom = insetBottom;
+      final room = viewportDimension - rect.height;
+      if (hasViewportDimension && room < top + bottom) {
+        final k = room <= 0 ? 0.0 : room / (top + bottom);
+        top *= k;
+        bottom *= k;
+      }
       rect = Rect.fromLTRB(
         rect.left,
-        rect.top - insetTop,
+        rect.top - top,
         rect.right,
-        rect.bottom + insetBottom,
+        rect.bottom + bottom,
       );
     }
     double reveal(double a) => clampDouble(

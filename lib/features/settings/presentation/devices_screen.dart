@@ -201,7 +201,6 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 PList(
-                                  semanticLabel: l.devicesTitle,
                                   children: [
                                     for (final d in devices)
                                       _DeviceRow(

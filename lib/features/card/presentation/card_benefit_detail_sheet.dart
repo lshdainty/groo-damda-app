@@ -163,7 +163,6 @@ class _DetailBodyState extends State<_DetailBody> {
             ),
           ),
         PList(
-          semanticLabel: l.assetCardDetail,
           children: [
             PListItem(
               title: l.assetAnnualFee,

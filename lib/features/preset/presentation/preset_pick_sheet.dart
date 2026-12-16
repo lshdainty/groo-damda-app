@@ -158,7 +158,6 @@ class _PresetPickBodyState extends ConsumerState<PresetPickBody> {
           : empty;
     } else {
       final list = PList(
-        semanticLabel: l.presetPickTitle,
         children: [
           for (final p in shown)
             PresetListRow(

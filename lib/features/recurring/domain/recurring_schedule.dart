@@ -234,6 +234,14 @@ bool isFinished(RecurringTransaction it) {
   return false;
 }
 
+/// 지운 계좌에 막힘 — 켜 둔(끝나지 않은) 반복이 지운 계좌(보내는 · 받는)를 가리킨다. 서버는 이 반복을 실행하지 않고 다시 켜기도
+/// 400 EXP_052 로 거절해 다음 실행 날짜가 지난 날로 멈춰 있다 — 상세 · 목록은 그 날짜를 "다음 실행" 으로 보이지 않는다(웹
+/// `isBlockedByDeletedAsset` 과 같다).
+bool isBlockedByDeletedAsset(RecurringTransaction it) =>
+    it.isActive == 'Y' &&
+    !isFinished(it) &&
+    (it.assetDeleted || it.toAssetDeleted);
+
 /// 쉬는 중 — 꺼져 있고(isActive N) 끝나지 않았다.
 bool isPausedRec(RecurringTransaction it) =>
     it.isActive != 'Y' && !isFinished(it);

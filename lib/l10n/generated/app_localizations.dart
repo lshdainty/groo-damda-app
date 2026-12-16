@@ -14605,6 +14605,12 @@ abstract class AppLocalizations {
   /// **'반복을 다시 켜지 못했어요.'**
   String get recResumeFailed;
 
+  /// No description provided for @recResumeBlockedDeletedAsset.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제된 계좌를 쓰는 반복이라 계좌를 다시 골라야 해요.'**
+  String get recResumeBlockedDeletedAsset;
+
   /// No description provided for @recDeleteFailed.
   ///
   /// In ko, this message translates to:
@@ -15552,6 +15558,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{name} 몫'**
   String dutchRatioLabel(String name);
+
+  /// No description provided for @dutchRatioLabelMe.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 몫'**
+  String get dutchRatioLabelMe;
 
   /// No description provided for @dutchNoteTitle.
   ///
