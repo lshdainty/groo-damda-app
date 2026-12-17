@@ -403,7 +403,7 @@ const double kHeatTextMinCellWidth = 112;
 /// 100% 에서 가장 넓은 글("99,999,999,999원" 107)이 112 칸에 드는 값이다.
 const double kHeatCellTextPadding = 4;
 
-/// 왼쪽 시간대 라벨 열 폭(px).
+/// 왼쪽 시간대 라벨 열의 최소 폭(px) — 그 언어의 가장 긴 라벨이 더 넓으면 그 폭(`heatLabelColumnWidth`).
 const double kHeatLabelColumn = 56;
 
 /// 칸 사이(가로 · 세로 같다).

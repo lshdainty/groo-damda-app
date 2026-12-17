@@ -46,7 +46,37 @@ const TextStyle _rowSubStyle = PTypography.t1;
 /// 글 한 줄 높이(글자 크기 13 / 18 처럼 토큰 그대로).
 double _lineOf(TextStyle style) => style.fontSize! * style.height!;
 
-/// 열지도 — 요일 × 시간 같은 두 축의 세기. 왼쪽 시간대 라벨 열 56 + 요일 칸, 위 요일 머리 12. 칸은 정사각형 · 모서리 4 ·
+/// 시간대 라벨 열 폭 — 이름(13 · 700) · 시간(11) 가운데 가장 넓은 한 줄의 실제 폭, [kHeatLabelColumn](56)보다 좁으면 56
+/// (chart.md 히트맵 라벨 열 — 한국어는 56 그대로, 영어는 "Afternoon" 폭까지 넓어진다). 언어마다 숫자를 두지 않고 그 언어의
+/// 글을 재서 정한다. 라벨은 글자 크기 설정을 따르지 않으므로 고정 크기([TextScaler.noScaling])로 잰다. [base] 는 그 자리의
+/// 기본 글 모양(DefaultTextStyle) — 라벨 [Text] 가 그리는 모양과 같게 잰다.
+double heatLabelColumnWidth(
+  List<PHeatmapRow> rows, {
+  required TextDirection textDirection,
+  TextStyle? base,
+}) {
+  var widest = 0.0;
+  for (final row in rows) {
+    for (final (text, style) in [
+      (row.label, _rowLabelStyle),
+      (row.sub, _rowSubStyle),
+    ]) {
+      if (text == null || text.isEmpty) continue;
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base?.merge(style) ?? style),
+        textDirection: textDirection,
+        textScaler: TextScaler.noScaling,
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, painter.width.ceilToDouble());
+      painter.dispose();
+    }
+  }
+  return math.max(kHeatLabelColumn, widest);
+}
+
+/// 열지도 — 요일 × 시간 같은 두 축의 세기. 왼쪽 시간대 라벨 열(최소 56, 가장 긴 라벨이 더 넓으면 그 폭 —
+/// [heatLabelColumnWidth]) + 요일 칸, 위 요일 머리 12. 칸은 정사각형 · 모서리 4 ·
 /// 사이 6. 세기는 다섯 단계 — 브랜드 채움을 카드 면에 18 · 35 · 55 · 76 · 100% 섞은 색(가장 큰 값의 8 · 22 · 45 · 75%
 /// 에서 끊는다), 값이 없으면 bg-neutral-weak. 가장 큰 칸에 고리를 두르지 않는다.
 ///
@@ -254,9 +284,15 @@ class _PHeatmapState extends State<PHeatmap> {
       description: widget.description,
       child: LayoutBuilder(
         builder: (context, constraints) {
+          // 라벨 열 — 이름 · 시간을 한 줄로 다 담는 폭(최소 56). 줄을 바꾸거나 말줄임하지 않는다
+          final labelCol = heatLabelColumnWidth(
+            widget.rows,
+            textDirection: Directionality.of(context),
+            base: DefaultTextStyle.of(context).style,
+          );
           final cell = math.max(
             0.0,
-            (constraints.maxWidth - kHeatLabelColumn - kHeatGap * cols) /
+            (constraints.maxWidth - labelCol - kHeatGap * cols) /
                 math.max(1, cols),
           );
           // 칸 폭이 기준(112) 이상이어도 글이 칸보다 넓으면 글을 뺀다 — 세기 색만(03E-026b). 좁다고 돈을 줄이거나 글자를
@@ -282,7 +318,7 @@ class _PHeatmapState extends State<PHeatmap> {
                 )
               : wideHeads;
           double cellLeft(int col) =>
-              kHeatLabelColumn + kHeatGap + col * (cell + kHeatGap);
+              labelCol + kHeatGap + col * (cell + kHeatGap);
           double cellTop(int row) => headH + kHeatGap + row * (rowH + kHeatGap);
           return TapRegion(
             onTapOutside: (_) => _close(),
@@ -299,7 +335,7 @@ class _PHeatmapState extends State<PHeatmap> {
                       height: headH,
                       child: Row(
                         children: [
-                          const SizedBox(width: kHeatLabelColumn + kHeatGap),
+                          SizedBox(width: labelCol + kHeatGap),
                           for (var col = 0; col < cols; col++) ...[
                             SizedBox(
                               width: cell,
@@ -326,7 +362,7 @@ class _PHeatmapState extends State<PHeatmap> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             SizedBox(
-                              width: kHeatLabelColumn,
+                              width: labelCol,
                               height: rowH,
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -336,7 +372,7 @@ class _PHeatmapState extends State<PHeatmap> {
                                     widget.rows[r].label,
                                     key: ValueKey('chart-heatmap-row-$r'),
                                     maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: false,
                                     textScaler: TextScaler.noScaling,
                                     style: _rowLabelStyle.copyWith(
                                       color: c.fgNeutral,
@@ -347,7 +383,7 @@ class _PHeatmapState extends State<PHeatmap> {
                                       widget.rows[r].sub!,
                                       key: ValueKey('chart-heatmap-row-sub-$r'),
                                       maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      softWrap: false,
                                       textScaler: TextScaler.noScaling,
                                       style: _rowSubStyle.copyWith(
                                         color: c.fgNeutralSubtle,
