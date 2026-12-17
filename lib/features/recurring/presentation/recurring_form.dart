@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
@@ -738,7 +739,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                             if (withNone)
                               PickItem<int>(
                                 value: _kNoAsset,
-                                title: l.recNoneOf(title),
+                                title: l.recNoneOf(lowerFirst(title)),
                               ),
                             for (final a in candidates) _assetItem(a),
                           ],
@@ -852,7 +853,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
             label: title,
             selected: _paymentMethod,
             items: [
-              PickItem(value: '', title: l.recNoneOf(title)),
+              PickItem(value: '', title: l.recNoneOf(lowerFirst(title))),
               for (final v in _kPaymentMethodValues)
                 PickItem(value: v, title: _payLabel(l, v)!),
             ],
@@ -1569,7 +1570,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               title: l.recTransferFrom,
               prefix: const Icon(LucideIcons.wallet),
               value: from?.assetName,
-              placeholder: l.recSelectOf(l.recTransferFrom),
+              placeholder: l.recSelectOf(lowerFirst(l.recTransferFrom)),
               errorMessage:
                   _deletedNotice(l, to: false) ??
                   (_attempted ? _errFrom(l) : null),
@@ -1579,7 +1580,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               title: l.recTransferTo,
               prefix: const Icon(LucideIcons.wallet),
               value: to?.assetName,
-              placeholder: l.recSelectOf(l.recTransferTo),
+              placeholder: l.recSelectOf(lowerFirst(l.recTransferTo)),
               errorMessage:
                   _deletedNotice(l, to: true) ??
                   (_attempted ? _errTo(l) : null),
@@ -1606,7 +1607,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               title: l.expCategory,
               prefix: const Icon(LucideIcons.tags),
               value: cat?.categoryName,
-              placeholder: l.recSelectOf(l.expCategory),
+              placeholder: l.recSelectOf(lowerFirst(l.expCategory)),
               leading: cat == null
                   ? null
                   : PickerDot(
@@ -1633,7 +1634,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               prefix: const Icon(LucideIcons.creditCard),
               value: _payLabel(l, _paymentMethod),
               placeholder: l.recNoneOf(
-                income ? l.recIncomeMethod : l.expPaymentMethod,
+                lowerFirst(income ? l.recIncomeMethod : l.expPaymentMethod),
               ),
               onTap: _pickPayment,
             ),
@@ -1642,7 +1643,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               prefix: const Icon(LucideIcons.wallet),
               value: from?.assetName,
               placeholder: l.recNoneOf(
-                income ? l.recDepositAccount : l.recurringAssetCard,
+                lowerFirst(income ? l.recDepositAccount : l.recurringAssetCard),
               ),
               errorMessage: _deletedNotice(l, to: false),
               onTap: _pickAssetRow,

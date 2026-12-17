@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -819,8 +820,8 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
     final unit = currencyUnit(_currency);
     return AssetFormFrame(
       title: _isEdit
-          ? l.assetFormTitleEdit(l.assetTypeInvestment)
-          : l.assetFormTitleAdd(l.assetTypeInvestment),
+          ? l.assetFormTitleEdit(lowerFirst(l.assetTypeInvestment))
+          : l.assetFormTitleAdd(lowerFirst(l.assetTypeInvestment)),
       submitLabel: _isEdit ? l.actionSave : l.calAdd,
       onBack: widget.onBack,
       submitting: _submitting,

@@ -222,7 +222,7 @@ class StatsPeriod {
   String _inSentence(AppLocalizations l, String name, DateTime? today) {
     final relative = seg == StatsSeg.custom || containsToday(today);
     if (!relative || !_isEn(l) || name.isEmpty) return name;
-    return name[0].toLowerCase() + name.substring(1);
+    return lowerFirst(name);
   }
 
   String avgLabel(AppLocalizations l) =>

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -256,7 +257,7 @@ class _Overview extends StatelessWidget {
         _RatioBar(
           split: s,
           semanticLabel: l.statsFixedBarSemantics(
-            totalLabel,
+            lowerFirst(totalLabel),
             _share(l, s.fixedShare),
             _share(l, s.variableShare),
           ),
@@ -534,7 +535,7 @@ class _MonthlyStackState extends ConsumerState<_MonthlyStack> {
     final kindName = isExpense
         ? l.statsFixedKindExpense
         : l.statsFixedKindIncome;
-    final name = l.statsChartFixedName(kindName);
+    final name = l.statsChartFixedName(lowerFirst(kindName));
     return statsSection(
       header: head,
       children: [

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
@@ -913,7 +914,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
                   title: l.expCategory,
                   prefix: const Icon(LucideIcons.tag),
                   value: catName,
-                  placeholder: l.recSelectOf(l.expCategory),
+                  placeholder: l.recSelectOf(lowerFirst(l.expCategory)),
                   errorMessage: catErr,
                   onTap: _pickItemCategory,
                 ),

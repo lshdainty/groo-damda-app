@@ -165,8 +165,8 @@ void main() {
       expect(en.recEndSentenceCount(12, 3), 'repeats 12\u00A0times (3 done)');
       expect(en.importRowsDetected(1, 1), '1\u00A0row · 1 valid');
       expect(en.importRowsDetected(20, 18), '20\u00A0rows · 18 valid');
-      expect(en.ttagUsage(1), 'Used by 1 to-do');
-      expect(en.tdmTodayLeft(1), '1 to-do today');
+      expect(en.ttagUsage(1), 'Used by 1\u00A0to-do');
+      expect(en.tdmTodayLeft(1), '1\u00A0to-do today');
       expect(ko.recEndSentenceCount(1, 0), '1번 반복해요(0번 했어요)');
     });
 

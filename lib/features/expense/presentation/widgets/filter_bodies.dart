@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -385,7 +386,7 @@ class _ModeChips extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return _pad(
       PChipGroup(
-        semanticLabel: l.expFilterModeGroup(condition),
+        semanticLabel: l.expFilterModeGroup(lowerFirst(condition)),
         children: [
           PChip(
             label: l.expFilterModeInclude,
