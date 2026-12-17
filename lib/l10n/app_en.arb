@@ -520,6 +520,8 @@
   "assetHoldingsEmptyGold": "Add gold with the button above. Pick a gold product and its value is calculated at live price × grams.",
   "assetHoldingLinkedDetailQty": "{qty} · Current price {price} (linked)",
   "@assetHoldingLinkedDetailQty": {"placeholders": {"qty": {"type": "String"}, "price": {"type": "String"}}},
+  "assetHoldingLinkedDetailGold": "{qty} · Current price {price}/g (linked)",
+  "@assetHoldingLinkedDetailGold": {"placeholders": {"qty": {"type": "String"}, "price": {"type": "String"}}},
   "assetHoldingAddCrypto": "Add crypto",
   "assetFxCashUsd": "USD cash",
   "assetFxCashAddUsd": "Add USD cash",

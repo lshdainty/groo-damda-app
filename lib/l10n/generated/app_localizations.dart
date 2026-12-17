@@ -1933,6 +1933,12 @@ abstract class AppLocalizations {
   /// **'{qty} · 현재가 {price} 연동'**
   String assetHoldingLinkedDetailQty(String qty, String price);
 
+  /// No description provided for @assetHoldingLinkedDetailGold.
+  ///
+  /// In ko, this message translates to:
+  /// **'{qty} · 현재가 g당 {price} 연동'**
+  String assetHoldingLinkedDetailGold(String qty, String price);
+
   /// No description provided for @assetHoldingAddCrypto.
   ///
   /// In ko, this message translates to:
@@ -3076,7 +3082,7 @@ abstract class AppLocalizations {
   /// No description provided for @calEventTotalCount.
   ///
   /// In ko, this message translates to:
-  /// **'{count, plural, =0{일정 없음} other{{count}건}}'**
+  /// **'{count, plural, =0{일정 없음} other{일정 {count}개}}'**
   String calEventTotalCount(int count);
 
   /// No description provided for @calManageShareTitle.

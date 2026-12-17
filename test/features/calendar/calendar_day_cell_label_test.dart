@@ -1,6 +1,10 @@
 // 달력 날짜 칸의 낭독 — "{날짜}, {일정 수}". QA 앱 238: en 이 "Tue, Dec 15, 0" 으로 읽혔다(calEventTotalCount en 이 "{count}" 뿐).
 // en 은 0 "No events" · 1 "1 event" · 그 밖 "N events"(숫자와 낱말 사이 U+00A0). ko 는 0 을 "일정 없음"(en "No events" 와 같은 뜻 —
-// 디자인시스템 판정 2026-12-16), 1 이상은 "N건" 그대로. 웹도 빈 칸을 "{date}, 일정 없음" · "{date}, No events" 로 읽는다.
+// 디자인시스템 판정 2026-12-16), 1 이상은 웹과 같은 "일정 N개"(규칙 ① 같은 것은 한 이름 — 디자인시스템 판정 2026-12-18, 옛 "N건").
+// 웹도 같은 칸을 "{date}, 일정 N개" · "{date}, 일정 없음" · "{date}, No events" 로 읽는다.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -65,12 +69,29 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('한국어 — 0 "일정 없음" · 1 이상 "N건"', (tester) async {
+  testWidgets('한국어 — 0 "일정 없음" · 1 이상 "일정 N개"', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester, 'ko');
     expect(_cellLabel(tester, '12월 15일 (화)'), '12월 15일 (화), 일정 없음');
-    expect(_cellLabel(tester, '12월 16일 (수)'), '12월 16일 (수), 1건');
-    expect(_cellLabel(tester, '12월 17일 (목)'), '12월 17일 (목), 3건');
+    expect(_cellLabel(tester, '12월 16일 (수)'), '12월 16일 (수), 일정 1개');
+    expect(_cellLabel(tester, '12월 17일 (목)'), '12월 17일 (목), 일정 3개');
     handle.dispose();
+  });
+
+  // 웹 ko — groo-damda-front i18n/translations.csv 의 calendar:monthView.cellLabel_one · cellLabel_other("{{date}}, 일정 {{count}}개")
+  // · cellLabelEmpty("{{date}}, 일정 없음") 에서 날짜 앞머리 "{{date}}, " 를 뺀 몫. 한쪽을 바꾸면 다른 쪽도 같이 바꾼다.
+  const webKoCount = '일정 {{count}}개';
+  const webKoEmpty = '일정 없음';
+
+  test('ko 칸 낭독의 일정 수가 웹과 같은 꼴이다(자리 표기만 {{count}} ↔ {count})', () {
+    final ko =
+        jsonDecode(File('lib/l10n/app_ko.arb').readAsStringSync())
+            as Map<String, dynamic>;
+    final value = ko['calEventTotalCount'] as String;
+    String? form(String sel) => RegExp(
+      '${RegExp.escape(sel)}\\{((?:[^{}]|\\{[^{}]*\\})*)\\}',
+    ).firstMatch(value)?.group(1);
+    expect(form('=0'), webKoEmpty);
+    expect(form('other'), webKoCount.replaceAll('{{count}}', '{count}'));
   });
 }

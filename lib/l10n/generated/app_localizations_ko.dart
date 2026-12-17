@@ -1009,6 +1009,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String assetHoldingLinkedDetailGold(String qty, String price) {
+    return '$qty · 현재가 g당 $price 연동';
+  }
+
+  @override
   String get assetHoldingAddCrypto => '코인 추가';
 
   @override
@@ -1664,7 +1669,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count건',
+      other: '일정 $count개',
       zero: '일정 없음',
     );
     return '$_temp0';

@@ -1070,6 +1070,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String assetHoldingLinkedDetailGold(String qty, String price) {
+    return '$qty · Current price $price/g (linked)';
+  }
+
+  @override
   String get assetHoldingAddCrypto => 'Add crypto';
 
   @override
