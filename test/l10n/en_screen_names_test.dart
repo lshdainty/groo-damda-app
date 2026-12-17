@@ -1092,8 +1092,8 @@ void _periodRateGroup(Map<String, String> en) {
 }
 
 /// 낭독 전용 개수 — 화면에 숫자만 보이는 자리(달력 날짜 칸)는 읽는 이름에 낱말이 붙어야 한다. 영어 값이 자리 하나("{count}")뿐이면
-/// "Tue, Dec 15, 0" 처럼 숫자만 읽힌다(QA 앱 238). 0 은 "No events" 로 읽는다 — ko 도 0 을 빼지 않고 "0건" 으로 읽고, 웹도
-/// 빈 칸을 "no events" 로 읽는다.
+/// "Tue, Dec 15, 0" 처럼 숫자만 읽힌다(QA 앱 238). 0 은 "No events" 로 읽는다 — ko 도 0 을 "일정 없음" 으로 읽고, 웹도
+/// 빈 칸을 "No events" · "일정 없음" 으로 읽는다.
 void _readCountGroup(Map<String, String> en) {
   group('낭독 전용 개수는 낱말이 붙는다', () {
     test('달력 날짜 칸 일정 수 — 0 · 1 · 그 밖을 고르고 숫자와 낱말은 U+00A0', () {

@@ -3,11 +3,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
 import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
+import 'package:groo_damda_app/features/expense/presentation/widgets/expense_row.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
@@ -89,9 +91,8 @@ class TransferRow extends StatelessWidget {
 
     final route =
         '${transfer.fromAssetName ?? '-'} → ${transfer.toAssetName ?? '-'}';
-    // 시각 표시 — 00:00 이면 생략(ExpenseRow 와 동일 규칙).
-    final raw = transfer.transferDate ?? '';
-    final hhmm = raw.length >= 16 ? raw.substring(11, 16) : '';
+    // 시각 표시 — 00:00 이면 생략, en 은 12시간(ExpenseRow 와 같은 txTimeLabel).
+    final time = txTimeLabel(transfer.transferDate, en: localeIsEnOf(context));
     final scheduled = _isScheduled(transfer.transferDate);
 
     final tags = PTagGroup(
@@ -105,7 +106,7 @@ class TransferRow extends StatelessWidget {
             '${l.transferFeePrefix} ${money(fee, fromCurrency)}',
             shrink: 0,
           ),
-        if (hhmm.isNotEmpty && hhmm != '00:00') PTag(hhmm, shrink: 0),
+        if (time != null) PTag(time, shrink: 0),
       ],
     );
     // 이체도 미래 날짜로 넣을 수 있다 — 거래와 같은 "예정" 배지. 합계에 안 드는 줄은 제목 · 금액만 옅게.

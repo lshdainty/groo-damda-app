@@ -1001,8 +1001,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$qty shares · Current price $price linked',
-      one: '$qty share · Current price $price linked',
+      other: '$qty shares · Current price $price (linked)',
+      one: '$qty share · Current price $price (linked)',
     );
     return '$_temp0';
   }
@@ -1066,7 +1066,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetHoldingLinkedDetailQty(String qty, String price) {
-    return '$qty · Current price $price linked';
+    return '$qty · Current price $price (linked)';
   }
 
   @override

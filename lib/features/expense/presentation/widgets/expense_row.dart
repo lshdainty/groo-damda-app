@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
+import 'package:groo_damda_app/core/format/date.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
@@ -23,11 +25,18 @@ bool _isScheduled(String? expenseDate) {
   return DateTime.parse(normalized).isAfter(DateTime.now());
 }
 
-/// 거래 시각 "HH:mm" — 00:00 이면 null(시각이 없는 거래). 웹 `txTimeLabel` 과 같은 규칙.
-String? txTimeLabel(String? raw) {
+/// 거래 시각 — ko "18:05" 그대로, en "6:05 PM"(다른 en 시각처럼 12시간, 숫자와 PM 사이 U+00A0 — [timeOfDay12] ·
+/// 디자인시스템 판정 2026-12-16). 00:00 이면 null(시각이 없는 거래). 웹 `txTimeLabel` 과 같은 규칙.
+/// [en] 은 화면 로케일(`localeIsEnOf(context)`) — 비우면 전역 로케일.
+String? txTimeLabel(String? raw, {bool? en}) {
   if (raw == null || raw.length < 16) return null;
   final time = raw.substring(11, 16);
-  return time == '00:00' ? null : time;
+  if (time == '00:00') return null;
+  if (!(en ?? localeIsEn())) return time;
+  final h = int.tryParse(time.substring(0, 2));
+  final m = int.tryParse(time.substring(3, 5));
+  if (h == null || m == null) return time;
+  return timeOfDay12(DateTime(2000, 1, 1, h, m), en: true);
 }
 
 /// 거래 줄 — 가계부 · 검색 · 자산 상세 · 거래 상세 · 홈이 **같이 쓰는 하나뿐인 줄**이다(ds List 줄 값, I-06 28).
@@ -139,7 +148,8 @@ class ExpenseRow extends StatelessWidget {
         if (showInstallment && (expense.installmentMonths ?? 1) > 1)
           PTag(l.assetInstallmentBadge(expense.installmentMonths!), shrink: 0),
         // 시각 — 분류 · 자산 · 시각 차례(tag-group.md:84), 줄지 않는다. 00:00 이면 두지 않는다
-        if (txTimeLabel(expense.expenseDate) case final time?)
+        if (txTimeLabel(expense.expenseDate, en: localeIsEnOf(context))
+            case final time?)
           PTag(time, shrink: 0),
       ],
     );

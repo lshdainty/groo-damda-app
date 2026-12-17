@@ -1661,7 +1661,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String calEventTotalCount(int count) {
-    return '$count건';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count건',
+      zero: '일정 없음',
+    );
+    return '$_temp0';
   }
 
   @override

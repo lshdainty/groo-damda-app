@@ -1,6 +1,6 @@
 // 영어 단위 · 시각 · 현재가 — 디자인시스템 판정(2026-12-16)의 가드. en_screen_names_test.dart 와 같은 방식(arb 를 읽어 본다).
 // ① 수수료 · 실현손익은 ko · en 모두 단위를 붙인다("수수료 1,000원" · "Fee ₩1,000" · "Realized P/L +₩152,000").
-// ② 연동 종목 줄은 ko 짜임(현재가 + 연동)을 따른다 — "3 shares · Current price ₩71,500 linked". 현재가의 en 이름은 current price 하나.
+// ② 연동 종목 줄은 ko 짜임(현재가 + 연동)을 따른다 — "3 shares · Current price ₩71,500 (linked)"(연동은 괄호 — 디자인시스템 판정 2026-12-16). 현재가의 en 이름은 current price 하나.
 // ③ 시간 줄임은 "5 min · 2 hr" 꼴 — "{h} hr {m} min" · "({seconds} sec)". 한 글자 줄임 h · m · s 는 쓰지 않는다.
 // ④ en 시각 "10:07 PM" 의 시각과 AM/PM 사이는 U+00A0. 한국어 "오후 10:07" 은 그대로.
 // 웹 시험(groo-damda-front tests/en-units-time-copy.test.ts)도 같은 값을 지킨다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
@@ -119,15 +119,15 @@ void main() {
       ], isEmpty);
     });
 
-    test('연동 종목 줄 — 3 shares · Current price ₩71,500 linked', () {
+    test('연동 종목 줄 — 3 shares · Current price ₩71,500 (linked)', () {
       expect(
         en['assetHoldingLinkedDetail'],
-        '{count, plural, =1{{qty}${nb}share · Current price {price} linked} '
-        'other{{qty}${nb}shares · Current price {price} linked}}',
+        '{count, plural, =1{{qty}${nb}share · Current price {price} (linked)} '
+        'other{{qty}${nb}shares · Current price {price} (linked)}}',
       );
       expect(
         en['assetHoldingLinkedDetailQty'],
-        '{qty} · Current price {price} linked',
+        '{qty} · Current price {price} (linked)',
       );
       expect(en['assetHoldingLinkedSub'], 'Current price {price} × quantity');
       // ko 는 그대로

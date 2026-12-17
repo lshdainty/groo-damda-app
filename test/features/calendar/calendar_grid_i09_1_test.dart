@@ -191,7 +191,10 @@ void main() {
   testWidgets('칸 전체가 누르는 자리 하나 — 칩 · "+N개" 가 따로 서지 않는다', (tester) async {
     await pump(tester, events: five);
     final handle = tester.ensureSemantics();
-    final buttons = find.bySemanticsLabel(RegExp(r'^\d+월 \d+일 \(.\), \d+건$'));
+    // 빈 날은 "일정 없음", 일정이 있는 날은 "N건"(디자인시스템 판정 2026-12-16)
+    final buttons = find.bySemanticsLabel(
+      RegExp(r'^\d+월 \d+일 \(.\), (\d+건|일정 없음)$'),
+    );
     expect(buttons.evaluate().length, greaterThanOrEqualTo(28));
     handle.dispose();
   });
