@@ -5621,8 +5621,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count to-dos',
-      one: '1 to-do',
+      other: '$count to-dos',
+      one: '1 to-do',
     );
     return 'Deleting \"$name\" will leave $_temp0 using it untagged. A deleted tag cannot be restored.';
   }
@@ -6663,8 +6663,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count to-dos today',
-      one: '1 to-do today',
+      other: '$count to-dos today',
+      one: '1 to-do today',
     );
     return '$_temp0';
   }
@@ -6961,8 +6961,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count to-dos',
-      one: '1 to-do',
+      other: '$count to-dos',
+      one: '1 to-do',
     );
     return 'Used by $_temp0';
   }

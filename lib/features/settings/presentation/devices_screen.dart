@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -380,12 +381,12 @@ String? _relativeTime(AppLocalizations l, String? iso, DateTime now) {
   if (dt == null) return null;
   final diff = now.difference(dt);
   final m = diff.inMinutes;
-  if (m < 1) return l.dateJustNow;
+  if (m < 1) return lowerFirst(l.dateJustNow);
   if (m < 60) return l.dateMinutesAgo(m);
   final h = diff.inHours;
   if (h < 24) return l.dateHoursAgo(h);
   final d = diff.inDays;
-  if (d == 1) return l.dateYesterday;
+  if (d == 1) return lowerFirst(l.dateYesterday);
   if (d < 7) return l.dateDaysAgo(d);
   return formatDay(dt).md;
 }

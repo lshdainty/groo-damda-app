@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
@@ -1044,7 +1045,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
               title: l.presetFromAccount,
               prefix: const Icon(LucideIcons.wallet),
               value: from?.assetName,
-              placeholder: l.presetSelectOf(l.presetFromAccount),
+              placeholder: l.presetSelectOf(lowerFirst(l.presetFromAccount)),
               errorMessage: fromError,
               onTap: _pickFrom,
             ),
@@ -1052,7 +1053,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
               title: l.presetToAccount,
               prefix: const Icon(LucideIcons.wallet),
               value: to?.assetName,
-              placeholder: l.presetSelectOf(l.presetToAccount),
+              placeholder: l.presetSelectOf(lowerFirst(l.presetToAccount)),
               errorMessage: toError,
               onTap: _pickTo,
             ),
@@ -1067,7 +1068,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
               title: l.presetFeeLabel,
               icon: LucideIcons.percent,
               value: _fee.isEmpty
-                  ? l.presetNoneOf(l.presetFeeLabel)
+                  ? l.presetNoneOf(lowerFirst(l.presetFeeLabel))
                   : won(_fee),
               step: _Step.fee,
             ),
@@ -1076,7 +1077,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
                 title: l.expInterest,
                 icon: LucideIcons.percent,
                 value: _interest.isEmpty
-                    ? l.presetNoneOf(l.expInterest)
+                    ? l.presetNoneOf(lowerFirst(l.expInterest))
                     : won(_interest),
                 step: _Step.interest,
                 errorMessage: interestError,
@@ -1086,7 +1087,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
               title: l.expCategory,
               prefix: const Icon(LucideIcons.tags),
               value: cat?.categoryName,
-              placeholder: l.presetSelectOf(l.expCategory),
+              placeholder: l.presetSelectOf(lowerFirst(l.expCategory)),
               leading: cat == null
                   ? null
                   : PickerDot(
@@ -1103,7 +1104,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
               title: l.presetMerchant,
               icon: LucideIcons.fileText,
               value: _merchant.isEmpty
-                  ? l.presetNoneOf(l.presetMerchant)
+                  ? l.presetNoneOf(lowerFirst(l.presetMerchant))
                   : _merchant,
               step: _Step.merchant,
             ),

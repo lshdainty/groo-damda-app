@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
@@ -399,8 +400,8 @@ class _AccountAddBodyState extends ConsumerState<AccountAddBody> {
     ];
     return AssetFormFrame(
       title: _isEdit
-          ? l.assetFormTitleEdit(_kind.label(l))
-          : l.assetFormTitleAdd(_kind.label(l)),
+          ? l.assetFormTitleEdit(lowerFirst(_kind.label(l)))
+          : l.assetFormTitleAdd(lowerFirst(_kind.label(l))),
       submitLabel: _isEdit ? l.actionSave : l.calAdd,
       onBack: widget.onBack,
       submitting: _submitting,

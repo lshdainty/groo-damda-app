@@ -1061,7 +1061,7 @@ Future<void> showTradeDetailSheet(
       tradeDateLabel(trade),
       holdingName ?? trade.holdingKey,
       tradeQtyText(l, trade),
-      tradeKindLabel(l, trade),
+      lowerFirst(tradeKindLabel(l, trade)),
     ),
     cancelLabel: l.actionCancel,
     actionLabel: l.tradeDeleteTitle,

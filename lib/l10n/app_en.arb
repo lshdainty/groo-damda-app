@@ -2934,7 +2934,7 @@
   "todoNewTag": "Add tag",
   "todoTagNamePlaceholder": "Tag name",
   "todoDeleteTagTitle": "Delete tag",
-  "todoDeleteTagConfirm": "Deleting \"{name}\" will leave {count, plural, =1{1 to-do} other{{count} to-dos}} using it untagged. A deleted tag cannot be restored.",
+  "todoDeleteTagConfirm": "Deleting \"{name}\" will leave {count, plural, =1{1 to-do} other{{count} to-dos}} using it untagged. A deleted tag cannot be restored.",
   "@todoDeleteTagConfirm": {
     "placeholders": {
       "name": {
@@ -3482,7 +3482,7 @@
   "txmEmptyMonthDesc": "Browse another month or add your first transaction.",
   "txmToday": "Today",
   "txmYesterday": "Yesterday",
-  "tdmTodayLeft": "{count, plural, =1{1 to-do today} other{{count} to-dos today}}",
+  "tdmTodayLeft": "{count, plural, =1{1 to-do today} other{{count} to-dos today}}",
   "@tdmTodayLeft": {
     "placeholders": {
       "count": {
@@ -3717,7 +3717,7 @@
   },
   "settingsMenuTodoTag": "To-do tags",
   "settingsMenuMemoTag": "Memo tags",
-  "ttagUsage": "Used by {count, plural, =1{1 to-do} other{{count} to-dos}}",
+  "ttagUsage": "Used by {count, plural, =1{1 to-do} other{{count} to-dos}}",
   "calLabelUsage": "Used by {count, plural, =1{1 event} other{{count} events}}",
   "@calLabelUsage": {
     "placeholders": {

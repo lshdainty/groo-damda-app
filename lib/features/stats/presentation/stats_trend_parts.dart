@@ -701,7 +701,7 @@ class StatsSavingsBarsSection extends StatelessWidget {
     String shown(double v) => _savingsText(v, masked);
     final name = l.statsChartSavingsName(
       period.label(en: localeIsEnOf(context)),
-      title,
+      lowerFirst(title),
     );
     return statsSection(
       header: head,

@@ -917,6 +917,8 @@ const _numberUnits = [
   'uses?',
   'weeks?',
   'years?',
+  // 하이픈 낱말("to-do" · "to-dos")도 낱말 단위로 잡는다 — 목록에 낱말마다 적지 않아도 숫자 뒤 하이픈 낱말을 모두 본다
+  '[a-z]+(?:-[a-z]+)+',
 ];
 
 /// 숫자가 아닌 자리 — "{name} budget" · "{monthName} charges" 는 수와 단위가 아니다
@@ -977,6 +979,10 @@ void _numberUnitGroup(Map<String, String> en) {
       ]) {
         expect(spacedNumberUnits(v), isEmpty, reason: v);
       }
+      // 하이픈 낱말도 단위 — "{count} to-dos" · "1 to-do" 는 잡고 "{n}\u00A0to-dos" 는 넘긴다
+      expect(spacedNumberUnits('{count} to-dos'), ['{count} to-dos']);
+      expect(spacedNumberUnits('1 to-do'), ['1 to-do']);
+      expect(spacedNumberUnits('{n}\u00A0to-dos'), isEmpty);
       expect(gluedNumberUnits('0.5units'), ['5units']);
       expect(gluedNumberUnits('{n}units'), ['{n}units']);
       expect(gluedNumberUnits('{n}\u00A0units'), isEmpty);
