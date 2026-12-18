@@ -123,4 +123,93 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  for (final lang in ['en', 'ko']) {
+    testWidgets(
+      '$lang — 범례 적음 · 단계 색 · 많음 · 합계 이름은 기다리는 동안에도 그리고 금액만 t2 글 높이 스켈레톤, 높이는 값이 온 뒤와 같다',
+      (tester) async {
+        Intl.defaultLocale = lang;
+        final l = lookupAppLocalizations(Locale(lang));
+        await tester.pumpWidget(_host(lang, null));
+        await tester.pump(const Duration(milliseconds: 1100));
+        final legend = find.byKey(const ValueKey('stats-heat-legend'));
+        expect(
+          legend,
+          findsOneWidget,
+          reason: '기다리는 동안에도 범례를 그린다(groo-design #306)',
+        );
+        // 고정 글 · 고정 색 — 실제로 그린다
+        for (final t in [
+          l.statsLegendLow,
+          l.statsLegendHigh,
+          l.statsTotalPrefix,
+        ]) {
+          expect(
+            find.descendant(of: legend, matching: find.text(t)),
+            findsOneWidget,
+            reason: t,
+          );
+        }
+        for (var i = 0; i < kHeatMix.length; i++) {
+          expect(find.byKey(ValueKey('stats-heat-step-$i')), findsOneWidget);
+        }
+        // 금액 자리만 스켈레톤 — 그 줄 글(t2) 높이
+        final total = find.byKey(const ValueKey('stats-heat-total'));
+        final skel = find.descendant(
+          of: total,
+          matching: find.byType(PSkeleton),
+        );
+        expect(skel, findsOneWidget);
+        expect(
+          find.descendant(of: legend, matching: find.byType(PSkeleton)),
+          findsOneWidget,
+        );
+        expect(
+          tester.getSize(skel).height,
+          tester
+              .getSize(
+                find.descendant(
+                  of: total,
+                  matching: find.text(l.statsTotalPrefix),
+                ),
+              )
+              .height,
+        );
+        // 기다리는 영역 안 · 보조 기술에 숨긴다
+        expect(
+          find.ancestor(of: legend, matching: find.byType(PLoadingRegion)),
+          findsOneWidget,
+        );
+        expect(
+          find.ancestor(
+            of: legend,
+            matching: find.byWidgetPredicate(
+              (w) => w is ExcludeSemantics && w.excluding,
+            ),
+          ),
+          findsWidgets,
+        );
+        final loadingLegendH = tester.getSize(legend).height;
+        final loadingSectionH = tester
+            .getSize(find.byType(StatsHeatmapSection))
+            .height;
+        final loadingLegendTop = tester.getTopLeft(legend).dy;
+
+        await tester.pumpWidget(_host(lang, _cells));
+        await tester.pump();
+        expect(
+          find.descendant(of: legend, matching: find.byType(PSkeleton)),
+          findsNothing,
+        );
+        expect(tester.getSize(legend).height, loadingLegendH);
+        expect(tester.getTopLeft(legend).dy, loadingLegendTop);
+        // 열지도 띠 전체 높이가 같다 — 값이 와도 아래 내용이 밀리지 않는다(고치기 전 en · ko 모두 범례 줄만큼 밀렸다)
+        expect(
+          tester.getSize(find.byType(StatsHeatmapSection)).height,
+          loadingSectionH,
+        );
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
 }

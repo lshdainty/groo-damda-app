@@ -112,6 +112,8 @@ class PHeatmap extends StatefulWidget {
 
   /// 값을 기다리는 동안 — 시간대 라벨 · 요일 머리는 고정 글이라 그대로 그리고(라벨 열 폭이 처음부터 값이 온 뒤와 같다)
   /// 칸만 [PSkeleton](모서리 4)으로 둔다. [values] 는 읽지 않고, 툴팁 · 그림 이름이 없다(기다림은 감싼 기다리는 영역이 알린다).
+  /// 아래 범례(적음 · 단계 색 · 많음 · 합계 이름)는 쓰는 쪽이 그대로 그리고 합계 금액만 글 높이 스켈레톤으로 둔다 — 같은 숨김
+  /// 영역 안에 둔다(groo-design #306).
   final bool loading;
   final List<PHeatmapRow> rows;
   final List<PHeatmapColumn> columns;

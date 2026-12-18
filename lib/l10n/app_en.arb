@@ -93,7 +93,7 @@
   "notiThresholdDesc": "Above this value it shows as a warning and you get an alert. Above 100%, an over-budget alert is sent separately.",
   "notiMore": "More for {title}",
   "notiDeleteTitle": "Delete notification",
-  "notiDeleteDescription": "Deleted notifications can't be restored.",
+  "notiDeleteDescription": "This can't be undone.",
   "notiTypeEventReminder": "Event reminder",
   "notiTypeBudgetAlert": "Budget alert",
   "assetTypeBankAccount": "Checking",
@@ -177,7 +177,7 @@
   "assetLoadFailedGoals": "Couldn't load saving goals",
   "assetEmptyCta": "Go to Accounts & cards",
   "assetAccountDelete": "Delete account",
-  "assetAccountDeleteConfirm": "\"{name}\" will be removed from the list. Linked transactions are kept. A deleted asset cannot be restored.",
+  "assetAccountDeleteConfirm": "\"{name}\" will be removed from the list. Linked transactions are kept. This can't be undone.",
   "@assetAccountDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -223,7 +223,7 @@
   "assetPaymentAccountSelect": "Select payment account",
   "assetPaymentAccountHint": "The bill is withdrawn from this account on the payment day.",
   "assetCardDelete": "Delete card",
-  "assetCardDeleteConfirm": "\"{name}\" will be removed from the list. Linked transactions are kept. A deleted asset cannot be restored.",
+  "assetCardDeleteConfirm": "\"{name}\" will be removed from the list. Linked transactions are kept. This can't be undone.",
   "@assetCardDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -285,7 +285,7 @@
   "assetCardShortCheck": "Check",
   "assetDiscontinued": "Discontinued",
   "assetInvestDelete": "Delete investment",
-  "assetInvestDeleteConfirm": "\"{name}\" will be removed from the list. Linked transactions are kept. A deleted asset cannot be restored.",
+  "assetInvestDeleteConfirm": "\"{name}\" will be removed from the list. Linked transactions are kept. This can't be undone.",
   "@assetInvestDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -868,7 +868,7 @@
   },
   "calReminderHourBefore": "1 hour before",
   "calReminderDayBefore": "1 day before",
-  "calEventDeleteConfirm": "Delete the \"{title}\" event? A deleted event cannot be restored.",
+  "calEventDeleteConfirm": "Delete the \"{title}\" event? This can't be undone.",
   "@calEventDeleteConfirm": {
     "placeholders": {
       "title": {
@@ -876,7 +876,7 @@
       }
     }
   },
-  "calEventDeleteConfirmRecurring": "\"{title}\" is a repeating event, so every occurrence will be deleted. This action cannot be undone.",
+  "calEventDeleteConfirmRecurring": "\"{title}\" is a repeating event, so every occurrence will be deleted. This can't be undone.",
   "@calEventDeleteConfirmRecurring": {
     "placeholders": {
       "title": {
@@ -900,7 +900,7 @@
   "calEditLabel": "Edit label",
   "calPreview": "Preview",
   "calDeleteLabelTitle": "Delete label",
-  "calDeleteLabelConfirm": "Delete the \"{name}\" label? Events with this label stay, without a label. This action cannot be undone.",
+  "calDeleteLabelConfirm": "Delete the \"{name}\" label? Events with this label stay, without a label. This can't be undone.",
   "@calDeleteLabelConfirm": {
     "placeholders": {
       "name": {
@@ -1012,7 +1012,7 @@
     }
   },
   "calRemove": "Remove",
-  "calDeleteCalendarConfirm": "Delete the \"{name}\" calendar? Events move to the default calendar. This action cannot be undone.",
+  "calDeleteCalendarConfirm": "Delete the \"{name}\" calendar? Events move to the default calendar. This can't be undone.",
   "calDeleteCalendarFailed": "Couldn't delete the calendar.",
   "calTransferAndLeave": "Hand over and leave",
   "calTransferPickTitle": "Choose the new owner",
@@ -1289,7 +1289,7 @@
   "transferReceived": "Amount received",
   "transferPrincipal": "Principal",
   "transferWithdrawn": "Total withdrawn",
-  "transferDeleteConfirm": "Delete this transfer? Both accounts' balances go back to before the transfer. A deleted transfer can't be restored.",
+  "transferDeleteConfirm": "Delete this transfer? Both accounts' balances go back to before the transfer. This can't be undone.",
   "transferDeleteTitle": "Delete transfer",
   "transferAutoTradeSettlement": "Created automatically to cover a shortfall when buying. It disappears when the purchase is cancelled.",
   "transferAutoCardPayment": "Created by a card auto-payment. It is tied to the billing cycle and cannot be edited separately.",
@@ -1370,7 +1370,7 @@
       }
     }
   },
-  "budgetDeleteConfirm": "A deleted budget can't be restored.",
+  "budgetDeleteConfirm": "This can't be undone.",
   "budgetDeleteFailed": "Couldn't delete the budget.",
   "budgetSaveFailed": "Couldn't save the budget.",
   "assetSaveFailed": "Couldn't save the asset.",
@@ -1505,7 +1505,7 @@
   "budgetLimit": "Limit",
   "budgetSetup": "Budget settings",
   "budgetCopyLastMonth": "Copy last month's budget?",
-  "budgetCopyOverwriteMessage": "{count, plural, =1{1 budget this month will be replaced with last month's.} other{{count} budgets this month will be replaced with last month's.}} This can't be undone once it's changed.",
+  "budgetCopyOverwriteMessage": "{count, plural, =1{1 budget this month will be replaced with last month's.} other{{count} budgets this month will be replaced with last month's.}} This can't be undone.",
   "@budgetCopyOverwriteMessage": {
     "placeholders": {
       "count": {
@@ -1854,7 +1854,7 @@
   "dutchPrev": "Back",
   "dutchParticipant": "Participant",
   "dutchDeleteTitle": "Delete Dutch pay",
-  "dutchDeleteConfirm": "Delete the \"{title}\" Dutch pay? A deleted Dutch pay cannot be restored.",
+  "dutchDeleteConfirm": "Delete the \"{title}\" Dutch pay? This can't be undone.",
   "@dutchDeleteConfirm": {
     "placeholders": {
       "title": {
@@ -1890,7 +1890,7 @@
     }
   },
   "expAddShort": "Add",
-  "expDeleteConfirm": "Delete the \"{name}\" transaction? The linked asset balance will be adjusted too. A deleted transaction cannot be restored.",
+  "expDeleteConfirm": "Delete the \"{name}\" transaction? The linked asset balance will be adjusted too. This can't be undone.",
   "@expDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -2027,7 +2027,7 @@
   },
   "fileUploadFailed": "Couldn't upload the file.",
   "fileDeleteTitle": "Delete file",
-  "fileDeleteConfirm": "Delete \"{name}\"? A deleted file cannot be restored.",
+  "fileDeleteConfirm": "Delete \"{name}\"? This can't be undone.",
   "@fileDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -2492,7 +2492,7 @@
   "presetManageTitle": "Presets",
   "presetDetailTitle": "Preset detail",
   "presetTypeLabel": "Type",
-  "presetDeleteConfirm": "Transactions already recorded stay as they are. A deleted preset cannot be restored.",
+  "presetDeleteConfirm": "Transactions already recorded stay as they are. This can't be undone.",
   "presetDeleteFailed": "Couldn't delete the preset.",
   "presetSortUsed": "Frequent",
   "presetSortRecent": "Recent",
@@ -2586,7 +2586,7 @@
   "presetMerchantPlaceholder": "e.g. Office lunch box",
   "presetAssetCard": "Account / Card",
   "recurringDeleteTitle": "Delete recurring transaction",
-  "recurringDeleteConfirm": "Delete the \"{name}\" recurring setting? Already-recorded transactions remain. A deleted recurring setting cannot be restored.",
+  "recurringDeleteConfirm": "Delete the \"{name}\" recurring setting? Already-recorded transactions remain. This can't be undone.",
   "@recurringDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -2638,7 +2638,7 @@
       }
     }
   },
-  "savingGoalDeleteConfirm": "A deleted saving goal can't be restored.",
+  "savingGoalDeleteConfirm": "This can't be undone.",
   "savingGoalDeleteFailed": "Couldn't delete the saving goal.",
   "savingGoalNameLabel": "Goal name",
   "savingGoalNameHint": "e.g. Trip to Europe",
@@ -2936,7 +2936,7 @@
   "todoNewTag": "Add tag",
   "todoTagNamePlaceholder": "Tag name",
   "todoDeleteTagTitle": "Delete tag",
-  "todoDeleteTagConfirm": "Deleting \"{name}\" will leave {count, plural, =1{1 to-do} other{{count} to-dos}} using it untagged. A deleted tag cannot be restored.",
+  "todoDeleteTagConfirm": "Deleting \"{name}\" will leave {count, plural, =1{1 to-do} other{{count} to-dos}} using it untagged. This can't be undone.",
   "@todoDeleteTagConfirm": {
     "placeholders": {
       "name": {
@@ -3094,7 +3094,7 @@
   "memoSearchEmptyDesc": "Try a different search term.",
   "memoUntitled": "Untitled",
   "memoDeleteTitle": "Delete memo",
-  "memoDeleteConfirm": "Delete the \"{name}\" memo? A deleted memo cannot be restored.",
+  "memoDeleteConfirm": "Delete the \"{name}\" memo? This can't be undone.",
   "@memoDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -3129,7 +3129,7 @@
   "memoNewTag": "Add tag",
   "memoTagNamePlaceholder": "e.g. Ideas",
   "memoDeleteTagTitle": "Delete tag",
-  "memoDeleteTagConfirm": "Deleting \"{name}\" will leave {count, plural, =1{1 memo} other{{count} memos}} using it untagged. A deleted tag cannot be restored.",
+  "memoDeleteTagConfirm": "Deleting \"{name}\" will leave {count, plural, =1{1 memo} other{{count} memos}} using it untagged. This can't be undone.",
   "@memoDeleteTagConfirm": {
     "placeholders": {
       "name": {
@@ -4312,7 +4312,7 @@
     }
   },
   "stocksWatchGroupEmpty": "No stocks added yet",
-  "stocksWatchGroupDeleteConfirmCount": "{count, plural, =1{\"{name}\" and its 1 stock will be deleted together.} other{\"{name}\" and its {count} stocks will be deleted together.}} A deleted group cannot be restored.",
+  "stocksWatchGroupDeleteConfirmCount": "{count, plural, =1{\"{name}\" and its 1 stock will be deleted together.} other{\"{name}\" and its {count} stocks will be deleted together.}} This can't be undone.",
   "@stocksWatchGroupDeleteConfirmCount": {
     "placeholders": {
       "name": {
@@ -4323,7 +4323,7 @@
       }
     }
   },
-  "stocksWatchGroupDeleteConfirmEmpty": "\"{name}\" will be deleted. A deleted group cannot be restored.",
+  "stocksWatchGroupDeleteConfirmEmpty": "\"{name}\" will be deleted. This can't be undone.",
   "@stocksWatchGroupDeleteConfirmEmpty": {
     "placeholders": {
       "name": {
@@ -5006,7 +5006,7 @@
   "assistantHistoryCancel": "Cancel",
   "assistantHistoryDeleteTitle": "Delete this chat?",
   "assistantHistoryDeleteAllTitle": "Delete all chats?",
-  "assistantHistoryDeleteDesc": "Deleted chats can't be restored.",
+  "assistantHistoryDeleteDesc": "This can't be undone.",
   "assistantHistoryDeleted": "Chat deleted.",
   "assistantHistoryDeletedAll": "All chats deleted.",
   "assistantHistoryDeleteFailed": "Couldn't delete the chat.",

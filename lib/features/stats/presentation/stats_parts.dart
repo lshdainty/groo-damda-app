@@ -676,7 +676,6 @@ class StatsHeatmapSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final c = context.colors;
     final head = BudgetHead(title: l.statsPatternTitle);
     final days = weekdayLabels(mondayFirst: true);
     // 칸 위 요일 머리 — 영어 두 글자 · 칸에 들지 않으면 한 글자(international-design.mdx "날짜"). 툴팁 · 표는 [days] 그대로
@@ -704,12 +703,22 @@ class StatsHeatmapSection extends StatelessWidget {
           BudgetDesc(l.statsPatternDesc),
           const SizedBox(height: PSpacing.x3),
           loadingRegionWithText(
-            PHeatmap(
-              label: l.statsPatternTitle,
-              rows: rowDefs,
-              columns: colDefs,
-              values: const [],
-              loading: true,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PHeatmap(
+                  label: l.statsPatternTitle,
+                  rows: rowDefs,
+                  columns: colDefs,
+                  values: const [],
+                  loading: true,
+                ),
+                const SizedBox(height: PSpacing.x3),
+                // 범례 적음 · 단계 색 · 많음 · 합계 이름은 고정 글 · 고정 색이라 그대로, 금액만 서버 값이라 글 높이 스켈레톤 —
+                // 값이 와도 아래가 밀리지 않는다(groo-design #306). 열지도처럼 보조 기술에 숨긴다(기다림은 영역이 알린다)
+                const ExcludeSemantics(child: StatsHeatLegend(amount: null)),
+              ],
             ),
           ),
         ],
@@ -764,46 +773,70 @@ class StatsHeatmapSection extends StatelessWidget {
         ),
         const SizedBox(height: PSpacing.x3),
         // 범례 — 적음 ▭▭▭▭▭ 많음 · 총 금액
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: PSpacing.x2,
-          runSpacing: PSpacing.x1,
-          children: [
-            Text(
-              l.statsLegendLow,
-              style: PTypography.t2.copyWith(color: c.fgNeutralSubtle),
-            ),
-            ExcludeSemantics(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: PSpacing.x0_5,
-                children: [
-                  for (var i = 0; i < kHeatMix.length; i++)
-                    Container(
-                      width: PSpacing.x4,
-                      height: PSpacing.x2_5,
-                      decoration: BoxDecoration(
-                        color: heatStepColor(c, i),
-                        borderRadius: BorderRadius.circular(PRounded.r1),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Text(
-              l.statsLegendHigh,
-              style: PTypography.t2.copyWith(color: c.fgNeutralSubtle),
-            ),
-            // 앞 말 + 금액 — Wrap 이 줄 폭을 주므로 띄어쓰기에서 먼저 넘기고 쉼표 뒤는 금액이 칸보다 길 때만(keepAllFit)
-            KeepAllFitText(
-              '${l.statsTotalPrefix} $totalText',
-              style: PTypography.t2.copyWith(
-                color: c.fgNeutralSubtle,
-                fontFeatures: tabularFigures,
-              ),
-            ),
-          ],
+        StatsHeatLegend(amount: totalText),
+      ],
+    );
+  }
+}
+
+/// 열지도 범례 줄 — 적음 ▭▭▭▭▭ 많음 · 총 금액. 적음 · 많음 · 단계 색 · 합계 이름("총" / "Total")은 고정이라 기다리는 동안에도
+/// 그대로 그리고, 금액만 서버 값이라 [amount] 가 null 이면 그 자리를 같은 줄 글(t2) 높이 스켈레톤으로 둔다 — 줄 높이가 값이
+/// 오기 전후로 같다(groo-design #306).
+class StatsHeatLegend extends StatelessWidget {
+  const StatsHeatLegend({super.key, required this.amount});
+
+  /// 원까지 만든 합계 금액 — null 이면 기다리는 중.
+  final String? amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    final label = PTypography.t2.copyWith(color: c.fgNeutralSubtle);
+    final shown = amount;
+    return Wrap(
+      key: const ValueKey('stats-heat-legend'),
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: PSpacing.x2,
+      runSpacing: PSpacing.x1,
+      children: [
+        Text(l.statsLegendLow, style: label),
+        ExcludeSemantics(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: PSpacing.x0_5,
+            children: [
+              for (var i = 0; i < kHeatMix.length; i++)
+                Container(
+                  key: ValueKey('stats-heat-step-$i'),
+                  width: PSpacing.x4,
+                  height: PSpacing.x2_5,
+                  decoration: BoxDecoration(
+                    color: heatStepColor(c, i),
+                    borderRadius: BorderRadius.circular(PRounded.r1),
+                  ),
+                ),
+            ],
+          ),
         ),
+        Text(l.statsLegendHigh, style: label),
+        if (shown == null)
+          Row(
+            key: const ValueKey('stats-heat-total'),
+            mainAxisSize: MainAxisSize.min,
+            spacing: PSpacing.x1,
+            children: [
+              Text(l.statsTotalPrefix, style: label),
+              PSkeleton.text(PTypography.t2, width: PSpacing.x16),
+            ],
+          )
+        else
+          // 앞 말 + 금액 — Wrap 이 줄 폭을 주므로 띄어쓰기에서 먼저 넘기고 쉼표 뒤는 금액이 칸보다 길 때만(keepAllFit)
+          KeepAllFitText(
+            key: const ValueKey('stats-heat-total'),
+            '${l.statsTotalPrefix} $shown',
+            style: label.copyWith(fontFeatures: tabularFigures),
+          ),
       ],
     );
   }

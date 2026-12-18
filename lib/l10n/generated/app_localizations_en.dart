@@ -278,8 +278,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notiDeleteTitle => 'Delete notification';
 
   @override
-  String get notiDeleteDescription =>
-      'Deleted notifications can\'t be restored.';
+  String get notiDeleteDescription => 'This can\'t be undone.';
 
   @override
   String get notiTypeEventReminder => 'Event reminder';
@@ -466,7 +465,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetAccountDeleteConfirm(String name) {
-    return '\"$name\" will be removed from the list. Linked transactions are kept. A deleted asset cannot be restored.';
+    return '\"$name\" will be removed from the list. Linked transactions are kept. This can\'t be undone.';
   }
 
   @override
@@ -572,7 +571,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetCardDeleteConfirm(String name) {
-    return '\"$name\" will be removed from the list. Linked transactions are kept. A deleted asset cannot be restored.';
+    return '\"$name\" will be removed from the list. Linked transactions are kept. This can\'t be undone.';
   }
 
   @override
@@ -650,7 +649,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetInvestDeleteConfirm(String name) {
-    return '\"$name\" will be removed from the list. Linked transactions are kept. A deleted asset cannot be restored.';
+    return '\"$name\" will be removed from the list. Linked transactions are kept. This can\'t be undone.';
   }
 
   @override
@@ -1657,12 +1656,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calEventDeleteConfirm(String title) {
-    return 'Delete the \"$title\" event? A deleted event cannot be restored.';
+    return 'Delete the \"$title\" event? This can\'t be undone.';
   }
 
   @override
   String calEventDeleteConfirmRecurring(String title) {
-    return '\"$title\" is a repeating event, so every occurrence will be deleted. This action cannot be undone.';
+    return '\"$title\" is a repeating event, so every occurrence will be deleted. This can\'t be undone.';
   }
 
   @override
@@ -1697,7 +1696,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calDeleteLabelConfirm(String name) {
-    return 'Delete the \"$name\" label? Events with this label stay, without a label. This action cannot be undone.';
+    return 'Delete the \"$name\" label? Events with this label stay, without a label. This can\'t be undone.';
   }
 
   @override
@@ -1864,7 +1863,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calDeleteCalendarConfirm(String name) {
-    return 'Delete the \"$name\" calendar? Events move to the default calendar. This action cannot be undone.';
+    return 'Delete the \"$name\" calendar? Events move to the default calendar. This can\'t be undone.';
   }
 
   @override
@@ -2293,7 +2292,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transferDeleteConfirm =>
-      'Delete this transfer? Both accounts\' balances go back to before the transfer. A deleted transfer can\'t be restored.';
+      'Delete this transfer? Both accounts\' balances go back to before the transfer. This can\'t be undone.';
 
   @override
   String get transferDeleteTitle => 'Delete transfer';
@@ -2472,7 +2471,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get budgetDeleteConfirm => 'A deleted budget can\'t be restored.';
+  String get budgetDeleteConfirm => 'This can\'t be undone.';
 
   @override
   String get budgetDeleteFailed => 'Couldn\'t delete the budget.';
@@ -2663,7 +2662,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count budgets this month will be replaced with last month\'s.',
       one: '1 budget this month will be replaced with last month\'s.',
     );
-    return '$_temp0 This can\'t be undone once it\'s changed.';
+    return '$_temp0 This can\'t be undone.';
   }
 
   @override
@@ -3272,7 +3271,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dutchDeleteConfirm(String title) {
-    return 'Delete the \"$title\" Dutch pay? A deleted Dutch pay cannot be restored.';
+    return 'Delete the \"$title\" Dutch pay? This can\'t be undone.';
   }
 
   @override
@@ -3330,7 +3329,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expDeleteConfirm(String name) {
-    return 'Delete the \"$name\" transaction? The linked asset balance will be adjusted too. A deleted transaction cannot be restored.';
+    return 'Delete the \"$name\" transaction? The linked asset balance will be adjusted too. This can\'t be undone.';
   }
 
   @override
@@ -3589,7 +3588,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fileDeleteConfirm(String name) {
-    return 'Delete \"$name\"? A deleted file cannot be restored.';
+    return 'Delete \"$name\"? This can\'t be undone.';
   }
 
   @override
@@ -4646,7 +4645,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get presetDeleteConfirm =>
-      'Transactions already recorded stay as they are. A deleted preset cannot be restored.';
+      'Transactions already recorded stay as they are. This can\'t be undone.';
 
   @override
   String get presetDeleteFailed => 'Couldn\'t delete the preset.';
@@ -4837,7 +4836,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recurringDeleteConfirm(String name) {
-    return 'Delete the \"$name\" recurring setting? Already-recorded transactions remain. A deleted recurring setting cannot be restored.';
+    return 'Delete the \"$name\" recurring setting? Already-recorded transactions remain. This can\'t be undone.';
   }
 
   @override
@@ -4918,8 +4917,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get savingGoalDeleteConfirm =>
-      'A deleted saving goal can\'t be restored.';
+  String get savingGoalDeleteConfirm => 'This can\'t be undone.';
 
   @override
   String get savingGoalDeleteFailed => 'Couldn\'t delete the saving goal.';
@@ -5629,7 +5627,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count to-dos',
       one: '1 to-do',
     );
-    return 'Deleting \"$name\" will leave $_temp0 using it untagged. A deleted tag cannot be restored.';
+    return 'Deleting \"$name\" will leave $_temp0 using it untagged. This can\'t be undone.';
   }
 
   @override
@@ -5834,7 +5832,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memoDeleteConfirm(String name) {
-    return 'Delete the \"$name\" memo? A deleted memo cannot be restored.';
+    return 'Delete the \"$name\" memo? This can\'t be undone.';
   }
 
   @override
@@ -5925,7 +5923,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count memos',
       one: '1 memo',
     );
-    return 'Deleting \"$name\" will leave $_temp0 using it untagged. A deleted tag cannot be restored.';
+    return 'Deleting \"$name\" will leave $_temp0 using it untagged. This can\'t be undone.';
   }
 
   @override
@@ -8627,12 +8625,12 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '\"$name\" and its $count stocks will be deleted together.',
       one: '\"$name\" and its 1 stock will be deleted together.',
     );
-    return '$_temp0 A deleted group cannot be restored.';
+    return '$_temp0 This can\'t be undone.';
   }
 
   @override
   String stocksWatchGroupDeleteConfirmEmpty(String name) {
-    return '\"$name\" will be deleted. A deleted group cannot be restored.';
+    return '\"$name\" will be deleted. This can\'t be undone.';
   }
 
   @override
@@ -10148,7 +10146,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantHistoryDeleteAllTitle => 'Delete all chats?';
 
   @override
-  String get assistantHistoryDeleteDesc => 'Deleted chats can\'t be restored.';
+  String get assistantHistoryDeleteDesc => 'This can\'t be undone.';
 
   @override
   String get assistantHistoryDeleted => 'Chat deleted.';
