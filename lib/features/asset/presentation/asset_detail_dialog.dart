@@ -17,6 +17,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/async/load_failure.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart' as dsb;
+import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
 import 'package:groo_damda_app/shared/ds/menu_sheet/p_menu_sheet.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
@@ -880,16 +881,14 @@ String tradeKindLabel(AppLocalizations l, AssetTrade tr) =>
 
 String tradeDateOnly(AssetTrade tr) => (tr.tradeDate ?? '').split('T').first;
 
-/// 거래 시각 — 날짜 규칙 + 오전 · 오후 12시간(DESIGN.desk.md 날짜): ko "10월 19일 (월) 오전 9:30" · en "Mon, Oct 19 at 9:30 AM".
-/// 거래 일시는 시간대 없는 벽시계 값(ISO-LOCAL-DATETIME)이라 그대로 읽는다. 못 읽으면 서버 값을 그대로 둔다.
+/// 거래 시각 — 날짜 규칙 + 오전 · 오후 12시간(DESIGN.desk.md 날짜): ko "10월 19일 (월) 오전 9:30" · en "Mon, Oct 19 9:30 AM".
+/// 거래 상세 머리(`txDetailDateTimeLabel`)와 같은 꼴이다 — 웹 매매 상세(`tradeDateLabel`)도 en 은 이 꼴(QA web4b). 매매 시각은 폼에서
+/// 고른 값이라 00:00 도 그대로 보인다. 거래 일시는 시간대 없는 벽시계 값(ISO-LOCAL-DATETIME)이라 그대로 읽는다. 못 읽으면 서버 값을 그대로 둔다.
 String tradeDateTimeText(AssetTrade tr) {
   final raw = tr.tradeDate ?? '';
   final dt = raw.length >= 16 ? DateTime.tryParse(raw) : null;
   if (dt == null) return raw;
-  final day = monthDayDow(dt);
-  return localeIsEn()
-      ? '$day at ${timeOfDay12(dt)}'
-      : '$day ${timeOfDay12(dt)}';
+  return '${monthDayDow(dt)} ${timeOfDay12(dt)}';
 }
 
 /// 거래 기록 줄의 날짜 — 날짜 규칙(올해는 "10월 10일", 다른 해는 "2025년 10월 10일", en "Oct 10"). 못 읽으면 서버 값 그대로.
@@ -1805,6 +1804,11 @@ class _ExpenseRowSkeleton extends StatelessWidget {
 }
 
 /// 날짜 그룹 헤더 — 웹 DateGroupHeader 미러 ("7월 8일" + "수" + 일 합계).
+///
+/// 틀은 List Header 의 머리 한 줄([PHeaderRow], list.md "오른쪽이 머리 폭의 절반을 넘으면 제목 아래 줄 오른쪽 끝으로") — 큰 글자 ·
+/// 좁은 폭에서 합계가 날짜 옆에 들지 않으면 날짜 아래 줄 오른쪽 끝으로 내려간다(QA 앱 4b: en AX5 · 402 에서 한 줄 Row 가 15px
+/// 넘쳤다). 지출 · 수입 합계 둘이 한 줄에도 들지 않으면 둘째가 다음 줄로 간다(오른쪽 맞춤). 금액은 쉼표 뒤에서만 줄을 바꾸고
+/// 말줄임하지 않는다.
 class _DayGroupHeader extends StatelessWidget {
   const _DayGroupHeader({
     required this.dayKey,
@@ -1827,46 +1831,60 @@ class _DayGroupHeader extends StatelessWidget {
     // 자리라, 목록에 있는 이월 거래가 그날 합계에서만 빠지면 숫자가 안 맞는다(D4).
     final dayExpense = cardExpenseSum(items);
     final dayIncome = cardIncomeSum(items);
-    return Row(
-      children: [
-        // 날짜 규칙 — "11월 6일 (금)" 한 글(DESIGN.md 날짜 · 요일)
-        Text(
-          label,
-          style: PTypo.bodySm.copyWith(
-            color: tokens.fgPrimary,
-            fontWeight: PFontWeight.bold,
+    Widget amount(String text, Color color) => Text(
+      keepAllAmount(text),
+      semanticsLabel: text,
+      textAlign: TextAlign.end,
+      style: PTypo.caption.copyWith(color: color, fontWeight: PFontWeight.semi),
+    );
+    final sums = [
+      if (dayExpense > 0)
+        amount(
+          krwSigned(
+            dayExpense,
+            flags.of(MaskKind.expense),
+            sign: '−',
+            unit: true,
           ),
+          tokens.fgExpense,
         ),
-        const Spacer(),
-        if (dayExpense > 0)
-          Text(
-            krwSigned(
-              dayExpense,
-              flags.of(MaskKind.expense),
-              sign: '−',
-              unit: true,
-            ),
-            style: PTypo.caption.copyWith(
-              color: tokens.fgExpense,
-              fontWeight: PFontWeight.semi,
-            ),
+      if (dayIncome > 0)
+        amount(
+          krwSigned(
+            dayIncome,
+            flags.of(MaskKind.income),
+            sign: '+',
+            unit: true,
           ),
-        if (dayIncome > 0) ...[
-          if (dayExpense > 0) const SizedBox(width: PSpacing.x2),
-          Text(
-            krwSigned(
-              dayIncome,
-              flags.of(MaskKind.income),
-              sign: '+',
-              unit: true,
-            ),
-            style: PTypo.caption.copyWith(
-              color: tokens.fgIncome,
-              fontWeight: PFontWeight.semi,
-            ),
-          ),
-        ],
-      ],
+          tokens.fgIncome,
+        ),
+    ];
+    // 날짜 규칙 — "11월 6일 (금)" 한 글(DESIGN.md 날짜 · 요일)
+    final date = Text(
+      label,
+      style: PTypo.bodySm.copyWith(
+        color: tokens.fgPrimary,
+        fontWeight: PFontWeight.bold,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) => PHeaderRow(
+        // List Header 의 제목 · 오른쪽 사이(10)
+        gap: PSpacing.x2_5,
+        title: date,
+        action: sums.isEmpty
+            ? null
+            // 머리 폭을 넘지 않게 — 합계 둘이 한 줄에 들지 않으면 Wrap 이 다음 줄로 넘긴다(자연 폭은 그대로)
+            : ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth),
+                child: Wrap(
+                  key: const ValueKey('asset-day-sums'),
+                  alignment: WrapAlignment.end,
+                  spacing: PSpacing.x2,
+                  children: sums,
+                ),
+              ),
+      ),
     );
   }
 }
@@ -3288,6 +3306,8 @@ class _PeriodPickBodyState extends State<_PeriodPickBody> {
         for (final entry in widget.byYear.entries)
           PListRadioGroup<int>(
             semanticLabel: l.assetYearLabel(entry.key),
+            // 묶음 첫 줄이 같은 글의 머리말 "{연도}년" — 그 제목이 이름
+            labelledByTitle: true,
             value: widget.activeIdx,
             onChanged: widget.onPick,
             onReselect: widget.onReselect,
