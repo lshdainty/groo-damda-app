@@ -123,11 +123,19 @@ void main() {
         tester,
         find.byKey(const ValueKey('p-bottom-sheet-close-circle')),
       );
-      expect(title.right, lessThanOrEqualTo(action.left));
-      expect(action.right, lessThanOrEqualTo(close.left));
+      if (scale > 1) {
+        // 200% — 가장 긴 낱말("카페·간식·디저트")이 ⋮ 옆 제목 칸에 들지 않아 ⋮ 가 제목 아래 줄 오른쪽 끝으로 내려간다
+        // (카드 머리와 같은 판정 — groo-design #309). 제목은 닫기 몫만 비운다
+        expect(action.top, greaterThanOrEqualTo(title.bottom));
+        expect(title.right, lessThanOrEqualTo(close.left));
+        expect(title.height, greaterThan(40));
+      } else {
+        expect(title.right, lessThanOrEqualTo(action.left));
+        expect(action.right, lessThanOrEqualTo(close.left));
+      }
       expect(title.overlaps(action), isFalse);
       expect(title.overlaps(close), isFalse);
-      if (scale > 1) expect(title.height, greaterThan(40));
+      expect(action.overlaps(close), isFalse);
     });
   }
 
