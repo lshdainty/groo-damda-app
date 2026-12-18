@@ -1,10 +1,11 @@
 // Bottom Sheet 머리 오른쪽 동작의 폭 — 한 단계 시트의 [Done](글 단추)과 ⋮ 가 제목 · 닫기와 겹치지 않는다(QA 2026-12-18,
 // iOS AX5 en 거래 금액 단계 — 제목 "Amount" 위에 "Done" 이 겹쳤다).
 //
-// - 제목은 동작 자리의 실제 폭만큼 오른쪽을 비운다(⋮ 36 · 글 단추는 글자를 따라 넓어진다). 닫기가 있으면 64 도 비운다.
-// - 둘 중 하나면 동작이 제목 아래 줄 오른쪽 끝으로 내려간다 — 동작이 제목 줄 폭의 절반을 넘거나, 제목의 가장 긴 낱말이 동작 옆
-//   제목 칸에 들지 않거나(카드 · 목록 머리와 같은 판정 `headerActionFitsInline`, 디자인시스템 판정 2026-12-18). 평소 글자에서는
-//   한 줄 그대로다.
+// - 제목 줄은 닫기가 있으면 닫기 몫 64 를 비운 폭이다. 제목은 그 안에서 동작의 보이는 폭 − 끝 블리드 + 12 를 비운다.
+//   끝 블리드 — [완료] 글 버튼 14(글자 끝이 화면 여백 24), ⋮ 는 닫기가 있으면 8(닫기 원 왼쪽 사이 4) · 없으면 0.
+// - 둘 중 하나면 동작이 제목 아래 줄 오른쪽 끝(한 줄일 때와 같은 자리)으로 내려간다 — 동작이 제목 줄 폭의 절반을 넘거나, 제목의
+//   가장 긴 낱말이 동작 옆 제목 칸에 들지 않거나(카드 · 목록 머리와 같은 판정 `headerActionFitsInline`, groo-design #308 ~ #312).
+//   평소 글자에서는 한 줄 그대로다.
 // - 닫기 원은 늘 제목 첫 줄 오른쪽에 보이고 동작 · 제목이 덮지 않는다.
 // 기기는 iPhone 17 Pro(402 × 874) · AX5 는 iOS 글자 배율 53 / 17. 낱말 폭이 판정에 들어가므로 앱 글꼴(Pretendard)을 싣는다.
 import 'dart:io';
@@ -93,10 +94,18 @@ Rect _rect(WidgetTester t, Finder f) => t.getRect(f);
 Rect _title(WidgetTester t) => _rect(t, find.byKey(_titleKey));
 Rect _header(WidgetTester t) => _rect(t, find.byKey(_headerKey));
 
-/// 보이는 동작 단추(PButton) — [Done] 은 4 오른쪽으로 민 자리.
+/// 보이는 동작 단추(PButton).
 Rect _action(WidgetTester t) => _rect(
   t,
   find.descendant(of: find.byKey(_actionKey), matching: find.byType(PButton)),
+);
+
+/// 동작 단추의 글 — 글자 끝 자리를 잰다.
+Rect _actionText(WidgetTester t) => _rect(
+  t,
+  find
+      .descendant(of: find.byKey(_actionKey), matching: find.byType(RichText))
+      .first,
 );
 
 /// 제목 한 줄 높이 — t8 22 / 30 × 글자 배율.
@@ -125,7 +134,7 @@ void main() {
           expect(title.overlaps(done), isFalse, reason: '제목 ↔ [Done] 겹침');
           expect(
             done.right,
-            lessThanOrEqualTo(402 - 16 + 0.01),
+            lessThanOrEqualTo(402 - 10 + 0.01),
             reason: '화면 안',
           );
           expect(done.top, greaterThanOrEqualTo(header.top), reason: '머리 안');
@@ -150,7 +159,8 @@ void main() {
           reason: '닫기 없음 — 한 줄 폭 전체',
         );
         expect(done.top, closeTo(title.bottom + 8, 0.01), reason: '제목 아래 8');
-        expect(done.right, closeTo(402 - 16, 0.01), reason: '화면 끝 16');
+        // 끝 블리드 14 — 단추 상자는 화면 끝 10, 글자 끝이 화면 여백 24
+        expect(done.right, closeTo(402 - 10, 0.01), reason: '화면 끝 10');
       },
     );
 
@@ -163,7 +173,7 @@ void main() {
       final done = _action(tester);
       expect(title.height, closeTo(_titleLine(_ax5), 1), reason: '한 줄');
       expect(done.top, lessThan(title.bottom), reason: '옆(같은 줄)');
-      expect(done.right, closeTo(402 - 16, 0.01));
+      expect(done.right, closeTo(402 - 10, 0.01));
       expect(title.right, lessThanOrEqualTo(done.left));
     });
 
@@ -180,9 +190,9 @@ void main() {
       // 제목은 ← 오른쪽부터 화면 여백까지 한 줄 폭 전체(닫기가 없으니 비우지 않는다)
       expect(title.left, closeTo(24 + 36, 0.01));
       expect(title.right, closeTo(320 - 24, 0.01));
-      // [Done] 은 제목 아래 사이 8 · 바깥 끝은 한 줄일 때와 같은 화면 끝 16
+      // [Done] 은 제목 아래 사이 8 · 바깥 끝은 한 줄일 때와 같은 화면 끝 10(끝 블리드 14)
       expect(done.top, closeTo(title.bottom + 8, 0.01));
-      expect(done.right, closeTo(320 - 16, 0.01));
+      expect(done.right, closeTo(320 - 10, 0.01));
       // 머리는 사이 8 + 단추 한 줄만큼 높아진다(머리 아래 16)
       expect(_header(tester).bottom, closeTo(done.bottom + 16, 0.01));
       expect(title.overlaps(done), isFalse);
@@ -227,7 +237,7 @@ void main() {
 
     for (final locale in const [Locale('en'), Locale('ko')]) {
       testWidgets(
-        '기본 글자 ${locale.languageCode} — [Done] 자리는 그대로(화면 끝 16 · 머리 위 38 가운데), 한 줄',
+        '기본 글자 ${locale.languageCode} — [Done] 은 끝 블리드 14(글자 끝이 화면 여백 24 · 머리 위 38 가운데), 한 줄',
         (tester) async {
           await _open(
             tester,
@@ -240,7 +250,10 @@ void main() {
           final title = _title(tester);
           final done = _action(tester);
           final header = _header(tester);
-          expect(done.right, closeTo(402 - 16, 0.01));
+          expect(done.right, closeTo(402 - 10, 0.01));
+          expect(_actionText(tester).right, closeTo(402 - 24, 0.5));
+          // 제목 끝 ↔ 보이는 단추 12
+          expect(done.left - title.right, closeTo(12, 0.01));
           expect(done.center.dy - header.top, closeTo(38, 0.01));
           expect(title.top - header.top, closeTo(24, 0.01));
           expect(title.left, closeTo(24 + 36, 0.01));
@@ -279,6 +292,8 @@ void main() {
       final action = _action(tester);
       final title = _title(tester);
       expect(close.right, closeTo(402 - 24, 0.01));
+      // 끝 블리드 8 — 제목 줄(닫기 몫 40 을 비운 폭) 끝에서 8 바깥, 닫기 원 왼쪽 사이 4
+      expect(action.right, closeTo(402 - 24 - 40 + 8, 0.01));
       expect(close.left - action.right, closeTo(4, 0.01));
       expect(action.center.dy, closeTo(close.center.dy, 0.01));
       expect(title.overlaps(action), isFalse);
@@ -311,10 +326,9 @@ void main() {
       // 제목은 닫기 자리 64 만 비운다
       expect(title.right, closeTo(402 - 64, 0.01));
       expect(action.top, closeTo(title.bottom + 8, 0.01));
-      // 오른쪽은 한 줄일 때와 같은 세로줄 — 닫기 몫을 아랫줄에서도 비운다(누르는 자리 끝이 닫기 원 왼쪽 끝, ⋮ 36 이면 보이는 끝이
-      // 원 왼쪽 사이 4). 웹 제목 줄(flex-wrap)과 같은 자리다
-      expect(action.right, closeTo(close.left, 0.01));
-      expect(action.right, closeTo(402 - 24 - 28, 0.01));
+      // 오른쪽은 한 줄일 때와 같은 자리 — 닫기 원 왼쪽 사이 4(끝 블리드 8). 웹 제목 줄(flex-wrap)과 같은 자리다
+      expect(close.left - action.right, closeTo(4, 0.01));
+      expect(action.right, closeTo(402 - 24 - 40 + 8, 0.01));
       // 글 단추는 제 폭 그대로(잘리지 않는다)
       expect(
         action.width,
@@ -329,5 +343,93 @@ void main() {
       expect(action.overlaps(close), isFalse);
       expect(title.overlaps(close), isFalse);
     });
+  });
+
+  group('끝 블리드 · 반 폭 기준(닫기 몫 64 를 뺀 제목 줄)', () {
+    PBottomSheetContent sheet(
+      AppLocalizations l, {
+      required Widget action,
+      bool close = true,
+      String title = 'A',
+    }) => PBottomSheetContent(
+      title: title,
+      closeLabel: l.actionClose,
+      showCloseButton: close,
+      headerAction: action,
+      body: const SizedBox(height: 80),
+    );
+    Widget more() => PButton.icon(
+      icon: LucideIcons.ellipsisVertical,
+      semanticLabel: 'More',
+      variant: PButtonVariant.ghost,
+      ghostColor: PButtonGhostColor.neutralSubtle,
+      size: PButtonSize.small,
+      onPressed: () {},
+    );
+
+    testWidgets('⋮ 끝 블리드 — 닫기가 없으면 0(보이는 끝이 화면 여백 24), 제목은 36 + 12 를 비운다', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _app(
+          locale: const Locale('en'),
+          scaler: TextScaler.noScaling,
+          content: (l) => sheet(l, action: more(), close: false),
+        ),
+      );
+      final action = _action(tester);
+      expect(action.right, closeTo(402 - 24, 0.01));
+      expect(_title(tester).right, closeTo(402 - 24 - 48, 0.01));
+    });
+
+    testWidgets('⋮ 끝 블리드 — 닫기가 있으면 8(닫기 원 왼쪽 사이 4), 제목은 80 을 비운다', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _app(
+          locale: const Locale('en'),
+          scaler: TextScaler.noScaling,
+          content: (l) => sheet(l, action: more()),
+        ),
+      );
+      expect(_action(tester).right, closeTo(402 - 24 - 40 + 8, 0.01));
+      expect(_title(tester).right, closeTo(402 - 24 - 80, 0.01));
+    });
+
+    // 제목 줄 = 402 − 48 − 닫기 몫 40 = 314, 반 = 157. 동작 폭 w(블리드 8) → 차지 w − 8 + 12 = w + 4
+    for (final (w, inline) in const [(153.0, true), (154.0, false)]) {
+      testWidgets(
+        '반 폭 경계 — 닫기가 있으면 제목 줄(64 를 뺀 폭)의 반: 동작 $w 는 ${inline ? '한 줄' : '아랫줄'}',
+        (tester) async {
+          await _open(
+            tester,
+            _app(
+              locale: const Locale('en'),
+              scaler: TextScaler.noScaling,
+              content: (l) => sheet(
+                l,
+                action: SizedBox(
+                  key: const ValueKey('w'),
+                  width: w,
+                  height: 36,
+                ),
+              ),
+            ),
+          );
+          final a = _rect(tester, find.byKey(const ValueKey('w')));
+          final title = _title(tester);
+          if (inline) {
+            expect(a.top, lessThan(title.bottom));
+            expect(title.right, closeTo(402 - 24 - 40 - (w + 4), 0.01));
+          } else {
+            expect(a.top, closeTo(title.bottom + 8, 0.01));
+            expect(title.right, closeTo(402 - 24 - 40, 0.01));
+          }
+          expect(a.right, closeTo(402 - 24 - 40 + 8, 0.01));
+        },
+      );
+    }
   });
 }
