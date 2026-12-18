@@ -11,12 +11,16 @@ class KeepAllFitText extends StatelessWidget {
     this.style,
     this.textAlign,
     this.maxLines,
+    this.textKey,
   });
 
   final String text;
   final TextStyle? style;
   final TextAlign? textAlign;
   final int? maxLines;
+
+  /// 안의 [Text] 에 다는 키 — 글 위젯을 키로 찾는 자리(시트 머리 제목 `p-bottom-sheet-title` 등)가 그대로 [Text] 를 찾게.
+  final Key? textKey;
 
   /// 줄 끝 맞춤을 시작 맞춤으로 바꾼 같은 글 — 목록 값이 본문 아래로 내려갈 때 쓴다.
   KeepAllFitText alignedStart() => KeepAllFitText(
@@ -25,6 +29,7 @@ class KeepAllFitText extends StatelessWidget {
     style: style,
     textAlign: TextAlign.start,
     maxLines: maxLines,
+    textKey: textKey,
   );
 
   @override
@@ -33,6 +38,7 @@ class KeepAllFitText extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, box) => Text(
+        key: textKey,
         box.maxWidth.isFinite
             ? keepAllFit(
                 text,

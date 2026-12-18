@@ -17,6 +17,7 @@ import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 
 /// 시트의 왼쪽 끝 — 좌우 안전 영역을 뺀 자리의 가운데에 선다(본문과 같은 세로 줄). 옆 상태 칸이 있는 폴더블처럼
 /// 좌우 안전 영역이 다르면 화면 가운데와 어긋난다. 시트가 그 자리보다 넓으면 화면 안에서 가장 가까운 곳에 서고,
@@ -817,12 +818,12 @@ class PBottomSheetContent extends StatelessWidget {
                             kBottomSheetHeaderActionGap +
                             (showCloseButton ? 0 : PSpacing.x2)),
             ),
-            // 제목은 시트의 이름이 읽는다 — 다시 읽지 않는다
+            // 제목은 시트의 이름이 읽는다 — 다시 읽지 않는다. 칸 폭을 보고 줄을 고른다 — 한 줄보다 긴 낱말은 새 줄 맨 앞에서
+            // 시작해 칸 끝에서 끊긴다(groo-design #307 — AX5 en "Add tran / saction" 이 아니라 낱말 사이에서)
             child: ExcludeSemantics(
-              child: Text(
-                keepAll(title),
-                semanticsLabel: title,
-                key: const ValueKey('p-bottom-sheet-title'),
+              child: KeepAllFitText(
+                title,
+                textKey: const ValueKey('p-bottom-sheet-title'),
                 style: PTypography.t8.copyWith(
                   color: c.fgNeutral,
                   fontWeight: FontWeight.w700,
