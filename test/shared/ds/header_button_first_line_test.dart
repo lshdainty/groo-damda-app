@@ -127,13 +127,14 @@ void main() {
           if (more.top < titleRect.bottom) {
             expect(more.center.dy, closeTo(line - 1, 0.01), reason: '$name ⋮');
           } else {
-            // 제목의 가장 긴 낱말("신용카드")이 ⋮ 옆 칸에 들지 않으면 ⋮ 는 제목 아래 줄 오른쪽 끝(카드 머리와 같은 판정 —
+            // 제목의 가장 긴 낱말("신용카드")이 ⋮ 옆 칸에 들지 않으면 ⋮ 는 제목 아래 줄로 내려간다(카드 머리와 같은 판정 —
             // groo-design #309). 시험 글꼴은 글자마다 1em 이라 300% 에서 그렇다. 닫기 원은 그대로 첫 줄에 남는다
             expect(scaler, isNot(TextScaler.noScaling), reason: '$name ⋮');
+            // 오른쪽은 한 줄일 때와 같은 세로줄 — 닫기 원 왼쪽 사이 4(닫기 몫은 아랫줄에서도 비운다)
             expect(
               more.right,
-              closeTo(close.right, 0.01),
-              reason: '$name ⋮ 오른쪽 끝',
+              closeTo(close.left - 4, 0.01),
+              reason: '$name ⋮ 오른쪽',
             );
           }
           if (scaler == TextScaler.noScaling) {

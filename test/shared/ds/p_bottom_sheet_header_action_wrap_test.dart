@@ -311,8 +311,10 @@ void main() {
       // 제목은 닫기 자리 64 만 비운다
       expect(title.right, closeTo(402 - 64, 0.01));
       expect(action.top, closeTo(title.bottom + 8, 0.01));
-      // 오른쪽 끝은 닫기가 없을 때 한 줄 자리와 같다 — 누르는 자리 끝이 화면 끝 20(⋮ 36 이면 보이는 끝이 화면 여백 24)
-      expect(action.right, closeTo(402 - 20, 0.01));
+      // 오른쪽은 한 줄일 때와 같은 세로줄 — 닫기 몫을 아랫줄에서도 비운다(누르는 자리 끝이 닫기 원 왼쪽 끝, ⋮ 36 이면 보이는 끝이
+      // 원 왼쪽 사이 4). 웹 제목 줄(flex-wrap)과 같은 자리다
+      expect(action.right, closeTo(close.left, 0.01));
+      expect(action.right, closeTo(402 - 24 - 28, 0.01));
       // 글 단추는 제 폭 그대로(잘리지 않는다)
       expect(
         action.width,
