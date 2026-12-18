@@ -11,6 +11,7 @@ import 'package:groo_damda_app/features/stats/presentation/stats_model.dart';
 import 'package:groo_damda_app/features/stats/presentation/stats_parts.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
+import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 
 import '../../support/real_fonts.dart';
 
@@ -72,6 +73,21 @@ void main() {
       await tester.pumpWidget(_host(lang, null));
       // 기다리는 영역은 1초부터 보인다
       await tester.pump(const Duration(milliseconds: 1100));
+      // 기다리는 영역(시간표 · 상태 글 낭독, skeleton.md "알리기") 안이고, 열지도 자체는 보조 기술에 숨긴다(회색 면 · 고정 글뿐)
+      final heat = find.byKey(const ValueKey('chart-heatmap'));
+      expect(
+        find.ancestor(of: heat, matching: find.byType(PLoadingRegion)),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: heat,
+          matching: find.byWidgetPredicate(
+            (w) => w is ExcludeSemantics && w.excluding,
+          ),
+        ),
+        findsWidgets,
+      );
       final loadingTexts = _texts(tester);
       final loadingCol = _labelColumn(tester);
       // 칸 마흔둘 — 값 칸이 아니라 스켈레톤
@@ -91,6 +107,13 @@ void main() {
       await tester.pumpWidget(_host(lang, _cells));
       await tester.pump();
       expect(loadingTexts, _texts(tester));
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('chart-heatmap')),
+          matching: find.byType(PLoadingRegion),
+        ),
+        findsNothing,
+      );
       expect(loadingCol, _labelColumn(tester));
       if (lang == 'en') {
         expect(loadingCol, greaterThan(kHeatLabelColumn));
