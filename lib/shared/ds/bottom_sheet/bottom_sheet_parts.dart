@@ -3,7 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/rendering.dart'
-    show RenderAbstractViewport, SemanticsRole;
+    show
+        BoxHitTestResult,
+        BoxParentData,
+        ChildLayoutHelper,
+        ContainerBoxParentData,
+        ContainerRenderObjectMixin,
+        RenderAbstractViewport,
+        RenderBoxContainerDefaultsMixin,
+        RenderShiftedBox,
+        SemanticsRole;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -65,6 +74,15 @@ double _lineHeight(TextScaler scaler, TextStyle style) =>
 /// 머리 오른쪽 동작([PBottomSheetContent.headerAction]) — 보이는 단추 36, 닫기 원 왼쪽 사이 4.
 const double kBottomSheetHeaderActionSize = 36;
 const double kBottomSheetHeaderActionGap = 4;
+
+/// 닫기 버튼이 있으면 제목 오른쪽을 비우는 폭 — 24 + 원 28 + 12 = 64 중 화면 여백 24 를 뺀 40(bottom-sheet.md).
+const double _closeReserve = PSpacing.x10;
+
+/// 머리 동작의 누르는 자리(44)가 보이는 단추(36)보다 사방으로 넓은 몫.
+const double _actionSlack = (PTouch.min - kBottomSheetHeaderActionSize) / 2;
+
+/// 머리 동작 ↔ 제목(한 줄) · 제목 ↔ 내려간 동작 줄 사이 — 누르는 자리 끝에서 잰다(보이는 단추 끝에서는 12).
+const double _actionTitleGap = PSpacing.x2;
 const double _handleHeight = 4;
 
 /// 머리 왼쪽 뒤로 가기([PBottomSheetContent.onBack]) — 보이는 원 40 · 아이콘 24 · 누르는 영역 44. 아이콘이 화면 여백 24 에 오고
@@ -746,8 +764,10 @@ class PBottomSheetContent extends StatelessWidget {
   final bool closePressed;
 
   /// 머리 오른쪽 동작 자리 — 닫기 원 왼쪽 사이 4 에 서는 단추 하나(Button ghost 아이콘만 36 · "{항목 이름} 더보기").
-  /// 들어간 시트 안에서 동작이 여럿일 때 ⋮ 를 둔다(줄 끝 ⋮ 를 두지 않는 원칙, 2026-10-25). 제목은 남은 폭에서 줄을
-  /// 바꾸고(겹치지 않는다) 초점 차례는 제목 → 동작 → 닫기다. 닫기 버튼이 없으면 오른쪽 끝(화면 여백 24)에 선다.
+  /// 들어간 시트 안에서 동작이 여럿일 때 ⋮ 를 둔다(줄 끝 ⋮ 를 두지 않는 원칙, 2026-10-25). 제목은 동작의 실제 폭을 비운 남은
+  /// 폭에서 줄을 바꾸고(겹치지 않는다) 초점 차례는 제목 → 동작 → 닫기다. 닫기 버튼이 없으면 오른쪽 끝(화면 여백 24)에 선다.
+  /// 한 단계 시트의 글 단추([Done] — `StepDoneButton`)도 이 자리다. 큰 글자에서 동작이 제목 줄 폭의 절반을 넘으면 제목 아래 줄
+  /// 오른쪽 끝으로 내려간다(card.md · list.md 머리와 같은 셈 — [_SheetHeaderLayout]).
   final Widget? headerAction;
 
   /// 머리 왼쪽 뒤로 가기 — 같은 시트 안에서 한 단계 되돌아갈 때(← 아이콘 단추, 보이는 40 · 누르는 44 · 아이콘 24). 제목은 그
@@ -784,61 +804,38 @@ class PBottomSheetContent extends StatelessWidget {
         : hasFooter
         ? PSpacing.x1
         : PSpacing.x4;
-    final header = Padding(
-      key: const ValueKey('p-bottom-sheet-header'),
-      padding: EdgeInsets.fromLTRB(
-        PSpacing.globalGutter,
-        PSpacing.x6,
-        PSpacing.globalGutter,
-        PSpacing.x4 - bodyInsetTop,
+    // 제목은 시트의 이름이 읽는다 — 다시 읽지 않는다
+    final titleText = ExcludeSemantics(
+      child: Text(
+        keepAll(title),
+        semanticsLabel: title,
+        key: const ValueKey('p-bottom-sheet-title'),
+        style: PTypography.t8.copyWith(
+          color: c.fgNeutral,
+          fontWeight: FontWeight.w700,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: PSpacing.x2,
-        children: [
-          if (eyebrow != null)
-            Padding(
-              padding: EdgeInsets.only(left: onBack == null ? 0 : backInset),
-              child: Text(
-                eyebrow!,
-                key: const ValueKey('p-bottom-sheet-eyebrow'),
-                style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
-              ),
-            ),
-          Padding(
-            // 닫기 버튼 자리 — 24 + 원 28 + 12 = 64 중 화면 여백 24 를 뺀 40
-            padding: EdgeInsets.only(
-              left: onBack == null ? 0 : backInset,
-              right:
-                  (showCloseButton ? PSpacing.x10 : 0) +
-                  (headerAction == null
-                      ? 0
-                      : kBottomSheetHeaderActionSize +
-                            kBottomSheetHeaderActionGap +
-                            (showCloseButton ? 0 : PSpacing.x2)),
-            ),
-            // 제목은 시트의 이름이 읽는다 — 다시 읽지 않는다
-            child: ExcludeSemantics(
-              child: Text(
-                keepAll(title),
-                semanticsLabel: title,
-                key: const ValueKey('p-bottom-sheet-title'),
-                style: PTypography.t8.copyWith(
-                  color: c.fgNeutral,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          if (description != null)
-            Text(
-              keepAll(description!),
-              semanticsLabel: description,
-              key: const ValueKey('p-bottom-sheet-description'),
-              style: PTypography.t5.copyWith(color: c.fgNeutralMuted),
-            ),
-        ],
-      ),
+    );
+    final eyebrowText = eyebrow == null
+        ? null
+        : Text(
+            eyebrow!,
+            key: const ValueKey('p-bottom-sheet-eyebrow'),
+            style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
+          );
+    final descriptionText = description == null
+        ? null
+        : Text(
+            keepAll(description!),
+            semanticsLabel: description,
+            key: const ValueKey('p-bottom-sheet-description'),
+            style: PTypography.t5.copyWith(color: c.fgNeutralMuted),
+          );
+    final headerPadding = EdgeInsets.fromLTRB(
+      PSpacing.globalGutter,
+      PSpacing.x6,
+      PSpacing.globalGutter,
+      PSpacing.x4 - bodyInsetTop,
     );
 
     // 머리 버튼(닫기 원 · ⋮ · ←)은 px 그대로이고, 자리만 제목 첫 줄 가운데를 따른다 — 제목(t8 22 / 30) · 위 글(t3 13 / 18)의 실제
@@ -847,6 +844,61 @@ class PBottomSheetContent extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final titleLine = _lineHeight(scaler, PTypography.t8);
     final titleShift = (titleLine - _titleLineBase) / 2;
+
+    final Widget header = headerAction == null
+        ? Padding(
+            key: const ValueKey('p-bottom-sheet-header'),
+            padding: headerPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: PSpacing.x2,
+              children: [
+                if (eyebrowText != null)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      left: onBack == null ? 0 : backInset,
+                    ),
+                    child: eyebrowText,
+                  ),
+                Padding(
+                  // 닫기 버튼 자리 — 24 + 원 28 + 12 = 64 중 화면 여백 24 를 뺀 40
+                  padding: EdgeInsets.only(
+                    left: onBack == null ? 0 : backInset,
+                    right: showCloseButton ? _closeReserve : 0,
+                  ),
+                  child: titleText,
+                ),
+                ?descriptionText,
+              ],
+            ),
+          )
+        // 머리 오른쪽 동작이 있으면 제목 줄이 동작의 실제 폭을 비우고, 반 폭을 넘으면 동작을 제목 아래 줄 오른쪽 끝으로 내린다
+        // ([_SheetHeaderLayout])
+        : _SheetHeaderLayout(
+            key: const ValueKey('p-bottom-sheet-header'),
+            padding: headerPadding,
+            titleInset: onBack == null ? 0 : backInset,
+            closeReserve: showCloseButton ? _closeReserve : 0,
+            // 한 줄일 때 동작 자리(누르는 44)의 오른쪽 끝 — 닫기 원 왼쪽 사이 4(닫기가 없으면 닫기 자리인 오른쪽 끝)에 보이는 단추
+            // 36 이 서도록 사방 4 넓은 자리를 그만큼 바깥에 둔다
+            inlineRight:
+                (showCloseButton
+                    ? _closeCircle + kBottomSheetHeaderActionGap
+                    : 0) -
+                _actionSlack,
+            // 세로는 닫기 원(위 24 · 높이 28, 제목 첫 줄을 따라 내려간다)과 가운데를 맞춘다
+            inlineTop:
+                PSpacing.x6 + titleShift + (_closeCircle - PTouch.min) / 2,
+            eyebrow: eyebrowText,
+            title: titleText,
+            description: descriptionText,
+            // 누르는 영역은 사방 4 넓은 44 — 닫기의 누르는 영역과 겹치는 자리는 닫기가 이긴다(뒤에 그려진다).
+            // 글 단추([Done])는 제 폭 그대로다
+            action: _HeaderActionSlot(
+              key: const ValueKey('p-bottom-sheet-header-action'),
+              child: headerAction!,
+            ),
+          );
 
     final headerBox = LayoutBuilder(
       builder: (context, constraints) => Stack(
@@ -888,26 +940,6 @@ class PBottomSheetContent extends StatelessWidget {
               ),
             ),
           header,
-          if (headerAction != null)
-            Positioned(
-              key: const ValueKey('p-bottom-sheet-header-action'),
-              // 보이는 단추 36 은 닫기 원(위 24 · 높이 28)과 가운데를 맞추고 원 왼쪽 끝에서 4 떨어진다.
-              // 누르는 영역은 사방 4 넓은 44 — 닫기의 누르는 영역과 겹치는 자리는 닫기가 이긴다(뒤에 그려진다)
-              top:
-                  PSpacing.x6 +
-                  titleShift +
-                  (_closeCircle - kBottomSheetHeaderActionSize) / 2 -
-                  (PTouch.min - kBottomSheetHeaderActionSize) / 2,
-              right:
-                  PSpacing.globalGutter +
-                  (showCloseButton
-                      ? _closeCircle + kBottomSheetHeaderActionGap
-                      : 0) -
-                  (PTouch.min - kBottomSheetHeaderActionSize) / 2,
-              width: PTouch.min,
-              height: PTouch.min,
-              child: Center(child: headerAction!),
-            ),
           if (showCloseButton)
             Positioned(
               // 원 28 의 자리는 위 24 · 오른쪽 24(큰 글자에서는 제목 첫 줄을 따라 내려간다) — 누르는 영역 44 는 사방 8 넓다
@@ -1040,6 +1072,383 @@ class PBottomSheetContent extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 머리 동작의 누르는 자리 — 보이는 단추를 가운데에 두고 사방을 44 까지 넓힌다(글 단추는 제 폭 그대로). 보이는 단추 높이를
+/// [_SheetHeaderLayout] 이 읽어 내려간 줄의 높이를 잰다.
+class _HeaderActionSlot extends SingleChildRenderObjectWidget {
+  const _HeaderActionSlot({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHeaderActionSlot();
+}
+
+class _RenderHeaderActionSlot extends RenderShiftedBox {
+  _RenderHeaderActionSlot() : super(null);
+
+  /// 보이는 단추의 높이 — 마지막 레이아웃 기준(부모가 읽는다 — 손주 크기는 바로 읽을 수 없어 적어 둔다).
+  double get childHeight => _childHeight;
+  double _childHeight = 0;
+
+  Size _sizeFor(Size child) => Size(
+    math.max(PTouch.min, child.width),
+    math.max(PTouch.min, child.height),
+  );
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return constraints.constrain(const Size.square(PTouch.min));
+    return constraints.constrain(
+      _sizeFor(c.getDryLayout(constraints.loosen())),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      _childHeight = 0;
+      size = constraints.constrain(const Size.square(PTouch.min));
+      return;
+    }
+    c.layout(constraints.loosen(), parentUsesSize: true);
+    _childHeight = c.size.height;
+    size = constraints.constrain(_sizeFor(c.size));
+    (c.parentData! as BoxParentData).offset = Offset(
+      (size.width - c.size.width) / 2,
+      (size.height - c.size.height) / 2,
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(PTouch.min, child?.getMinIntrinsicWidth(height) ?? 0);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(PTouch.min, child?.getMaxIntrinsicWidth(height) ?? 0);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      math.max(PTouch.min, child?.getMinIntrinsicHeight(width) ?? 0);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      math.max(PTouch.min, child?.getMaxIntrinsicHeight(width) ?? 0);
+}
+
+/// 머리 오른쪽 동작([PBottomSheetContent.headerAction])이 있는 머리 — 위 글 · 제목 · 설명과 동작 자리를 한 상자에 놓는다.
+///
+/// 한 줄 — 동작은 닫기 원 왼쪽 사이 4(닫기가 없으면 닫기 자리인 오른쪽 끝)에 서고, 세로는 닫기 원과 가운데를 맞춘다([inlineTop],
+/// 머리 위 끝에서). 제목은 동작 자리의 **실제 폭**을 비운 남은 폭에서 줄을 바꾼다 — ⋮(36)든 글 단추([Done], 글자를 따라 넓어진다)든
+/// 겹치지 않는다.
+///
+/// 내려감 — 동작이 제목 줄 폭의 절반을 넘으면(제목이 줄의 50% 를 지키지 못하면) 제목 아래 줄 오른쪽 끝으로 내려간다. 제목은 닫기
+/// 자리(64)만 비운 한 줄 폭을 쓰고, 머리는 사이 8 + 단추 한 줄(36)만큼 높아진다. 카드 머리 · 목록 머리([PHeaderRow])와 같은 판정이다
+/// (card.md · list.md "오른쪽 동작이 머리 폭의 절반을 넘으면") — 동작 자리 폭 + 사이 − 바깥으로 내민 몫이 줄 폭의 절반 이하면 한 줄.
+/// 평소 글자에서는 한 줄이다. 닫기 원은 머리 Stack 이 제목 첫 줄에 따로 세운다(이 상자는 비우기만 한다).
+///
+/// 동작 자리를 이 상자 안에 두는 까닭 — 누르는 자리(44)가 제목 줄 위 · 오른쪽 화면 여백으로 나가는데, 그 자리가 이 상자 안(머리 여백
+/// 안)이어야 부모 상자의 누름 판정에서 잘리지 않는다.
+class _SheetHeaderLayout extends MultiChildRenderObjectWidget {
+  _SheetHeaderLayout({
+    super.key,
+    required this.padding,
+    required this.titleInset,
+    required this.closeReserve,
+    required this.inlineRight,
+    required this.inlineTop,
+    Widget? eyebrow,
+    required Widget title,
+    Widget? description,
+    required Widget action,
+  }) : hasEyebrow = eyebrow != null,
+       hasDescription = description != null,
+       // 읽는 차례 — 위 글 → 제목 → 설명 → 동작(머리 Stack 에서 동작 뒤에 닫기)
+       super(children: [?eyebrow, title, ?description, action]);
+
+  final EdgeInsets padding;
+
+  /// 위 글 · 제목의 왼쪽 들임 — ← 가 있으면 원 오른쪽 사이 4.
+  final double titleInset;
+
+  /// 제목 오른쪽에 늘 비우는 폭 — 닫기 자리(40) 또는 0.
+  final double closeReserve;
+
+  /// 한 줄일 때 동작 자리 오른쪽 끝 — 제목 줄 오른쪽 끝(화면 여백 선)에서 안쪽으로(음수면 바깥으로).
+  final double inlineRight;
+
+  /// 한 줄일 때 동작 자리 위 끝 — 머리 위 끝에서.
+  final double inlineTop;
+
+  final bool hasEyebrow;
+  final bool hasDescription;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSheetHeaderLayout(
+        padding: padding,
+        titleInset: titleInset,
+        closeReserve: closeReserve,
+        inlineRight: inlineRight,
+        inlineTop: inlineTop,
+        hasEyebrow: hasEyebrow,
+        hasDescription: hasDescription,
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSheetHeaderLayout renderObject,
+  ) {
+    renderObject
+      ..padding = padding
+      ..titleInset = titleInset
+      ..closeReserve = closeReserve
+      ..inlineRight = inlineRight
+      ..inlineTop = inlineTop
+      ..hasEyebrow = hasEyebrow
+      ..hasDescription = hasDescription;
+  }
+}
+
+class _SheetHeaderParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderSheetHeaderLayout extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SheetHeaderParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SheetHeaderParentData> {
+  _RenderSheetHeaderLayout({
+    required EdgeInsets padding,
+    required double titleInset,
+    required double closeReserve,
+    required double inlineRight,
+    required double inlineTop,
+    required bool hasEyebrow,
+    required bool hasDescription,
+  }) : _padding = padding,
+       _titleInset = titleInset,
+       _closeReserve = closeReserve,
+       _inlineRight = inlineRight,
+       _inlineTop = inlineTop,
+       _hasEyebrow = hasEyebrow,
+       _hasDescription = hasDescription;
+
+  EdgeInsets _padding;
+  set padding(EdgeInsets v) {
+    if (_padding == v) return;
+    _padding = v;
+    markNeedsLayout();
+  }
+
+  double _titleInset;
+  set titleInset(double v) {
+    if (_titleInset == v) return;
+    _titleInset = v;
+    markNeedsLayout();
+  }
+
+  double _closeReserve;
+  set closeReserve(double v) {
+    if (_closeReserve == v) return;
+    _closeReserve = v;
+    markNeedsLayout();
+  }
+
+  double _inlineRight;
+  set inlineRight(double v) {
+    if (_inlineRight == v) return;
+    _inlineRight = v;
+    markNeedsLayout();
+  }
+
+  double _inlineTop;
+  set inlineTop(double v) {
+    if (_inlineTop == v) return;
+    _inlineTop = v;
+    markNeedsLayout();
+  }
+
+  bool _hasEyebrow;
+  set hasEyebrow(bool v) {
+    if (_hasEyebrow == v) return;
+    _hasEyebrow = v;
+    markNeedsLayout();
+  }
+
+  bool _hasDescription;
+  set hasDescription(bool v) {
+    if (_hasDescription == v) return;
+    _hasDescription = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SheetHeaderParentData) {
+      child.parentData = _SheetHeaderParentData();
+    }
+  }
+
+  List<RenderBox> get _children {
+    final out = <RenderBox>[];
+    var child = firstChild;
+    while (child != null) {
+      out.add(child);
+      child = childAfter(child);
+    }
+    return out;
+  }
+
+  RenderBox? get _eyebrow => _hasEyebrow ? _children.first : null;
+  RenderBox get _title => _children[_hasEyebrow ? 1 : 0];
+  RenderBox? get _description =>
+      _hasDescription ? _children[_hasEyebrow ? 2 : 1] : null;
+  RenderBox get _action => lastChild!;
+
+  /// 한 줄에 두나 — 제목이 줄 폭의 50% 를 지키고도 동작 자리(+ 사이)가 든다.
+  bool _fitsInline(double rowWidth, double actionWidth) =>
+      rowWidth - _inlineReserve(actionWidth) >= rowWidth * 0.5 - 0.01;
+
+  /// 한 줄일 때 제목 오른쪽에 비우는 폭 — 동작 자리 오른쪽 끝 들임 + 자리 폭 + 사이(닫기 자리 64 보다 작지 않다).
+  double _inlineReserve(double actionWidth) =>
+      math.max(_closeReserve, _inlineRight + actionWidth + _actionTitleGap);
+
+  @override
+  void performLayout() {
+    size = _layout(constraints, ChildLayoutHelper.layoutChild);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _layout(constraints, ChildLayoutHelper.dryLayoutChild, dry: true);
+
+  Size _layout(
+    BoxConstraints constraints,
+    Size Function(RenderBox, BoxConstraints) layoutChild, {
+    bool dry = false,
+  }) {
+    final width = constraints.maxWidth;
+    final inner = math.max(0.0, width - _padding.horizontal);
+    final left = _padding.left;
+    final rowWidth = math.max(0.0, inner - _titleInset);
+    var y = _padding.top;
+
+    void place(RenderBox child, double dx, double dy) {
+      if (!dry) {
+        (child.parentData! as _SheetHeaderParentData).offset = Offset(dx, dy);
+      }
+    }
+
+    final eyebrow = _eyebrow;
+    if (eyebrow != null) {
+      final s = layoutChild(eyebrow, BoxConstraints.tightFor(width: rowWidth));
+      place(eyebrow, left + _titleInset, y);
+      y += s.height + PSpacing.x2;
+    }
+
+    final action = layoutChild(_action, BoxConstraints(maxWidth: rowWidth));
+    // 보이는 단추 높이 — 누르는 자리(44 이상)의 가운데에 선다. 마른 셈에서는 누르는 자리에서 사방 4 를 뺀 값으로 본다
+    final visible = dry
+        ? math.max(0.0, action.height - 2 * _actionSlack)
+        : (_action as _RenderHeaderActionSlot).childHeight;
+    final inline = _fitsInline(rowWidth, action.width);
+
+    final titleWidth = math.max(
+      0.0,
+      rowWidth - (inline ? _inlineReserve(action.width) : _closeReserve),
+    );
+    final title = layoutChild(
+      _title,
+      BoxConstraints.tightFor(width: titleWidth),
+    );
+    place(_title, left + _titleInset, y);
+    y += title.height;
+
+    if (inline) {
+      // 누르는 자리 44 의 가운데가 닫기 원 가운데 — 큰 글자로 단추가 44 보다 커져도 가운데는 그대로다
+      place(
+        _action,
+        left + _titleInset + rowWidth - _inlineRight - action.width,
+        _inlineTop + (PTouch.min - action.height) / 2,
+      );
+    } else {
+      // 제목 아래 사이 8 · 오른쪽 끝 — 보이는 단추가 사이 8 아래에 서고, 누르는 자리 오른쪽 끝은 닫기가 없을 때의 한 줄 자리와 같다
+      // (⋮ 는 화면 여백 선, [Done] 은 화면 끝 16)
+      y += _actionTitleGap;
+      place(
+        _action,
+        left + _titleInset + rowWidth + _actionSlack - action.width,
+        y - (action.height - visible) / 2,
+      );
+      y += visible;
+    }
+
+    final description = _description;
+    if (description != null) {
+      y += PSpacing.x2;
+      final s = layoutChild(description, BoxConstraints.tightFor(width: inner));
+      place(description, left, y);
+      y += s.height;
+    }
+    return constraints.constrain(Size(width, y + _padding.bottom));
+  }
+
+  // ── 고유 크기 — 폭은 자식 중 가장 넓은 것 + 여백, 높이는 레이아웃과 같은 셈 ──
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _padding.horizontal +
+      _titleInset +
+      _children.fold(
+        0.0,
+        (m, c) => math.max(m, c.getMinIntrinsicWidth(height)),
+      );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _padding.horizontal +
+      _titleInset +
+      _children.fold(
+        0.0,
+        (m, c) => math.max(m, c.getMaxIntrinsicWidth(height)),
+      );
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _intrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _intrinsicHeight(width);
+
+  double _intrinsicHeight(double width) {
+    if (!width.isFinite) {
+      return _layout(
+        BoxConstraints(maxWidth: computeMaxIntrinsicWidth(double.infinity)),
+        ChildLayoutHelper.dryLayoutChild,
+        dry: true,
+      ).height;
+    }
+    return _layout(
+      BoxConstraints(maxWidth: width),
+      ChildLayoutHelper.dryLayoutChild,
+      dry: true,
+    ).height;
+  }
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => null;
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// 시트의 한 부분(머리 · 본문 · 바닥) — 초점 묶음 하나로, 바깥([OrderedTraversalPolicy]) 차례 [order] 에 선다.

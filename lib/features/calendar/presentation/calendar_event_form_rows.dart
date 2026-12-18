@@ -514,8 +514,9 @@ class _RenderBleedHit extends RenderProxyBox {
   }
 }
 
-/// 한 단계 머리의 오른쪽 "완료" — 닫기 원 자리의 글 버튼(t4 14 · 700 · `fg-neutral` · 보이는 36). 시트 머리의 동작 자리는 44 폭이라
-/// 글 버튼이 왼쪽으로 넘쳐 나오게 하고, 바깥 끝은 화면 끝에서 16(웹 `SheetStepDone` 과 같다)에 맞춘다.
+/// 한 단계 머리의 오른쪽 "완료" — 닫기 원 자리의 글 버튼(t4 14 · 700 · `fg-neutral` · 보이는 36). 바깥 끝은 화면 끝에서 16(웹
+/// `SheetStepDone` 과 같다)에 맞춘다. 폭은 글 그대로다 — 시트 머리가 그 폭을 제목 옆에 비우고, 큰 글자에서 제목 줄의 절반을 넘으면
+/// 제목 아래 줄 오른쪽 끝으로 내린다.
 class CalendarStepDone extends StatelessWidget {
   const CalendarStepDone({
     super.key,
@@ -528,18 +529,14 @@ class CalendarStepDone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OverflowBox(
-      maxWidth: 160,
-      alignment: Alignment.centerRight,
-      child: Transform.translate(
-        offset: const Offset(4, 0),
-        child: PButton(
-          label: label,
-          variant: PButtonVariant.ghost,
-          ghostColor: PButtonGhostColor.neutral,
-          size: PButtonSize.small,
-          onPressed: onPressed,
-        ),
+    return Transform.translate(
+      offset: const Offset(4, 0),
+      child: PButton(
+        label: label,
+        variant: PButtonVariant.ghost,
+        ghostColor: PButtonGhostColor.neutral,
+        size: PButtonSize.small,
+        onPressed: onPressed,
       ),
     );
   }
