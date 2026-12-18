@@ -8,7 +8,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_overlay.dart';
-import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 
 /// 확인창 폭 — 최대 272, 좌우 32 를 남긴다(화면이 336 보다 좁으면 화면 폭 − 64).
 const double _maxWidth = 272;
@@ -121,9 +121,10 @@ class PAlertDialogView extends StatelessWidget {
               // 제목은 확인창의 이름이 읽는다 — 다시 읽지 않는다
               if (title != null)
                 ExcludeSemantics(
-                  child: Text(
-                    keepAll(title!),
-                    semanticsLabel: title!,
+                  // 칸 폭을 보고 줄을 고른다 — 한 줄보다 긴 낱말은 새 줄 맨 앞에서 시작해 칸 끝에서 끊긴다(웹 break-word 와 같은 모양,
+                  // 디자인시스템 판정 2026-12-18 A — AX5 en "Your" / "change" / "s")
+                  child: KeepAllFitText(
+                    title!,
                     style: PTypography.t7.copyWith(
                       color: c.fgNeutral,
                       fontWeight: FontWeight.w700,
@@ -134,9 +135,8 @@ class PAlertDialogView extends StatelessWidget {
                 padding: EdgeInsets.only(
                   top: title == null ? 0 : PSpacing.x1_5,
                 ),
-                child: Text(
-                  keepAll(description),
-                  semanticsLabel: description,
+                child: KeepAllFitText(
+                  description,
                   style: PTypography.t5.copyWith(color: c.fgNeutral),
                 ),
               ),

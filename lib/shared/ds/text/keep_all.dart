@@ -88,31 +88,75 @@ String keepAllRange(String text) => keepAllAmount(text)
 /// 한 줄보다 긴 **금액 낱말**(숫자,숫자)은 새 줄 맨 앞에서 시작하고, 뒤 말도 새 줄에서 시작한다(Typography v114 · 웹
 /// `withCommaBreaks` 의 금액 상자 — 상자 폭이 칸 폭이라 앞뒤 말과 한 줄에 서지 않는다). 쉼표 뒤 자리를 그냥 열어 두면 Flutter 가
 /// 줄을 탐욕적으로 채워 `이체 123,456,` / `789원` 이 되므로, 그 낱말 앞뒤 띄어쓰기를 줄바꿈으로 바꿔 `이체` / `123,456,` /
-/// `789원` 으로 둔다. 금액이 아닌 긴 낱말(구간 "1일~10월" 등)은 웹도 상자를 씌우지 않으므로 띄어쓰기를 그대로 둔다.
+/// `789원` 으로 둔다.
+///
+/// 한 줄보다 긴 **보통 낱말**(끊을 자리가 없는 낱말 — 영어 낱말 · 한국어 어절 · 긴 이름)도 새 줄 맨 앞에서 시작하고 칸 끝에서
+/// 끊긴다(웹 `overflow-wrap: break-word` 와 같은 모양, 디자인시스템 판정 2026-12-18 A). Flutter 는 앞 줄 남은 자리부터 채워
+/// `Your ch` / `anges` 가 되므로 그 낱말 앞 띄어쓰기만 줄바꿈으로 바꿔 `Your` / `change` / `s` 로 둔다 — 뒤 말은 끊긴 끝
+/// 조각과 같은 줄을 이어 쓴다(웹과 같다). 구간 기호(`~` · `–`)가 든 낱말은 그 뒤가 먼저 꺾는 자리라 띄어쓰기를 그대로 둔다.
+///
+/// 칸에 드는 낱말 · 한국어 어절은 [keepAll] 과 같다. 낱말 폭은 TextPainter 하나로 재고, 글 전체가 한 줄에 들면 낱말을 재지
+/// 않는다. 같은 글 · 글자 · 폭은 최근 결과를 다시 쓴다(레이아웃마다 다시 재지 않게).
 String keepAllFit(
   String text, {
   required TextStyle style,
   required TextScaler scaler,
   required double maxWidth,
 }) {
-  double width(String t) => (TextPainter(
-    text: TextSpan(text: t, style: style),
+  final key = (text, style, scaler, maxWidth);
+  final hit = _fitCache.remove(key);
+  if (hit != null) return _fitCache[key] = hit;
+  final out = _keepAllFit(text, style, scaler, maxWidth);
+  _fitCache[key] = out;
+  if (_fitCache.length > _fitCacheSize) _fitCache.remove(_fitCache.keys.first);
+  return out;
+}
+
+const int _fitCacheSize = 256;
+final Map<(String, TextStyle, TextScaler, double), String> _fitCache = {};
+
+String _keepAllFit(
+  String text,
+  TextStyle style,
+  TextScaler scaler,
+  double maxWidth,
+) {
+  final painter = TextPainter(
     textDirection: TextDirection.ltr,
     textScaler: scaler,
     maxLines: 1,
-  )..layout()).width;
-  final words = text.split(' ');
-  final out = StringBuffer();
-  var breakAfter = false;
-  for (var i = 0; i < words.length; i++) {
-    final w = words[i];
-    final long = w.isNotEmpty && width(w) > maxWidth;
-    final box = long && _amountWord.hasMatch(w);
-    if (i > 0) out.write(box || breakAfter ? '\n' : ' ');
-    out.write(long ? keepAllRange(w) : keepAll(w));
-    breakAfter = box;
+  );
+  double width(String t) {
+    painter
+      ..text = TextSpan(text: t, style: style)
+      ..layout();
+    return painter.width;
   }
-  return out.toString();
+
+  try {
+    // 줄바꿈 문자가 없고 글 전체가 한 줄에 들면 긴 낱말이 있을 수 없다
+    if (!text.contains('\n') && width(text) <= maxWidth) return keepAll(text);
+    final words = text.split(' ');
+    final out = StringBuffer();
+    var breakAfter = false;
+    for (var i = 0; i < words.length; i++) {
+      final w = words[i];
+      // 낱말 안의 줄바꿈 — 앞 조각은 앞 낱말과 이어지는 자리, 뒤 조각은 새 줄 맨 앞이다
+      final parts = w.split('\n');
+      final over = [for (final p in parts) p.isNotEmpty && width(p) > maxWidth];
+      final long = over.contains(true);
+      final firstLong = over.first;
+      final box = long && _amountWord.hasMatch(w);
+      final plainLong = firstLong && !box && !_rangeMark.hasMatch(parts.first);
+      if (i > 0) out.write(box || breakAfter || plainLong ? '\n' : ' ');
+      out.write(long ? keepAllRange(w) : keepAll(w));
+      breakAfter = box;
+    }
+    return out.toString();
+  } finally {
+    painter.dispose();
+  }
 }
 
+final RegExp _rangeMark = RegExp('[~–]');
 final RegExp _amountWord = RegExp(r'\d,\d');
