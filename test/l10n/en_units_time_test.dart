@@ -129,6 +129,12 @@ void main() {
         en['assetHoldingLinkedDetailQty'],
         '{qty} · Current price {price} (linked)',
       );
+      // 연동 금 — 주식 줄과 같은 짜임(수량 칸 · 현재가 칸), 값은 g 당이라 "/g"(웹 asset:holdings.linkedGoldSub 와 같은 글)
+      expect(
+        en['assetHoldingLinkedDetailGold'],
+        '{qty} · Current price {price}/g (linked)',
+      );
+      expect(ko['assetHoldingLinkedDetailGold'], '{qty} · 현재가 g당 {price} 연동');
       expect(en['assetHoldingLinkedSub'], 'Current price {price} × quantity');
       // ko 는 그대로
       expect(ko['assetHoldingLinkedDetail'], '{qty}주 · 현재가 {price} 연동');

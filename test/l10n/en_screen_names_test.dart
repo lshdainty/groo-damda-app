@@ -184,7 +184,8 @@ const _metaLineKeys = <String>{
   'constHeroGuardInfo', // Guard {count} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todoPriorityImportant · Medium · Relaxed)
   'tradeHeldSummary', // Holding {qtyUnit} · Avg. {avg} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄, 웹 asset:trade.heldSummary)
   'assetHoldingLinkedDetail', // {qty} shares · Current price {price} linked — 수량 칸 + 현재가 칸(ko 짜임 "현재가 … 연동", 판정 2026-12-16, 웹 asset:holdings.linkedSub)
-  'assetHoldingLinkedDetailQty', // {qty} · Current price {price} linked — 위와 같은 두 칸(코인 · 금)
+  'assetHoldingLinkedDetailQty', // {qty} · Current price {price} linked — 위와 같은 두 칸(코인)
+  'assetHoldingLinkedDetailGold', // {qty} · Current price {price}/g linked — 위와 같은 두 칸(연동 금, 웹 asset:holdings.linkedGoldSub)
   'txfInstallmentValue', // {months} months · About {amount} a month(가운데 U+00A0 · a 와 month 사이 U+00A0) — 개월 칸(expInstallmentMonths) + 한 달 몫 칸(웹 addTx.installmentMonths · installmentHint 를 이어 붙인 줄)
 };
 

@@ -561,6 +561,8 @@
   "assetHoldingsEmptyGold": "위 버튼으로 금을 더할 수 있어요. 금 상품을 고르면 시세 × 수량(g)으로 평가액이 자동 계산돼요.",
   "assetHoldingLinkedDetailQty": "{qty} · 현재가 {price} 연동",
   "@assetHoldingLinkedDetailQty": {"placeholders": {"qty": {"type": "String"}, "price": {"type": "String"}}},
+  "assetHoldingLinkedDetailGold": "{qty} · 현재가 g당 {price} 연동",
+  "@assetHoldingLinkedDetailGold": {"placeholders": {"qty": {"type": "String"}, "price": {"type": "String"}}},
   "assetHoldingAddCrypto": "코인 추가",
   "assetFxCashUsd": "달러 예수금",
   "assetFxCashAddUsd": "달러 예수금 추가",
@@ -991,7 +993,7 @@
   "calEventTypeHoliday": "공휴일",
   "calManageShareSettings": "캘린더 관리 · 공유 설정",
   "calNoEventsThisDay": "이 날에 일정이 없어요.",
-  "calEventTotalCount": "{count, plural, =0{일정 없음} other{{count}건}}",
+  "calEventTotalCount": "{count, plural, =0{일정 없음} other{일정 {count}개}}",
   "@calEventTotalCount": {
     "placeholders": {
       "count": {

@@ -1223,7 +1223,8 @@ class _HoldingRow extends ConsumerWidget {
     final name = h.displayName;
 
     // 서브 — (이름이 코드와 다르면 종목 코드 ·) linked: 주식 "{qty}주 · 현재가 {price} 연동" · 금현물 "{qty}g · 현재가
-    // {g 당 원화} 연동" / manual: 수량을 적어 뒀으면 "{qty}{단위} · 직접 입력", 없으면 "직접 입력".
+    // g당 {g 당 원화} 연동"(en "3.75 g · Current price ₩152,340/g (linked)" — 주식 줄과 같은 짜임, 웹 asset:holdings.linkedGoldSub)
+    // · 코인 "{qty} units · 현재가 {price} 연동" / manual: 수량을 적어 뒀으면 "{qty}{단위} · 직접 입력", 없으면 "직접 입력".
     final qty = formatHoldingQty(h.quantity, h.holdingType);
     final isStock = h.holdingType == AssetHoldingType.stock;
     final qtyWithUnit = switch (h.holdingType) {
@@ -1245,6 +1246,8 @@ class _HoldingRow extends ConsumerWidget {
               _fmtRawPrice(rawPrice!),
               h.quantityValue,
             )
+          : h.holdingType == AssetHoldingType.gold
+          ? l.assetHoldingLinkedDetailGold(qtyWithUnit, _fmtRawPrice(rawPrice!))
           : l.assetHoldingLinkedDetailQty(qtyWithUnit, _fmtRawPrice(rawPrice!));
     } else {
       sub = h.quantityValue > 0

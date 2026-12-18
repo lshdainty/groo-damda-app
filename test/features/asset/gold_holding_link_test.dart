@@ -566,7 +566,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(findText('금 99.99_1Kg'), findsOneWidget);
-    expect(findTextContaining('3.75g · 현재가 152,340원 연동'), findsOneWidget);
+    // 주식 줄과 같은 짜임 — "{수량} · 현재가 {값} 연동", 금은 g 당 값이라 "현재가 g당"(웹 asset:holdings.linkedGoldSub 와 같은 글)
+    expect(findTextContaining('3.75g · 현재가 g당 152,340원 연동'), findsOneWidget);
     expect(findTextContaining('3.75주'), findsNothing);
     expect(findText('571,275원'), findsWidgets);
     // 금은 시세만 지원한다(상세 · 호가 · 캔들 409) — 줄이 종목 상세로 가는 누르는 줄 · 링크 줄이 아니다
