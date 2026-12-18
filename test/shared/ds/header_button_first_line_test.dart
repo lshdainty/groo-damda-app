@@ -123,7 +123,19 @@ void main() {
           // 레시피의 top = x6 + 줄 높이 ÷ 2 − 15 와 같은 관계가 어느 배율에서도 그대로다
           expect(close.center.dy, closeTo(line - 1, 0.01), reason: '$name 닫기');
           expect(back.center.dy, closeTo(line, 0.01), reason: '$name ←');
-          expect(more.center.dy, closeTo(line - 1, 0.01), reason: '$name ⋮');
+          final titleRect = tester.getRect(find.byKey(title));
+          if (more.top < titleRect.bottom) {
+            expect(more.center.dy, closeTo(line - 1, 0.01), reason: '$name ⋮');
+          } else {
+            // 제목의 가장 긴 낱말("신용카드")이 ⋮ 옆 칸에 들지 않으면 ⋮ 는 제목 아래 줄 오른쪽 끝(카드 머리와 같은 판정 —
+            // groo-design #309). 시험 글꼴은 글자마다 1em 이라 300% 에서 그렇다. 닫기 원은 그대로 첫 줄에 남는다
+            expect(scaler, isNot(TextScaler.noScaling), reason: '$name ⋮');
+            expect(
+              more.right,
+              closeTo(close.right, 0.01),
+              reason: '$name ⋮ 오른쪽 끝',
+            );
+          }
           if (scaler == TextScaler.noScaling) {
             // 100% — 예전 자리: 닫기 원 위 24, ⋮ 는 닫기 원 가운데(위 24 + 14)
             final top = tester.getRect(find.byKey(header)).top;
