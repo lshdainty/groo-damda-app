@@ -1148,7 +1148,7 @@ class _RenderHeaderActionSlot extends RenderShiftedBox {
 /// 겹치지 않는다.
 ///
 /// 내려감 — 동작이 제목 줄 폭의 절반을 넘거나(제목이 줄의 50% 를 지키지 못하면) 제목의 가장 긴 낱말이 동작 옆 제목 칸에 들지
-/// 않으면 제목 아래 줄 오른쪽 끝으로 내려간다. 제목은 닫기 자리(64)만 비운 한 줄 폭을 쓰고, 머리는 사이 8 + 단추 한 줄만큼
+/// 않으면 제목 아래 줄 오른쪽 끝(한 줄일 때와 같은 세로줄 — 닫기 몫은 비운다)으로 내려간다. 제목은 닫기 자리(64)만 비운 한 줄 폭을 쓰고, 머리는 사이 8 + 단추 한 줄만큼
 /// 높아진다. 카드 머리 · 목록 머리([PHeaderRow])와 같은 판정 함수다([headerActionFitsInline]).
 /// 평소 글자에서는 한 줄이다. 닫기 원은 머리 Stack 이 제목 첫 줄에 따로 세운다(이 상자는 비우기만 한다).
 ///
@@ -1382,12 +1382,12 @@ class _RenderSheetHeaderLayout extends RenderBox
         _inlineTop + (PTouch.min - action.height) / 2,
       );
     } else {
-      // 제목 아래 사이 8 · 오른쪽 끝 — 보이는 단추가 사이 8 아래에 서고, 누르는 자리 오른쪽 끝은 닫기가 없을 때의 한 줄 자리와 같다
-      // (⋮ 는 화면 여백 선, [Done] 은 화면 끝 16)
+      // 제목 아래 사이 8 · 오른쪽 끝 — 보이는 단추가 사이 8 아래에 서고, 오른쪽은 한 줄일 때와 같은 세로줄이다(닫기가 있으면 닫기 원
+      // 왼쪽 사이 4 — 닫기 몫은 아랫줄에서도 비운다, 없으면 [Done] 이 화면 끝 16). 웹 머리의 제목 줄(flex-wrap)과 같은 자리다
       y += _actionTitleGap;
       place(
         _action,
-        left + _titleInset + rowWidth + _actionSlack - action.width,
+        left + _titleInset + rowWidth - _inlineRight - action.width,
         y - (action.height - visible) / 2,
       );
       y += visible;
