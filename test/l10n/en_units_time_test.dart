@@ -3,14 +3,23 @@
 // ② 연동 종목 줄은 ko 짜임(현재가 + 연동)을 따른다 — "3 shares · Current price ₩71,500 (linked)"(연동은 괄호 — 디자인시스템 판정 2026-12-16). 현재가의 en 이름은 current price 하나.
 // ③ 시간 줄임은 "5 min · 2 hr" 꼴 — "{h} hr {m} min" · "({seconds} sec)". 한 글자 줄임 h · m · s 는 쓰지 않는다.
 // ④ en 시각 "10:07 PM" 의 시각과 AM/PM 사이는 U+00A0. 한국어 "오후 10:07" 은 그대로.
+// ⑥ en 시각은 12시간 — 24시간 꼴("18:05")이 en 문구 · 날짜+시각 포매터에 남지 않고, 매매 상세 거래 일시는 거래 상세 머리와 같은 꼴
+//   (QA web4b 매매 상세 "2026-12-05 18:05" — 웹 ⑥ 과 같은 가드).
 // 웹 시험(groo-damda-front tests/en-units-time-copy.test.ts)도 같은 값을 지킨다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/core/format/date.dart';
+import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
+import 'package:groo_damda_app/features/asset/presentation/asset_detail_dialog.dart'
+    show tradeDateTimeText;
+import 'package:groo_damda_app/features/expense/presentation/tx_detail_rules.dart';
+import 'package:groo_damda_app/features/expense/presentation/widgets/expense_row.dart'
+    show txTimeLabel;
 import 'package:groo_damda_app/features/recurring/presentation/recurring_format.dart';
 import 'package:groo_damda_app/features/stocks/application/stocks_model.dart';
 import 'package:groo_damda_app/shared/ds/time_picker/p_time_picker.dart';
@@ -24,6 +33,14 @@ Map<String, String> _load(String lang) {
       if (!e.key.startsWith('@') && e.value is String) e.key: e.value as String,
   };
 }
+
+/// 24시간 꼴 시각 — 12시간으로 읽히지 않는 시(0 · 13~23)의 "HH:MM", 뒤에 AM/PM 이 없는 것(웹 `clock24` 와 같은 식).
+List<String> clock24(String s) => [
+  for (final m in RegExp(
+    r'(?<![\d.:])(0\d|1[3-9]|2[0-3]):[0-5]\d(?![\d\u00a0 ]*(AM|PM))',
+  ).allMatches(s))
+    m.group(0)!,
+];
 
 /// lib 아래 손으로 쓴 Dart 파일(생성물 · l10n 제외)
 List<(String, List<String>)> _sources() => [
@@ -221,5 +238,76 @@ void main() {
         ], isEmpty);
       },
     );
+  });
+
+  group('⑥ en 시각은 12시간 — 24시간 꼴이 남지 않는다', () {
+    setUpAll(() async => initializeDateFormatting());
+    tearDown(() => Intl.defaultLocale = null);
+    final y = DateTime.now().year;
+    AssetTrade trade(String iso) => AssetTrade(
+      rowId: 1,
+      assetRowId: 2,
+      tradeType: 'BUY',
+      holdingKey: 'SPY',
+      tradeDate: iso,
+    );
+
+    test('검사기가 24시간 꼴을 잡고 12시간 · 날짜 · 금액은 넘긴다', () {
+      expect(clock24('2026-12-05 18:05'), ['18:05']);
+      expect(clock24('Trade date 09:30'), ['09:30']);
+      for (final v in [
+        '6:05${nb}PM',
+        '12:10${nb}PM',
+        'Sat, Dec 5 6:05${nb}PM',
+        '₩18,050',
+        '1:30',
+        '2026-12-05',
+      ]) {
+        expect(clock24(v), isEmpty, reason: v);
+      }
+    });
+
+    test('en 값에 24시간 꼴 시각이 없다', () {
+      final en = _load('en');
+      expect([
+        for (final e in en.entries)
+          if (clock24(e.value).isNotEmpty) '${e.key}: ${e.value}',
+      ], isEmpty);
+    });
+
+    test(
+      '매매 상세 거래 일시 — 거래 상세 머리와 같은 꼴(en "Sat, Dec 5 6:05 PM" · ko "12월 5일 (토) 오후 6:05")',
+      () {
+        final iso = '$y-12-05T18:05:00';
+        for (final lang in ['en', 'ko']) {
+          Intl.defaultLocale = lang;
+          expect(
+            tradeDateTimeText(trade(iso)),
+            txDetailDateTimeLabel(iso),
+            reason: lang,
+          );
+        }
+        Intl.defaultLocale = 'en';
+        final dow = DateFormat.E('en').format(DateTime(y, 12, 5));
+        expect(tradeDateTimeText(trade(iso)), '$dow, Dec 5 6:05${nb}PM');
+      },
+    );
+
+    test('en 날짜+시각 · 시각 포매터는 오후 6:05 를 12시간으로 낸다', () {
+      Intl.defaultLocale = 'en';
+      final iso = '$y-12-05T18:05:00';
+      final outs = {
+        'tradeDateTimeText': tradeDateTimeText(trade(iso)),
+        'txDetailDateTimeLabel': txDetailDateTimeLabel(iso) ?? '',
+        'txTimeLabel': txTimeLabel(iso, en: true) ?? '',
+        'timeOfDay12': timeOfDay12(DateTime(y, 12, 5, 18, 5)),
+        'recClockText': recClockText('18:05'),
+        'clock12Minutes': clock12Minutes('18:05:00'),
+      };
+      for (final MapEntry(:key, :value) in outs.entries) {
+        expect(value, contains('6:05${nb}PM'), reason: key);
+        expect(clock24(value), isEmpty, reason: key);
+      }
+    });
   });
 }

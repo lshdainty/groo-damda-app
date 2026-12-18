@@ -1307,6 +1307,8 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
           _sectionTitle(l.recOnWhichWeekday),
           PListRadioGroup<int>(
             semanticLabel: l.recOnWhichWeekday,
+            // 바로 위 단계 안 제목([_sectionTitle])과 같은 글 — 그 제목이 이름
+            labelledByTitle: true,
             value: _dDow,
             onChanged: (v) => setState(() => _dDow = v),
             children: [
@@ -1341,6 +1343,8 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
       children: [
         PListRadioGroup<_EndMode>(
           semanticLabel: l.recEndRow,
+          // 단계 시트 제목(_stepTitle → recEndRow)과 같은 글 — 그 제목이 이름
+          labelledByTitle: true,
           value: _dEndMode,
           onChanged: (v) => setState(() {
             _dEndMode = v;

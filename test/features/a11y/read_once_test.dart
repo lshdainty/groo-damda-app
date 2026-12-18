@@ -10,6 +10,9 @@
 //     제목을 읽고 목록 이름으로 한 번 더 읽는다("Expense details" · "Recurring detail" · "Event details"). 그런 PList 에는 이름을
 //     달지 않는다 — 목록 이름의 글(ko · en)이 lib 어딘가의 시트 · 화면 · 머리말 · 카드 머리 제목 글과 같으면 잡는다. 같은 글이지만
 //     다른 시트 · 화면의 제목인 자리만 [_titleTwinAllowed] 에 까닭과 함께 둔다.
+// (5) QA 앱 4b 5 — 고르기 묶음(PListRadioGroup · PListCheckGroup)이 (4) 밖이었다(언어 시트 "언어" · 금액 가리기 "Transaction type").
+//     묶음은 이름이 필수라, 제목과 같은 글이면 labelledByTitle 로 제목이 이름임을 밝히고 노드에는 달지 않는다(웹 #762 aria-labelledby).
+//     화면 결과(한 번만 읽힘)는 `list_group_read_once_test.dart` 가 본다.
 import 'dart:convert';
 import 'dart:io';
 
@@ -189,12 +192,44 @@ const _titleTwinAllowed = {
       'en "Event details" 제목은 하루 시트의 일정 상세다 — 이 목록을 담은 일정 폼 시트 제목은 "New event" · "Edit event"',
   'lib/features/stocks/presentation/namu_stocks_view.dart|l.stocksTabHoldings':
       'en "Holdings" 머리말은 자산 상세 화면의 것이다 — 증권 화면에는 그 제목이 없다',
+  'lib/features/asset/presentation/asset_form_parts.dart|l.assetFormRulesGroup':
+      '"표시 설정" 제목은 설정 > 표시 설정 화면(appearanceTitle)이다 — 자산 추가 · 수정 폼의 체크 줄 위에는 제목이 없다',
   'lib/features/stocks/presentation/toss_stocks_view.dart|l.stocksTabHoldings':
       'en "Holdings" 머리말은 자산 상세 화면의 것이다 — 증권 화면에는 그 제목이 없다',
 };
 
+/// [open] 괄호 안 맨 바깥 층의 [index] 번째(0 부터) 인자 식 — 위치 인자(이름 없는 인자)만. 없거나 이름 인자면 null.
+String? _firstPositional(String src, int open, [int index = 0]) {
+  final end = _closeOf(src, open);
+  if (end < 0) return null;
+  final args = <String>[];
+  var k = open + 1;
+  var depth = 0;
+  var start = k;
+  while (k <= end) {
+    final ch = src[k];
+    if (k == end || (ch == ',' && depth == 0)) {
+      args.add(src.substring(start, k).replaceAll(RegExp(r'\s+'), ' ').trim());
+      start = k + 1;
+    } else if ('([{'.contains(ch)) {
+      depth++;
+    } else if (')]}'.contains(ch)) {
+      depth--;
+    }
+    k++;
+  }
+  if (index >= args.length) return null;
+  final expr = args[index];
+  if (expr.isEmpty || RegExp(r'^[a-zA-Z_]+\s*:').hasMatch(expr)) return null;
+  return expr;
+}
+
 /// 목록 이름(PList · TxKvList 의 semanticLabel)이 시트 · 화면 · 머리말 · 카드 머리 제목 글과 같은 자리 — "파일:줄 식 = 글".
-List<String> _listNamesEqualToTitles() {
+///
+/// [groups] 면 고르기 묶음(PListRadioGroup · PListCheckGroup)을 본다 — 이름이 필수라 빼지 못하므로, 제목과 같은 글이면
+/// `labelledByTitle:` 을 밝혔는지 본다(QA 앱 4b 5). 화면 안 단계 제목 · 구획 머리(`_sectionTitle(글)` · `_section(글, …)` · `_Section(title: 글)`) · 시트(`_sheet(context, 글, …)`)도
+/// 제목으로 센다.
+List<String> _listNamesEqualToTitles({bool groups = false}) {
   final arb = {
     for (final lang in ['ko', 'en'])
       lang:
@@ -213,9 +248,24 @@ List<String> _listNamesEqualToTitles() {
   final titleCall = RegExp(
     r'\b(PBottomSheetContent|PTopNavigation|PListHeader|BudgetHead|PCardHeader)\(',
   );
+  final sectionCall = RegExp(r'\b(_sectionTitle|_section)\(');
+  final namedSection = RegExp(r'\b_Section\(');
+  final sheetCall = RegExp(r'\b_sheet\(\s*context\s*,');
   for (final f in files) {
-    for (final m in titleCall.allMatches(f.src)) {
-      final expr = _topArg(f.src, m.end - 1, 'title');
+    final found = [
+      for (final m in titleCall.allMatches(f.src))
+        _topArg(f.src, m.end - 1, 'title'),
+      if (groups) ...[
+        for (final m in sectionCall.allMatches(f.src))
+          _firstPositional(f.src, m.end - 1),
+        for (final m in namedSection.allMatches(f.src))
+          _topArg(f.src, m.end - 1, 'title'),
+        // `_sheet(context, 제목, …)` — 시트 제목은 둘째 위치 인자
+        for (final m in sheetCall.allMatches(f.src))
+          _firstPositional(f.src, f.src.indexOf('(', m.start), 1),
+      ],
+    ];
+    for (final expr in found) {
       if (expr == null) continue;
       (titleExprs[f.path] ??= {}).add(expr);
       for (final k in _l10nKeys(expr)) {
@@ -227,11 +277,16 @@ List<String> _listNamesEqualToTitles() {
     }
   }
   final hits = <String>[];
-  final listCall = RegExp(r'\b(PList|TxKvList)\(');
+  final listCall = groups
+      ? RegExp(r'\b(PListRadioGroup|PListCheckGroup)(?:<[^>()]*>)?\(')
+      : RegExp(r'\b(PList|TxKvList)\(');
   for (final f in files) {
     for (final m in listCall.allMatches(f.src)) {
       final expr = _topArg(f.src, m.end - 1, 'semanticLabel');
       if (expr == null) continue;
+      // 묶음이 제목을 이름으로 밝혔다(`labelledByTitle: true` 또는 조건 식) — 노드에 이름을 달지 않는다
+      final titled = _topArg(f.src, m.end - 1, 'labelledByTitle');
+      if (groups && titled != null && titled != 'false') continue;
       if (_titleTwinAllowed.containsKey('${f.path}|$expr')) continue;
       final line = '\n'.allMatches(f.src.substring(0, m.start)).length + 1;
       if (titleExprs[f.path]?.contains(expr) ?? false) {
@@ -259,6 +314,24 @@ void main() {
       reason:
           '시트 · 화면 제목이 이름이다 — 아래 PList 의 semanticLabel 을 빼라:\n${hits.join('\n')}',
     );
+  });
+
+  test('고르기 묶음 — 제목과 같은 글이면 labelledByTitle 로 제목을 이름으로 밝힌다(QA 앱 4b 5)', () {
+    final hits = _listNamesEqualToTitles(groups: true);
+    expect(
+      hits,
+      isEmpty,
+      reason:
+          '같은 글의 제목이 이름이다 — 아래 묶음에 labelledByTitle: true 를 줘라(묶음 노드에 이름을 다시 달지 않는다):\n${hits.join('\n')}',
+    );
+  });
+
+  test('검사기 — 고르기 묶음의 첫 위치 인자 · 제네릭을 읽는다', () {
+    const src = "_section(l.a, PListRadioGroup<int>(semanticLabel: l.a))";
+    expect(_firstPositional(src, src.indexOf('(')), 'l.a');
+    expect(_firstPositional('f(key: 1)', 1), isNull);
+    const sheet = '_sheet(context, l.b, (ctx) => x(1, 2))';
+    expect(_firstPositional(sheet, sheet.indexOf('('), 1), 'l.b');
   });
 
   group('머리말 아래 목록에는 이름을 다시 달지 않는다(판정 나)', () {

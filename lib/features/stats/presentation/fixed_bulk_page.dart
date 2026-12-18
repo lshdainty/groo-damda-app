@@ -145,6 +145,8 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
     } else {
       body = PListCheckGroup(
         semanticLabel: l.statsFixedBulkTitle,
+        // 화면 제목과 같은 글 — 그 제목이 이름
+        labelledByTitle: true,
         children: [
           for (final g in groups)
             () {

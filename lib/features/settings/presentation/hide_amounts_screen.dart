@@ -231,6 +231,7 @@ class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen> {
                       else
                         _CheckGroup(
                           label: l.hideAmountsKindLabel,
+                          labelledByTitle: true,
                           cards: cardsOfPage(HidePage.kind),
                           draft: draft,
                           onToggle: (card) => _toggle(draft, card),
@@ -304,6 +305,7 @@ class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen> {
                           ),
                           _CheckGroup(
                             label: _pageLabel(l, page),
+                            labelledByTitle: true,
                             cards: cardsOfPage(page),
                             draft: draft,
                             onToggle: (card) => _toggle(draft, card),
@@ -361,9 +363,13 @@ class _CheckGroup extends StatelessWidget {
     required this.cards,
     required this.draft,
     required this.onToggle,
+    this.labelledByTitle = false,
   });
 
   final String label;
+
+  /// 바로 위에 같은 글의 머리말이 있다 — 그 머리말이 이름(묶음 노드에 다시 달지 않는다). 화면 탭 하나만 볼 때는 머리말이 없어 이름을 단다.
+  final bool labelledByTitle;
   final List<String> cards;
   final Set<String> draft;
   final ValueChanged<String> onToggle;
@@ -373,6 +379,7 @@ class _CheckGroup extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return PListCheckGroup(
       semanticLabel: label,
+      labelledByTitle: labelledByTitle,
       children: [
         for (final card in cards)
           PListCheckItem(

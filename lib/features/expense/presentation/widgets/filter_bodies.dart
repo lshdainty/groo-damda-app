@@ -92,6 +92,8 @@ class FilterMatchBody extends StatelessWidget {
         const SizedBox(height: PSpacing.x1),
         PListRadioGroup<MatchMode>(
           semanticLabel: l.expFilterMatch,
+          // 머리말(조건 이름)을 그리면 그 제목이 이름 — 없으면 바깥 제목과 따로라 묶음이 이름을 단다
+          labelledByTitle: withHeader,
           value: locked ? MatchMode.all : value,
           onChanged: locked ? null : onChanged,
           children: [
@@ -525,6 +527,7 @@ class _FilterAssetBodyState extends ConsumerState<FilterAssetBody> {
         const SizedBox(height: PSpacing.x1),
         PListCheckGroup(
           semanticLabel: l.expAccountCard,
+          labelledByTitle: widget.withHeader,
           children: [
             for (final a in assets)
               PListCheckItem(

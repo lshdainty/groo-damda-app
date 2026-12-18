@@ -77,6 +77,7 @@ class _CalendarFilterSheet extends ConsumerWidget {
           else
             PListCheckGroup(
               semanticLabel: l.calMyCalendars,
+              labelledByTitle: true,
               children: [
                 for (final cal in calendars)
                   if (cal.isDefault)
@@ -102,6 +103,7 @@ class _CalendarFilterSheet extends ConsumerWidget {
           PListHeader(title: l.calOtherSources),
           PListCheckGroup(
             semanticLabel: l.calOtherSources,
+            labelledByTitle: true,
             children: [
               PListCheckItem(
                 title: l.calHolidays,

@@ -487,6 +487,8 @@ class _ImportViewState extends ConsumerState<ImportView> {
                 l.importOptionsTitle,
                 PListCheckGroup(
                   semanticLabel: l.importOptionsTitle,
+                  // 바로 위 머리말([_section])과 같은 글 — 그 제목이 이름
+                  labelledByTitle: true,
                   children: [
                     PListCheckItem(
                       title: l.importOptDupSkip,

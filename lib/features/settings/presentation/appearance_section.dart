@@ -162,6 +162,8 @@ class AppearanceSection extends ConsumerWidget {
             l.appearanceTheme,
             (ctx) => PListRadioGroup<ThemeMode>(
               semanticLabel: l.appearanceTheme,
+              // 시트 제목과 같은 글 — 제목이 이름(한 번만 읽는다)
+              labelledByTitle: true,
               // 이미 고른 줄을 다시 눌러도 시트는 닫힌다(값은 그대로 · 저장 요청 없음)
               onReselect: () => PBottomSheet.of(ctx).close(),
               value: settings.themeMode,
@@ -210,6 +212,8 @@ class AppearanceSection extends ConsumerWidget {
             l.settingsLanguage,
             (ctx) => PListRadioGroup<String>(
               semanticLabel: l.settingsLanguage,
+              // 시트 제목과 같은 글 — 제목이 이름(한 번만 읽는다)
+              labelledByTitle: true,
               // 이미 고른 줄을 다시 눌러도 시트는 닫힌다(값은 그대로 · 저장 요청 없음)
               onReselect: () => PBottomSheet.of(ctx).close(),
               value: langChoice,
@@ -254,6 +258,8 @@ class AppearanceSection extends ConsumerWidget {
                   l.appearanceRegion,
                   (ctx) => PListRadioGroup<String>(
                     semanticLabel: l.appearanceRegion,
+                    // 시트 제목과 같은 글 — 제목이 이름(한 번만 읽는다)
+                    labelledByTitle: true,
                     // 이미 고른 줄을 다시 눌러도 시트는 닫힌다(값은 그대로 · 저장 요청 없음)
                     onReselect: () => PBottomSheet.of(ctx).close(),
                     value: prefs.timezone,
@@ -292,6 +298,8 @@ class AppearanceSection extends ConsumerWidget {
                   l.appearanceCurrency,
                   (ctx) => PListRadioGroup<String>(
                     semanticLabel: l.appearanceCurrency,
+                    // 시트 제목과 같은 글 — 제목이 이름(한 번만 읽는다)
+                    labelledByTitle: true,
                     // 이미 고른 줄을 다시 눌러도 시트는 닫힌다(값은 그대로 · 저장 요청 없음)
                     onReselect: () => PBottomSheet.of(ctx).close(),
                     value: prefs.defaultCurrency,
