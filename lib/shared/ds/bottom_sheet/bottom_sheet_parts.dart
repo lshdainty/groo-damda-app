@@ -804,6 +804,23 @@ class PBottomSheetContent extends StatelessWidget {
   /// 뒤로 가기 버튼의 이름("뒤로") — 앱이 지역화해 넘긴다. [onBack] 이 있으면 필요하다.
   final String? backLabel;
 
+  /// 제목의 가장 긴 낱말 폭(keepAll 낱말 · 실제 글자 배율) — 머리 동작을 제목 옆에 둘지 가르는 값([headerActionFitsInline]). 제목 글은
+  /// 칸 폭을 보고 줄을 고르는 [KeepAllFitText](LayoutBuilder — 고유 폭을 물을 수 없다)라 같은 글 · 모양으로 따로 잰다.
+  double _longestWord(BuildContext context, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: keepAll(title),
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout();
+    final width = painter.minIntrinsicWidth;
+    painter.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -833,14 +850,15 @@ class PBottomSheetContent extends StatelessWidget {
         : PSpacing.x4;
     // 제목은 시트의 이름이 읽는다 — 다시 읽지 않는다. 칸 폭을 보고 줄을 고른다 — 한 줄보다 긴 낱말은 새 줄 맨 앞에서
     // 시작해 칸 끝에서 끊긴다(groo-design #307 — AX5 en "Add tran / saction" 이 아니라 낱말 사이에서)
+    final titleStyle = PTypography.t8.copyWith(
+      color: c.fgNeutral,
+      fontWeight: FontWeight.w700,
+    );
     final titleText = ExcludeSemantics(
       child: KeepAllFitText(
         title,
         textKey: const ValueKey('p-bottom-sheet-title'),
-        style: PTypography.t8.copyWith(
-          color: c.fgNeutral,
-          fontWeight: FontWeight.w700,
-        ),
+        style: titleStyle,
       ),
     );
     final eyebrowText = eyebrow == null
@@ -906,6 +924,7 @@ class PBottomSheetContent extends StatelessWidget {
             padding: headerPadding,
             titleInset: onBack == null ? 0 : backInset,
             closeReserve: showCloseButton ? _closeReserve : 0,
+            titleLongestWord: _longestWord(context, titleStyle),
             // 보이는 단추 오른쪽 끝이 제목 줄(닫기 몫을 비운 폭) 끝에서 바깥으로 내어 거는 몫 — 닫기가 있으면 8(닫기 원 왼쪽 사이 4),
             // 없으면 동작이 밝힌 값([PHeaderActionBleed] — [완료] 14, ⋮ 0)
             bleed: showCloseButton
@@ -1468,6 +1487,7 @@ class _SheetHeaderLayout extends MultiChildRenderObjectWidget {
     required this.padding,
     required this.titleInset,
     required this.closeReserve,
+    required this.titleLongestWord,
     required this.bleed,
     required this.inlineTop,
     Widget? eyebrow,
@@ -1487,6 +1507,9 @@ class _SheetHeaderLayout extends MultiChildRenderObjectWidget {
   /// 제목 오른쪽에 늘 비우는 폭 — 닫기 자리(40) 또는 0.
   final double closeReserve;
 
+  /// 제목의 가장 긴 낱말 폭 — 동작 옆 제목 칸에 들지 않으면 동작을 내린다.
+  final double titleLongestWord;
+
   /// 보이는 단추 오른쪽 끝이 제목 줄(닫기 몫을 비운 폭) 오른쪽 끝에서 바깥으로 내어 거는 몫(끝 블리드).
   final double bleed;
 
@@ -1502,6 +1525,7 @@ class _SheetHeaderLayout extends MultiChildRenderObjectWidget {
         padding: padding,
         titleInset: titleInset,
         closeReserve: closeReserve,
+        titleLongestWord: titleLongestWord,
         bleed: bleed,
         inlineTop: inlineTop,
         hasEyebrow: hasEyebrow,
@@ -1517,6 +1541,7 @@ class _SheetHeaderLayout extends MultiChildRenderObjectWidget {
       ..padding = padding
       ..titleInset = titleInset
       ..closeReserve = closeReserve
+      ..titleLongestWord = titleLongestWord
       ..bleed = bleed
       ..inlineTop = inlineTop
       ..hasEyebrow = hasEyebrow
@@ -1534,6 +1559,7 @@ class _RenderSheetHeaderLayout extends RenderBox
     required EdgeInsets padding,
     required double titleInset,
     required double closeReserve,
+    required double titleLongestWord,
     required double bleed,
     required double inlineTop,
     required bool hasEyebrow,
@@ -1541,6 +1567,7 @@ class _RenderSheetHeaderLayout extends RenderBox
   }) : _padding = padding,
        _titleInset = titleInset,
        _closeReserve = closeReserve,
+       _titleLongestWord = titleLongestWord,
        _bleed = bleed,
        _inlineTop = inlineTop,
        _hasEyebrow = hasEyebrow,
@@ -1564,6 +1591,13 @@ class _RenderSheetHeaderLayout extends RenderBox
   set closeReserve(double v) {
     if (_closeReserve == v) return;
     _closeReserve = v;
+    markNeedsLayout();
+  }
+
+  double _titleLongestWord;
+  set titleLongestWord(double v) {
+    if (_titleLongestWord == v) return;
+    _titleLongestWord = v;
     markNeedsLayout();
   }
 
@@ -1669,7 +1703,7 @@ class _RenderSheetHeaderLayout extends RenderBox
     final inline = headerActionFitsInline(
       width: row,
       actionExtent: extent,
-      titleLongestWord: _title.getMinIntrinsicWidth(double.infinity),
+      titleLongestWord: _titleLongestWord,
     );
 
     final titleWidth = math.max(0.0, inline ? row - extent : row);
