@@ -96,6 +96,8 @@ Future<List<int>?> showCalendarMultiChoiceSheet(
           scrollFog: true,
           body: PListCheckGroup(
             semanticLabel: title,
+            // 시트 제목과 같은 글 — 제목이 이름(한 번만 읽는다)
+            labelledByTitle: true,
             children: [
               for (final it in items)
                 PListCheckItem(

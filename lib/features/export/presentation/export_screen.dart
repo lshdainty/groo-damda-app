@@ -622,6 +622,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   Widget _typesBody(AppLocalizations l) {
     final group = PListCheckGroup(
       semanticLabel: l.exportTypesTitle(_selected.length),
+      // 바로 위 머리말([_section])과 같은 글 — 그 제목이 이름
+      labelledByTitle: true,
       children: [
         PListCheckItem(
           title: l.exportSelectAll,

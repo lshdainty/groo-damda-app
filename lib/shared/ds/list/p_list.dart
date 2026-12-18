@@ -29,7 +29,9 @@ export 'package:groo_damda_app/shared/ds/list/list_row.dart'
 ///   [PListSwitchItem] · [PListCheckItem] · [PListRadioItem]  컨트롤 줄 — 줄 전체가 라벨이라 줄 어디를 눌러도 끼운
 ///     스위치 · 체크 · 라디오가 바뀐다. 따로 누르는 버튼을 같이 넣지 않는다(뒤 붙이개를 받지 않는다).
 /// 묶음 — [PList](줄을 세로로 잇는다) · [PListRadioGroup](하나 고르기) · [PListCheckGroup](여럿 고르기). 고르기 묶음은 이름이
-/// 필수다. [PList] 의 이름은 머리말이 없을 때만 준다(아래 읽기). 한 묶음에서 라디오와 체크를 섞지 않고, 하나 고르기는 두 줄
+/// 필수다. [PList] 의 이름은 머리말이 없을 때만 준다(아래 읽기). 고르기 묶음 바로 위에 같은 글의 제목(머리말 · 시트 · 화면 ·
+/// 단계 제목)이 있으면 `labelledByTitle: true` 로 그 제목이 이름임을 밝힌다 — 묶음 노드에 이름을 다시 달지 않는다(웹
+/// `aria-labelledby` 와 같은 결과, groo-design #303). 한 묶음에서 라디오와 체크를 섞지 않고, 하나 고르기는 두 줄
 /// 이상으로 둔다(부르는 쪽 규칙).
 /// 그 밖 — [PListHeader](목록 제목, p_list_header.dart) · [PListDivider](줄 사이 선) · [PListTile](앞 타일) ·
 /// [PListSuffix](뒤 붙이개를 여럿 이을 때) · [PListAction](줄 안의 작은 버튼을 감싼다).
@@ -45,7 +47,8 @@ export 'package:groo_damda_app/shared/ds/list/list_row.dart'
 /// 하나이고 제목 + 설명이 이름이다. 목록의 이름은 웹 스펙과 같은 짜임이다 — 보이는 목록 제목이 있으면 그 제목([PListHeader]
 /// 머리말)이 이름이고, 없으면 [PList.semanticLabel] 이다. 머리말이 있는 목록에는 [PList.semanticLabel] 을 주지 않는다 — 앱에는
 /// 웹 `aria-labelledby`(목록에 들어갈 때 이름을 한 번 알린다)가 없고, 이름을 단 묶음 노드는 iOS · 안드 모두 따로 멈추는 자리가
-/// 되어 바로 위 머리말과 같은 글을 한 번 더 읽는다(QA 앱 238, `test/features/a11y/read_once_test.dart` 가 지킨다).
+/// 되어 바로 위 머리말과 같은 글을 한 번 더 읽는다(QA 앱 238, `test/features/a11y/read_once_test.dart` 가 지킨다). 고르기 묶음도
+/// 같다(QA 앱 4b 5 — 언어 시트 "언어" · 금액 가리기 "Transaction type").
 class PList extends StatelessWidget {
   const PList({
     super.key,
@@ -479,22 +482,29 @@ class PListCheckItem extends PListItemBase {
   }
 }
 
-/// 여럿 고르기 묶음 — 체크 줄을 담는다. 묶음의 이름([semanticLabel])이 필수다(보조 기술이 묶음을 무엇으로 읽는지).
+/// 여럿 고르기 묶음 — 체크 줄을 담는다. 묶음의 이름([semanticLabel])이 필수다(보조 기술이 묶음을 무엇으로 읽는지). 바로 위에
+/// 같은 글의 제목이 보이면 [labelledByTitle] 을 켠다 — 그 제목이 이름이라 묶음 노드에 다시 달지 않는다.
 class PListCheckGroup extends StatelessWidget {
   const PListCheckGroup({
     super.key,
     required this.semanticLabel,
     required this.children,
+    this.labelledByTitle = false,
     this.itemRadius = PRounded.r2_5,
   }) : assert(semanticLabel != '', '묶음의 이름이 필수다');
 
+  /// 묶음의 이름. [labelledByTitle] 이면 바로 위 제목의 글과 같다(노드에는 달지 않는다).
   final String semanticLabel;
+
+  /// 바로 위에 같은 글의 제목(머리말 · 시트 · 화면 · 단계 제목)이 있어 그 제목이 묶음의 이름이다 — 웹 `aria-labelledby`. 앱에는
+  /// 잇는 수단이 없어 묶음 노드의 이름을 비운다(이름을 달면 제목 다음에 같은 글을 한 번 더 읽는다 — groo-design #303).
+  final bool labelledByTitle;
   final List<Widget> children;
   final double itemRadius;
 
   @override
   Widget build(BuildContext context) => _PListColumn(
-    semanticLabel: semanticLabel,
+    semanticLabel: labelledByTitle ? null : semanticLabel,
     itemRadius: itemRadius,
     children: children,
   );
@@ -505,6 +515,8 @@ class PListCheckGroup extends StatelessWidget {
 ///
 /// 키보드 — 묶음에 들어오면 고른 줄(없으면 첫 줄)로 간다. 화살표로 이전 · 다음 줄을 고르고(막힌 줄은 건너뛴다), Space 로
 /// 포커스된 줄을 고른다. Enter 는 고르지 않는다(폼 제출에 둔다). Flutter 의 RadioGroup 이 맡는다.
+///
+/// 바로 위에 같은 글의 제목이 보이면 [labelledByTitle] 을 켠다 — 그 제목이 이름이라 묶음 노드에 다시 달지 않는다.
 class PListRadioGroup<T> extends StatelessWidget {
   const PListRadioGroup({
     super.key,
@@ -512,11 +524,16 @@ class PListRadioGroup<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.children,
+    this.labelledByTitle = false,
     this.itemRadius = PRounded.r2_5,
     this.onReselect,
   }) : assert(semanticLabel != '', '묶음의 이름이 필수다');
 
+  /// 묶음의 이름. [labelledByTitle] 이면 바로 위 제목의 글과 같다(노드에는 달지 않는다).
   final String semanticLabel;
+
+  /// 바로 위에 같은 글의 제목(머리말 · 시트 · 화면 · 단계 제목)이 있어 그 제목이 묶음의 이름이다 — [PListCheckGroup.labelledByTitle].
+  final bool labelledByTitle;
 
   /// 고른 값 — 없으면 아무것도 고르지 않았다.
   final T? value;
@@ -545,7 +562,7 @@ class PListRadioGroup<T> extends StatelessWidget {
           onChanged(next);
         },
         child: _PListColumn(
-          semanticLabel: semanticLabel,
+          semanticLabel: labelledByTitle ? null : semanticLabel,
           itemRadius: itemRadius,
           mergeLabel: true,
           children: children,
