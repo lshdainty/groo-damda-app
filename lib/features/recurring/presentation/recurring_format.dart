@@ -3,7 +3,8 @@ import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/core/format/amount_color.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
-import 'package:groo_damda_app/core/format/date.dart' show monthDay, yearMonth;
+import 'package:groo_damda_app/core/format/date.dart'
+    show joinDateTime, monthDay, yearMonth;
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/features/recurring/domain/recurring_schedule.dart';
@@ -116,6 +117,13 @@ String recDateKeyText(String key, {DateTime? now}) {
 String recDateLong(DateTime d) => localeIsEn()
     ? DateFormat.yMMMd('en').format(d)
     : '${d.year}년 ${d.month}월 ${d.day}일';
+
+/// 상세 문장의 다음 회차 — "12월 5일 오전 9시"(en "Dec 5 at 9 AM" — 날짜 + 시각은 [joinDateTime]). 웹 `nextMoment` 와 한 벌.
+String recNextMoment(String? nextExecutionDate, String? executionTime) =>
+    joinDateTime(
+      recDateKeyText(nextExecutionDate ?? ''),
+      recClockText((executionTime ?? '09:00:00').substring(0, 5)),
+    );
 
 /// 'HH:mm(:ss)' → "오전 9시" · "오전 9:30"(en "9 AM" · "9:30 AM")
 String recClockText(String hhmm) {

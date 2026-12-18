@@ -4,7 +4,8 @@
 // ③ 시간 줄임은 "5 min · 2 hr" 꼴 — "{h} hr {m} min" · "({seconds} sec)". 한 글자 줄임 h · m · s 는 쓰지 않는다.
 // ④ en 시각 "10:07 PM" 의 시각과 AM/PM 사이는 U+00A0. 한국어 "오후 10:07" 은 그대로.
 // ⑥ en 시각은 12시간 — 24시간 꼴("18:05")이 en 문구 · 날짜+시각 포매터에 남지 않고, 매매 상세 거래 일시는 거래 상세 머리와 같은 꼴
-//   (QA web4b 매매 상세 "2026-12-05 18:05" — 웹 ⑥ 과 같은 가드).
+//   (QA web4b 매매 상세 "2026-12-05 18:05" — 웹 ⑥ 과 같은 가드). 날짜 + 시각은 International Design 날짜 표
+//   `E, MMM d 'at' h:mm a` — "Sat, Dec 5 at 6:05 PM". "at" 없이 붙은 꼴은 틀린다.
 // 웹 시험(groo-damda-front tests/en-units-time-copy.test.ts)도 같은 값을 지킨다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
 import 'dart:convert';
 import 'dart:io';
@@ -276,7 +277,7 @@ void main() {
     });
 
     test(
-      '매매 상세 거래 일시 — 거래 상세 머리와 같은 꼴(en "Sat, Dec 5 6:05 PM" · ko "12월 5일 (토) 오후 6:05")',
+      '매매 상세 거래 일시 — 거래 상세 머리와 같은 꼴(en "Sat, Dec 5 at 6:05 PM" · ko "12월 5일 (토) 오후 6:05")',
       () {
         final iso = '$y-12-05T18:05:00';
         for (final lang in ['en', 'ko']) {
@@ -289,9 +290,64 @@ void main() {
         }
         Intl.defaultLocale = 'en';
         final dow = DateFormat.E('en').format(DateTime(y, 12, 5));
-        expect(tradeDateTimeText(trade(iso)), '$dow, Dec 5 6:05${nb}PM');
+        expect(tradeDateTimeText(trade(iso)), '$dow, Dec 5 at 6:05${nb}PM');
+        final prev = DateFormat.E('en').format(DateTime(y - 1, 12, 5));
+        expect(
+          txDetailDateTimeLabel('${y - 1}-12-05T09:05:00'),
+          '$prev, Dec 5, ${y - 1} at 9:05${nb}AM',
+        );
+        Intl.defaultLocale = 'ko';
+        expect(
+          tradeDateTimeText(trade(iso)),
+          matches(RegExp(r'^12월 5일 \(.\) 오후 6:05$')),
+        );
       },
     );
+
+    test(
+      "en 날짜 + 시각은 '… at h:mm AM' — 'at' 없이 붙지 않고, U+00A0 은 시각과 AM/PM 사이만",
+      () {
+        Intl.defaultLocale = 'en';
+        final at = RegExp(r'^\S.* at \d{1,2}(:\d{2})?\u00a0(AM|PM)$');
+        final now = DateTime(y, 12, 18);
+        final utc = DateTime(
+          y,
+          12,
+          5,
+          18,
+          5,
+        ).toUtc().toIso8601String().replaceAll(RegExp(r'\.\d+Z$'), '');
+        final outs = {
+          'tradeDateTimeText': tradeDateTimeText(trade('$y-12-05T18:05:00')),
+          'txDetailDateTimeLabel':
+              txDetailDateTimeLabel('$y-12-05T18:05:00') ?? '',
+          'formatDayDowTime': formatDayDowTime(utc) ?? '',
+          'formatMemoStamp': formatMemoStamp(utc, now: now),
+          'recNextMoment': recNextMoment('$y-12-05', '09:00:00'),
+          'joinDateTime': joinDateTime('Dec 5', '6:05${nb}PM'),
+        };
+        for (final MapEntry(:key, :value) in outs.entries) {
+          expect(value, matches(at), reason: key);
+          // "at" 앞뒤는 보통 띄어쓰기 — 묶음 공백은 AM/PM 앞 하나뿐
+          expect(nb.allMatches(value).length, 1, reason: key);
+        }
+        // 검사기가 "at" 없는 꼴을 잡는다
+        expect('Sat, Dec 5 6:05${nb}PM', isNot(matches(at)));
+        Intl.defaultLocale = 'ko';
+        expect(joinDateTime('12월 5일 (토)', '오후 6:05'), '12월 5일 (토) 오후 6:05');
+      },
+    );
+
+    test('화면 코드가 날짜 글 뒤에 시각 포매터를 띄어 붙이지 않는다 — joinDateTime 으로 잇는다', () {
+      final timeFn = RegExp(
+        r"\$\{[^}]+\}\s\$\{\s*(timeOfDay12|recClockText|txTimeLabel|clock12Minutes)\(",
+      );
+      expect([
+        for (final (path, lines) in _sources())
+          for (var i = 0; i < lines.length; i++)
+            if (timeFn.hasMatch(lines[i])) '$path:${i + 1}',
+      ], isEmpty);
+    });
 
     test('en 날짜+시각 · 시각 포매터는 오후 6:05 를 12시간으로 낸다', () {
       Intl.defaultLocale = 'en';
