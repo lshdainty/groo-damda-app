@@ -2,10 +2,14 @@
 // iOS AX5 en 거래 금액 단계 — 제목 "Amount" 위에 "Done" 이 겹쳤다).
 //
 // - 제목은 동작 자리의 실제 폭만큼 오른쪽을 비운다(⋮ 36 · 글 단추는 글자를 따라 넓어진다). 닫기가 있으면 64 도 비운다.
-// - 동작이 제목 줄 폭의 절반을 넘으면 제목 아래 줄 오른쪽 끝으로 내려간다 — card.md · list.md 머리와 같은 셈(디자인시스템 판정
-//   2026-12-18). 평소 글자에서는 한 줄 그대로다.
+// - 둘 중 하나면 동작이 제목 아래 줄 오른쪽 끝으로 내려간다 — 동작이 제목 줄 폭의 절반을 넘거나, 제목의 가장 긴 낱말이 동작 옆
+//   제목 칸에 들지 않거나(카드 · 목록 머리와 같은 판정 `headerActionFitsInline`, 디자인시스템 판정 2026-12-18). 평소 글자에서는
+//   한 줄 그대로다.
 // - 닫기 원은 늘 제목 첫 줄 오른쪽에 보이고 동작 · 제목이 덮지 않는다.
-// 기기는 iPhone 17 Pro(402 × 874) · AX5 는 iOS 글자 배율 53 / 17.
+// 기기는 iPhone 17 Pro(402 × 874) · AX5 는 iOS 글자 배율 53 / 17. 낱말 폭이 판정에 들어가므로 앱 글꼴(Pretendard)을 싣는다.
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -95,7 +99,17 @@ Rect _action(WidgetTester t) => _rect(
   find.descendant(of: find.byKey(_actionKey), matching: find.byType(PButton)),
 );
 
+/// 제목 한 줄 높이 — t8 22 / 30 × 글자 배율.
+double _titleLine(TextScaler scaler) => scaler.scale(22) * 30 / 22;
+
 void main() {
+  setUpAll(() async {
+    final bytes = File('assets/fonts/PretendardVariable.ttf').readAsBytesSync();
+    await (FontLoader(
+      'Pretendard',
+    )..addFont(Future.value(ByteData.view(bytes.buffer)))).load();
+  });
+
   group('한 단계 시트 [Done] (← + 제목 + [Done], 닫기 없음)', () {
     for (final locale in const [Locale('en'), Locale('ko')]) {
       testWidgets(
@@ -119,6 +133,39 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      'AX5 en 402 — "Amount" 가 [Done] 옆 칸에 들지 않아 [Done] 이 아랫줄 오른쪽 끝, "Amount" 는 한 줄',
+      (tester) async {
+        await _open(
+          tester,
+          _app(locale: const Locale('en'), scaler: _ax5, content: _amountStep),
+        );
+        final title = _title(tester);
+        final done = _action(tester);
+        expect(title.height, closeTo(_titleLine(_ax5), 1), reason: '한 줄');
+        expect(
+          title.right,
+          closeTo(402 - 24, 0.01),
+          reason: '닫기 없음 — 한 줄 폭 전체',
+        );
+        expect(done.top, closeTo(title.bottom + 8, 0.01), reason: '제목 아래 8');
+        expect(done.right, closeTo(402 - 16, 0.01), reason: '화면 끝 16');
+      },
+    );
+
+    testWidgets('AX5 ko 402 — "금액" 은 한 줄 그대로, [완료] 도 옆에 남는다', (tester) async {
+      await _open(
+        tester,
+        _app(locale: const Locale('ko'), scaler: _ax5, content: _amountStep),
+      );
+      final title = _title(tester);
+      final done = _action(tester);
+      expect(title.height, closeTo(_titleLine(_ax5), 1), reason: '한 줄');
+      expect(done.top, lessThan(title.bottom), reason: '옆(같은 줄)');
+      expect(done.right, closeTo(402 - 16, 0.01));
+      expect(title.right, lessThanOrEqualTo(done.left));
+    });
 
     testWidgets('AX5 en 320 — [Done] 이 제목 줄의 절반을 넘으면 제목 아래 줄 오른쪽 끝으로 내려간다', (
       tester,
@@ -208,7 +255,7 @@ void main() {
   group('닫기가 있는 머리(⋮ + X)', () {
     PBottomSheetContent more(AppLocalizations l, {Widget? action}) =>
         PBottomSheetContent(
-          title: 'Category settings',
+          title: 'Edit food',
           closeLabel: l.actionClose,
           headerAction:
               action ??

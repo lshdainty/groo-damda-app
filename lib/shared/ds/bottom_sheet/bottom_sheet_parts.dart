@@ -22,6 +22,8 @@ import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart' show PFieldBox;
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart'
+    show headerActionFitsInline;
 import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -1145,9 +1147,9 @@ class _RenderHeaderActionSlot extends RenderShiftedBox {
 /// 머리 위 끝에서). 제목은 동작 자리의 **실제 폭**을 비운 남은 폭에서 줄을 바꾼다 — ⋮(36)든 글 단추([Done], 글자를 따라 넓어진다)든
 /// 겹치지 않는다.
 ///
-/// 내려감 — 동작이 제목 줄 폭의 절반을 넘으면(제목이 줄의 50% 를 지키지 못하면) 제목 아래 줄 오른쪽 끝으로 내려간다. 제목은 닫기
-/// 자리(64)만 비운 한 줄 폭을 쓰고, 머리는 사이 8 + 단추 한 줄(36)만큼 높아진다. 카드 머리 · 목록 머리([PHeaderRow])와 같은 판정이다
-/// (card.md · list.md "오른쪽 동작이 머리 폭의 절반을 넘으면") — 동작 자리 폭 + 사이 − 바깥으로 내민 몫이 줄 폭의 절반 이하면 한 줄.
+/// 내려감 — 동작이 제목 줄 폭의 절반을 넘거나(제목이 줄의 50% 를 지키지 못하면) 제목의 가장 긴 낱말이 동작 옆 제목 칸에 들지
+/// 않으면 제목 아래 줄 오른쪽 끝으로 내려간다. 제목은 닫기 자리(64)만 비운 한 줄 폭을 쓰고, 머리는 사이 8 + 단추 한 줄만큼
+/// 높아진다. 카드 머리 · 목록 머리([PHeaderRow])와 같은 판정 함수다([headerActionFitsInline]).
 /// 평소 글자에서는 한 줄이다. 닫기 원은 머리 Stack 이 제목 첫 줄에 따로 세운다(이 상자는 비우기만 한다).
 ///
 /// 동작 자리를 이 상자 안에 두는 까닭 — 누르는 자리(44)가 제목 줄 위 · 오른쪽 화면 여백으로 나가는데, 그 자리가 이 상자 안(머리 여백
@@ -1308,9 +1310,14 @@ class _RenderSheetHeaderLayout extends RenderBox
       _hasDescription ? _children[_hasEyebrow ? 2 : 1] : null;
   RenderBox get _action => lastChild!;
 
-  /// 한 줄에 두나 — 제목이 줄 폭의 50% 를 지키고도 동작 자리(+ 사이)가 든다.
+  /// 한 줄에 두나 — 제목이 줄 폭의 50% 를 지키고도 동작 자리(+ 사이)가 들고, 제목의 가장 긴 낱말이 동작 옆 제목 칸에 든다
+  /// (카드 · 목록 머리와 같은 판정 [headerActionFitsInline]).
   bool _fitsInline(double rowWidth, double actionWidth) =>
-      rowWidth - _inlineReserve(actionWidth) >= rowWidth * 0.5 - 0.01;
+      headerActionFitsInline(
+        width: rowWidth,
+        actionExtent: _inlineReserve(actionWidth),
+        titleLongestWord: _title.getMinIntrinsicWidth(double.infinity),
+      );
 
   /// 한 줄일 때 제목 오른쪽에 비우는 폭 — 동작 자리 오른쪽 끝 들임 + 자리 폭 + 사이(닫기 자리 64 보다 작지 않다).
   double _inlineReserve(double actionWidth) =>
