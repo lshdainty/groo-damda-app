@@ -7,6 +7,7 @@ import 'package:groo_damda_app/l10n/ds_l10n.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart_parts.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart_values.dart';
+import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 
 /// 열지도 줄 — 시간대 하나. [label] 은 이름("저녁" · 13 · 700), [sub] 는 시간("18~22시" · 11 · fg-neutral-subtle).
 class PHeatmapRow {
@@ -102,11 +103,16 @@ class PHeatmap extends StatefulWidget {
     this.textMinCellWidth = kHeatTextMinCellWidth,
     this.tooltipLabel,
     this.description,
+    this.loading = false,
   });
 
   /// 요약 이름 — "10월 요일 · 시간대별 지출, 가장 많은 때 토요일 저녁".
   final String label;
   final String? description;
+
+  /// 값을 기다리는 동안 — 시간대 라벨 · 요일 머리는 고정 글이라 그대로 그리고(라벨 열 폭이 처음부터 값이 온 뒤와 같다)
+  /// 칸만 [PSkeleton](모서리 4)으로 둔다. [values] 는 읽지 않고, 툴팁 · 그림 이름이 없다(기다림은 감싼 기다리는 영역이 알린다).
+  final bool loading;
   final List<PHeatmapRow> rows;
   final List<PHeatmapColumn> columns;
 
@@ -279,9 +285,7 @@ class _PHeatmapState extends State<PHeatmap> {
     final cols = widget.columns.length;
     final hasSub = widget.rows.any((r) => r.sub != null);
 
-    return PChartFrame(
-      label: widget.label,
-      description: widget.description,
+    return _frame(
       child: LayoutBuilder(
         builder: (context, constraints) {
           // 라벨 열 — 이름 · 시간을 한 줄로 다 담는 폭(최소 56). 줄을 바꾸거나 말줄임하지 않는다
@@ -298,6 +302,7 @@ class _PHeatmapState extends State<PHeatmap> {
           // 칸 폭이 기준(112) 이상이어도 글이 칸보다 넓으면 글을 뺀다 — 세기 색만(03E-026b). 좁다고 돈을 줄이거나 글자를
           // 줄여 맞추지 않는다
           final showText =
+              !widget.loading &&
               cell >= widget.textMinCellWidth &&
               _widestValue(context, fmt, max) <= cell - kHeatCellTextPadding;
           // 줄 높이 — 칸(정사각형)과 시간대 라벨(13 / 18 + 11 / 15) 중 큰 쪽. 글자 크기 설정을 따르지 않으므로 글 줄 높이 그대로다
@@ -394,23 +399,34 @@ class _PHeatmapState extends State<PHeatmap> {
                             ),
                             const SizedBox(width: kHeatGap),
                             for (var col = 0; col < cols; col++) ...[
-                              _Cell(
-                                key: ValueKey('chart-heatmap-cell-$r-$col'),
-                                size: cell,
-                                step: heatStep(_value(r, col), max),
-                                text: showText
-                                    ? (heatStep(_value(r, col), max) < 0
-                                          ? '—'
-                                          : fmt(_value(r, col)!))
-                                    : null,
-                                colors: c,
-                                textColors: texts,
-                                onTap: () => _open(
-                                  r,
-                                  col,
-                                  Offset(cellLeft(col) + cell / 2, cellTop(r)),
+                              if (widget.loading)
+                                PSkeleton(
+                                  key: ValueKey('chart-heatmap-cell-$r-$col'),
+                                  width: cell,
+                                  height: cell,
+                                  radius: PSkeletonRadius.r4,
+                                )
+                              else
+                                _Cell(
+                                  key: ValueKey('chart-heatmap-cell-$r-$col'),
+                                  size: cell,
+                                  step: heatStep(_value(r, col), max),
+                                  text: showText
+                                      ? (heatStep(_value(r, col), max) < 0
+                                            ? '—'
+                                            : fmt(_value(r, col)!))
+                                      : null,
+                                  colors: c,
+                                  textColors: texts,
+                                  onTap: () => _open(
+                                    r,
+                                    col,
+                                    Offset(
+                                      cellLeft(col) + cell / 2,
+                                      cellTop(r),
+                                    ),
+                                  ),
                                 ),
-                              ),
                               if (col < cols - 1)
                                 const SizedBox(width: kHeatGap),
                             ],
@@ -426,6 +442,17 @@ class _PHeatmapState extends State<PHeatmap> {
       ),
     );
   }
+
+  /// 그림 틀 — 값을 기다리는 동안은 그림 이름 없이 보조 기술에 숨긴다.
+  Widget _frame({required Widget child}) => widget.loading
+      ? ExcludeSemantics(
+          child: SizedBox(width: double.infinity, child: child),
+        )
+      : PChartFrame(
+          label: widget.label,
+          description: widget.description,
+          child: child,
+        );
 
   Widget _tip(
     PColors c,

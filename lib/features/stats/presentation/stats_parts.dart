@@ -678,15 +678,39 @@ class StatsHeatmapSection extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final c = context.colors;
     final head = BudgetHead(title: l.statsPatternTitle);
+    final days = weekdayLabels(mondayFirst: true);
+    // 칸 위 요일 머리 — 영어 두 글자 · 칸에 들지 않으면 한 글자(international-design.mdx "날짜"). 툴팁 · 표는 [days] 그대로
+    final heads = weekdayRowLabels(mondayFirst: true);
+    final narrowHeads = weekdayRowNarrowLabels(mondayFirst: true);
+    final rowDefs = [
+      for (var r = 0; r < heatRowHours.length; r++)
+        PHeatmapRow(key: 'row$r', label: heatRowLabel(l, r), sub: heatSub(r)),
+    ];
+    final colDefs = [
+      for (var i = 0; i < days.length; i++)
+        PHeatmapColumn(
+          key: 'col$i',
+          label: days[i],
+          head: heads[i],
+          narrowHead: narrowHeads[i],
+        ),
+    ];
     final data = cells;
     if (data == null) {
+      // 시간대 라벨 · 요일 머리는 서버 값이 아닌 고정 글 — 기다리는 동안에도 그대로 그리고 칸만 스켈레톤(라벨 열 폭이 값이 온 뒤와 같다)
       return statsSection(
         header: head,
         children: [
           BudgetDesc(l.statsPatternDesc),
           const SizedBox(height: PSpacing.x3),
           loadingRegionWithText(
-            const StatsChartSkeleton(height: 6 * 34 + 6 * 6 + 18),
+            PHeatmap(
+              label: l.statsPatternTitle,
+              rows: rowDefs,
+              columns: colDefs,
+              values: const [],
+              loading: true,
+            ),
           ),
         ],
       );
@@ -702,19 +726,11 @@ class StatsHeatmapSection extends StatelessWidget {
         children: [BudgetEmptyLine(l.statsTooFewTx(period.nowInSentence(l)))],
       );
     }
-    final days = weekdayLabels(mondayFirst: true);
-    // 칸 위 요일 머리 — 영어 두 글자 · 칸에 들지 않으면 한 글자(international-design.mdx "날짜"). 툴팁 · 표는 [days] 그대로
-    final heads = weekdayRowLabels(mondayFirst: true);
-    final narrowHeads = weekdayRowNarrowLabels(mondayFirst: true);
     final totalText = statsWon(total, masked);
     final name = l.statsChartHeatName(
       period.label(en: localeIsEnOf(context)),
       totalText,
     );
-    final rowDefs = [
-      for (var r = 0; r < heatRowHours.length; r++)
-        PHeatmapRow(key: 'row$r', label: heatRowLabel(l, r), sub: heatSub(r)),
-    ];
     return statsSection(
       header: head,
       children: [
@@ -723,15 +739,7 @@ class StatsHeatmapSection extends StatelessWidget {
         PHeatmap(
           label: name,
           rows: rowDefs,
-          columns: [
-            for (var i = 0; i < days.length; i++)
-              PHeatmapColumn(
-                key: 'col$i',
-                label: days[i],
-                head: heads[i],
-                narrowHead: narrowHeads[i],
-              ),
-          ],
+          columns: colDefs,
           values: [
             for (final row in matrix)
               [for (final v in row) v > 0 ? v.toDouble() : null],
