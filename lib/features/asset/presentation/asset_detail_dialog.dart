@@ -881,14 +881,14 @@ String tradeKindLabel(AppLocalizations l, AssetTrade tr) =>
 
 String tradeDateOnly(AssetTrade tr) => (tr.tradeDate ?? '').split('T').first;
 
-/// 거래 시각 — 날짜 규칙 + 오전 · 오후 12시간(DESIGN.desk.md 날짜): ko "10월 19일 (월) 오전 9:30" · en "Mon, Oct 19 9:30 AM".
-/// 거래 상세 머리(`txDetailDateTimeLabel`)와 같은 꼴이다 — 웹 매매 상세(`tradeDateLabel`)도 en 은 이 꼴(QA web4b). 매매 시각은 폼에서
+/// 거래 시각 — 날짜 규칙 + 오전 · 오후 12시간(DESIGN.desk.md 날짜): ko "10월 19일 (월) 오전 9:30" · en "Mon, Oct 19 at 9:30 AM"
+/// (International Design 날짜 표 `E, MMM d 'at' h:mm a`). 거래 상세 머리(`txDetailDateTimeLabel`) · 웹 매매 상세(`tradeDateLabel`)와 같은 꼴. 매매 시각은 폼에서
 /// 고른 값이라 00:00 도 그대로 보인다. 거래 일시는 시간대 없는 벽시계 값(ISO-LOCAL-DATETIME)이라 그대로 읽는다. 못 읽으면 서버 값을 그대로 둔다.
 String tradeDateTimeText(AssetTrade tr) {
   final raw = tr.tradeDate ?? '';
   final dt = raw.length >= 16 ? DateTime.tryParse(raw) : null;
   if (dt == null) return raw;
-  return '${monthDayDow(dt)} ${timeOfDay12(dt)}';
+  return joinDateTime(monthDayDow(dt), timeOfDay12(dt));
 }
 
 /// 거래 기록 줄의 날짜 — 날짜 규칙(올해는 "10월 10일", 다른 해는 "2025년 10월 10일", en "Oct 10"). 못 읽으면 서버 값 그대로.

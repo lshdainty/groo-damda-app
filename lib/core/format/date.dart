@@ -301,6 +301,12 @@ String? localDateKey(String? iso) {
   return '$yyyy-$mm-$dd';
 }
 
+/// 날짜 글 + 시각 글을 한 값으로 — International Design 날짜 표 "요일 · 시각"(`E, MMM d 'at' h:mm a`)의 이음.
+/// en 은 "Sat, Dec 5 at 6:05 PM" — "at" 앞뒤는 보통 띄어쓰기(U+00A0 은 시각과 AM/PM 사이만, 시각 글이 이미 묶어 온다).
+/// ko 는 띄어 붙인다 "12월 5일 (토) 오후 6:05". 웹 `joinDateTime` 과 한 벌.
+String joinDateTime(String date, String time) =>
+    localeIsEn() ? '$date at $time' : '$date $time';
+
 /// 요일 · 시각(DESIGN.desk.md:3605) — ko "11월 7일 (토) 오전 9:05", en "Sat, Nov 7 at 9:05 AM". 다른 해면 연도가 붙는다
 /// ("2025년 11월 7일 (금) 오전 9:05" · "Fri, Nov 7, 2025 at 9:05 AM").
 ///
@@ -308,13 +314,10 @@ String? localDateKey(String? iso) {
 String? formatDayDowTime(String? iso) {
   final dt = parseServerUtc(iso);
   if (dt == null) return null;
-  final day = monthDayDow(dt);
-  return localeIsEn()
-      ? '$day at ${timeOfDay12(dt)}'
-      : '$day ${timeOfDay12(dt)}';
+  return joinDateTime(monthDayDow(dt), timeOfDay12(dt));
 }
 
-/// 메모 수정 시각(I-15 9) — 올해는 줄임 날짜 + 시각 "10월 22일 오후 5:10", 다른 해는 표준 날짜 "2025년 12월 3일"(웹 `formatMemoStamp` 와 한 벌).
+/// 메모 수정 시각(I-15 9) — 올해는 줄임 날짜 + 시각 "10월 22일 오후 5:10"(en "Oct 22 at 5:10 PM" — [joinDateTime]), 다른 해는 표준 날짜 "2025년 12월 3일"(웹 `formatMemoStamp` 와 한 벌).
 ///
 /// 서버 `[UTC]` 시각을 파싱해 로컬로 옮긴 뒤 찍는다 — 문자열을 자르면 UTC 벽시계가 그대로 나와 KST(+9)에서 9시간 · 자정 근처엔 하루가 어긋난다.
 /// 못 읽는 값은 빈 문자열이다(틀린 시각을 그리지 않는다 — 메타 줄이 빈 조각을 빼므로 끝에 " ·" 만 남지 않는다). [now] 는 시험용(올해를 고정한다).
@@ -322,5 +325,5 @@ String formatMemoStamp(String? iso, {DateTime? now}) {
   final dt = parseServerUtc(iso);
   if (dt == null) return '';
   if (dt.year != (now ?? DateTime.now()).year) return fullDate(dt);
-  return '${monthDay(dt)} ${timeOfDay12(dt)}';
+  return joinDateTime(monthDay(dt), timeOfDay12(dt));
 }

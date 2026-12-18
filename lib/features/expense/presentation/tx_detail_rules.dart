@@ -7,7 +7,8 @@ import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
-/// 상세 머리의 날짜 · 시각 — "10월 28일 (수) 오후 12:00". 다른 해면 연도가 붙고(`monthDayDow`), 시각이 00:00 이면 날짜만 쓴다
+/// 상세 머리의 날짜 · 시각 — "10월 28일 (수) 오후 12:00" · en "Wed, Oct 28 at 12:00 PM"(International Design 날짜 표
+/// `E, MMM d 'at' h:mm a`, [joinDateTime]). 다른 해면 연도가 붙고(`monthDayDow`), 시각이 00:00 이면 날짜만 쓴다
 /// (시각 없는 거래가 흔하다). 읽을 수 없으면 null — 줄을 그리지 않는다.
 String? txDetailDateTimeLabel(String? iso) {
   if (iso == null || iso.length < 10) return null;
@@ -18,7 +19,10 @@ String? txDetailDateTimeLabel(String? iso) {
   final h = int.tryParse(time.substring(0, 2));
   final m = int.tryParse(time.substring(3, 5));
   if (h == null || m == null) return monthDayDow(day);
-  return '${monthDayDow(day)} ${timeOfDay12(DateTime(day.year, day.month, day.day, h, m))}';
+  return joinDateTime(
+    monthDayDow(day),
+    timeOfDay12(DateTime(day.year, day.month, day.day, h, m)),
+  );
 }
 
 /// 카테고리 줄의 값 — 하위 거래면 "{상위} · {하위}". 목록에서 못 찾으면(지운 카테고리) 거래가 든 이름을 쓴다.

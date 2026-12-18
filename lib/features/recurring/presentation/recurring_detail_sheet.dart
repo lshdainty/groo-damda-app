@@ -283,8 +283,7 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
               recDateLong(parseDayKey(it.endDate) ?? recurringNow()),
             )
           : l.recEndSentenceNone;
-      final next =
-          '${recDateKeyText(it.nextExecutionDate ?? '')} ${recClockText((it.executionTime ?? '09:00:00').substring(0, 5))}';
+      final next = recNextMoment(it.nextExecutionDate, it.executionTime);
       spans = [
         TextSpan(
           text: keepAll(l.recSentenceLead(recCycleOf(l, it), end)),
