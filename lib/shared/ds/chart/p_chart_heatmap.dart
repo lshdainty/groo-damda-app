@@ -183,6 +183,11 @@ class _PHeatmapState extends State<PHeatmap> {
   @override
   void didUpdateWidget(PHeatmap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // 값이 온 뒤 → 다시 기다림(재조회)이면 떠 있던 툴팁을 닫는다 — 기다리는 칸에는 누름 · 툴팁이 없다(바로 build 가 뒤따른다)
+    if (widget.loading && _active != null) {
+      _removeEntry();
+      _active = null;
+    }
     // 값이 바뀌면 떠 있는 툴팁도 다시 만든다(빌드 중에는 건드릴 수 없다)
     if (_entry != null) {
       WidgetsBinding.instance.addPostFrameCallback(
