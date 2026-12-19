@@ -13,6 +13,8 @@ import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart' show PFieldBox;
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/input/text_control.dart'
+    show PTextFrameBox;
 import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -95,19 +97,29 @@ const double kBottomSheetBackGap = 4;
 class PBottomSheetBodyScrollController extends ScrollController {
   PBottomSheetBodyScrollController({super.debugLabel});
 
+  // 시트 짜임이 바뀌어 본문 스크롤 상자가 새로 붙을 때 이어받을 위치([_SheetKeyboardLayout]) — 머리가 스크롤 안팎을 오가도 본문
+  // 내용은 화면의 같은 자리에 남는다(머리 자리 · 본문 위 안쪽 여백이 두 짜임에서 같다). 한 번 쓰면 지운다
+  double? _carryOffset;
+
   @override
   ScrollPosition createScrollPosition(
     ScrollPhysics physics,
     ScrollContext context,
     ScrollPosition? oldPosition,
-  ) => _SheetBodyScrollPosition(
-    physics: physics,
-    context: context,
-    initialPixels: initialScrollOffset,
-    keepScrollOffset: keepScrollOffset,
-    oldPosition: oldPosition,
-    debugLabel: debugLabel,
-  );
+  ) {
+    final position = _SheetBodyScrollPosition(
+      physics: physics,
+      context: context,
+      initialPixels: initialScrollOffset,
+      keepScrollOffset: keepScrollOffset,
+      oldPosition: oldPosition,
+      debugLabel: debugLabel,
+    );
+    final carry = _carryOffset;
+    _carryOffset = null;
+    if (carry != null) position.correctPixels(carry);
+    return position;
+  }
 }
 
 /// 시트 본문의 스크롤 여유(bottom-sheet.yaml body.scrollPadding) — 끝 흐림 없는 본문은 위 4 · 아래 4, 끝 흐림 본문은 위 20 · 아래 80
@@ -940,38 +952,67 @@ class PBottomSheetContent extends StatelessWidget {
     // 본문은 위 4 · 아래 4 — 위는 본문 위 안쪽 4(맨 위에서 첫 줄 고리가 드는 자리)와 같은 값이라 내려간 칸에서 초점이 돌아와도
     // 고리가 든다. 아래는 바닥이 있든 없든 4 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다
     final fog = scrollFogMetrics(PScrollFogUse.overlayBody);
-    final Widget scroll = PBottomSheetBodyScrollPadding(
-      top: scrollFog ? fog.fogStart : PSpacing.x1,
-      bottom: scrollFog ? fog.fogEnd : PSpacing.x1,
-      child: scrollFog
-          ? PScrollFog(
-              use: PScrollFogUse.overlayBody,
-              controller: controller?.bodyController,
-              child: padded,
-            )
-          : _PlainBodyScroll(
-              controller: controller?.bodyController,
-              padding: EdgeInsets.only(
-                top: bodyInsetTop,
-                bottom: bodyInsetBottom,
-              ),
-              // 고정 높이 시트(검색 시트)는 본문이 남는 높이를 그대로 받는다 — 검색칸이 위에 붙고 결과만 스크롤한다
-              fill: PBottomSheetScope.fixedHeightOf(context),
-              child: padded,
-            ),
-    );
+    final fills = PBottomSheetScope.fixedHeightOf(context);
     // 초점 차례는 보이는 차례 머리 → 본문 → 바닥이고 거꾸로도 같다(WCAG 2.4.3 — 웹은 DOM 차례). 셋을 각각 초점 묶음으로 두고
     // 바깥이 그 차례를 못 박는다(아래 [_SheetPart]). 읽는 차례(화면 위치)로 한 줄에 세우면 키보드로 칸이 작아져 본문 아래쪽
     // 칸이 바닥 단추 아래로 밀려났을 때 바닥 단추가 그 칸들보다 앞에 섰다(목표 금액에서 Tab → 저축액 · 목표일 · 아이콘 ·
     // 색을 건너뛰고 [추가]). 본문 안은 칸끼리 같이 움직이므로 읽는 차례가 보이는 차례 그대로다
-    final bodyBox = FocusTraversalGroup(
+    Widget bodyBoxOf(Widget content) => FocusTraversalGroup(
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(
           context,
         ).copyWith(physics: const ClampingScrollPhysics(), scrollbars: false),
-        child: scroll,
+        child: PBottomSheetBodyScrollPadding(
+          top: scrollFog ? fog.fogStart : PSpacing.x1,
+          bottom: scrollFog ? fog.fogEnd : PSpacing.x1,
+          child: scrollFog
+              ? PScrollFog(
+                  use: PScrollFogUse.overlayBody,
+                  controller: controller?.bodyController,
+                  child: content,
+                )
+              : _PlainBodyScroll(
+                  controller: controller?.bodyController,
+                  padding: EdgeInsets.only(
+                    top: bodyInsetTop,
+                    bottom: bodyInsetBottom,
+                  ),
+                  // 고정 높이 시트(검색 시트)는 본문이 남는 높이를 그대로 받는다 — 검색칸이 위에 붙고 결과만 스크롤한다
+                  fill: fills,
+                  child: content,
+                ),
+        ),
       ),
     );
+
+    final Widget? footerBox = !hasFooter
+        ? null
+        : Padding(
+            key: const ValueKey('p-bottom-sheet-footer'),
+            // 위 — 끝 흐림 없는 본문이면 8(본문 아래 안쪽 4 와 합쳐 12), 끝 흐림 본문이면 12
+            padding: EdgeInsets.fromLTRB(
+              PSpacing.globalGutter,
+              scrollFog ? PSpacing.x3 : PSpacing.x2,
+              PSpacing.globalGutter,
+              PSpacing.x4,
+            ),
+            // 둘이면 짝 버튼 — 라벨이 반 폭을 넘으면 세로로 쌓는다(주 버튼이 위, 03A-013)
+            // 바닥 버튼은 스낵바가 피할 자리다(snackbar.md — 바닥 버튼 위 8). 여백이 아니라 버튼 줄을 감싸 띠가 [삭제] ·
+            // [수정] 을 덮지 않고 버튼 윗변 위 8 에 선다
+            child: PSnackbarAvoidOverlap(
+              child: footerRow != null
+                  ? footerRow!
+                  : footer.length == 2
+                  ? PResponsivePair(
+                      secondary: footer.first,
+                      primary: footer.last,
+                    )
+                  : Row(
+                      spacing: PSpacing.x2,
+                      children: [for (final b in footer) Expanded(child: b)],
+                    ),
+            ),
+          );
 
     return Semantics(
       container: true,
@@ -980,64 +1021,311 @@ class PBottomSheetContent extends StatelessWidget {
       explicitChildNodes: true,
       role: SemanticsRole.dialog,
       label: title,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // 높이를 고정한 시트(검색 시트 · 스냅 높이)는 본문이 남는 자리를 채운다
-          final fills =
-              constraints.hasBoundedHeight &&
-              constraints.minHeight >= constraints.maxHeight;
-          return FocusTraversalGroup(
-            policy: OrderedTraversalPolicy(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 머리 안은 트리 차례 ← → 동작 → 닫기(bottom-sheet.yaml focusOrder)
-                _SheetPart(
-                  order: 0,
-                  policy: WidgetOrderTraversalPolicy(),
-                  child: headerBox,
-                ),
-                Flexible(
-                  fit: fills ? FlexFit.tight : FlexFit.loose,
-                  child: _SheetPart(order: 1, child: bodyBox),
-                ),
-                if (hasFooter)
-                  _SheetPart(
-                    order: 2,
-                    child: Padding(
-                      key: const ValueKey('p-bottom-sheet-footer'),
-                      // 위 — 끝 흐림 없는 본문이면 8(본문 아래 안쪽 4 와 합쳐 12), 끝 흐림 본문이면 12
-                      padding: EdgeInsets.fromLTRB(
-                        PSpacing.globalGutter,
-                        scrollFog ? PSpacing.x3 : PSpacing.x2,
-                        PSpacing.globalGutter,
-                        PSpacing.x4,
-                      ),
-                      // 둘이면 짝 버튼 — 라벨이 반 폭을 넘으면 세로로 쌓는다(주 버튼이 위, 03A-013)
-                      // 바닥 버튼은 스낵바가 피할 자리다(snackbar.md — 바닥 버튼 위 8). 여백이 아니라 버튼 줄을 감싸 띠가 [삭제] ·
-                      // [수정] 을 덮지 않고 버튼 윗변 위 8 에 선다
-                      child: PSnackbarAvoidOverlap(
-                        child: footerRow != null
-                            ? footerRow!
-                            : footer.length == 2
-                            ? PResponsivePair(
-                                secondary: footer.first,
-                                primary: footer.last,
-                              )
-                            : Row(
-                                spacing: PSpacing.x2,
-                                children: [
-                                  for (final b in footer) Expanded(child: b),
-                                ],
-                              ),
-                      ),
-                    ),
-                  ),
-              ],
+      child: _SheetKeyboardLayout(
+        header: headerBox,
+        body: padded,
+        bodyBox: bodyBoxOf,
+        footer: footerBox,
+        scrollFog: scrollFog,
+        fills: fills,
+        bodyInsetTop: bodyInsetTop,
+        bodyInsetBottom: bodyInsetBottom,
+        controller: controller?.bodyController,
+      ),
+    );
+  }
+}
+
+/// 시트의 짜임 — 보통은 머리 · 본문(스크롤) · 바닥을 세로로 쌓는다(머리 · 바닥 고정). 화면 키보드에 본문 자리가 초점 칸보다
+/// 작아지면 머리가 본문과 함께 스크롤되고 바닥은 키보드 위에 그대로 선다(bottom-sheet.md 키보드 규정).
+///
+/// 셋이 모두 맞을 때만 머리를 스크롤 안으로 넣는다 — ① 화면 키보드가 떠 있다 ② 초점이 본문 안 글 입력 칸이다 ③ 보통 짜임에서
+/// 본문의 보이는 자리(시트 높이 − 머리 − 바닥 − 스크롤 여유, 끝 흐림 본문 위 20 + 아래 80 · 흐림 없는 본문 위 4 + 아래 4)가 초점
+/// 칸(Field 한 벌, Field 밖이면 입력칸 상자) 높이보다 작다. 큰 글자(AX5)에서 머리가 시트 절반을 넘게 차지해 본문이 칸 한 벌도
+/// 못 담을 때다 — 보통 글자에서는 걸리지 않아 지금 짜임 그대로다. 셋 중 하나라도 풀리면(키보드가 내려가거나 자리가 넉넉해지면)
+/// 보통 짜임으로 돌아온다. 셈은 짜임과 상관없는 값(시트 높이 · 머리 · 바닥 · 칸 높이)이라 두 짜임을 오가며 떨지 않는다.
+///
+/// 머리 · 본문 · 바닥은 짜임이 바뀌어도 [GlobalKey] 로 옮겨 붙어 입력값 · 초점 · 키보드가 그대로다. 머리는 숨기지 않고
+/// 스크롤로 밀려날 뿐이라 낭독 트리 · 초점 차례(머리 → 본문 → 바닥)도 그대로다 — 맨 위로 올리면 다시 보인다.
+class _SheetKeyboardLayout extends StatefulWidget {
+  const _SheetKeyboardLayout({
+    required this.header,
+    required this.body,
+    required this.bodyBox,
+    required this.footer,
+    required this.scrollFog,
+    required this.fills,
+    required this.bodyInsetTop,
+    required this.bodyInsetBottom,
+    required this.controller,
+  });
+
+  /// 머리 — 위 글 · 제목 · 설명 · ← · 머리 동작 · 닫기.
+  final Widget header;
+
+  /// 본문 내용(좌우 여백까지) — 머리가 스크롤될 때 그 스크롤 안에 넣는다.
+  final Widget body;
+
+  /// 보통 짜임의 본문 칸 — 본문 내용을 스크롤 · 끝 흐림 · 스크롤 여유로 감싼다.
+  final Widget Function(Widget body) bodyBox;
+  final Widget? footer;
+  final bool scrollFog;
+  final bool fills;
+  final double bodyInsetTop;
+  final double bodyInsetBottom;
+  final ScrollController? controller;
+
+  @override
+  State<_SheetKeyboardLayout> createState() => _SheetKeyboardLayoutState();
+}
+
+class _SheetKeyboardLayoutState extends State<_SheetKeyboardLayout> {
+  // 짜임이 바뀌어도 머리 · 본문 · 바닥이 상태(입력값 · 초점 · 키보드)를 잃지 않게 옮겨 붙인다
+  final _headerKey = GlobalKey(debugLabel: 'p-bottom-sheet-header-part');
+  final _bodyKey = GlobalKey(debugLabel: 'p-bottom-sheet-body-part');
+  final _footerKey = GlobalKey(debugLabel: 'p-bottom-sheet-footer-part');
+  PBottomSheetBodyScrollController? _own;
+  bool _headerScrolls = false;
+  bool _measureScheduled = false;
+
+  // 지난 레이아웃에서 잰 높이 — 짜임과 상관없는 값이다(머리 · 바닥은 같은 폭에 놓이고, 초점 칸은 본문 안 그대로다). 짜임은 이
+  // 값과 지금 받은 시트 높이로 레이아웃 중에 바로 고른다 — 키보드가 오르는 프레임에 보통 짜임이 한 번 그려지고(머리 + 바닥이
+  // 시트보다 크면 넘침) 다음 프레임에 바뀌지 않게
+  double? _headerHeight;
+  double _footerHeight = 0;
+
+  /// 초점이 본문 안 글 입력 칸이면 그 칸(Field 한 벌, 없으면 입력칸 상자) 높이 — 아니면 null.
+  double? _focusedFieldHeight;
+
+  ScrollController get _controller =>
+      widget.controller ?? (_own ??= PBottomSheetBodyScrollController());
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocusChanged);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocusChanged);
+    _own?.dispose();
+    super.dispose();
+  }
+
+  // 초점이 옮겨 오면(손가락 탭 · Tab) 다음 레이아웃 뒤 칸 높이를 다시 재고 짜임을 다시 고른다
+  void _onFocusChanged() {
+    if (!mounted) return;
+    _scheduleMeasure(relayout: true);
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  void _scheduleMeasure({bool relayout = false}) {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      if (!mounted) return;
+      final field = _focusedFieldHeight;
+      _measure();
+      // 초점 칸이 바뀌었으면 짜임을 다시 고른다(레이아웃 빌더를 다시 돌린다)
+      if (relayout || field != _focusedFieldHeight) setState(() {});
+    });
+  }
+
+  void _measure() {
+    _headerHeight = _heightOf(_headerKey) ?? _headerHeight;
+    _footerHeight = widget.footer == null
+        ? 0
+        : _heightOf(_footerKey) ?? _footerHeight;
+    _focusedFieldHeight = _measureFocusedField();
+  }
+
+  double? _measureFocusedField() {
+    final focus = FocusManager.instance.primaryFocus?.context;
+    if (focus == null || !focus.mounted) return null;
+    if (focus.findAncestorStateOfType<EditableTextState>() == null) {
+      return null;
+    }
+    if (!_inBody(focus)) return null;
+    return _fieldHeight(focus.findRenderObject());
+  }
+
+  bool _inBody(BuildContext focus) {
+    final body = _bodyKey.currentContext;
+    if (body == null) return false;
+    var inBody = false;
+    focus.visitAncestorElements((e) {
+      inBody = identical(e, body);
+      return !inBody;
+    });
+    return inBody;
+  }
+
+  static double? _heightOf(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.size.height : null;
+  }
+
+  // 초점 칸 높이 — Field 한 벌이 있으면 그 상자, 없으면(목록 줄 끝 칸) 입력칸 상자, 그도 없으면 초점 요소
+  static double? _fieldHeight(RenderObject? object) {
+    RenderBox? frame;
+    for (RenderObject? n = object; n != null; n = n.parent) {
+      if (n is PFieldBox) return n.hasSize ? n.size.height : null;
+      if (frame == null && n is PTextFrameBox) frame = n;
+    }
+    if (frame != null) return frame.hasSize ? frame.size.height : null;
+    return object is RenderBox && object.hasSize ? object.size.height : null;
+  }
+
+  bool _wantHeaderScroll(double keyboard, double maxHeight) {
+    // ① 화면 키보드 ② 본문 안 글 입력 칸
+    final field = _focusedFieldHeight;
+    final header = _headerHeight;
+    if (keyboard <= 0 || !maxHeight.isFinite) return false;
+    if (field == null || header == null) return false;
+    // ③ 보통 짜임의 본문 보이는 자리 < 초점 칸. 끝 흐림 본문은 흐림 띠 밖이 보이는 자리라(본문 드러내기와 같은 셈) 띠에 덮인
+    // 칸은 다 보인 것이 아니다
+    final fog = scrollFogMetrics(PScrollFogUse.overlayBody);
+    final scrollPadding = widget.scrollFog
+        ? fog.fogStart + fog.fogEnd
+        : PSpacing.x1 * 2;
+    final room = maxHeight - header - _footerHeight - scrollPadding;
+    return room < field;
+  }
+
+  // 짜임이 바뀐 뒤 초점 칸을 가까운 쪽으로 드러낸다 — 본문 스크롤 위치의 드러내기(Field 한 벌 · 스크롤 여유) 그대로다. 머리를
+  // 밀어낸 뒤에도 칸이 스크롤 칸보다 크면(긴 여러 줄 입력) 이어받은 자리 그대로 둔다 — 커서는 글 입력 칸 몫이다(가장 가까운 대비책,
+  // bottom-sheet.md 키보드 규정의 범위 밖)
+  void _revealFocusAfterSwitch() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final focus = FocusManager.instance.primaryFocus?.context;
+      final object = focus?.findRenderObject();
+      final c = _controller;
+      if (focus == null ||
+          object == null ||
+          !object.attached ||
+          c.positions.length != 1 ||
+          !_inBody(focus)) {
+        return;
+      }
+      final field = _fieldHeight(object);
+      if (field == null ||
+          !c.position.hasViewportDimension ||
+          field > c.position.viewportDimension) {
+        return;
+      }
+      c.position.ensureVisible(
+        object,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // 레이아웃이 끝난 뒤 머리 · 바닥 · 초점 칸 높이를 적어 둔다
+    _scheduleMeasure();
+    final header = KeyedSubtree(key: _headerKey, child: widget.header);
+    final body = KeyedSubtree(key: _bodyKey, child: widget.body);
+    final footer = widget.footer == null
+        ? null
+        : KeyedSubtree(key: _footerKey, child: widget.footer!);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scrolls = _wantHeaderScroll(keyboard, constraints.maxHeight);
+        if (scrolls != _headerScrolls) {
+          _headerScrolls = scrolls;
+          // 새 스크롤 상자가 지금 위치를 이어받는다 — 본문 내용이 화면의 같은 자리에 남는다
+          final c = _controller;
+          if (c is PBottomSheetBodyScrollController &&
+              c.positions.length == 1) {
+            c._carryOffset = c.position.pixels;
+          }
+          _revealFocusAfterSwitch();
+        }
+        // 높이를 고정한 시트(검색 시트 · 스냅 높이)는 본문이 남는 자리를 채운다
+        final fills =
+            constraints.hasBoundedHeight &&
+            constraints.minHeight >= constraints.maxHeight;
+        return FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 머리 안은 트리 차례 ← → 동작 → 닫기(bottom-sheet.yaml focusOrder)
+              if (!scrolls) _headerPart(header),
+              Flexible(
+                fit: fills ? FlexFit.tight : FlexFit.loose,
+                child: scrolls
+                    ? _scrollingHeader(context, header, body)
+                    : _SheetPart(order: 1, child: widget.bodyBox(body)),
+              ),
+              if (footer != null) _SheetPart(order: 2, child: footer),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static Widget _headerPart(Widget header) =>
+      _SheetPart(order: 0, policy: WidgetOrderTraversalPolicy(), child: header);
+
+  // 머리가 본문과 함께 스크롤되는 짜임 — 스크롤 상자 · 스크롤 여유 · 끝 흐림은 보통 짜임의 본문 칸과 같은 값이고, 머리가 그
+  // 스크롤의 맨 앞(본문 위 안쪽 여백 위)에 선다. 바닥은 바깥에 남아 키보드 위에 선다
+  Widget _scrollingHeader(BuildContext context, Widget header, Widget body) {
+    final fog = scrollFogMetrics(PScrollFogUse.overlayBody);
+    final fogged = widget.scrollFog;
+    final topGap = fogged ? fog.padStart : widget.bodyInsetTop;
+    final bottomGap = fogged ? fog.padEnd : widget.bodyInsetBottom;
+    Widget content(double? bodyHeight) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _headerPart(header),
+        SizedBox(height: topGap),
+        _SheetPart(
+          order: 1,
+          child: bodyHeight == null
+              ? body
+              : SizedBox(height: bodyHeight, child: body),
+        ),
+        SizedBox(height: bottomGap),
+      ],
+    );
+    Widget scroll(double? bodyHeight) => SingleChildScrollView(
+      key: const ValueKey('p-bottom-sheet-body'),
+      controller: _controller,
+      child: content(bodyHeight),
+    );
+    // 고정 높이 시트(검색 시트)는 본문이 스크롤 칸 높이를 그대로 받는다 — 머리가 밀려 올라가면 본문이 칸을 채운다
+    Widget box = widget.fills && !fogged
+        ? LayoutBuilder(
+            builder: (context, constraints) => scroll(
+              constraints.hasBoundedHeight
+                  ? math.max(0.0, constraints.maxHeight - topGap - bottomGap)
+                  : null,
             ),
-          );
-        },
+          )
+        : scroll(null);
+    if (fogged) {
+      box = PScrollFogMask(
+        start: fog.fogStart,
+        end: fog.fogEnd,
+        child: PScrollFogInset(top: fog.fogStart, child: box),
+      );
+    }
+    return PBottomSheetBodyScrollPadding(
+      top: fogged ? fog.fogStart : PSpacing.x1,
+      bottom: fogged ? fog.fogEnd : PSpacing.x1,
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(
+          context,
+        ).copyWith(physics: const ClampingScrollPhysics(), scrollbars: false),
+        child: box,
       ),
     );
   }
