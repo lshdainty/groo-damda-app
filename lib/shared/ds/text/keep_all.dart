@@ -8,7 +8,8 @@ import 'package:flutter/widgets.dart'
         TextStyle;
 
 /// 낱말 단위 줄바꿈(DESIGN.md v114 — 웹의 word-break: keep-all) — 낱말 안의 글자 사이에 이음 문자(U+2060 WORD
-/// JOINER)를 넣어 띄어쓰기에서만 줄이 바뀌게 한다. 한 줄보다 긴 낱말은 Flutter 가 칸 끝에서 끊는다(웹의
+/// JOINER)를 넣어 띄어쓰기에서만 줄이 바뀌게 한다. 하이픈 뒤(글자 · 숫자 + `-` + 글자)는 웹처럼 줄바꿈 자리로 두어 너비 0
+/// 공백(U+200B)을 넣는다(`already-` / `recorded` — groo-design #307 규칙 ①, [_hyphenBreak]). 한 줄보다 긴 낱말은 Flutter 가 칸 끝에서 끊는다(웹의
 /// overflow-wrap: break-word 와 같다). 보조 기술은 이음 문자를 읽지 않는다.
 ///
 /// 이음 문자는 **문자 묶음(grapheme) 사이에만** 넣는다 — 코드포인트마다 넣으면 이모지(VS16 · ZWJ · 국기 · 피부색), 결합 문자,
@@ -19,6 +20,7 @@ import 'package:flutter/widgets.dart'
 /// (`joinSign` — `−$12.50`)이 든 글에 다시 걸어도 낱말 단위로 묶인다. 이미 걸린 글인지 따로 가려낼 필요가 없다.
 String keepAll(String text) {
   final out = StringBuffer();
+  String? before;
   String? prev;
   for (final g in text.characters) {
     if (prev != null &&
@@ -26,13 +28,24 @@ String keepAll(String text) {
         !_breakable(g) &&
         !_joiner(prev) &&
         !_joiner(g)) {
-      out.writeCharCode(0x2060);
+      // 하이픈 뒤는 끊는 자리(너비 0 공백) — 웹 UAX #14 와 같다([_hyphenBreak])
+      out.writeCharCode(_hyphenBreak(before, prev, g) ? 0x200B : 0x2060);
     }
     out.write(g);
+    before = prev;
     prev = g;
   }
   return out.toString();
 }
+
+/// [hyphen] 뒤가 줄바꿈 자리인가 — 하이픈(U+002D) 앞이 글자 · 숫자이고 뒤가 글자일 때만(웹 UAX #14 — "already-" / "recorded",
+/// groo-design #307 규칙 ①). 맨 앞 하이픈(음수 "-1,000" · 기호), 숫자 앞 하이픈("10-20"), 잇기 글자(U+2060 · U+00A0)가 붙은
+/// 하이픈은 자리가 아니다. U+2011(끊기지 않는 하이픈)은 하이픈이 아니라 그대로 묶인다.
+bool _hyphenBreak(String? before, String hyphen, String next) =>
+    hyphen == '-' &&
+    before != null &&
+    _letterOrDigit.hasMatch(before) &&
+    _letter.hasMatch(next);
 
 // 공백 · 줄바꿈 · 너비 0 공백 자리에서는 끊을 수 있게 둔다(문자 묶음의 첫 코드포인트로 본다. CRLF 도 줄바꿈이다)
 bool _breakable(String g) {
@@ -98,7 +111,7 @@ String keepAllRange(String text) => keepAllAmount(text)
 /// 한 줄보다 긴 낱말에 **하이픈(U+002D)** 이 있으면 하이픈 뒤가 먼저 꺾는 자리다(웹 UAX #14, groo-design #307 규칙 ① —
 /// `All already-` / `recorded`). 하이픈 조각 사이에 너비 0 공백을 두어 앞 줄에 이어 채우고, 그래도 한 줄보다 긴 조각만 새 줄 맨
 /// 앞에서 시작한다. 맨 앞 하이픈 · 숫자 앞 하이픈 · 잇기 글자가 붙은 하이픈은 자리가 아니다([_hyphenSegments]). 칸에 드는
-/// 하이픈 낱말은 [keepAll] 그대로 묶는다.
+/// 하이픈 낱말은 [keepAll] 그대로다(keepAll 도 하이픈 뒤를 끊는 자리로 둔다).
 ///
 /// 칸에 드는 낱말 · 한국어 어절은 [keepAll] 과 같다. 낱말 폭은 TextPainter 하나로 재고, 글 전체가 한 줄에 들면 낱말을 재지
 /// 않는다. 같은 글 · 글자 · 폭은 최근 결과를 다시 쓴다(레이아웃마다 다시 재지 않게).
@@ -204,20 +217,16 @@ String _keepAllFit(
 final RegExp _rangeMark = RegExp('[~–]');
 
 /// 낱말을 하이픈(U+002D) 뒤에서 나눈 조각 — 하이픈은 앞 조각 끝에 남는다(웹 UAX #14 의 하이픈 뒤 줄바꿈 자리, `already-` /
-/// `recorded`). 앞이 글자 · 숫자이고 뒤가 글자인 하이픈만 자리로 본다 — 맨 앞 하이픈(`-1,000` · `-abc`), 숫자 앞 하이픈
-/// (`10-20` — UAX #14 LB25), 잇기 글자(U+2060 · U+00A0 · U+200B)가 붙은 하이픈은 자리가 아니다. U+2011(끊기지 않는
-/// 하이픈)은 하이픈이 아니라 그대로 묶인다.
+/// `recorded`). 자리는 [keepAll] 과 같다([_hyphenBreak]).
 List<String> _hyphenSegments(String word) {
   final gs = word.characters.toList();
   final out = <String>[];
   final cur = StringBuffer();
   for (var i = 0; i < gs.length; i++) {
     cur.write(gs[i]);
-    if (gs[i] == '-' &&
-        i > 0 &&
+    if (i > 0 &&
         i + 1 < gs.length &&
-        _letterOrDigit.hasMatch(gs[i - 1]) &&
-        _letter.hasMatch(gs[i + 1])) {
+        _hyphenBreak(gs[i - 1], gs[i], gs[i + 1])) {
       out.add(cur.toString());
       cur.clear();
     }

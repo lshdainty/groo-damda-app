@@ -162,6 +162,8 @@ void _expectUnchanged(RenderParagraph p, String expected) {
 // 본문: 반복 삭제 확인 글의 "Already-recorded"(t4 · 344) / 제목: 같은 낱말(t5 · 393 · 700 은 418)
 String _notice(AppLocalizations l) => l.recurringDeleteConfirm('Rent');
 const _longTitle = 'All already-recorded transactions';
+// 붙임표 없는 긴 낱말 — keepAll 과 맞춘 글이 다른 자리(새 줄 맨 앞)
+const _longPlain = 'Your internationalization settings';
 
 Widget _menuSheetHost(AppLocalizations l, {String? title, String? extra}) =>
     Builder(
@@ -517,13 +519,13 @@ void main() {
     for (final (name, body, key, style) in [
       (
         '카드 머리',
-        _card(_longTitle),
+        _card(_longPlain),
         const ValueKey('card-title'),
         PTypography.t5.copyWith(fontWeight: FontWeight.w700),
       ),
       (
         '아코디언 목록 머리',
-        _accordion('x'),
+        const PAccordion(children: [PAccordionHeader(title: _longPlain)]),
         const ValueKey('paccordion-header-title'),
         PTypography.t5.copyWith(fontWeight: FontWeight.w700),
       ),
@@ -533,13 +535,13 @@ void main() {
       ) async {
         await _pump(tester, body);
         final p = _paragraph(tester, key);
-        // 맞춘 글이 실제로 들어가 있다(긴 낱말을 하이픈 뒤에서 꺾었다 — 너비 0 공백)
-        expect(_plain(p), isNot(keepAll(_longTitle)));
+        // 맞춘 글이 실제로 들어가 있다(긴 낱말을 새 줄로 보냈다)
+        expect(_plain(p), isNot(keepAll(_longPlain)));
         final fit = tester.renderObject<RenderKeepAllFit>(
           find.ancestor(of: find.byKey(key), matching: find.byType(KeepAllFit)),
         );
         final tp = TextPainter(
-          text: TextSpan(text: keepAll(_longTitle), style: style),
+          text: TextSpan(text: keepAll(_longPlain), style: style),
           textDirection: TextDirection.ltr,
           textScaler: _ax5,
         )..layout();
@@ -570,7 +572,8 @@ void main() {
     testWidgets('고유 높이는 실제로 놓인 높이와 같고, 폭 질의는 폭 제한 없는 글(keepAll)로 잰다', (
       tester,
     ) async {
-      final text = _notice(_en);
+      const text =
+          'Review your internationalization settings first. Changes apply to every device.';
       await _pump(
         tester,
         Center(
@@ -589,7 +592,7 @@ void main() {
       final box = tester.renderObject<RenderBox>(
         find.byKey(const ValueKey('fit')),
       );
-      // 긴 낱말을 맞춘 글이다(하이픈 뒤 끊는 자리)
+      // 긴 낱말을 새 줄로 보낸 맞춘 글이다
       final p = _paragraph(tester, const ValueKey('fit'));
       expect(_plain(p), isNot(keepAll(text)));
       expect(box.getMaxIntrinsicHeight(306), box.size.height);

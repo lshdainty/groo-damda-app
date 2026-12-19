@@ -60,10 +60,20 @@ class RenderKeepAllFit extends RenderProxyBox {
   // 고유 크기 · 마른 레이아웃(dry layout) — 묻는 폭에서 맞춘 글로 잰다(폭 질의는 폭 제한이 없으니 원래 글 그대로 = keepAll).
   // 레이아웃이 안의 글을 맞춘 글로 바꿔 두었어도 질의 답은 그 폭의 답이다. 잴 글이 지금 글과 같거나 글 안에 WidgetSpan 이
   // 있으면(자리표 크기를 모른다) 안의 글에 그대로 묻는다.
+  // min-content 는 원래 글(keepAll)의 끊지 않는 조각 중 가장 넓은 폭 — 웹 min-content 와 같다([keepAllMinContent])
   @override
-  double computeMinIntrinsicWidth(double height) =>
-      _measure(double.infinity, (tp) => tp.minIntrinsicWidth) ??
-      super.computeMinIntrinsicWidth(height);
+  double computeMinIntrinsicWidth(double height) {
+    final box = child;
+    final p = box == null ? null : _paragraphOf(box);
+    if (p != null) {
+      final source = _applied != null && identical(p.text, _applied)
+          ? _source!
+          : p.text;
+      final w = _paragraphMinContent(p, source);
+      if (w != null) return w;
+    }
+    return super.computeMinIntrinsicWidth(height);
+  }
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
@@ -221,4 +231,83 @@ InlineSpan _fitSpan(
     locale: span.locale,
     spellOut: span.spellOut,
   );
+}
+
+/// 글의 min-content — 끊는 자리(띄어쓰기 · 줄바꿈 · 너비 0 공백 — 하이픈 뒤 · 쉼표 뒤) 사이 조각 중 가장 넓은 폭. 웹 min-content 와
+/// 같은 값이라 머리 판정([headerActionFitsInline] 의 가장 긴 낱말)이 쓴다.
+///
+/// TextPainter · RenderParagraph 의 minIntrinsicWidth 는 **띄어쓰기가 하나도 없는 글**에서 너비 0 공백 자리를 보지 않고 글 전체 폭을
+/// 돌려준다(Skia — "Re-enter" 가 "enter" 가 아니라 "Re-enter" 폭). 그런 글만 끝에 띄어쓰기 하나를 붙여 잰다 — 끝 띄어쓰기는 폭에
+/// 들지 않는다. 글 안에 WidgetSpan(자리표)이 있으면 크기를 모르므로 null.
+double? keepAllMinContent(
+  InlineSpan span, {
+  required TextScaler scaler,
+  TextDirection textDirection = TextDirection.ltr,
+  TextAlign textAlign = TextAlign.start,
+  Locale? locale,
+  StrutStyle? strutStyle,
+  TextWidthBasis textWidthBasis = TextWidthBasis.parent,
+  TextHeightBehavior? textHeightBehavior,
+}) {
+  var placeholder = false;
+  span.visitChildren((s) {
+    if (s is PlaceholderSpan) placeholder = true;
+    return !placeholder;
+  });
+  if (placeholder) return null;
+  final plain = span.toPlainText(includeSemanticsLabels: false);
+  final open =
+      plain.contains(_zwsp) && !plain.contains(RegExp('[ \n\t\u3000]'));
+  final tp = TextPainter(
+    text: open
+        ? TextSpan(
+            children: [
+              span,
+              const TextSpan(text: ' '),
+            ],
+          )
+        : span,
+    textDirection: textDirection,
+    textAlign: textAlign,
+    textScaler: scaler,
+    locale: locale,
+    strutStyle: strutStyle,
+    textWidthBasis: textWidthBasis,
+    textHeightBehavior: textHeightBehavior,
+  )..layout();
+  final w = tp.minIntrinsicWidth;
+  tp.dispose();
+  return w;
+}
+
+final String _zwsp = String.fromCharCode(0x200B);
+
+double? _paragraphMinContent(RenderParagraph p, InlineSpan text) =>
+    keepAllMinContent(
+      text,
+      scaler: p.textScaler,
+      textDirection: p.textDirection,
+      textAlign: p.textAlign,
+      locale: p.locale,
+      strutStyle: p.strutStyle,
+      textWidthBasis: p.textWidthBasis,
+      textHeightBehavior: p.textHeightBehavior,
+    );
+
+/// [box](제목 자리)의 min-content — 안의 글 하나를 감싼 겉싸개(Semantics · ExcludeSemantics · [KeepAllFit] 등 RenderProxyBox)만
+/// 있으면 그 글의 [keepAllMinContent], 아니면(여백 · 여러 글 · 자리표) [RenderBox.getMinIntrinsicWidth] 그대로.
+double keepAllMinContentOf(RenderBox box) {
+  RenderObject node = box;
+  while (true) {
+    if (node is RenderKeepAllFit) {
+      return node.getMinIntrinsicWidth(double.infinity);
+    }
+    if (node is RenderParagraph) {
+      return _paragraphMinContent(node, node.text) ??
+          box.getMinIntrinsicWidth(double.infinity);
+    }
+    if (node is! RenderProxyBox || node.child == null) break;
+    node = node.child!;
+  }
+  return box.getMinIntrinsicWidth(double.infinity);
 }
