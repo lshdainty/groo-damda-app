@@ -233,8 +233,13 @@ InlineSpan _fitSpan(
   );
 }
 
-/// 글의 min-content — 끊는 자리(띄어쓰기 · 줄바꿈 · 너비 0 공백 — 하이픈 뒤 · 쉼표 뒤) 사이 조각 중 가장 넓은 폭. 웹 min-content 와
-/// 같은 값이라 머리 판정([headerActionFitsInline] 의 가장 긴 낱말)이 쓴다.
+/// 글의 min-content — 끊는 자리(띄어쓰기 · 줄바꿈 · 너비 0 공백 — 하이픈 뒤 · 쉼표 뒤 · 숫자 구간 기호 뒤) 사이 조각 중 가장 넓은 폭.
+/// 웹 min-content 와 같은 값이라 머리 판정([headerActionFitsInline] 의 가장 긴 낱말)이 쓴다.
+///
+/// 숫자 구간(숫자~숫자 · 숫자–숫자)은 구간 기호 뒤가 끊는 자리라(groo-design #319 — 웹은 기호 뒤 `<wbr>`) 조각 폭이다 —
+/// "6,172,701–6,172,800" 은 "6,172,701–" 폭. 보이는 글은 [keepAll] 로 기호 앞뒤를 이어 두므로, 잴 때만 기호 뒤를 띄어쓰기로
+/// 연다([_openRanges]). 너비 0 공백이 아니라 띄어쓰기인 까닭 — Skia 는 너비 0 공백을 건너 앞뒤 글자를 붙여 깎아(커닝 "~2")
+/// 조각 폭을 웹보다 좁게 잰다("11~" 23.55 · 크로미움 24.06). 줄 끝 띄어쓰기는 폭에 들지 않는다.
 ///
 /// TextPainter · RenderParagraph 의 minIntrinsicWidth 는 **띄어쓰기가 하나도 없는 글**에서 너비 0 공백 자리를 보지 않고 글 전체 폭을
 /// 돌려준다(Skia — "Re-enter" 가 "enter" 가 아니라 "Re-enter" 폭). 그런 글만 끝에 띄어쓰기 하나를 붙여 잰다 — 끝 띄어쓰기는 폭에
@@ -255,18 +260,19 @@ double? keepAllMinContent(
     return !placeholder;
   });
   if (placeholder) return null;
-  final plain = span.toPlainText(includeSemanticsLabels: false);
+  final measured = _openRanges(span);
+  final plain = measured.toPlainText(includeSemanticsLabels: false);
   final open =
       plain.contains(_zwsp) && !plain.contains(RegExp('[ \n\t\u3000]'));
   final tp = TextPainter(
     text: open
         ? TextSpan(
             children: [
-              span,
+              measured,
               const TextSpan(text: ' '),
             ],
           )
-        : span,
+        : measured,
     textDirection: textDirection,
     textAlign: textAlign,
     textScaler: scaler,
@@ -281,6 +287,34 @@ double? keepAllMinContent(
 }
 
 final String _zwsp = String.fromCharCode(0x200B);
+
+// 숫자 + 구간 기호(앞뒤 이음 문자는 건너뛴다) 뒤, 숫자 앞 — 이음 문자가 있으면 띄어쓰기로 바꾸고 없으면 넣는다
+final RegExp _rangeJoin = RegExp(
+  '(?<=\\d${String.fromCharCode(0x2060)}?[~–])${String.fromCharCode(0x2060)}?(?=\\d)',
+);
+
+/// 글 조각 나무의 글마다 숫자 구간 기호 뒤를 끊는 자리(띄어쓰기)로 연 것 — 잴 때만 쓴다. 바뀐 글이 없으면 같은 객체.
+InlineSpan _openRanges(InlineSpan span) {
+  if (span is! TextSpan) return span;
+  final text = span.text;
+  final opened = text?.replaceAll(_rangeJoin, ' ');
+  final children = span.children;
+  final openedChildren = children?.map(_openRanges).toList();
+  var same = opened == text;
+  if (same && children != null) {
+    for (var i = 0; i < children.length; i++) {
+      if (!identical(children[i], openedChildren![i])) same = false;
+    }
+  }
+  if (same) return span;
+  return TextSpan(
+    text: opened,
+    children: openedChildren,
+    style: span.style,
+    locale: span.locale,
+    spellOut: span.spellOut,
+  );
+}
 
 double? _paragraphMinContent(RenderParagraph p, InlineSpan text) =>
     keepAllMinContent(

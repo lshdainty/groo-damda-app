@@ -208,6 +208,12 @@ void main() {
         'Limit 1,234,567,890,123,456',
       ),
       (
+        // groo-design #319 — 긴 숫자 구간은 구간 기호 뒤에서 먼저 꺾는다(맞춘 글에 줄바꿈이 든다)
+        '숫자 구간',
+        const PText('Rows 6,172,701–6,172,800', key: _k, style: PTypography.t5),
+        'Rows 6,172,701–6,172,800',
+      ),
+      (
         '읽는 이름을 따로 준 글',
         const PText(
           _longPlain,
