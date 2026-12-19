@@ -141,10 +141,14 @@ class _SheetLayoutDelegate extends SingleChildLayoutDelegate {
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    // 높이는 화면의 90% 를 넘지 않고, 키보드가 올라오면 그 위에 서되 위 안전 영역은 침범하지 않는다
-    final maxHeight = math.min(
-      constraints.maxHeight * kBottomSheetMaxHeightFactor,
-      constraints.maxHeight - keyboard - topInset,
+    // 높이는 화면의 90% 를 넘지 않고, 키보드가 올라오면 그 위에 서되 위 안전 영역은 침범하지 않는다. 0 아래로 내려가지 않는다 —
+    // 음수 최대 높이는 레이아웃을 깨 시트가 사라진다(키보드 높이는 [_SheetHostState._keyboardInset] 이 이미 화면 안으로 거른다)
+    final maxHeight = math.max(
+      0.0,
+      math.min(
+        constraints.maxHeight * kBottomSheetMaxHeightFactor,
+        constraints.maxHeight - keyboard - topInset,
+      ),
     );
     return BoxConstraints(maxWidth: constraints.maxWidth, maxHeight: maxHeight);
   }
@@ -243,6 +247,9 @@ class _SheetHostState extends State<_SheetHost>
   double _keyboard = 0;
   bool _keyboardGrowing = false;
 
+  // 마지막으로 믿은 키보드 높이 — [_keyboardInset]
+  double _trustedKeyboard = 0;
+
   List<double> get _snaps =>
       _route.form ? const [] : (_route.snapPoints ?? const []);
   bool get _hasSnaps => _snaps.isNotEmpty;
@@ -320,6 +327,18 @@ class _SheetHostState extends State<_SheetHost>
     _lastPrimary = primary;
     _lastTyped = _typesText(primary);
     if (!wasTyped && _keyboard > 0) _dismissStrayKeyboard();
+  }
+
+  /// 화면 키보드 높이 — 엔진이 넘긴 값(viewInsets.bottom) 중 위 안전 영역 아래 화면에 들 수 있는 값만 믿는다.
+  /// iOS 에서 앱을 처음 띄운 직후 첫 키보드가 오를 때 엔진이 화면보다 훨씬 큰 값(약 56만 · 6조 pt)을 한두 프레임 넘긴 일이
+  /// 있다(QA 2026-12-18, AX5 en 거래 입력 시트) — 그대로 빼면 시트 최대 높이가 음수가 되어 레이아웃이 깨지고 시트가 사라졌다.
+  /// 그런 값(음수 · 무한 · NaN · 화면보다 큼)은 앞에서 믿은 높이로 읽는다 — 시트는 그 프레임에 제자리에 남고, 다음 프레임의
+  /// 멀쩡한 값으로 키보드를 따라간다.
+  double _keyboardInset(BuildContext context, double topInset) {
+    final raw = MediaQuery.viewInsetsOf(context).bottom;
+    final room = math.max(0.0, MediaQuery.sizeOf(context).height - topInset);
+    if (raw.isFinite && raw >= 0 && raw <= room) return _trustedKeyboard = raw;
+    return math.min(_trustedKeyboard, room);
   }
 
   /// 키보드 높이가 바뀌었다(그리기마다) — 커지기 시작한 첫 프레임 뒤에 한 번 살핀다.
@@ -562,10 +581,10 @@ class _SheetHostState extends State<_SheetHost>
   // ── 그리기 ───────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    _onKeyboardInset(keyboard);
     // viewPadding 은 키보드가 먹지 않는 기기 고유 위 여백이다
     final topInset = MediaQuery.viewPaddingOf(context).top;
+    final keyboard = _keyboardInset(context, topInset);
+    _onKeyboardInset(keyboard);
     final side = MediaQuery.paddingOf(context);
 
     Widget sheet = PBottomSheetScope(
@@ -582,6 +601,14 @@ class _SheetHostState extends State<_SheetHost>
           child: Builder(builder: _route.builder),
         ),
       ),
+    );
+    // 시트 안도 거른 키보드 높이를 읽는다 — 홈 표시줄 여백(PBottomSheetSurface) 등이 자리 계산과 같은 값을 본다
+    final media = MediaQuery.of(context);
+    sheet = MediaQuery(
+      data: media.copyWith(
+        viewInsets: media.viewInsets.copyWith(bottom: keyboard),
+      ),
+      child: sheet,
     );
     // 끌기 — 입력 폼은 끌리지 않는다. 포인터를 직접 읽는다(본문 스크롤과 다투지 않는다)
     sheet = Listener(

@@ -3,11 +3,31 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+/// 머리 오른쪽 동작을 제목 옆 한 줄에 두나 — 시트 머리 · 카드 머리 · 아코디언 목록 머리 · List Header 가 함께 쓰는 판정
+/// (card.md · list.md · bottom-sheet.md 머리, 디자인시스템 판정 2026-12-18). 둘 중 하나라도 맞으면 동작을 제목 아래 줄 오른쪽
+/// 끝으로 내린다.
+///
+/// 1. 동작이 제목 줄에서 차지하는 폭([actionExtent] = 동작 폭 + 사이 − 바깥으로 내민 몫)이 머리 안쪽 폭([width])의 절반을 넘는다
+/// 2. 제목의 가장 긴 낱말([titleLongestWord])이 동작 옆에 남는 제목 칸(`width − actionExtent`)에 들지 않는다 — 한 줄에 드는
+///    낱말은 끊지 않는다(Typography #307). 큰 글자에서 "Amount" 가 [Done] 옆에서 두 조각이 되지 않는다
+///
+/// [titleLongestWord] 는 제목 글의 최소 고유 폭이다(`getMinIntrinsicWidth`) — 그 글을 그리는 글자 · 실제 글자 배율로, 줄을 바꿀 수
+/// 있는 자리(keepAll 이 남긴 띄어쓰기 · 줄바꿈 · 너비 0 공백) 사이 조각 중 가장 넓은 폭이라 keepAll 의 낱말 나누기와 같다. 웹의
+/// 제목 min-content 와 같은 값이다(웹은 제목 최소 폭을 50% 와 min-content 중 큰 값으로 두어 flex-wrap 이 같은 결과를 낸다).
+bool headerActionFitsInline({
+  required double width,
+  required double actionExtent,
+  required double titleLongestWord,
+}) =>
+    actionExtent <= width * 0.5 + 0.01 &&
+    titleLongestWord <= width - actionExtent + 0.01;
+
 /// 머리 한 줄 — 제목과 오른쪽 동작. 오른쪽 동작이 머리 폭의 절반을 넘으면(제목에 최소 50% 를 남기려면 줄이 모자라면) 동작이
 /// **제목 아래 줄 오른쪽 끝**으로 내려간다(03-G 결정 4A). 평소(글자 100% · 130%)에는 한 줄이다.
 ///
 /// 웹의 `flex-wrap [&>:first-child:not(:last-child)]:min-w-[50%] flex-1 [&>:last-child:not(:first-child)]:ml-auto` 와 같은 판정이다:
-/// 한 줄이려면 `동작 폭 + 간격 + 머리 폭의 50% ≤ 머리 폭`. 동작은 자연 폭으로 잰다(줄이지 않는다).
+/// 한 줄이려면 `동작 폭 + 간격 + 머리 폭의 50% ≤ 머리 폭` 이고 제목의 가장 긴 낱말이 동작 옆 제목 칸에 든다
+/// ([headerActionFitsInline]). 동작은 자연 폭으로 잰다(줄이지 않는다).
 ///
 /// 한 줄이면 제목이 남는 폭을 쓰고([expandTitle] 면 채우고, 아니면 글 폭만) 동작은 오른쪽 끝에 서며 둘은 세로 가운데다.
 /// 내려가면 제목은 머리 폭 전체를 쓰고 그 아래 [gap] 을 두고 동작이 오른쪽 끝에 선다. 동작이 없으면 제목만 그린다.
@@ -114,9 +134,12 @@ class _RenderHeaderRow extends RenderBox
     return first == null ? null : childAfter(first);
   }
 
-  /// 한 줄에 둘 수 있는가 — 제목이 50% 를 지키고도 동작이 든다.
-  bool _fitsOneLine(double width, double actionWidth) =>
-      actionWidth - _actionBleed + _gap + width * 0.5 <= width + 0.01;
+  /// 한 줄에 둘 수 있는가 — 제목이 50% 를 지키고도 동작이 들고, 제목의 가장 긴 낱말이 동작 옆에 든다([headerActionFitsInline]).
+  bool _fitsOneLine(double width, double actionWidth) => headerActionFitsInline(
+    width: width,
+    actionExtent: actionWidth - _actionBleed + _gap,
+    titleLongestWord: _title?.getMinIntrinsicWidth(double.infinity) ?? 0,
+  );
 
   static const _unbounded = BoxConstraints();
 

@@ -4,6 +4,7 @@
 // (사용자 결정 2026-10-22). 평소(글자 100% · 130%)에는 한 줄 그대로다.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/shared/ds/accordion/p_accordion.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card.dart';
@@ -317,6 +318,128 @@ void main() {
           expect(box.top, greaterThanOrEqualTo(title.bottom));
         }
       });
+    }
+  });
+
+  // 디자인시스템 판정 2026-12-18 — 반 폭 셈에 더해 "제목의 가장 긴 낱말이 동작 옆 제목 칸에 들지 않으면" 도 내린다(한 줄에 드는
+  // 낱말은 끊지 않는다, Typography #307). 시트 머리 · 카드 머리 · 아코디언 머리 · List Header 가 같은 판정 함수를 쓴다.
+  // 시험 글꼴은 글자마다 1em 정사각이라 낱말 폭 = 글자 수 × 글자 크기다.
+  group('가장 긴 낱말이 동작 옆 칸에 들지 않으면 내려간다', () {
+    Widget row(String title) => PHeaderRow(
+      title: Text(
+        title,
+        key: const ValueKey('t'),
+        style: const TextStyle(fontSize: 20, height: 1),
+      ),
+      action: const SizedBox(key: ValueKey('a'), width: 100, height: 36),
+    );
+
+    testWidgets('PHeaderRow — 동작은 반 폭 이하(108 ≤ 150)지만 낱말 200 > 칸 192 → 내려간다', (
+      tester,
+    ) async {
+      _viewport(tester);
+      await tester.pumpWidget(_app(row('Abcdefghij'), width: 300));
+      final t = tester.getRect(find.byKey(const ValueKey('t')));
+      final a = tester.getRect(find.byKey(const ValueKey('a')));
+      expect(a.top, closeTo(t.bottom + 8, 0.01));
+      expect(t.height, 20, reason: '낱말이 한 줄');
+    });
+
+    testWidgets('PHeaderRow — 낱말이 칸에 들면(가장 긴 80 ≤ 192) 한 줄 그대로', (
+      tester,
+    ) async {
+      _viewport(tester);
+      await tester.pumpWidget(_app(row('Abc defg hij abcd'), width: 300));
+      final t = tester.getRect(find.byKey(const ValueKey('t')));
+      final a = tester.getRect(find.byKey(const ValueKey('a')));
+      expect(a.top, lessThan(t.bottom), reason: '한 줄');
+    });
+
+    testWidgets('PHeaderRow — 경계: 낱말 = 칸 이면 한 줄, 칸 + 1 이면 내려간다', (
+      tester,
+    ) async {
+      _viewport(tester);
+      Widget exact(double word) => PHeaderRow(
+        title: SizedBox(key: const ValueKey('t'), width: word, height: 22),
+        action: const SizedBox(width: 100, height: 36),
+      );
+      // 폭 300 · 동작 100 + 사이 8 → 칸 192
+      await tester.pumpWidget(_app(exact(192), width: 300));
+      expect(tester.getSize(find.byType(PHeaderRow)).height, 36);
+      await tester.pumpWidget(_app(exact(193), width: 300));
+      expect(tester.getSize(find.byType(PHeaderRow)).height, 22 + 8 + 36);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+        'PCardHeader "Payments" + "All" · 폭 360 · 글자 ${(scale * 100).round()}%',
+        (tester) async {
+          _viewport(tester);
+          await tester.pumpWidget(
+            _app(
+              PCard(
+                body: PCardBody.list,
+                children: [
+                  PCardHeader(
+                    title: 'Payments',
+                    actionLabel: 'All',
+                    onAction: () {},
+                  ),
+                ],
+              ),
+              scale: scale,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final title = tester.getRect(
+            find.byKey(const ValueKey('card-title')),
+          );
+          final box = tester.getRect(
+            find.byKey(const ValueKey('text-button-box')),
+          );
+          final line = 16 * scale * PTypography.t5.height!;
+          if (scale == 1) {
+            expect(box.center.dy, closeTo(title.center.dy, 1), reason: '한 줄');
+          } else {
+            // 200%: 동작(글 3 × 28 + 28 − 14 + 8 = 106)은 반 폭(312 ÷ 2) 이하지만 "Payments"(8 × 32 = 256)가 칸 206 에 들지 않는다
+            expect(box.top, greaterThanOrEqualTo(title.bottom), reason: '내려갔다');
+            expect(title.height, closeTo(line, 1), reason: '"Payments" 한 줄');
+          }
+        },
+      );
+    }
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+        'PListHeader "Payments" + "All" · 폭 360 · 글자 ${(scale * 100).round()}%',
+        (tester) async {
+          _viewport(tester);
+          await tester.pumpWidget(
+            _app(
+              PListHeader(
+                title: 'Payments',
+                action: PTextButton(label: 'All', onPressed: () {}),
+              ),
+              scale: scale,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final title = tester.getRect(
+            find.byKey(const ValueKey('plist-header-title')),
+          );
+          final box = tester.getRect(
+            find.byKey(const ValueKey('text-button-box')),
+          );
+          if (scale == 1) {
+            expect(box.center.dy, closeTo(title.center.dy, 1));
+          } else {
+            expect(box.top, greaterThanOrEqualTo(title.bottom), reason: '내려갔다');
+            expect(title.width, lessThan(360), reason: '제목 글 폭만');
+          }
+        },
+      );
     }
   });
 }

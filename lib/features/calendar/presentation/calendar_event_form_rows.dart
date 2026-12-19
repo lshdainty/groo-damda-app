@@ -9,6 +9,8 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event_form_rules.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_parts.dart'
+    show PHeaderActionBleed;
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker.dart';
@@ -16,6 +18,8 @@ import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
+import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart'
+    show kTextButtonPaddingX;
 import 'package:groo_damda_app/shared/ds/time_picker/p_time_picker.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/forms/picker_row.dart';
@@ -514,9 +518,10 @@ class _RenderBleedHit extends RenderProxyBox {
   }
 }
 
-/// 한 단계 머리의 오른쪽 "완료" — 닫기 원 자리의 글 버튼(t4 14 · 700 · `fg-neutral` · 보이는 36). 시트 머리의 동작 자리는 44 폭이라
-/// 글 버튼이 왼쪽으로 넘쳐 나오게 하고, 바깥 끝은 화면 끝에서 16(웹 `SheetStepDone` 과 같다)에 맞춘다.
-class CalendarStepDone extends StatelessWidget {
+/// 한 단계 머리의 오른쪽 "완료" — 닫기 원 자리의 글 버튼(t4 14 · 700 · `fg-neutral` · 보이는 36). 끝 블리드 14 — 글자 끝이 화면
+/// 여백 24 에 선다([PHeaderActionBleed], 웹은 단추에 `-mr-x3_5`). 폭은 글 그대로다 — 시트 머리가 그 폭을 제목 옆에 비우고, 큰 글자에서
+/// 제목 줄의 절반을 넘거나 제목의 가장 긴 낱말이 옆에 들지 않으면 제목 아래 줄 오른쪽 끝으로 내린다.
+class CalendarStepDone extends StatelessWidget implements PHeaderActionBleed {
   const CalendarStepDone({
     super.key,
     required this.label,
@@ -526,21 +531,18 @@ class CalendarStepDone extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
 
+  /// 끝 블리드 14 — 글 버튼의 안쪽 여백만큼 바깥으로 내어 글자 끝이 화면 여백 24 에 선다(Card 머리 글 동작과 같다).
+  @override
+  double get headerActionBleed => kTextButtonPaddingX;
+
   @override
   Widget build(BuildContext context) {
-    return OverflowBox(
-      maxWidth: 160,
-      alignment: Alignment.centerRight,
-      child: Transform.translate(
-        offset: const Offset(4, 0),
-        child: PButton(
-          label: label,
-          variant: PButtonVariant.ghost,
-          ghostColor: PButtonGhostColor.neutral,
-          size: PButtonSize.small,
-          onPressed: onPressed,
-        ),
-      ),
+    return PButton(
+      label: label,
+      variant: PButtonVariant.ghost,
+      ghostColor: PButtonGhostColor.neutral,
+      size: PButtonSize.small,
+      onPressed: onPressed,
     );
   }
 }
