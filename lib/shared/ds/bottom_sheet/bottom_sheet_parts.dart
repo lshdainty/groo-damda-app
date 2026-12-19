@@ -31,6 +31,7 @@ import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
+import 'package:groo_damda_app/shared/ds/bottom_sheet/sheet_overflow_paint_guard.dart';
 
 /// 시트의 왼쪽 끝 — 좌우 안전 영역을 뺀 자리의 가운데에 선다(본문과 같은 세로 줄). 옆 상태 칸이 있는 폴더블처럼
 /// 좌우 안전 영역이 다르면 화면 가운데와 어긋난다. 시트가 그 자리보다 넓으면 화면 안에서 가장 가까운 곳에 서고,
@@ -1102,14 +1103,18 @@ class PBottomSheetContent extends StatelessWidget {
   }
 }
 
-/// 시트의 짜임 — 보통은 머리 · 본문(스크롤) · 바닥을 세로로 쌓는다(머리 · 바닥 고정). 화면 키보드에 본문 자리가 초점 칸보다
-/// 작아지면 머리가 본문과 함께 스크롤되고 바닥은 키보드 위에 그대로 선다(bottom-sheet.md 키보드 규정).
+/// 시트의 짜임 — 보통은 머리 · 본문(스크롤) · 바닥을 세로로 쌓는다(머리 · 바닥 고정). 본문 자리가 모자라면 머리가 본문과
+/// 함께 스크롤되고 바닥은 시트 아래(키보드가 있으면 키보드 위)에 그대로 선다(bottom-sheet.md 키보드 규정 · 넘침 규정).
 ///
-/// 셋이 모두 맞을 때만 머리를 스크롤 안으로 넣는다 — ① 화면 키보드가 떠 있다 ② 초점이 본문 안 글 입력 칸이다 ③ 보통 짜임에서
-/// 본문의 보이는 자리(시트 높이 − 머리 − 바닥 − 스크롤 여유, 끝 흐림 본문 위 20 + 아래 80 · 흐림 없는 본문 위 4 + 아래 4)가 초점
-/// 칸(Field 한 벌, Field 밖이면 입력칸 상자) 높이보다 작다. 큰 글자(AX5)에서 머리가 시트 절반을 넘게 차지해 본문이 칸 한 벌도
-/// 못 담을 때다 — 보통 글자에서는 걸리지 않아 지금 짜임 그대로다. 셋 중 하나라도 풀리면(키보드가 내려가거나 자리가 넉넉해지면)
-/// 보통 짜임으로 돌아온다. 셈은 짜임과 상관없는 값(시트 높이 · 머리 · 바닥 · 칸 높이)이라 두 짜임을 오가며 떨지 않는다.
+/// 본문의 보이는 자리는 보통 짜임에서 시트 높이 − 머리 − 바닥 − 스크롤 여유(끝 흐림 본문 위 20 + 아래 80 · 흐림 없는 본문
+/// 위 4 + 아래 4)다. 둘 중 하나면 머리를 스크롤 안으로 넣는다.
+/// - 넘침 — 보이는 자리가 0 이하다(머리 + 바닥 + 스크롤 여유가 시트를 넘는다). 키보드 · 초점과 상관없다. 가로 폰 큰 글자(874 ×
+///   402 · AX5 en 거래 1단계 — 머리 292 + 바닥 127 > 시트 362)처럼 키보드 없이도 본문 자리가 없을 때다(groo-design #313 · #315).
+/// - 키보드 — ① 화면 키보드가 떠 있다 ② 초점이 본문 안 글 입력 칸이다 ③ 보이는 자리가 초점 칸(Field 한 벌, Field 밖이면
+///   입력칸 상자) 높이보다 작다. 큰 글자(AX5)에서 머리가 시트 절반을 넘게 차지해 본문이 칸 한 벌도 못 담을 때다.
+/// 보통 글자 · 세로 폰에서는 둘 다 걸리지 않아 지금 짜임 그대로다. 둘 다 풀려야(자리가 넉넉해져야) 보통 짜임으로 돌아온다 —
+/// 키보드를 내려도 여전히 넘치면 머리 스크롤이 그대로 이어진다(한 레이아웃 안에서 두 조건을 함께 세므로 풀렸다 다시 걸리는 프레임이
+/// 없다). 셈은 짜임과 상관없는 값(시트 높이 · 머리 · 바닥 · 칸 높이)이라 두 짜임을 오가며 떨지 않는다.
 ///
 /// 머리 · 본문 · 바닥은 짜임이 바뀌어도 [GlobalKey] 로 옮겨 붙어 입력값 · 초점 · 키보드가 그대로다. 머리는 숨기지 않고
 /// 스크롤로 밀려날 뿐이라 낭독 트리 · 초점 차례(머리 → 본문 → 바닥)도 그대로다 — 맨 위로 올리면 다시 보인다.
@@ -1153,6 +1158,7 @@ class _SheetKeyboardLayoutState extends State<_SheetKeyboardLayout> {
   PBottomSheetBodyScrollController? _own;
   bool _headerScrolls = false;
   bool _measureScheduled = false;
+  bool _relayoutPending = false;
 
   // 지난 레이아웃에서 잰 높이 — 짜임과 상관없는 값이다(머리 · 바닥은 같은 폭에 놓이고, 초점 칸은 본문 안 그대로다). 짜임은 이
   // 값과 지금 받은 시트 높이로 레이아웃 중에 바로 고른다 — 키보드가 오르는 프레임에 보통 짜임이 한 번 그려지고(머리 + 바닥이
@@ -1162,6 +1168,10 @@ class _SheetKeyboardLayoutState extends State<_SheetKeyboardLayout> {
 
   /// 초점이 본문 안 글 입력 칸이면 그 칸(Field 한 벌, 없으면 입력칸 상자) 높이 — 아니면 null.
   double? _focusedFieldHeight;
+
+  // 지난 레이아웃이 받은 키보드 · 시트 높이 — 잰 뒤 짜임이 바뀌어야 하는지(넘침) 다시 셀 때 쓴다
+  double _lastKeyboard = 0;
+  double _lastMaxHeight = double.infinity;
 
   ScrollController get _controller =>
       widget.controller ?? (_own ??= PBottomSheetBodyScrollController());
@@ -1187,15 +1197,24 @@ class _SheetKeyboardLayoutState extends State<_SheetKeyboardLayout> {
   }
 
   void _scheduleMeasure({bool relayout = false}) {
+    // 이미 걸린 재기에 실어 보낸다 — 같은 프레임에 짜임을 다시 고르라는 요청을 잃지 않는다
+    _relayoutPending |= relayout;
     if (_measureScheduled) return;
     _measureScheduled = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _measureScheduled = false;
+      final relayoutNow = _relayoutPending;
+      _relayoutPending = false;
       if (!mounted) return;
       final field = _focusedFieldHeight;
       _measure();
-      // 초점 칸이 바뀌었으면 짜임을 다시 고른다(레이아웃 빌더를 다시 돌린다)
-      if (relayout || field != _focusedFieldHeight) setState(() {});
+      // 초점 칸이 바뀌었거나, 잰 머리 · 바닥으로 다시 센 짜임이 지금과 다르면(처음 열린 시트가 넘치면) 짜임을 다시 고른다(레이아웃
+      // 빌더를 다시 돌린다)
+      if (relayoutNow ||
+          field != _focusedFieldHeight ||
+          _wantHeaderScroll(_lastKeyboard, _lastMaxHeight) != _headerScrolls) {
+        setState(() {});
+      }
     });
   }
 
@@ -1215,6 +1234,18 @@ class _SheetKeyboardLayoutState extends State<_SheetKeyboardLayout> {
     }
     if (!_inBody(focus)) return null;
     return _fieldHeight(focus.findRenderObject());
+  }
+
+  // 보통 짜임이 이번 레이아웃에서 넘쳤는지 — 지난 레이아웃의 잰 값으로 고른 짜임이 틀린 프레임(처음 열림 · 화면 돌림)이다. 넘쳤으면
+  // 짜임을 다시 고르게 하고 이 프레임은 그리지 않는다([SheetOverflowPaintGuard])
+  bool _overflowingNow(double maxHeight) {
+    if (_headerScrolls || !maxHeight.isFinite) return false;
+    final header = _heightOf(_headerKey);
+    if (header == null) return false;
+    final footer = widget.footer == null ? 0.0 : _heightOf(_footerKey) ?? 0;
+    if (_room(maxHeight, header, footer) > 0) return false;
+    _scheduleMeasure(relayout: true);
+    return true;
   }
 
   bool _inBody(BuildContext focus) {
@@ -1244,19 +1275,25 @@ class _SheetKeyboardLayoutState extends State<_SheetKeyboardLayout> {
     return object is RenderBox && object.hasSize ? object.size.height : null;
   }
 
-  bool _wantHeaderScroll(double keyboard, double maxHeight) {
-    // ① 화면 키보드 ② 본문 안 글 입력 칸
-    final field = _focusedFieldHeight;
-    final header = _headerHeight;
-    if (keyboard <= 0 || !maxHeight.isFinite) return false;
-    if (field == null || header == null) return false;
-    // ③ 보통 짜임의 본문 보이는 자리 < 초점 칸. 끝 흐림 본문은 흐림 띠 밖이 보이는 자리라(본문 드러내기와 같은 셈) 띠에 덮인
-    // 칸은 다 보인 것이 아니다
+  // 보통 짜임의 본문 보이는 자리 — 시트 높이 − 머리 − 바닥 − 스크롤 여유. 끝 흐림 본문은 흐림 띠 밖이 보이는 자리라(본문
+  // 드러내기와 같은 셈) 띠에 덮인 칸은 다 보인 것이 아니다
+  double _room(double maxHeight, double header, double footer) {
     final fog = scrollFogMetrics(PScrollFogUse.overlayBody);
     final scrollPadding = widget.scrollFog
         ? fog.fogStart + fog.fogEnd
         : PSpacing.x1 * 2;
-    final room = maxHeight - header - _footerHeight - scrollPadding;
+    return maxHeight - header - footer - scrollPadding;
+  }
+
+  bool _wantHeaderScroll(double keyboard, double maxHeight) {
+    final header = _headerHeight;
+    if (!maxHeight.isFinite || header == null) return false;
+    final room = _room(maxHeight, header, _footerHeight);
+    // 넘침 — 본문 자리가 없다. 키보드 · 초점과 상관없다
+    if (room <= 0) return true;
+    // 키보드 — ① 화면 키보드 ② 본문 안 글 입력 칸 ③ 보이는 자리 < 초점 칸
+    final field = _focusedFieldHeight;
+    if (keyboard <= 0 || field == null) return false;
     return room < field;
   }
 
@@ -1301,6 +1338,8 @@ class _SheetKeyboardLayoutState extends State<_SheetKeyboardLayout> {
         : KeyedSubtree(key: _footerKey, child: widget.footer!);
     return LayoutBuilder(
       builder: (context, constraints) {
+        _lastKeyboard = keyboard;
+        _lastMaxHeight = constraints.maxHeight;
         final scrolls = _wantHeaderScroll(keyboard, constraints.maxHeight);
         if (scrolls != _headerScrolls) {
           _headerScrolls = scrolls;
@@ -1318,20 +1357,23 @@ class _SheetKeyboardLayoutState extends State<_SheetKeyboardLayout> {
             constraints.minHeight >= constraints.maxHeight;
         return FocusTraversalGroup(
           policy: OrderedTraversalPolicy(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 머리 안은 트리 차례 ← → 동작 → 닫기(bottom-sheet.yaml focusOrder)
-              if (!scrolls) _headerPart(header),
-              Flexible(
-                fit: fills ? FlexFit.tight : FlexFit.loose,
-                child: scrolls
-                    ? _scrollingHeader(context, header, body)
-                    : _SheetPart(order: 1, child: widget.bodyBox(body)),
-              ),
-              if (footer != null) _SheetPart(order: 2, child: footer),
-            ],
+          child: SheetOverflowPaintGuard(
+            overflowing: _overflowingNow,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 머리 안은 트리 차례 ← → 동작 → 닫기(bottom-sheet.yaml focusOrder)
+                if (!scrolls) _headerPart(header),
+                Flexible(
+                  fit: fills ? FlexFit.tight : FlexFit.loose,
+                  child: scrolls
+                      ? _scrollingHeader(context, header, body)
+                      : _SheetPart(order: 1, child: widget.bodyBox(body)),
+                ),
+                if (footer != null) _SheetPart(order: 2, child: footer),
+              ],
+            ),
           ),
         );
       },

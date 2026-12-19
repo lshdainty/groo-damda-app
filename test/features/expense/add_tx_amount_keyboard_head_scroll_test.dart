@@ -1,7 +1,8 @@
 // 거래 추가 1단계 금액 칸 · 큰 글자(iOS AX5 — 53/17) en — 키보드가 뜨면 머리가 본문과 함께 스크롤되어 위로 밀려나고 금액 칸
 // 전부가 보인다(bottom-sheet.md 키보드 규정, 결정 "나"). QA 실기기(402 × 874, 키보드 위 572)에서 지금 짜임은 머리 292 · 바닥
 // 127 에 본문 91 이라 칸 일부만 보였다. 맨 위로 올리면 머리가 보이고, 키보드를 내리면 원래 짜임 · 입력값 · 초점이 남는다.
-// 낭독 트리에서 머리(제목 · 닫기)는 밀려나도 남는다. 100% ko 는 지금 짜임 그대로다.
+// 낭독 트리에서 머리(제목 · 닫기)는 밀려나도 남는다. 100% ko 는 지금 짜임 그대로다. 가로 폰 AX5 en 은 키보드 없이도 머리 +
+// 바닥이 시트를 넘어(넘침) 같은 짜임이다(groo-design #313 · #315).
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -155,10 +156,6 @@ void main() {
     const keyboard = 162.0;
     await _open(tester, _ax5, 'en', size: const Size(874, 402));
     addTearDown(tester.view.resetViewInsets);
-    // 키보드가 없을 때 가로 AX5 는 머리 292 + 바닥 127 이 시트 362 보다 커 본문 자리가 없다(넘침 57) — 키보드 규정 밖의 지금
-    // 짜임이라 이 시험은 키보드가 뜬 뒤만 본다
-    expect(tester.takeException(), isA<FlutterError>());
-    expect(sheetHeaderScrolls(), isFalse);
     await _focusAndKeyboard(tester, keyboard);
     // ignore: avoid_print
     print(
@@ -172,5 +169,119 @@ void main() {
       tester.getRect(find.byKey(sheetHeaderKey)).bottom,
       lessThanOrEqualTo(tester.getRect(_field).top + 0.5),
     );
+  });
+
+  // 넘침 — 키보드가 없어도 머리 + 바닥 + 스크롤 여유가 시트를 넘으면(본문 자리 0 이하) 같은 짜임이다(groo-design #313 · #315).
+  // 가로 AX5 en 은 머리 292 + 바닥 127 > 시트 362 로 키보드 없이 57 넘쳤다
+  testWidgets('가로 폰 AX5 en — 키보드 없이도 넘치면 머리가 스크롤되고 바닥은 고정 · 넘침 0', (
+    tester,
+  ) async {
+    await _open(tester, _ax5, 'en', size: const Size(874, 402));
+    addTearDown(tester.view.resetViewInsets);
+    // 넘침 경고(RenderFlex overflowed)가 한 프레임도 없다
+    expect(tester.takeException(), isNull);
+    expect(sheetHeaderScrolls(), isTrue, reason: '키보드 없이도 머리가 본문과 함께 스크롤');
+    final root = tester.getRect(find.byKey(sheetRootKey));
+    final box = sheetScrollBox(tester);
+    final footer = tester.getRect(find.byKey(sheetFooterKey));
+    // ignore: avoid_print
+    print(
+      'amount 가로 AX5 en 키보드 없음 — 시트 ${root.height} · 스크롤 칸 ${box.height} · 바닥 ${footer.height}',
+    );
+    // 바닥은 시트 아래에 고정 · 스크롤 칸은 바닥 위 · 시트는 화면 안
+    expect(footer.bottom, lessThanOrEqualTo(root.bottom + 0.5));
+    expect(footer.bottom, lessThanOrEqualTo(402 + 0.5));
+    expect(box.bottom, lessThanOrEqualTo(footer.top + 0.5));
+    expect(sheetVisibleBody(tester), greaterThan(0));
+    // 스크롤을 내리면 머리가 밀려나고 바닥은 그대로다
+    final pos = sheetScrollPosition(tester);
+    expect(pos.maxScrollExtent, greaterThan(0));
+    pos.jumpTo(pos.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(sheetFooterKey)), footer);
+    expect(
+      tester.getRect(find.byKey(sheetHeaderKey)).top,
+      lessThan(box.top),
+      reason: '머리가 스크롤로 밀려났다',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  // 키보드 조건 → 넘침 조건 — 키보드를 내려도 여전히 넘치면 머리 스크롤이 이어진다. 짜임이 한 프레임도 풀렸다 다시 걸리지 않고
+  // (깜빡임 없음) 스크롤 위치 · 입력값 · 초점도 그대로다
+  testWidgets('가로 폰 AX5 en — 키보드를 올렸다 내려도 넘치면 머리 스크롤이 이어진다(풀렸다 다시 걸리지 않는다)', (
+    tester,
+  ) async {
+    const keyboard = 162.0;
+    await _open(tester, _ax5, 'en', size: const Size(874, 402));
+    addTearDown(tester.view.resetViewInsets);
+    expect(sheetHeaderScrolls(), isTrue);
+    await _focusAndKeyboard(tester, keyboard);
+    expect(sheetHeaderScrolls(), isTrue);
+    await tester.enterText(_editable, '12000');
+    await tester.pumpAndSettle();
+    final focusBefore = FocusManager.instance.primaryFocus;
+    final scrollable = tester.state<ScrollableState>(sheetScrollable);
+    final offset = sheetScrollPosition(tester).pixels;
+    expect(offset, greaterThan(0), reason: '키보드 위로 칸을 드러내려 스크롤했다');
+
+    // 키보드를 내린다 — 프레임마다 짜임을 본다
+    tester.view.viewInsets = FakeViewPadding.zero;
+    final frames = <bool>[];
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      frames.add(sheetHeaderScrolls());
+    }
+    await tester.pumpAndSettle();
+    frames.add(sheetHeaderScrolls());
+    expect(frames, everyElement(isTrue), reason: '한 프레임도 풀리지 않는다');
+    // 같은 스크롤 상자가 이어진다(새로 붙지 않았다) · 위치를 잃지 않는다 — 맨 위로 돌아가지 않고 머리는 밀려난 채, 금액 칸은
+    // 다 보인다(키보드가 닫히며 칸이 커진 만큼 본문 스크롤 위치가 칸을 가까운 쪽으로 다시 드러낸다)
+    expect(tester.state<ScrollableState>(sheetScrollable), same(scrollable));
+    final after = sheetScrollPosition(tester).pixels;
+    // ignore: avoid_print
+    print('amount 가로 AX5 en 키보드 내림 — 스크롤 $offset → $after');
+    expect(after, greaterThan(0));
+    expect(
+      tester.getRect(find.byKey(sheetHeaderKey)).bottom,
+      lessThanOrEqualTo(tester.getRect(_field).top + 0.5),
+      reason: '머리는 밀려난 채',
+    );
+    expectFieldFullyShown(tester, _field, keyboardTop: 402);
+    expect(FocusManager.instance.primaryFocus, same(focusBefore));
+    expect(
+      plainOf(tester.widget<EditableText>(_editable).controller.text),
+      contains('12,000'),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  // 조건이 풀리면(자리가 넉넉해지면) 원래 짜임으로 돌아오고 입력값 · 초점은 이어진다 — 가로 → 세로로 돌린다
+  testWidgets('가로 → 세로 AX5 en — 넘침이 풀리면 원래 짜임 · 입력값 · 초점 그대로', (tester) async {
+    await _open(tester, _ax5, 'en', size: const Size(874, 402));
+    addTearDown(tester.view.resetViewInsets);
+    expect(sheetHeaderScrolls(), isTrue);
+    await tester.showKeyboard(_editable);
+    await tester.enterText(_editable, '12000');
+    await tester.pumpAndSettle();
+    final focusBefore = FocusManager.instance.primaryFocus;
+    tester.view.physicalSize = const Size(402, 874);
+    await tester.pumpAndSettle();
+    expect(sheetHeaderScrolls(), isFalse, reason: '세로는 자리가 넉넉해 머리 고정');
+    expect(FocusManager.instance.primaryFocus, same(focusBefore));
+    expect(
+      plainOf(tester.widget<EditableText>(_editable).controller.text),
+      contains('12,000'),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  // 보통 글자 · ko · 세로 폰은 키보드가 없을 때도 지금 짜임 그대로다
+  testWidgets('100% ko 세로 · 키보드 없음 — 지금 짜임 그대로', (tester) async {
+    await _open(tester, 1.0, 'ko');
+    expect(tester.takeException(), isNull);
+    expect(sheetHeaderScrolls(), isFalse);
+    final header = tester.getRect(find.byKey(sheetHeaderKey));
+    expect(header.bottom, lessThanOrEqualTo(sheetScrollBox(tester).top + 0.5));
   });
 }
