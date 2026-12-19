@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -959,6 +960,53 @@ void main() {
     expect(pos.maxScrollExtent, greaterThan(0));
     expect(pos.pixels, moreOrLessEquals(pos.maxScrollExtent));
   });
+
+  testWidgets(
+    '[복사] 는 받은 답 원문을 복사한다 — 그린 글의 잇기 글자(U+2060) · 하이픈 뒤 끊는 자리(U+200B)가 섞이지 않는다',
+    (tester) async {
+      // 답은 keepAll 로 그린다(낱말 안 U+2060, #739 부터 하이픈 뒤 U+200B). 복사는 그린 글이 아니라 받은 답 그대로여야 한다 —
+      // 붙여넣은 키 접두(sk-ant-) · 낱말에 보이지 않는 글자가 섞이면 안 된다.
+      const answer =
+          'Paste a key that starts with sk-ant-api03. Re-enter it on the to-do screen.';
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final h = await _open(tester);
+      await _type(tester, 'key?');
+      await _send(tester);
+      h.chat.answer(answer);
+      await _pumpFor(tester);
+      // 전제 — 그린 답에는 하이픈 뒤 끊는 자리가 들어 있다
+      final drawn = tester
+          .widgetList<RichText>(
+            find.descendant(
+              of: find.byKey(const ValueKey('assistant-answer')),
+              matching: find.byType(RichText),
+            ),
+          )
+          .map((t) => t.text.toPlainText(includeSemanticsLabels: false))
+          .join();
+      expect(drawn, contains(String.fromCharCode(0x200B)));
+      final copy = find.widgetWithText(PButton, l.assistantChatCopy).last;
+      await tester.ensureVisible(copy);
+      await tester.tap(copy);
+      await _pumpFor(tester);
+      expect(copied, [answer]);
+    },
+  );
 
   testWidgets('스크롤 칸 가장자리 — 끝 줄 [복사](Button small 36)의 초점 고리가 대화 칸 아래 변에 잘리지 않는다', (
     tester,

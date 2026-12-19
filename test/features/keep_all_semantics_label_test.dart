@@ -13,7 +13,11 @@ import 'package:intl/intl.dart' show Intl;
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_summary.dart';
+import 'package:groo_damda_app/features/assistant/presentation/assistant_chat_view.dart';
 import 'package:groo_damda_app/features/budget/application/budget_providers.dart';
+import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
+import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
+import 'package:groo_damda_app/features/calendar/presentation/calendar_event_detail_body.dart';
 import 'package:groo_damda_app/features/dashboard/application/dashboard_providers.dart';
 import 'package:groo_damda_app/features/dashboard/domain/dashboard_summary.dart';
 import 'package:groo_damda_app/features/dashboard/presentation/dashboard_screen.dart';
@@ -26,6 +30,8 @@ import 'package:groo_damda_app/features/stats/presentation/stats_compare_parts.d
 import 'package:groo_damda_app/features/stats/presentation/stats_model.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
+import 'package:groo_damda_app/shared/ds/field/p_field.dart';
+import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/message_spans.dart';
 
@@ -261,6 +267,122 @@ void main() {
       h.dispose();
     });
   }
+
+  // #739 — keepAll 이 하이픈 뒤(글자 · 숫자 + "-" + 글자)에 U+200B(끊는 자리)를 넣는다. PText 밖의 그냥 Text(keepAll(…)) ·
+  // TextSpan · ds 부품도 읽는 이름은 원래 글이라(#712 — `semanticsLabel: 원래 글`, keep_all_semantics_guard_test 가 소스로 지킨다)
+  // U+2060 과 같은 길로 U+200B 도 걸러진다. 각 자리에서 그린 글에 U+200B 가 실제로 든다는 전제를 먼저 본다.
+  group('하이픈 뒤 끊는 자리(U+200B) — 읽는 이름에 섞이지 않는다', () {
+    /// [of] 아래 그린 글 전부(읽는 이름 말고 보이는 글)
+    String drawn(WidgetTester tester, Finder of) => tester
+        .widgetList<RichText>(
+          find.descendant(of: of, matching: find.byType(RichText)),
+        )
+        .map((t) => t.text.toPlainText(includeSemanticsLabels: false))
+        .join('\n');
+
+    testWidgets('en 일정 상세 — 하이픈 제목(Text(keepAll)) · D-DAY 배지', (tester) async {
+      final h = tester.ensureSemantics();
+      _view(tester);
+      const title = 'Check-in at the hotel';
+      await tester.pumpWidget(
+        _app(
+          'en',
+          SingleChildScrollView(
+            child: CalendarEventDetailBody(
+              event: const CalendarEvent(
+                rowId: 1,
+                title: title,
+                startDate: '2026-10-29T15:00:00',
+                endDate: '2026-10-29T16:00:00',
+                isAllDay: 'N',
+                calendarRowId: 4,
+              ),
+              calendars: const [
+                UserCalendar(
+                  rowId: 4,
+                  calendarName: 'Personal',
+                  color: '#8b4dba',
+                  myRole: 'OWNER',
+                ),
+              ],
+              today: DateTime(2026, 10, 29, 13),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(drawn(tester, find.byType(Scaffold)), contains(_zw));
+      final labels = _allLabels(tester);
+      expect(labels.where((s) => s.contains(title)), isNotEmpty);
+      expect(labels.where((s) => s.contains('D-DAY')), isNotEmpty);
+      expect(_leaked(tester), isEmpty);
+      h.dispose();
+    });
+
+    testWidgets('en 키 칸 — 설명(sk-ant-) · 예시 · 오류(ASSIST_005) 의 이름 · 힌트는 원래 글', (
+      tester,
+    ) async {
+      final h = tester.ensureSemantics();
+      _view(tester);
+      final l = await AppLocalizations.delegate.load(const Locale('en'));
+      Future<void> pump({String? error}) async {
+        await tester.pumpWidget(
+          _app(
+            'en',
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: PField(
+                label: l.assistantKeyFieldLabel,
+                description: l.assistantKeyHelp,
+                errorMessage: error,
+                invalid: error != null,
+                child: PInput(placeholder: l.assistantKeyPlaceholder),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump();
+      expect(drawn(tester, find.byType(PField)), contains(_zw));
+      var labels = _allLabels(tester);
+      expect(labels.where((s) => s.contains(l.assistantKeyHelp)), isNotEmpty);
+      expect(
+        labels.where((s) => s.contains(l.assistantKeyPlaceholder)),
+        isNotEmpty,
+      );
+      expect(_leaked(tester), isEmpty);
+
+      await pump(error: l.assistantErrAssist005);
+      expect(drawn(tester, find.byType(PField)), contains(_zw));
+      labels = _allLabels(tester);
+      expect(
+        labels.where((s) => s.contains(l.assistantErrAssist005)),
+        isNotEmpty,
+      );
+      expect(_leaked(tester), isEmpty);
+      h.dispose();
+    });
+
+    testWidgets('en 챗봇 답(TextSpan(keepAll)) — 하이픈 낱말', (tester) async {
+      final h = tester.ensureSemantics();
+      _view(tester);
+      const answer = 'Re-enter your key on the to-do screen.';
+      await tester.pumpWidget(_app('en', const AssistantAnswerText(answer)));
+      await tester.pumpAndSettle();
+      expect(drawn(tester, find.byType(AssistantAnswerText)), contains(_zw));
+      expect(_allLabels(tester).where((s) => s.contains(answer)), isNotEmpty);
+      expect(_leaked(tester), isEmpty);
+      h.dispose();
+    });
+
+    test('withoutJoiners — 하이픈 뒤 U+200B 도 걷는다', () {
+      const s = 'All already-recorded transactions · D-DAY · sk-ant-';
+      expect(keepAll(s), contains(_zw));
+      expect(withoutJoiners(keepAll(s)), s);
+    });
+  });
 
   group('공용 자리', () {
     test('withoutJoiners — U+2060 · U+200B 를 걷는다', () {
