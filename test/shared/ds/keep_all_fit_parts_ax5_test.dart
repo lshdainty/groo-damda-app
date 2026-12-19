@@ -3,6 +3,8 @@
 //
 // 줄은 낱말 사이에서만 바꾸고, 한 줄보다 긴 낱말만 새 줄 맨 앞에서 시작한 뒤 칸 끝에서 끊는다(웹 overflow-wrap: break-word 와
 // 같은 모양). 고치기 전에는 keepAll 만 거쳐 Flutter 가 앞 줄 남은 자리부터 채웠다(AX5 en "Move tra" / "nsactions").
+// 하이픈(U+002D)이 든 긴 낱말은 하이픈 뒤가 먼저 꺾는 자리다(웹 UAX #14 — "already-" / "recorded", 규칙 ①). 기대 줄은 크로미움에서
+// 같은 폭 · 글자 크기로 잰 웹 줄이다(아래 [_web]).
 // 바뀌는 자리는 AX5 · 긴 영어 낱말뿐이다 — 글자 100% 와 ko 는 그리는 글이 keepAll 결과 그대로다(부품마다 지킨다).
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -99,45 +101,53 @@ List<String> _lines(RenderParagraph p) {
   return out;
 }
 
-double _width(RenderParagraph p, String word, TextStyle? style) {
-  final tp = TextPainter(
-    text: TextSpan(text: word, style: style ?? (p.text as TextSpan).style),
-    textDirection: TextDirection.ltr,
-    textScaler: p.textScaler,
-  )..layout();
-  final w = tp.width;
-  tp.dispose();
-  return w;
-}
+/// 웹(크로미움)에서 잰 줄 — 같은 글 · 칸 폭 · 글자 크기(글자 크기 × 53/17) · 굵기, Pretendard Variable(앱에 묶인 같은 파일),
+/// `word-break: keep-all; overflow-wrap: break-word`. Google Chrome 159.0.8154.112 headless, 배율 1, 글자마다 Range.getClientRects
+/// 의 top 으로 줄을 갈랐다(2026-12-19).
+const _web = <String, (double, List<String>)>{
+  'menu-title': (354, ['All already-', 'recorded', 'transactions']),
+  'menu-item': (286, ['All already-', 'recorded', 'transactions']),
+  'callout': (
+    306,
+    [
+      'Delete the',
+      '"Rent"',
+      'recurring',
+      'setting?',
+      'Already-',
+      'recorded',
+      'transactions',
+      'remain. This',
+      "can't be",
+      'undone.',
+    ],
+  ),
+  'banner': (
+    330,
+    [
+      'Delete the',
+      '"Rent" recurring',
+      'setting?',
+      'Already-',
+      'recorded',
+      'transactions',
+      'remain. This',
+      "can't be undone.",
+    ],
+  ),
+  'card-title': (362, ['All already-', 'recorded', 'transactions']),
+  'accordion-header': (402, ['All already-', 'recorded', 'transactions']),
+  'accordion-item': (354, ['All already-', 'recorded', 'transactions']),
+  'disclosure': (322, ['All already-', 'recorded', 'transactions']),
+  'searchable': (320, ['All already-', 'recorded', 'transactions']),
+  'list-title': (354, ['All already-', 'recorded', 'transactions']),
+};
 
-/// 웹과 같은 모양 — [text] 의 낱말 중 칸에 드는 것은 한 줄 안에 통째로, 칸보다 긴 것은 새 줄 맨 앞에서 시작한다.
-/// [long] 은 칸보다 길어야 하는 낱말(시험이 그 자리를 실제로 지나는지의 전제).
-void _expectWebShape(
-  RenderParagraph p,
-  String text, {
-  required String long,
-  TextStyle? style,
-}) {
-  final box = p.constraints.maxWidth;
-  final lines = _lines(p);
-  expect(
-    _width(p, long, style),
-    greaterThan(box),
-    reason: '"$long" 은 한 줄($box)보다 길어야 한다',
-  );
-  final firsts = [for (final l in lines) l.split(' ').first];
-  final tokens = {for (final l in lines) ...l.split(' ')};
-  for (final w in text.split(' ').where((w) => w.isNotEmpty)) {
-    if (_width(p, w, style) <= box) {
-      expect(tokens, contains(w), reason: '"$w" 는 칸에 들어 끊기지 않아야 한다: $lines');
-    } else {
-      expect(
-        firsts.any((f) => f.length > 1 && w.startsWith(f)),
-        isTrue,
-        reason: '"$w" 는 새 줄 맨 앞에서 시작해야 한다(앞 줄 남은 자리부터 채우지 않는다): $lines',
-      );
-    }
-  }
+/// 웹과 같은 줄 — 칸 폭이 웹을 잰 폭과 같고, 줄 목록이 웹 줄과 같다.
+void _expectWeb(RenderParagraph p, String name) {
+  final (width, lines) = _web[name]!;
+  expect(p.constraints.maxWidth, width, reason: '$name 칸 폭');
+  expect(_lines(p), lines, reason: '$name 줄(웹)');
 }
 
 /// 그리는 글이 keepAll 결과 그대로 — 줄바꿈 문자를 넣지 않았다(전과 같다).
@@ -250,101 +260,85 @@ Widget _searchable(String title) => SizedBox(
 void main() {
   setUpAll(loadRealFonts);
 
-  group('AX5 en — 한 줄보다 긴 낱말은 새 줄 맨 앞에서 시작한다(고치기 전: 앞 줄 남은 자리부터 채웠다)', () {
-    testWidgets('메뉴 시트 — 제목 · 줄 이름', (tester) async {
-      await _openMenu(tester, _en, title: _longTitle, extra: _longTitle);
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('p-menu-sheet-title')),
-        _longTitle,
-        long: 'already-recorded',
-        style: PTypography.t6.copyWith(fontWeight: FontWeight.w700),
-      );
-      _expectWebShape(
-        _menuLabel(tester, _longTitle),
-        _longTitle,
-        long: 'already-recorded',
-      );
-    });
+  group(
+    'AX5 en — 긴 낱말은 하이픈 뒤에서 먼저 꺾고, 웹(크로미움)과 같은 줄이다(고치기 전: 앞 줄 남은 자리부터 채웠다)',
+    () {
+      testWidgets('메뉴 시트 — 제목 · 줄 이름', (tester) async {
+        await _openMenu(tester, _en, title: _longTitle, extra: _longTitle);
+        _expectWeb(
+          _paragraph(tester, const ValueKey('p-menu-sheet-title')),
+          'menu-title',
+        );
+        _expectWeb(_menuLabel(tester, _longTitle), 'menu-item');
+      });
 
-    testWidgets('콜아웃 본문', (tester) async {
-      await _pump(tester, _callout(_en));
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('callout-text')),
-        _notice(_en),
-        long: 'Already-recorded',
-      );
-    });
+      testWidgets('콜아웃 본문', (tester) async {
+        await _pump(tester, _callout(_en));
+        _expectWeb(
+          _paragraph(tester, const ValueKey('callout-text')),
+          'callout',
+        );
+      });
 
-    testWidgets('페이지 배너 본문', (tester) async {
-      await _pump(tester, _banner(_en));
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('page-banner-text')),
-        _notice(_en),
-        long: 'Already-recorded',
-        style: PTypography.t4.copyWith(fontWeight: FontWeight.w500),
-      );
-    });
+      testWidgets('페이지 배너 본문', (tester) async {
+        await _pump(tester, _banner(_en));
+        _expectWeb(
+          _paragraph(tester, const ValueKey('page-banner-text')),
+          'banner',
+        );
+      });
 
-    testWidgets('카드 머리 제목', (tester) async {
-      await _pump(tester, _card(_longTitle));
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('card-title')),
-        _longTitle,
-        long: 'already-recorded',
-        style: PTypography.t5.copyWith(fontWeight: FontWeight.w700),
-      );
-    });
+      testWidgets('카드 머리 제목', (tester) async {
+        await _pump(tester, _card(_longTitle));
+        _expectWeb(
+          _paragraph(tester, const ValueKey('card-title')),
+          'card-title',
+        );
+      });
 
-    testWidgets('아코디언 — 목록 머리 · 줄 제목', (tester) async {
-      await _pump(tester, _accordion(_longTitle));
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('paccordion-header-title')),
-        _longTitle,
-        long: 'already-recorded',
-        style: PTypography.t5.copyWith(fontWeight: FontWeight.w700),
-      );
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('pdisc-title')),
-        _longTitle,
-        long: 'already-recorded',
-        style: PTypography.t5.copyWith(fontWeight: FontWeight.w500),
-      );
-    });
+      testWidgets('아코디언 — 목록 머리 · 줄 제목', (tester) async {
+        await _pump(tester, _accordion(_longTitle));
+        _expectWeb(
+          _paragraph(tester, const ValueKey('paccordion-header-title')),
+          'accordion-header',
+        );
+        _expectWeb(
+          _paragraph(tester, const ValueKey('pdisc-title')),
+          'accordion-item',
+        );
+      });
 
-    testWidgets('펼침 머리', (tester) async {
-      await _pump(
-        tester,
-        PDisclosureTrigger(title: _longTitle, open: false, onToggle: () {}),
-      );
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('pdisc-title')),
-        _longTitle,
-        long: 'already-recorded',
-        style: PTypography.t5.copyWith(fontWeight: FontWeight.w500),
-      );
-    });
+      testWidgets('펼침 머리', (tester) async {
+        await _pump(
+          tester,
+          PDisclosureTrigger(title: _longTitle, open: false, onToggle: () {}),
+        );
+        _expectWeb(
+          _paragraph(tester, const ValueKey('pdisc-title')),
+          'disclosure',
+        );
+      });
 
-    testWidgets('검색 목록 줄 제목', (tester) async {
-      await _pump(tester, _searchable(_longTitle));
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('searchable-list-title')),
-        _longTitle,
-        long: 'already-recorded',
-      );
-    });
+      testWidgets('검색 목록 줄 제목', (tester) async {
+        await _pump(tester, _searchable(_longTitle));
+        _expectWeb(
+          _paragraph(tester, const ValueKey('searchable-list-title')),
+          'searchable',
+        );
+      });
 
-    testWidgets('목록 줄 제목', (tester) async {
-      await _pump(
-        tester,
-        const PList(children: [PListItem(title: _longTitle)]),
-      );
-      _expectWebShape(
-        _paragraph(tester, const ValueKey('plist-title')),
-        _longTitle,
-        long: 'already-recorded',
-      );
-    });
-  });
+      testWidgets('목록 줄 제목', (tester) async {
+        await _pump(
+          tester,
+          const PList(children: [PListItem(title: _longTitle)]),
+        );
+        _expectWeb(
+          _paragraph(tester, const ValueKey('plist-title')),
+          'list-title',
+        );
+      });
+    },
+  );
 
   group('글자 100% en · AX5 ko 는 전과 같다(그리는 글 = keepAll 결과, 줄바꿈 문자 없음)', () {
     for (final (name, scaler, l) in [
@@ -539,8 +533,8 @@ void main() {
       ) async {
         await _pump(tester, body);
         final p = _paragraph(tester, key);
-        // 맞춘 글이 실제로 들어가 있다(긴 낱말을 새 줄로 보냈다)
-        expect(_plain(p).contains('\n'), isTrue);
+        // 맞춘 글이 실제로 들어가 있다(긴 낱말을 하이픈 뒤에서 꺾었다 — 너비 0 공백)
+        expect(_plain(p), isNot(keepAll(_longTitle)));
         final fit = tester.renderObject<RenderKeepAllFit>(
           find.ancestor(of: find.byKey(key), matching: find.byType(KeepAllFit)),
         );
@@ -595,9 +589,9 @@ void main() {
       final box = tester.renderObject<RenderBox>(
         find.byKey(const ValueKey('fit')),
       );
-      // 긴 낱말을 새 줄로 보낸 글이다
+      // 긴 낱말을 맞춘 글이다(하이픈 뒤 끊는 자리)
       final p = _paragraph(tester, const ValueKey('fit'));
-      expect(_plain(p).contains('\n'), isTrue);
+      expect(_plain(p), isNot(keepAll(text)));
       expect(box.getMaxIntrinsicHeight(306), box.size.height);
       expect(box.getMinIntrinsicHeight(306), box.size.height);
       expect(box.getDryLayout(const BoxConstraints(maxWidth: 306)), box.size);

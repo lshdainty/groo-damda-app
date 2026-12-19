@@ -95,6 +95,11 @@ String keepAllRange(String text) => keepAllAmount(text)
 /// `Your ch` / `anges` 가 되므로 그 낱말 앞 띄어쓰기만 줄바꿈으로 바꿔 `Your` / `change` / `s` 로 둔다 — 뒤 말은 끊긴 끝
 /// 조각과 같은 줄을 이어 쓴다(웹과 같다). 구간 기호(`~` · `–`)가 든 낱말은 그 뒤가 먼저 꺾는 자리라 띄어쓰기를 그대로 둔다.
 ///
+/// 한 줄보다 긴 낱말에 **하이픈(U+002D)** 이 있으면 하이픈 뒤가 먼저 꺾는 자리다(웹 UAX #14, groo-design #307 규칙 ① —
+/// `All already-` / `recorded`). 하이픈 조각 사이에 너비 0 공백을 두어 앞 줄에 이어 채우고, 그래도 한 줄보다 긴 조각만 새 줄 맨
+/// 앞에서 시작한다. 맨 앞 하이픈 · 숫자 앞 하이픈 · 잇기 글자가 붙은 하이픈은 자리가 아니다([_hyphenSegments]). 칸에 드는
+/// 하이픈 낱말은 [keepAll] 그대로 묶는다.
+///
 /// 칸에 드는 낱말 · 한국어 어절은 [keepAll] 과 같다. 낱말 폭은 TextPainter 하나로 재고, 글 전체가 한 줄에 들면 낱말을 재지
 /// 않는다. 같은 글 · 글자 · 폭은 최근 결과를 다시 쓴다(레이아웃마다 다시 재지 않게).
 ///
@@ -152,14 +157,42 @@ String _keepAllFit(
       final long = over.contains(true);
       final firstLong = over.first;
       final box = long && _amountWord.hasMatch(w);
-      final plainLong = firstLong && !box && !_rangeMark.hasMatch(parts.first);
+      // 하이픈 뒤 줄바꿈 — 금액 상자 · 구간 기호 낱말이 아닌 긴 낱말만(그 낱말들은 제 규칙이 먼저다)
+      final hyphen = long && !box && !_rangeMark.hasMatch(w);
+      final plainLong =
+          firstLong &&
+          !box &&
+          !_rangeMark.hasMatch(parts.first) &&
+          (!hyphen || width(_hyphenSegments(parts.first).first) > maxWidth);
       if (i > 0) {
         out.write(box || breakAfter || plainLong ? '\n' : ' ');
       } else if (continued && (box || plainLong)) {
         // 앞 글 조각 뒤에 이어지는 글 — 첫 낱말이 길면 그 앞에서 새 줄(앞 조각이 띄어쓰기로 끝날 때만 부른다)
         out.write('\n');
       }
-      out.write(long ? keepAllRange(w) : keepAll(w));
+      if (!hyphen) {
+        out.write(long ? keepAllRange(w) : keepAll(w));
+      } else {
+        for (var k = 0; k < parts.length; k++) {
+          if (k > 0) out.write('\n');
+          if (!over[k]) {
+            out.write(keepAll(parts[k]));
+            continue;
+          }
+          // 하이픈 조각 사이는 끊을 자리(너비 0 공백) — 그래도 한 줄보다 긴 조각만 새 줄 맨 앞에서 시작한다
+          final segments = _hyphenSegments(parts[k]);
+          for (var j = 0; j < segments.length; j++) {
+            if (j > 0) {
+              out.write(
+                width(segments[j]) > maxWidth
+                    ? '\n'
+                    : String.fromCharCode(0x200B),
+              );
+            }
+            out.write(keepAll(segments[j]));
+          }
+        }
+      }
       breakAfter = box;
     }
     return out.toString();
@@ -169,4 +202,30 @@ String _keepAllFit(
 }
 
 final RegExp _rangeMark = RegExp('[~–]');
+
+/// 낱말을 하이픈(U+002D) 뒤에서 나눈 조각 — 하이픈은 앞 조각 끝에 남는다(웹 UAX #14 의 하이픈 뒤 줄바꿈 자리, `already-` /
+/// `recorded`). 앞이 글자 · 숫자이고 뒤가 글자인 하이픈만 자리로 본다 — 맨 앞 하이픈(`-1,000` · `-abc`), 숫자 앞 하이픈
+/// (`10-20` — UAX #14 LB25), 잇기 글자(U+2060 · U+00A0 · U+200B)가 붙은 하이픈은 자리가 아니다. U+2011(끊기지 않는
+/// 하이픈)은 하이픈이 아니라 그대로 묶인다.
+List<String> _hyphenSegments(String word) {
+  final gs = word.characters.toList();
+  final out = <String>[];
+  final cur = StringBuffer();
+  for (var i = 0; i < gs.length; i++) {
+    cur.write(gs[i]);
+    if (gs[i] == '-' &&
+        i > 0 &&
+        i + 1 < gs.length &&
+        _letterOrDigit.hasMatch(gs[i - 1]) &&
+        _letter.hasMatch(gs[i + 1])) {
+      out.add(cur.toString());
+      cur.clear();
+    }
+  }
+  out.add(cur.toString());
+  return out;
+}
+
+final RegExp _letter = RegExp(r'^\p{L}', unicode: true);
+final RegExp _letterOrDigit = RegExp(r'^[\p{L}\p{N}]', unicode: true);
 final RegExp _amountWord = RegExp(r'\d,\d');
