@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 
 /// 누름 바탕의 색 — layer(기본, `bg-layer-default-pressed`) · warning(경고 상자 안의 Collapsible,
 /// `bg-warning-weak-pressed`).
@@ -149,23 +150,27 @@ class _PDisclosureTriggerState extends State<PDisclosureTrigger> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: PSpacing.x0_5,
               children: [
-                Text(
-                  keepAll(widget.title),
-                  semanticsLabel: widget.title,
-                  key: const ValueKey('pdisc-title'),
-                  style: PTypography.t5.copyWith(
-                    color: titleColor,
-                    fontWeight: FontWeight.w500,
+                KeepAllFit(
+                  child: Text(
+                    keepAll(widget.title),
+                    semanticsLabel: widget.title,
+                    key: const ValueKey('pdisc-title'),
+                    style: PTypography.t5.copyWith(
+                      color: titleColor,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
                 if (widget.description != null)
-                  Text(
-                    keepAll(widget.description!),
-                    semanticsLabel: widget.description!,
-                    key: const ValueKey('pdisc-description'),
-                    style: PTypography.t3.copyWith(
-                      color: subtleColor,
-                      fontWeight: FontWeight.w500,
+                  KeepAllFit(
+                    child: Text(
+                      keepAll(widget.description!),
+                      semanticsLabel: widget.description!,
+                      key: const ValueKey('pdisc-description'),
+                      style: PTypography.t3.copyWith(
+                        color: subtleColor,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
               ],

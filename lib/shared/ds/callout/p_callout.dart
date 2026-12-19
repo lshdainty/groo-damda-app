@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/callout/feedback_parts.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 
 /// 톤 — neutral(일반, 기본) · informative(정보 · 가이드 · 팁) · positive(성공 · 혜택) · warning(주의 · 미리 알릴 문제)
 /// · critical(오류 · 바로 조치할 일). 바탕은 옅은 톤(bg-*-weak), 글 · 아이콘 · 링크 · 화살표 · 닫기는 모두 같은
@@ -212,12 +213,14 @@ class _PCalloutState extends State<PCallout> {
       children: [
         _paragraph(color),
         for (final d in widget.moreDescriptions)
-          Text(
-            keepAll(d),
-            semanticsLabel: d,
-            style: PTypography.t4.copyWith(
-              color: color,
-              fontWeight: FontWeight.w400,
+          KeepAllFit(
+            child: Text(
+              keepAll(d),
+              semanticsLabel: d,
+              style: PTypography.t4.copyWith(
+                color: color,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ),
       ],
@@ -227,49 +230,51 @@ class _PCalloutState extends State<PCallout> {
   /// 제목 · 본문 · 링크가 이어 흐르는 한 문단.
   Widget _paragraph(Color color) {
     final link = widget.link;
-    return Text.rich(
-      key: const ValueKey('callout-text'),
-      TextSpan(
-        style: PTypography.t4.copyWith(
-          color: color,
-          fontWeight: FontWeight.w400,
-        ),
-        children: [
-          if (widget.title != null) ...[
-            TextSpan(
-              text: keepAll(widget.title!),
-              semanticsLabel: widget.title,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const TextSpan(text: '  '),
-          ],
-          TextSpan(
-            text: keepAll(widget.description),
-            semanticsLabel: widget.description,
+    return KeepAllFit(
+      child: Text.rich(
+        key: const ValueKey('callout-text'),
+        TextSpan(
+          style: PTypography.t4.copyWith(
+            color: color,
+            fontWeight: FontWeight.w400,
           ),
-          if (link != null) ...[
-            const TextSpan(text: '  '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.baseline,
-              baseline: TextBaseline.alphabetic,
-              child: FeedbackPress(
-                link: true,
-                onPressed: link.onPressed,
-                builder: (context, pressed, scale) => Text(
-                  link.label,
-                  // WidgetSpan 은 자리째 글자 배율을 받는다 — 안의 글이 또 받으면 두 번 커진다(03F-018)
-                  textScaler: TextScaler.noScaling,
-                  style: PTypography.t4.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w400,
-                    decoration: TextDecoration.underline,
-                    decorationColor: color,
+          children: [
+            if (widget.title != null) ...[
+              TextSpan(
+                text: keepAll(widget.title!),
+                semanticsLabel: widget.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const TextSpan(text: '  '),
+            ],
+            TextSpan(
+              text: keepAll(widget.description),
+              semanticsLabel: widget.description,
+            ),
+            if (link != null) ...[
+              const TextSpan(text: '  '),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: FeedbackPress(
+                  link: true,
+                  onPressed: link.onPressed,
+                  builder: (context, pressed, scale) => Text(
+                    link.label,
+                    // WidgetSpan 은 자리째 글자 배율을 받는다 — 안의 글이 또 받으면 두 번 커진다(03F-018)
+                    textScaler: TextScaler.noScaling,
+                    style: PTypography.t4.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w400,
+                      decoration: TextDecoration.underline,
+                      decorationColor: color,
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

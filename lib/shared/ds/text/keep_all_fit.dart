@@ -1,0 +1,224 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+
+import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+
+/// 칸 폭을 보고 줄바꿈 자리를 고르는 겉싸개 — 안의 글([Text] · [Text.rich] · [RichText])이 실제로 받은 폭으로 [keepAllFit] 을 건다
+/// (Typography v114 · groo-design #307 — 띄어쓰기에서 먼저 꺾고, 한 줄보다 긴 낱말은 새 줄 맨 앞에서 시작해 칸 끝에서 끊는다.
+/// 금액 낱말은 쉼표 뒤로). 글 위젯은 그대로 두고 감싸기만 한다 — 키 · 글 위젯 종류 · 읽는 이름 · 글 조각(링크 · WidgetSpan)이
+/// 그대로이고, 칸에 드는 글은 [keepAll] 결과와 같다(바뀌는 것은 한 줄보다 긴 낱말 · 금액이 있을 때의 줄바꿈 자리뿐).
+///
+/// **LayoutBuilder 를 쓰지 않는다** — 고유 크기 질의(IntrinsicHeight · IntrinsicWidth · 머리 판정의 min-content 등)를 그대로
+/// 안의 글에 넘긴다. 레이아웃에서 안의 글을 한 번 놓고, 그 글이 받은 폭으로 맞춘 글이 지금 글과 다를 때만 글을 바꿔 한 번 더
+/// 놓는다(긴 낱말이 있을 때만 — 보통은 한 번). 바꾸는 것은 그리는 글(RenderParagraph.text)뿐이고 위젯은 다시 만들지 않는다.
+/// 안에 글이 하나가 아니면(여러 문단) 아무것도 하지 않는다 — 문단마다 감싼다.
+class KeepAllFit extends SingleChildRenderObjectWidget {
+  const KeepAllFit({super.key, required Widget super.child});
+
+  @override
+  RenderKeepAllFit createRenderObject(BuildContext context) =>
+      RenderKeepAllFit();
+}
+
+/// [KeepAllFit] 의 렌더 — 크기 · 고유 크기 · 그리기 · 누르기는 안의 글 그대로(RenderProxyBox).
+class RenderKeepAllFit extends RenderProxyBox {
+  RenderKeepAllFit([super.child]);
+
+  // 위젯이 준 글(원본)과 이 렌더가 바꿔 넣은 글 — 안의 글이 바꿔 넣은 것과 다르면 위젯이 새 글을 준 것이다
+  InlineSpan? _source;
+  InlineSpan? _applied;
+
+  @override
+  void performLayout() {
+    final box = child;
+    if (box == null) {
+      size = constraints.smallest;
+      return;
+    }
+    box.layout(constraints, parentUsesSize: true);
+    final p = _paragraphOf(box);
+    if (p != null) {
+      final current = p.text;
+      if (_applied == null || !identical(current, _applied)) _source = current;
+      final source = _source!;
+      final width = p.constraints.maxWidth;
+      final fitted = width.isFinite
+          ? fitKeepAllSpan(source, scaler: p.textScaler, maxWidth: width)
+          : source;
+      if (fitted.compareTo(current) == RenderComparison.identical) {
+        _applied = current;
+      } else {
+        _applied = fitted;
+        // 안의 글을 레이아웃 안에서 바꾼다 — LayoutBuilder 가 쓰는 같은 길(invokeLayoutCallback)이라 위로 번지지 않는다
+        invokeLayoutCallback<BoxConstraints>((_) => p.text = fitted);
+        box.layout(constraints, parentUsesSize: true);
+      }
+    }
+    size = box.size;
+  }
+
+  // 고유 크기 · 마른 레이아웃(dry layout) — 묻는 폭에서 맞춘 글로 잰다(폭 질의는 폭 제한이 없으니 원래 글 그대로 = keepAll).
+  // 레이아웃이 안의 글을 맞춘 글로 바꿔 두었어도 질의 답은 그 폭의 답이다. 잴 글이 지금 글과 같거나 글 안에 WidgetSpan 이
+  // 있으면(자리표 크기를 모른다) 안의 글에 그대로 묻는다.
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _measure(double.infinity, (tp) => tp.minIntrinsicWidth) ??
+      super.computeMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _measure(double.infinity, (tp) => tp.maxIntrinsicWidth) ??
+      super.computeMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _measure(width, (tp) => tp.height) ??
+      super.computeMinIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _measure(width, (tp) => tp.height) ??
+      super.computeMaxIntrinsicHeight(width);
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      _measure(
+        constraints.maxWidth,
+        (tp) => constraints.constrain(tp.size),
+        minWidth: constraints.minWidth,
+      ) ??
+      super.computeDryLayout(constraints);
+
+  /// [width] 에서 놓일 글로 잰 값 — 지금 안의 글로 재도 같으면 null(안의 글에 묻는다).
+  T? _measure<T>(
+    double width,
+    T Function(TextPainter tp) read, {
+    double minWidth = 0,
+  }) {
+    final box = child;
+    if (box == null) return null;
+    final p = _paragraphOf(box);
+    if (p == null) return null;
+    final current = p.text;
+    final source = _applied != null && identical(current, _applied)
+        ? _source!
+        : current;
+    var placeholder = false;
+    source.visitChildren((s) {
+      if (s is PlaceholderSpan) placeholder = true;
+      return !placeholder;
+    });
+    if (placeholder) return null;
+    final span = width.isFinite
+        ? fitKeepAllSpan(source, scaler: p.textScaler, maxWidth: width)
+        : source;
+    if (span.compareTo(current) == RenderComparison.identical) return null;
+    final tp = TextPainter(
+      text: span,
+      textAlign: p.textAlign,
+      textDirection: p.textDirection,
+      textScaler: p.textScaler,
+      maxLines: p.maxLines,
+      ellipsis: p.overflow == TextOverflow.ellipsis ? '\u2026' : null,
+      locale: p.locale,
+      strutStyle: p.strutStyle,
+      textWidthBasis: p.textWidthBasis,
+      textHeightBehavior: p.textHeightBehavior,
+    )..layout(minWidth: minWidth, maxWidth: width);
+    final value = read(tp);
+    tp.dispose();
+    return value;
+  }
+
+  /// 안의 글 하나 — 한 갈래로 내려가며 찾는다(글 안의 WidgetSpan 아래로는 들어가지 않는다). 둘 이상이면 null.
+  static RenderParagraph? _paragraphOf(RenderObject root) {
+    RenderParagraph? found;
+    var many = false;
+    void visit(RenderObject node, int depth) {
+      if (many || depth > 12) return;
+      if (node is RenderParagraph) {
+        if (found != null) many = true;
+        found = node;
+        return;
+      }
+      node.visitChildren((c) => visit(c, depth + 1));
+    }
+
+    visit(root, 0);
+    return many ? null : found;
+  }
+}
+
+/// 글 조각 나무의 글마다 [keepAllFit] — 조각마다 제 글자(위 조각 글자를 물려받은 것)로 잰다. WidgetSpan 은 그대로 둔다.
+/// 앞 조각이 띄어쓰기로 끝나면 다음 조각은 이어지는 글로 본다(첫 낱말이 한 줄보다 길면 그 앞에서 새 줄).
+/// 이미 [keepAll] · [keepAllAmount] 를 건 글이 들어와도 이음 문자를 걷고 다시 건다(같은 결과, 멱등). 긴 낱말 · 금액이 없어
+/// [keepAll] 과 같으면 조각을 그대로 둔다(같은 객체).
+InlineSpan fitKeepAllSpan(
+  InlineSpan span, {
+  required TextScaler scaler,
+  required double maxWidth,
+}) => _fitSpan(span, scaler, maxWidth, null, _SpanCursor());
+
+/// 문단 안에서 앞 조각이 띄어쓰기로 끝났는지.
+class _SpanCursor {
+  bool afterSpace = false;
+}
+
+InlineSpan _fitSpan(
+  InlineSpan span,
+  TextScaler scaler,
+  double maxWidth,
+  TextStyle? inherited,
+  _SpanCursor cursor,
+) {
+  if (span is! TextSpan) {
+    cursor.afterSpace = false;
+    return span;
+  }
+  final style = inherited == null
+      ? span.style
+      : (span.style == null ? inherited : inherited.merge(span.style));
+  final text = span.text;
+  String? fitted = text;
+  if (text != null && text.isNotEmpty) {
+    final plain = withoutJoiners(text);
+    final fit = keepAllFit(
+      plain,
+      style: style ?? const TextStyle(),
+      scaler: scaler,
+      maxWidth: maxWidth,
+      continued: cursor.afterSpace,
+    );
+    // 긴 낱말 · 금액이 없어 keepAll 과 같으면 원래 글 그대로(금액 쉼표 자리 등 부르는 쪽이 고른 글을 지킨다)
+    if (fit != keepAll(plain)) fitted = fit;
+    cursor.afterSpace = plain.endsWith(' ');
+  }
+  final children = span.children;
+  final fittedChildren = children == null
+      ? null
+      : [
+          for (final c in children)
+            _fitSpan(c, scaler, maxWidth, style, cursor),
+        ];
+  var same = fitted == text;
+  if (same && children != null) {
+    for (var i = 0; i < children.length; i++) {
+      if (!identical(children[i], fittedChildren![i])) same = false;
+    }
+  }
+  if (same) return span;
+  return TextSpan(
+    text: fitted,
+    children: fittedChildren,
+    style: span.style,
+    recognizer: span.recognizer,
+    mouseCursor: span.mouseCursor,
+    onEnter: span.onEnter,
+    onExit: span.onExit,
+    // 읽는 이름은 부르는 쪽 것 그대로 — 여기서 달면 toPlainText 가 그리는 글과 어긋난다(Text 의 semanticsLabel 이 원래 글을 읽는다)
+    semanticsLabel: span.semanticsLabel,
+    semanticsIdentifier: span.semanticsIdentifier,
+    locale: span.locale,
+    spellOut: span.spellOut,
+  );
+}

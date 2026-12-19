@@ -97,29 +97,34 @@ String keepAllRange(String text) => keepAllAmount(text)
 ///
 /// 칸에 드는 낱말 · 한국어 어절은 [keepAll] 과 같다. 낱말 폭은 TextPainter 하나로 재고, 글 전체가 한 줄에 들면 낱말을 재지
 /// 않는다. 같은 글 · 글자 · 폭은 최근 결과를 다시 쓴다(레이아웃마다 다시 재지 않게).
+///
+/// [continued] — 한 문단의 앞 글 조각(띄어쓰기로 끝난다) 뒤에 이어지는 조각이다(콜아웃 · 페이지 배너의 "제목  본문"). 첫 낱말이
+/// 한 줄보다 길면 그 앞에도 줄바꿈을 둔다.
 String keepAllFit(
   String text, {
   required TextStyle style,
   required TextScaler scaler,
   required double maxWidth,
+  bool continued = false,
 }) {
-  final key = (text, style, scaler, maxWidth);
+  final key = (text, style, scaler, maxWidth, continued);
   final hit = _fitCache.remove(key);
   if (hit != null) return _fitCache[key] = hit;
-  final out = _keepAllFit(text, style, scaler, maxWidth);
+  final out = _keepAllFit(text, style, scaler, maxWidth, continued);
   _fitCache[key] = out;
   if (_fitCache.length > _fitCacheSize) _fitCache.remove(_fitCache.keys.first);
   return out;
 }
 
 const int _fitCacheSize = 256;
-final Map<(String, TextStyle, TextScaler, double), String> _fitCache = {};
+final Map<(String, TextStyle, TextScaler, double, bool), String> _fitCache = {};
 
 String _keepAllFit(
   String text,
   TextStyle style,
   TextScaler scaler,
   double maxWidth,
+  bool continued,
 ) {
   final painter = TextPainter(
     textDirection: TextDirection.ltr,
@@ -148,7 +153,12 @@ String _keepAllFit(
       final firstLong = over.first;
       final box = long && _amountWord.hasMatch(w);
       final plainLong = firstLong && !box && !_rangeMark.hasMatch(parts.first);
-      if (i > 0) out.write(box || breakAfter || plainLong ? '\n' : ' ');
+      if (i > 0) {
+        out.write(box || breakAfter || plainLong ? '\n' : ' ');
+      } else if (continued && (box || plainLong)) {
+        // 앞 글 조각 뒤에 이어지는 글 — 첫 낱말이 길면 그 앞에서 새 줄(앞 조각이 띄어쓰기로 끝날 때만 부른다)
+        out.write('\n');
+      }
       out.write(long ? keepAllRange(w) : keepAll(w));
       breakAfter = box;
     }

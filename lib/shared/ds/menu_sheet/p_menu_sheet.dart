@@ -10,6 +10,7 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_route.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_overlay.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 
 /// 줄의 정렬 — `textWithIcon`(기본) 아이콘 + 글, 글은 왼쪽. `textOnly` 글만, 가운데(줄 설명 · 아이콘을 두지 않는다).
 /// 한 시트에서 섞지 않는다.
@@ -169,24 +170,28 @@ class PMenuSheetContent extends StatelessWidget {
                 if (title != null)
                   // 제목은 시트의 이름이 읽는다 — 다시 읽지 않는다
                   ExcludeSemantics(
-                    child: Text(
-                      keepAll(title!),
-                      semanticsLabel: title!,
-                      key: const ValueKey('p-menu-sheet-title'),
-                      textAlign: TextAlign.center,
-                      style: PTypography.t6.copyWith(
-                        color: c.fgNeutral,
-                        fontWeight: FontWeight.w700,
+                    child: KeepAllFit(
+                      child: Text(
+                        keepAll(title!),
+                        semanticsLabel: title!,
+                        key: const ValueKey('p-menu-sheet-title'),
+                        textAlign: TextAlign.center,
+                        style: PTypography.t6.copyWith(
+                          color: c.fgNeutral,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
                 if (description != null)
-                  Text(
-                    keepAll(description!),
-                    key: const ValueKey('p-menu-sheet-description'),
-                    textAlign: TextAlign.center,
-                    semanticsLabel: description,
-                    style: PTypography.t4.copyWith(color: c.fgNeutralMuted),
+                  KeepAllFit(
+                    child: Text(
+                      keepAll(description!),
+                      key: const ValueKey('p-menu-sheet-description'),
+                      textAlign: TextAlign.center,
+                      semanticsLabel: description,
+                      style: PTypography.t4.copyWith(color: c.fgNeutralMuted),
+                    ),
                   ),
               ],
             ),
@@ -384,12 +389,14 @@ class _ItemTileState extends State<_ItemTile> {
       descriptionColor = active ? c.fgNeutralMuted : c.fgNeutralSubtle;
     }
 
-    final label = Text(
-      keepAll(item.label),
-      key: const ValueKey('p-menu-sheet-item-label'),
-      semanticsLabel: item.label,
-      textAlign: textOnly ? TextAlign.center : TextAlign.start,
-      style: PTypography.t5.copyWith(color: nameColor),
+    final label = KeepAllFit(
+      child: Text(
+        keepAll(item.label),
+        key: const ValueKey('p-menu-sheet-item-label'),
+        semanticsLabel: item.label,
+        textAlign: textOnly ? TextAlign.center : TextAlign.start,
+        style: PTypography.t5.copyWith(color: nameColor),
+      ),
     );
     final texts = Column(
       mainAxisSize: MainAxisSize.min,
@@ -400,13 +407,15 @@ class _ItemTileState extends State<_ItemTile> {
       children: [
         label,
         if (!textOnly && item.description != null)
-          Text(
-            keepAll(item.description!),
-            key: const ValueKey('p-menu-sheet-item-description'),
-            semanticsLabel: item.description,
-            style: PTypography.t3.copyWith(
-              fontWeight: FontWeight.w500,
-              color: descriptionColor,
+          KeepAllFit(
+            child: Text(
+              keepAll(item.description!),
+              key: const ValueKey('p-menu-sheet-item-description'),
+              semanticsLabel: item.description,
+              style: PTypography.t3.copyWith(
+                fontWeight: FontWeight.w500,
+                color: descriptionColor,
+              ),
             ),
           ),
       ],

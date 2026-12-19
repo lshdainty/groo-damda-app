@@ -15,6 +15,7 @@ import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 
 /// 놓이는 자리 — sheet(기본: Input Button 이 연 검색 시트, 고르면 닫힌다 · 열면 검색칸에 초점) · inline(화면 · 단계 안,
 /// 라디오만 바뀌고 단계의 버튼이 반영한다).
@@ -674,21 +675,25 @@ class _PSearchableListItemState extends State<PSearchableListItem> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: PSpacing.x0_5,
         children: [
-          Text(
-            keepAll(widget.title),
-            key: const ValueKey('searchable-list-title'),
-            semanticsLabel: widget.title,
-            style: PTypography.t5.copyWith(
-              color: c.fgNeutral,
-              fontWeight: FontWeight.w400,
+          KeepAllFit(
+            child: Text(
+              keepAll(widget.title),
+              key: const ValueKey('searchable-list-title'),
+              semanticsLabel: widget.title,
+              style: PTypography.t5.copyWith(
+                color: c.fgNeutral,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ),
           if (widget.detail != null)
-            Text(
-              keepAll(widget.detail!),
-              key: const ValueKey('searchable-list-detail'),
-              semanticsLabel: widget.detail,
-              style: detailStyle,
+            KeepAllFit(
+              child: Text(
+                keepAll(widget.detail!),
+                key: const ValueKey('searchable-list-detail'),
+                semanticsLabel: widget.detail,
+                style: detailStyle,
+              ),
             ),
           if (widget.detailChild != null)
             DefaultTextStyle(

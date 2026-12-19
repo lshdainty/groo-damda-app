@@ -8,6 +8,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 
 // List 의 줄 틀 — 줄의 종류(보기만 · 누르는 · 링크 · 컨트롤 · 부모)가 함께 쓰는 짜임. 화면에서 직접 쓰지 않는다 —
@@ -907,16 +908,18 @@ class _PListRowFrameState extends State<PListRowFrame> {
               _titleColorAnimated(
                 reduceMotion: reduceMotion,
                 color: titleColor,
-                builder: (color) => Text(
-                  keepAll(widget.title),
-                  key: const ValueKey('plist-title'),
-                  semanticsLabel: widget.title,
-                  style: PTypography.t5.copyWith(
-                    color: color,
-                    fontWeight: widget.titleWeight ?? FontWeight.w400,
-                    decoration: widget.titleStrike
-                        ? TextDecoration.lineThrough
-                        : null,
+                builder: (color) => KeepAllFit(
+                  child: Text(
+                    keepAll(widget.title),
+                    key: const ValueKey('plist-title'),
+                    semanticsLabel: widget.title,
+                    style: PTypography.t5.copyWith(
+                      color: color,
+                      fontWeight: widget.titleWeight ?? FontWeight.w400,
+                      decoration: widget.titleStrike
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
                   ),
                 ),
               )
@@ -924,41 +927,43 @@ class _PListRowFrameState extends State<PListRowFrame> {
               _titleColorAnimated(
                 reduceMotion: reduceMotion,
                 color: titleColor,
-                builder: (color) => Text.rich(
-                  key: const ValueKey('plist-title'),
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: keepAll(widget.title),
-                        semanticsLabel: widget.title,
-                      ),
-                      // 제목 ↔ 배지 6(Card 머리 덧붙임과 같은 값)
-                      for (final b in widget.titleSuffix!)
-                        WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          // 간격 6 도 같은 안에 둔다 — 밖에 두면 Flutter 가 곱하는 배율을 받아 200% 에서 12 가 된다
-                          child: _UnscaleBySpan(
-                            scale:
-                                MediaQuery.textScalerOf(
-                                  context,
-                                ).scale(PTypography.t5.fontSize!) /
-                                PTypography.t5.fontSize!,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                left: PSpacing.x1_5,
+                builder: (color) => KeepAllFit(
+                  child: Text.rich(
+                    key: const ValueKey('plist-title'),
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: keepAll(widget.title),
+                          semanticsLabel: widget.title,
+                        ),
+                        // 제목 ↔ 배지 6(Card 머리 덧붙임과 같은 값)
+                        for (final b in widget.titleSuffix!)
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            // 간격 6 도 같은 안에 둔다 — 밖에 두면 Flutter 가 곱하는 배율을 받아 200% 에서 12 가 된다
+                            child: _UnscaleBySpan(
+                              scale:
+                                  MediaQuery.textScalerOf(
+                                    context,
+                                  ).scale(PTypography.t5.fontSize!) /
+                                  PTypography.t5.fontSize!,
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  left: PSpacing.x1_5,
+                                ),
+                                child: b,
                               ),
-                              child: b,
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                  style: PTypography.t5.copyWith(
-                    color: color,
-                    fontWeight: widget.titleWeight ?? FontWeight.w400,
-                    decoration: widget.titleStrike
-                        ? TextDecoration.lineThrough
-                        : null,
+                      ],
+                    ),
+                    style: PTypography.t5.copyWith(
+                      color: color,
+                      fontWeight: widget.titleWeight ?? FontWeight.w400,
+                      decoration: widget.titleStrike
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
                   ),
                 ),
               ),

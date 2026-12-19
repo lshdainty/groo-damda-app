@@ -7,6 +7,7 @@ import 'package:groo_damda_app/shared/ds/accordion/p_expand_motion.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 
 /// 변형 — inline(기본, 연속 목록 + 들인 사이 선 24) · separated(항목마다 Card 면 — 1px · 모서리 16 · 사이 8).
@@ -389,23 +390,27 @@ class PAccordionPlainItem extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: PSpacing.x0_5,
                     children: [
-                      Text(
-                        keepAll(title),
-                        semanticsLabel: title,
-                        key: const ValueKey('pdisc-title'),
-                        style: PTypography.t5.copyWith(
-                          color: c.fgNeutral,
-                          fontWeight: FontWeight.w500,
+                      KeepAllFit(
+                        child: Text(
+                          keepAll(title),
+                          semanticsLabel: title,
+                          key: const ValueKey('pdisc-title'),
+                          style: PTypography.t5.copyWith(
+                            color: c.fgNeutral,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                       if (description != null)
-                        Text(
-                          keepAll(description!),
-                          semanticsLabel: description!,
-                          key: const ValueKey('pdisc-description'),
-                          style: PTypography.t3.copyWith(
-                            color: c.fgNeutralSubtle,
-                            fontWeight: FontWeight.w500,
+                        KeepAllFit(
+                          child: Text(
+                            keepAll(description!),
+                            semanticsLabel: description!,
+                            key: const ValueKey('pdisc-description'),
+                            style: PTypography.t3.copyWith(
+                              color: c.fgNeutralSubtle,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                     ],
@@ -449,13 +454,15 @@ class PAccordionHeader extends StatelessWidget {
           title: Semantics(
             header: true,
             headingLevel: headingLevel,
-            child: Text(
-              keepAll(title),
-              key: const ValueKey('paccordion-header-title'),
-              semanticsLabel: title,
-              style: PTypography.t5.copyWith(
-                color: context.colors.fgNeutral,
-                fontWeight: FontWeight.w700,
+            child: KeepAllFit(
+              child: Text(
+                keepAll(title),
+                key: const ValueKey('paccordion-header-title'),
+                semanticsLabel: title,
+                style: PTypography.t5.copyWith(
+                  color: context.colors.fgNeutral,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
