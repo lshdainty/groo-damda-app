@@ -106,12 +106,19 @@ String keepAllRange(String text) => keepAllAmount(text)
 /// 한 줄보다 긴 **보통 낱말**(끊을 자리가 없는 낱말 — 영어 낱말 · 한국어 어절 · 긴 이름)도 새 줄 맨 앞에서 시작하고 칸 끝에서
 /// 끊긴다(웹 `overflow-wrap: break-word` 와 같은 모양, 디자인시스템 판정 2026-12-18 A). Flutter 는 앞 줄 남은 자리부터 채워
 /// `Your ch` / `anges` 가 되므로 그 낱말 앞 띄어쓰기만 줄바꿈으로 바꿔 `Your` / `change` / `s` 로 둔다 — 뒤 말은 끊긴 끝
-/// 조각과 같은 줄을 이어 쓴다(웹과 같다). 구간 기호(`~` · `–`)가 든 낱말은 그 뒤가 먼저 꺾는 자리라 띄어쓰기를 그대로 둔다.
+/// 조각과 같은 줄을 이어 쓴다(웹과 같다). 구간 기호(`~` · `–`)가 든 그 밖의 낱말(날짜 구간)은 그 뒤가 먼저 꺾는 자리라 띄어쓰기를 그대로 둔다.
 ///
 /// 한 줄보다 긴 낱말에 **하이픈(U+002D)** 이 있으면 하이픈 뒤가 먼저 꺾는 자리다(웹 UAX #14, groo-design #307 규칙 ① —
 /// `All already-` / `recorded`). 하이픈 조각 사이에 너비 0 공백을 두어 앞 줄에 이어 채우고, 그래도 한 줄보다 긴 조각만 새 줄 맨
 /// 앞에서 시작한다. 맨 앞 하이픈 · 숫자 앞 하이픈 · 잇기 글자가 붙은 하이픈은 자리가 아니다([_hyphenSegments]). 칸에 드는
 /// 하이픈 낱말은 [keepAll] 그대로다(keepAll 도 하이픈 뒤를 끊는 자리로 둔다).
+///
+/// 한 줄보다 긴 **숫자 구간**(숫자~숫자 · 숫자–숫자 — "6,172,701–6,172,800")은 구간 앞뒤 띄어쓰기 → 구간 기호(`~` · `–`) 뒤 →
+/// 쉼표 뒤(숫자 하나가 칸보다 길 때만) → 칸 끝 차례로 꺾는다(groo-design #319 — DESIGN.md "구간은 구간 기호 뒤에서 먼저 넘깁니다").
+/// 금액 상자처럼 새 줄 맨 앞에서 시작하고 뒤 말도 새 줄에서 시작한다. 구간 기호는 앞 숫자 끝에 남고 뒤 숫자는 새 줄 맨 앞에서
+/// 시작한다 — `6,172,701–` / `6,172,800`(`6,172,701–6,` / `172,800` 이 아니다). 칸에 드는 숫자는 쉼표에서 끊지 않고([keepAll]),
+/// 칸보다 긴 숫자만 쉼표 뒤에서 꺾는다([keepAllRange]). 하이픈 조각([_hyphenSegments])과 같은 꼴이다([_rangeSegments]).
+/// 칸에 드는 구간("11~20" · "1,231–1,240")은 [keepAll] 그대로 한 덩이다. 날짜 구간처럼 기호 앞이 글자인 낱말은 아래 그대로다.
 ///
 /// 칸에 드는 낱말 · 한국어 어절은 [keepAll] 과 같다. 낱말 폭은 TextPainter 하나로 재고, 글 전체가 한 줄에 들면 낱말을 재지
 /// 않는다. 같은 글 · 글자 · 폭은 최근 결과를 다시 쓴다(레이아웃마다 다시 재지 않게).
@@ -169,7 +176,9 @@ String _keepAllFit(
       final over = [for (final p in parts) p.isNotEmpty && width(p) > maxWidth];
       final long = over.contains(true);
       final firstLong = over.first;
-      final box = long && _amountWord.hasMatch(w);
+      // 숫자 구간 — 구간 기호 뒤가 먼저 꺾는 자리, 금액처럼 새 줄 맨 앞에서 시작한다([_rangeSegments])
+      final range = long && _numberRange.hasMatch(w);
+      final box = long && (range || _amountWord.hasMatch(w));
       // 하이픈 뒤 줄바꿈 — 금액 상자 · 구간 기호 낱말이 아닌 긴 낱말만(그 낱말들은 제 규칙이 먼저다)
       final hyphen = long && !box && !_rangeMark.hasMatch(w);
       final plainLong =
@@ -183,7 +192,30 @@ String _keepAllFit(
         // 앞 글 조각 뒤에 이어지는 글 — 첫 낱말이 길면 그 앞에서 새 줄(앞 조각이 띄어쓰기로 끝날 때만 부른다)
         out.write('\n');
       }
-      if (!hyphen) {
+      if (range) {
+        for (var k = 0; k < parts.length; k++) {
+          if (k > 0) out.write('\n');
+          if (!over[k] || !_numberRange.hasMatch(parts[k])) {
+            out.write(keepAllRange(parts[k]));
+            continue;
+          }
+          // 구간 기호 뒤는 끊을 자리(너비 0 공백). 칸보다 긴 숫자는 쉼표 뒤에서 꺾고(keepAllRange), 그 앞뒤 숫자는 새 줄 맨 앞에서 시작한다
+          final segments = _rangeSegments(parts[k]);
+          var prevLong = false;
+          for (var j = 0; j < segments.length; j++) {
+            final segLong = width(segments[j]) > maxWidth;
+            if (j > 0) {
+              out.write(
+                prevLong || segLong ? '\n' : String.fromCharCode(0x200B),
+              );
+            }
+            out.write(
+              segLong ? keepAllRange(segments[j]) : keepAll(segments[j]),
+            );
+            prevLong = segLong;
+          }
+        }
+      } else if (!hyphen) {
         out.write(long ? keepAllRange(w) : keepAll(w));
       } else {
         for (var k = 0; k < parts.length; k++) {
@@ -215,6 +247,14 @@ String _keepAllFit(
 }
 
 final RegExp _rangeMark = RegExp('[~–]');
+
+/// 숫자 구간 — 숫자 + 구간 기호(`~` · `–` U+2013) + 숫자(groo-design #319).
+final RegExp _numberRange = RegExp(r'\d[~–]\d');
+
+/// 낱말을 숫자 구간 기호 뒤에서 나눈 조각 — 기호는 앞 조각 끝에 남는다(`6,172,701–` / `6,172,800`).
+List<String> _rangeSegments(String word) => word.split(_rangeBreak);
+
+final RegExp _rangeBreak = RegExp(r'(?<=\d[~–])(?=\d)');
 
 /// 낱말을 하이픈(U+002D) 뒤에서 나눈 조각 — 하이픈은 앞 조각 끝에 남는다(웹 UAX #14 의 하이픈 뒤 줄바꿈 자리, `already-` /
 /// `recorded`). 자리는 [keepAll] 과 같다([_hyphenBreak]).
