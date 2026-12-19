@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/callout/feedback_parts.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 
 /// 톤 — neutral(상태가 따로 없는 안내, 기본) · informative(새 버전 · 베타 · 권한 제한) · positive(승인됨 · 완료) ·
@@ -248,9 +249,11 @@ class _PPageBannerState extends State<PPageBanner> {
   /// 본문 + 버튼 — 한 줄에 들어가면 버튼은 오른쪽 끝, 안 들어가면 다음 줄 본문 시작선(줄 사이 6). 띠의 위아래
   /// 여백 10 은 줄 안의 것마다 둔다 — 버튼의 누르는 자리(글 + 사방 11)가 줄 안에 들어오게.
   Widget _content(BuildContext context, _Look look) {
-    final body = Text.rich(
-      key: const ValueKey('page-banner-text'),
-      _bodySpan(look.foreground),
+    final body = KeepAllFit(
+      child: Text.rich(
+        key: const ValueKey('page-banner-text'),
+        _bodySpan(look.foreground),
+      ),
     );
     final button = widget.button;
     if (button == null) {

@@ -8,6 +8,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 
@@ -234,13 +235,15 @@ class PCardHeader extends StatelessWidget {
         PSpacing.x1,
       ),
     };
-    final titleText = Text(
-      keepAll(title),
-      key: const ValueKey('card-title'),
-      semanticsLabel: title,
-      style: PTypography.t5.copyWith(
-        color: context.colors.fgNeutral,
-        fontWeight: FontWeight.w700,
+    final titleText = KeepAllFit(
+      child: Text(
+        keepAll(title),
+        key: const ValueKey('card-title'),
+        semanticsLabel: title,
+        style: PTypography.t5.copyWith(
+          color: context.colors.fgNeutral,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
     final titleNode = scope?.titleNamedByCard == true
@@ -456,27 +459,31 @@ class PDelta extends StatelessWidget {
         spacing: PSpacing.x1,
         crossAxisAlignment: WrapCrossAlignment.end,
         children: [
-          Text(
-            keepAll(shown),
-            semanticsLabel: shown,
-            key: const ValueKey('delta-value'),
-            style: PTypography.t3.copyWith(
-              color: tone,
-              fontWeight: FontWeight.w500,
-              fontFeatures: _tabular,
+          KeepAllFit(
+            child: Text(
+              keepAll(shown),
+              semanticsLabel: shown,
+              key: const ValueKey('delta-value'),
+              style: PTypography.t3.copyWith(
+                color: tone,
+                fontWeight: FontWeight.w500,
+                fontFeatures: _tabular,
+              ),
             ),
           ),
           // flat 은 "변화 없음" 만 — "변화 없음 지난달보다" 가 되지 않게
           if (direction != PDeltaDirection.flat &&
               text != null &&
               text!.isNotEmpty)
-            Text(
-              keepAll(text!),
-              semanticsLabel: text!,
-              key: const ValueKey('delta-text'),
-              style: PTypography.t3.copyWith(
-                color: hero ? c.staticWhite : c.fgNeutralSubtle,
-                fontWeight: FontWeight.w400,
+            KeepAllFit(
+              child: Text(
+                keepAll(text!),
+                semanticsLabel: text!,
+                key: const ValueKey('delta-text'),
+                style: PTypography.t3.copyWith(
+                  color: hero ? c.staticWhite : c.fgNeutralSubtle,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ),
         ],
@@ -526,13 +533,15 @@ class PCardStat extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            keepAll(label),
-            key: const ValueKey('card-stat-label'),
-            semanticsLabel: label,
-            style: PTypography.t3.copyWith(
-              color: c.fgNeutralSubtle,
-              fontWeight: FontWeight.w500,
+          KeepAllFit(
+            child: Text(
+              keepAll(label),
+              key: const ValueKey('card-stat-label'),
+              semanticsLabel: label,
+              style: PTypography.t3.copyWith(
+                color: c.fgNeutralSubtle,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           Padding(
@@ -578,13 +587,15 @@ class PCardHeroLabel extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    keepAll(text),
-    key: const ValueKey('card-hero-label'),
-    semanticsLabel: text,
-    style: PTypography.t3.copyWith(
-      color: context.colors.staticWhite,
-      fontWeight: FontWeight.w500,
+  Widget build(BuildContext context) => KeepAllFit(
+    child: Text(
+      keepAll(text),
+      key: const ValueKey('card-hero-label'),
+      semanticsLabel: text,
+      style: PTypography.t3.copyWith(
+        color: context.colors.staticWhite,
+        fontWeight: FontWeight.w500,
+      ),
     ),
   );
 }
@@ -624,13 +635,15 @@ class PCardHeroDetail extends StatelessWidget {
     padding: const EdgeInsets.only(top: PSpacing.x1),
     child:
         child ??
-        Text(
-          keepAll(text!),
-          key: const ValueKey('card-hero-detail'),
-          semanticsLabel: text,
-          style: PTypography.t3.copyWith(
-            color: context.colors.staticWhite,
-            fontWeight: FontWeight.w400,
+        KeepAllFit(
+          child: Text(
+            keepAll(text!),
+            key: const ValueKey('card-hero-detail'),
+            semanticsLabel: text,
+            style: PTypography.t3.copyWith(
+              color: context.colors.staticWhite,
+              fontWeight: FontWeight.w400,
+            ),
           ),
         ),
   );
