@@ -763,7 +763,11 @@ class _TextFrameBox extends SingleChildRenderObjectWidget {
       _RenderTextFrameBox();
 }
 
-class _RenderTextFrameBox extends RenderProxyBox {}
+/// 입력칸 상자의 렌더 상자 — 시트가 화면 키보드에 짜임을 고를 때 Field 밖 입력칸(목록 줄 끝 칸)의 높이를 잰다
+/// (`PBottomSheetContent` — bottom-sheet.md 키보드 규정).
+abstract interface class PTextFrameBox implements RenderBox {}
+
+class _RenderTextFrameBox extends RenderProxyBox implements PTextFrameBox {}
 
 /// 색 사이 — 투명에서 나타날 때 그 색 그대로 진해진다(CSS 처럼 미리 곱한 알파로 섞는다 — 투명한 검정을 거치지 않는다).
 class _PremultipliedColorTween extends Tween<Color> {

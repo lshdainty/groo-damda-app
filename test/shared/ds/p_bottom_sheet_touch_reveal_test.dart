@@ -154,6 +154,21 @@ void _expectFieldShown(WidgetTester tester, String key) {
   expect(_field(tester, key).bottom, lessThanOrEqualTo(box.bottom));
 }
 
+/// 머리가 본문과 함께 스크롤되어 스크롤 칸 위로 밀려났다(bottom-sheet.md 키보드 규정).
+void _expectHeaderPushed(WidgetTester tester) {
+  const header = ValueKey('p-bottom-sheet-header');
+  expect(
+    find.descendant(of: _scrollable, matching: find.byKey(header)),
+    findsOneWidget,
+    reason: '머리가 본문 스크롤 안',
+  );
+  expect(
+    tester.getRect(find.byKey(header)).bottom,
+    lessThanOrEqualTo(_box(tester).top + 0.5),
+    reason: '머리가 스크롤 칸 위로 밀려났다',
+  );
+}
+
 void main() {
   testWidgets('탭으로 라벨 가린 칸 — 키보드가 올라올 때 · 닫힌 뒤 라벨 윗변 ≥ 칸 윗변 + 4', (
     tester,
@@ -214,32 +229,37 @@ void main() {
     expect(_position(tester).pixels, before);
   });
 
-  testWidgets(
-    '키보드가 떠 있는 채 칸보다 큰 Field(긴 여러 줄 입력)를 탭하면 입력 기준 — 라벨까지 끌어올리지 않는다',
-    (tester) async {
-      await _open(
-        tester,
-        tail: const PField(
-          key: ValueKey('long'),
-          label: '긴 메모',
-          description: '길게 적습니다',
-          child: PTextarea(autoSize: false, height: 700),
-        ),
-      );
-      await tester.tap(_input('f0'));
-      await tester.pump();
-      await _moveKeyboard(tester, 0, _keyboardHeight);
-      await _hideLabel(tester, 'long');
-      await tester.tapAt(
-        tester.getRect(_input('long')).topCenter + const Offset(0, 20),
-      );
-      await tester.pumpAndSettle();
-      expect(_label(tester, 'long').top, lessThan(_box(tester).top));
-      final input = tester.getRect(_input('long'));
-      expect(input.top, lessThan(_box(tester).bottom));
-      expect(input.bottom, greaterThan(_box(tester).top));
-    },
-  );
+  testWidgets('키보드가 떠 있는 채 칸보다 큰 Field(긴 여러 줄 입력)를 탭하면 입력 기준 — 라벨까지 끌어올리지 않는다', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      tail: const PField(
+        key: ValueKey('long'),
+        label: '긴 메모',
+        description: '길게 적습니다',
+        child: PTextarea(autoSize: false, height: 700),
+      ),
+    );
+    await tester.tap(_input('f0'));
+    await tester.pump();
+    await _moveKeyboard(tester, 0, _keyboardHeight);
+    await _hideLabel(tester, 'long');
+    // 본문 칸 윗변 — 머리 바로 아래(보통 짜임)
+    final bodyTop = _box(tester).top;
+    await tester.tapAt(
+      tester.getRect(_input('long')).topCenter + const Offset(0, 20),
+    );
+    await tester.pumpAndSettle();
+    // 칸이 본문 자리보다 커 머리가 본문과 함께 스크롤되어 밀려난다(bottom-sheet.md 키보드 규정 — groo-design #313). 머리를
+    // 밀어낸 뒤에도 칸이 스크롤 칸보다 크니 그다음은 지금 대비책(입력 기준) — 라벨은 머리가 비운 자리에 보일 뿐, 라벨에 맞춰
+    // 끌어올리지 않는다(옛 본문 칸 윗변 위 그대로)
+    _expectHeaderPushed(tester);
+    expect(_label(tester, 'long').top, lessThan(bodyTop));
+    final input = tester.getRect(_input('long'));
+    expect(input.top, lessThan(_box(tester).bottom));
+    expect(input.bottom, greaterThan(_box(tester).top));
+  });
 
   testWidgets('이미 다 보이는 칸은 그대로 — 키보드가 오르내려도 오프셋 0', (tester) async {
     await _open(tester);
@@ -280,6 +300,7 @@ void main() {
       ),
     );
     await _hideLabel(tester, 'long');
+    final bodyTop = _box(tester).top;
     await tester.tapAt(
       tester.getRect(_input('long')).topCenter + const Offset(0, 20),
     );
@@ -287,8 +308,10 @@ void main() {
     await _moveKeyboard(tester, 0, _keyboardHeight);
     final pos = _position(tester);
     expect(_field(tester, 'long').height, greaterThan(pos.viewportDimension));
-    // 라벨은 칸 위에 남고 입력(커서 자리)이 칸 안에 보인다
-    expect(_label(tester, 'long').top, lessThan(_box(tester).top));
+    // 머리가 먼저 밀려나고(키보드 규정), 그래도 칸이 스크롤 칸보다 커 입력 기준 — 라벨은 옛 본문 칸 윗변 위에 남고(머리가 비운
+    // 자리) 입력(커서 자리)이 칸 안에 보인다
+    _expectHeaderPushed(tester);
+    expect(_label(tester, 'long').top, lessThan(bodyTop));
     final input = tester.getRect(_input('long'));
     expect(input.top, lessThan(_box(tester).bottom));
     expect(input.bottom, greaterThan(_box(tester).top));
