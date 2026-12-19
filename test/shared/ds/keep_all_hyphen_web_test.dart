@@ -334,9 +334,9 @@ void main() {
               matching: find.byType(PButton),
             ),
           );
-          // 웹을 잰 값과 같은 자리(제목 줄 60 · [Done] 135.5)
+          // 웹을 잰 값과 같은 자리(제목 줄 60 · [Done] 135.5 — 리눅스 CI 는 글자 폭이 0.02 남짓 다르다)
           expect(title.left, closeTo(60, 0.01));
-          expect(done.width, closeTo(135.5, 0.01));
+          expect(done.width, closeTo(135.5, 0.1));
           expect(done.top < title.bottom, e.value);
         },
       );
