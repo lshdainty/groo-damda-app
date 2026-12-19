@@ -30,6 +30,8 @@ import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart'
+    show keepAllMinContent;
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/sheet_overflow_paint_guard.dart';
 
@@ -805,22 +807,22 @@ class PBottomSheetContent extends StatelessWidget {
   /// 뒤로 가기 버튼의 이름("뒤로") — 앱이 지역화해 넘긴다. [onBack] 이 있으면 필요하다.
   final String? backLabel;
 
-  /// 제목의 가장 긴 낱말 폭(keepAll 낱말 · 실제 글자 배율) — 머리 동작을 제목 옆에 둘지 가르는 값([headerActionFitsInline]). 제목 글은
-  /// 칸 폭을 보고 줄을 고르는 [KeepAllFitText](LayoutBuilder — 고유 폭을 물을 수 없다)라 같은 글 · 모양으로 따로 잰다.
-  double _longestWord(BuildContext context, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: keepAll(title),
-        style: DefaultTextStyle.of(context).style.merge(style),
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      locale: Localizations.maybeLocaleOf(context),
-    )..layout();
-    final width = painter.minIntrinsicWidth;
-    painter.dispose();
-    return width;
-  }
+  /// 제목의 가장 긴 낱말 폭(keepAll 낱말 · 실제 글자 배율) — 머리 동작을 제목 옆에 둘지 가르는 값([headerActionFitsInline]). 같은
+  /// 글 · 모양으로 따로 잰다. 웹 min-content 와 같은 값이다 — 하이픈 뒤도 끊는 자리다([keepAllMinContent]).
+  double _longestWord(
+    BuildContext context,
+    TextStyle style,
+  ) => keepAllMinContent(
+    TextSpan(
+      text: keepAll(title),
+      // 재기만 하는 글 — 그리지 않지만 읽는 이름 가드(keep_all_semantics_guard_test)에 맞춰 원래 글을 단다
+      semanticsLabel: title,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: Directionality.of(context),
+    scaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+  )!;
 
   @override
   Widget build(BuildContext context) {

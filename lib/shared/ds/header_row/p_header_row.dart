@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart'
+    show keepAllMinContentOf;
+
 /// 머리 오른쪽 동작을 제목 옆 한 줄에 두나 — 시트 머리 · 카드 머리 · 아코디언 목록 머리 · List Header 가 함께 쓰는 판정
 /// (card.md · list.md · bottom-sheet.md 머리, 디자인시스템 판정 2026-12-18). 둘 중 하나라도 맞으면 동작을 제목 아래 줄 오른쪽
 /// 끝으로 내린다.
@@ -138,7 +141,7 @@ class _RenderHeaderRow extends RenderBox
   bool _fitsOneLine(double width, double actionWidth) => headerActionFitsInline(
     width: width,
     actionExtent: actionWidth - _actionBleed + _gap,
-    titleLongestWord: _title?.getMinIntrinsicWidth(double.infinity) ?? 0,
+    titleLongestWord: _title == null ? 0 : keepAllMinContentOf(_title!),
   );
 
   static const _unbounded = BoxConstraints();
