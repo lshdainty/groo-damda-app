@@ -4,6 +4,7 @@
 // 낭독 트리에서 머리(제목 · 닫기)는 밀려나도 남는다. 100% ko 는 지금 짜임 그대로다. 가로 폰 AX5 en 은 키보드 없이도 머리 +
 // 바닥이 시트를 넘어(넘침) 같은 짜임이다(groo-design #313 · #315).
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ import 'package:groo_damda_app/features/expense/presentation/add_tx_sheet.dart';
 import 'package:groo_damda_app/features/preset/application/preset_providers.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
+import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import '../../support/plain_text.dart';
 import '../../support/real_fonts.dart';
 import '../../support/sheet_keyboard_probe.dart';
@@ -235,13 +237,16 @@ void main() {
     await tester.pumpAndSettle();
     frames.add(sheetHeaderScrolls());
     expect(frames, everyElement(isTrue), reason: '한 프레임도 풀리지 않는다');
-    // 같은 스크롤 상자가 이어진다(새로 붙지 않았다) · 위치를 잃지 않는다 — 맨 위로 돌아가지 않고 머리는 밀려난 채, 금액 칸은
-    // 다 보인다(키보드가 닫히며 칸이 커진 만큼 본문 스크롤 위치가 칸을 가까운 쪽으로 다시 드러낸다)
+    // 같은 스크롤 상자가 이어진다(새로 붙지 않았다) · 위치를 이어받는다 — 맨 위로 돌아가지 않고 머리는 밀려난 채, 금액 칸은
+    // 다 보인다(키보드가 닫힌 뒤 다시 드러내기는 칸이 이미 보이면 움직이지 않는다)
     expect(tester.state<ScrollableState>(sheetScrollable), same(scrollable));
     final after = sheetScrollPosition(tester).pixels;
     // ignore: avoid_print
     print('amount 가로 AX5 en 키보드 내림 — 스크롤 $offset → $after');
     expect(after, greaterThan(0));
+    // 키보드가 떠 있을 때 칸을 위 흐림 띠 밖에 두었으므로 내린 뒤에도 칸은 이미 보인다 — 위치는 그대로다(QA 5차 13). 전에는
+    // 키보드 동안 칸 윗변이 흐림 띠 안(4.4)에 놓여, 내릴 때 다시 드러내기가 15.6 끌어올렸다(491.6 → 476.0)
+    expect(after, closeTo(offset, 1), reason: '칸이 이미 보이면 위치 그대로');
     expect(
       tester.getRect(find.byKey(sheetHeaderKey)).bottom,
       lessThanOrEqualTo(tester.getRect(_field).top + 0.5),
@@ -255,6 +260,80 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  // QA 5차 13(iOS 실기기 가로 AX5 en) — 키보드가 뜨면 스크롤 칸(113)이 칸 + 여유(91 + 20 + 80)보다 낮다. 여유를 같은 비율로
+  // 줄이면 칸 윗변이 위 흐림 띠 안(4.4)에 놓여 값이 흐렸고, 키보드를 내리면 다시 드러내기가 그만큼 위치를 옮겼다. 위 흐림 20 을
+  // 먼저 비우고(칸 전체는 늘 칸 안) 남는 자리를 아래 여유로 쓴다. 셈은 플랫폼과 상관없다 — iOS · 안드로이드 같은 값이다
+  testWidgets(
+    '가로 폰 AX5 en — 키보드가 뜨면 금액 칸이 위 흐림 띠 밖 · 내려도 위치 그대로',
+    (tester) async {
+      const keyboard = 162.0;
+      await _open(tester, _ax5, 'en', size: const Size(874, 402));
+      addTearDown(tester.view.resetViewInsets);
+      final fog = scrollFogMetrics(PScrollFogUse.overlayBody);
+      await _focusAndKeyboard(tester, keyboard);
+      expect(sheetHeaderScrolls(), isTrue);
+      final box = sheetScrollBox(tester);
+      final field = tester.getRect(_field);
+      final up = sheetScrollPosition(tester).pixels;
+      // ignore: avoid_print
+      print(
+        'amount 가로 AX5 en 키보드 올림 ($defaultTargetPlatform) — 스크롤 칸 ${box.height} · 칸 ${field.height} · 칸 위 − 칸 윗변 ${field.top - box.top} · 위치 $up',
+      );
+      expect(
+        field.top,
+        greaterThanOrEqualTo(box.top + fog.fogStart - 0.5),
+        reason: '칸 윗변이 위 흐림 띠 아래 끝 이하에 있지 않다',
+      );
+      expectFieldFullyShown(tester, _field, keyboardTop: 402 - keyboard);
+
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      final down = sheetScrollPosition(tester).pixels;
+      // ignore: avoid_print
+      print(
+        'amount 가로 AX5 en 키보드 내림 ($defaultTargetPlatform) — 위치 $up → $down',
+      );
+      expect(sheetHeaderScrolls(), isTrue);
+      expect(down, closeTo(up, 1), reason: '칸이 이미 보이면 위치 그대로');
+      final after = tester.getRect(_field);
+      final boxAfter = sheetScrollBox(tester);
+      expect(
+        after.top,
+        greaterThanOrEqualTo(boxAfter.top + fog.fogStart - 0.5),
+      );
+      expect(
+        after.bottom,
+        lessThanOrEqualTo(boxAfter.bottom - fog.fogEnd + 0.5),
+        reason: '키보드가 없으면 아래 흐림 띠 밖',
+      );
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    '가로 폰 AX5 en — 안드로이드도 같은 셈(키보드 올림 칸 위 흐림 밖 · 내림 위치 그대로)',
+    (tester) async {
+      const keyboard = 162.0;
+      await _open(tester, _ax5, 'en', size: const Size(874, 402));
+      addTearDown(tester.view.resetViewInsets);
+      final fog = scrollFogMetrics(PScrollFogUse.overlayBody);
+      await _focusAndKeyboard(tester, keyboard);
+      final up = sheetScrollPosition(tester).pixels;
+      expect(
+        tester.getRect(_field).top,
+        greaterThanOrEqualTo(sheetScrollBox(tester).top + fog.fogStart - 0.5),
+      );
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      final down = sheetScrollPosition(tester).pixels;
+      // ignore: avoid_print
+      print('amount 가로 AX5 en ($defaultTargetPlatform) — 위치 $up → $down');
+      expect(down, closeTo(up, 1));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   // 조건이 풀리면(자리가 넉넉해지면) 원래 짜임으로 돌아오고 입력값 · 초점은 이어진다 — 가로 → 세로로 돌린다
   testWidgets('가로 → 세로 AX5 en — 넘침이 풀리면 원래 짜임 · 입력값 · 초점 그대로', (tester) async {

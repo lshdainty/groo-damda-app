@@ -392,15 +392,17 @@ class _SheetBodyScrollPosition extends ScrollPositionWithSingleContext {
       );
     }
     if (insetTop > 0 || insetBottom > 0) {
-      // 칸 + 여유가 보이는 자리보다 크면(큰 글자에 키보드가 떠 머리 · 바닥 사이가 좁을 때) 여유를 같은 비율로 줄여 칸 전체를 먼저
-      // 보인다 — bottom-sheet.md 키보드(폰) "초점 칸 전체가 바닥 위에 보이게". 여유는 흐림 띠를 피하는 몫이라 칸보다 뒤다
+      // 칸 + 여유가 보이는 자리보다 크면(큰 글자에 키보드가 떠 머리 · 바닥 사이가 좁을 때) 칸 전체를 먼저 보이고 — bottom-sheet.md
+      // 키보드(폰) "초점 칸 전체가 바닥 위에 보이게" — 남는 자리를 위 여유부터 채운 뒤 아래 여유에 준다. 같은 비율로 줄이면 칸
+      // 윗변이 위 흐림 띠 안에 놓이고(가로 폰 AX5 en 키보드 — 칸 113 에 칸 91, 위 4.4), 키보드가 닫혀 여유가 다 돌아오면 다시
+      // 드러내기가 그만큼 위치를 옮겼다(QA 5차 13). 위 여유를 다 채우면 칸이 커져도 윗변은 띠 밖 그대로라 키보드를 내려도 칸은
+      // 이미 보인다 — 위치를 이어받는다. 웹 `scroll-padding` 의 가까운 쪽 드러내기도 칸이 남는 자리보다 크면 윗변을 맞춘다
       var top = insetTop;
       var bottom = insetBottom;
       final room = viewportDimension - rect.height;
       if (hasViewportDimension && room < top + bottom) {
-        final k = room <= 0 ? 0.0 : room / (top + bottom);
-        top *= k;
-        bottom *= k;
+        top = clampDouble(room, 0, insetTop);
+        bottom = clampDouble(room - top, 0, insetBottom);
       }
       rect = Rect.fromLTRB(
         rect.left,
