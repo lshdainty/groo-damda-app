@@ -261,7 +261,10 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
     );
     final submit = PButton(
       key: const ValueKey('assistant-key-submit'),
-      label: l.assistantKeySubmit,
+      // 제목과 같은 동사 — 넣기 / 바꾸기(button.md 206 "라벨은 사용자가 할 행동")
+      label: widget.replace
+          ? l.assistantKeySubmitReplace
+          : l.assistantKeySubmitAdd,
       size: PButtonSize.large,
       loading: _submitting,
       onPressed: hasText && !_submitting && !_deleting ? _submit : null,

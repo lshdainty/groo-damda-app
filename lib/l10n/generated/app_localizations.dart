@@ -15769,12 +15769,6 @@ abstract class AppLocalizations {
   /// **'키 넣기'**
   String get assistantKeyAdd;
 
-  /// No description provided for @assistantKeyReplace.
-  ///
-  /// In ko, this message translates to:
-  /// **'바꾸기'**
-  String get assistantKeyReplace;
-
   /// No description provided for @assistantKeyDelete.
   ///
   /// In ko, this message translates to:
@@ -15841,11 +15835,17 @@ abstract class AppLocalizations {
   /// **'붙여넣기'**
   String get assistantKeyPaste;
 
-  /// No description provided for @assistantKeySubmit.
+  /// No description provided for @assistantKeySubmitAdd.
   ///
   /// In ko, this message translates to:
-  /// **'등록'**
-  String get assistantKeySubmit;
+  /// **'넣기'**
+  String get assistantKeySubmitAdd;
+
+  /// No description provided for @assistantKeySubmitReplace.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기'**
+  String get assistantKeySubmitReplace;
 
   /// No description provided for @assistantKeyChecking.
   ///
@@ -15871,11 +15871,17 @@ abstract class AppLocalizations {
   /// **'붙여넣지 못했어요. 칸에 직접 붙여넣어주세요.'**
   String get assistantKeyPasteFailed;
 
-  /// No description provided for @assistantKeySaved.
+  /// No description provided for @assistantKeyAdded.
   ///
   /// In ko, this message translates to:
-  /// **'키를 등록했어요.'**
-  String get assistantKeySaved;
+  /// **'키를 넣었어요.'**
+  String get assistantKeyAdded;
+
+  /// No description provided for @assistantKeyReplaced.
+  ///
+  /// In ko, this message translates to:
+  /// **'키를 바꿨어요.'**
+  String get assistantKeyReplaced;
 
   /// No description provided for @assistantKeyDeleteTitle.
   ///
