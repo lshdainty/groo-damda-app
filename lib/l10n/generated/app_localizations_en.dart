@@ -1370,7 +1370,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetPayRemainder(String amount) {
-    return 'The remaining $amount will be paid on the payment date.';
+    return 'The remaining $amount will be paid on the payment day.';
   }
 
   @override
@@ -4527,7 +4527,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notiPayment => 'Payment alerts';
 
   @override
-  String get notiPaymentDesc => 'D-1 before due date, and on the payment day';
+  String get notiPaymentDesc => 'Notify the day before and on the payment day';
 
   @override
   String notiBudgetDesc(int threshold) {
@@ -7314,7 +7314,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get assetPaymentDayMissing => 'Please set a payment day';
+  String get assetSetPaymentDay => 'Set payment day';
 
   @override
   String get dsProgressCircleLabel => 'Loading';

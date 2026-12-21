@@ -2751,7 +2751,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
                 suffix: PListAction(
                   child: dsb.PButton(
                     key: const ValueKey('payment-day-missing'),
-                    label: l.assetPaymentDayMissing,
+                    label: l.assetSetPaymentDay,
                     variant: dsb.PButtonVariant.ghost,
                     size: dsb.PButtonSize.small,
                     flush: dsb.PButtonFlush.right,
