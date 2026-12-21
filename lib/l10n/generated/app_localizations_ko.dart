@@ -6847,7 +6847,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get assetPaymentDayMissing => '결제일을 넣어주세요';
+  String get assetSetPaymentDay => '결제일 설정';
 
   @override
   String get dsProgressCircleLabel => '불러오는 중';

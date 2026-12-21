@@ -12235,11 +12235,11 @@ abstract class AppLocalizations {
   /// **'기록은 {recorded}인데 계좌에서는 {paid}이 나갔어요'**
   String assetClosedOverpaidLine(String recorded, String paid);
 
-  /// No description provided for @assetPaymentDayMissing.
+  /// No description provided for @assetSetPaymentDay.
   ///
   /// In ko, this message translates to:
-  /// **'결제일을 넣어주세요'**
-  String get assetPaymentDayMissing;
+  /// **'결제일 설정'**
+  String get assetSetPaymentDay;
 
   /// 로딩 원(Progress Circle)의 기본 이름 — 스크린 리더가 읽는다. 기다리는 일을 알면 그 이름을 넘긴다(영수증 사진 올리는 중)
   ///

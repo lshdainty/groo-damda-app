@@ -692,7 +692,7 @@
   "assetCancelPaymentFailed": "Couldn't cancel the payment.",
   "assetPayAction": "Pay",
   "assetPayAmount": "Payment amount",
-  "assetPayRemainder": "The remaining {amount} will be paid on the payment date.",
+  "assetPayRemainder": "The remaining {amount} will be paid on the payment day.",
   "@assetPayRemainder": {
     "placeholders": {
       "amount": {
@@ -2448,7 +2448,7 @@
   "notiSettingsLoadError": "Couldn't load notification settings",
   "notiKindTitle": "Notification types",
   "notiPayment": "Payment alerts",
-  "notiPaymentDesc": "D-1 before due date, and on the payment day",
+  "notiPaymentDesc": "Notify the day before and on the payment day",
   "notiBudgetDesc": "Category budget reaches {threshold}% · 100%",
   "@notiBudgetDesc": {
     "placeholders": {
@@ -3916,7 +3916,7 @@
       }
     }
   },
-  "assetPaymentDayMissing": "Please set a payment day",
+  "assetSetPaymentDay": "Set payment day",
   "dsProgressCircleLabel": "Loading",
   "dsLoadingWaiting": "Loading…",
   "dsLoadingSlow": "This is taking longer than usual.",
