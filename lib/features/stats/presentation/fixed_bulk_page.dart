@@ -19,11 +19,12 @@ import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
-import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_range.dart';
 
 /// 거래를 고정으로 정리하는 페이지(I-08 Q5-A) — 기간 안 거래 묶음이 처음부터 길어 시트가 아니라 페이지다.
 /// 위 상단 바(← + 제목), 가운데 스크롤(설명 · 종류 · 방향 · 묶음 줄), 아래 바닥 [N건 적용] 하나. 앞 화면은 그대로 아래에 남는다.
@@ -227,8 +228,9 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
                 PSpacing.x6,
                 0,
               ),
-              child: Text(
-                keepAll(l.statsFixedBulkDesc(_rangeText(widget.range))),
+              // 기간은 날짜 구간 글(기호 뒤에서 먼저 꺾는다 — 웹 DateRangeText), 읽는 이름은 원래 글
+              child: PText(
+                l.statsFixedBulkDesc(_rangeText(widget.range, shown: true)),
                 semanticsLabel: l.statsFixedBulkDesc(_rangeText(widget.range)),
                 style: PTypography.t3.copyWith(color: c.fgNeutralMuted),
               ),
@@ -346,11 +348,12 @@ class _FixedBulkScroll extends StatelessWidget {
 }
 
 /// 설명 줄의 기간 — 날짜 규칙 + 구간 기호는 붙여 로케일 문구(ko "10월 1일~10월 31일" · en "Oct 1–31"). 못 읽으면 서버 값 그대로.
-String _rangeText(DateRange r) {
+/// [shown] — 보이는 글(`dateRangeShown`).
+String _rangeText(DateRange r, {bool shown = false}) {
   final a = DateTime.tryParse(r.startDate);
   final b = DateTime.tryParse(r.endDate);
   if (a == null || b == null) {
     return '${r.startDate}${rangeSeparator()}${r.endDate}';
   }
-  return dateRange(a, b);
+  return shown ? dateRangeShown(a, b) : dateRange(a, b);
 }

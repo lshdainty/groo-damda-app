@@ -86,6 +86,7 @@ import 'package:groo_damda_app/features/expense/presentation/widgets/transfer_ro
 import 'package:groo_damda_app/features/stocks/application/live_prices.dart';
 import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_range.dart';
 
 /// 자산 상세 페이지로 간다(I-17 36) — 주소 `/asset/:id`. 라우터 밖(테스트 등)이면 같은 화면을 Navigator 로 연다.
 ///
@@ -962,9 +963,13 @@ class KvRow extends StatelessWidget {
     required this.value,
     this.inset = PSpacing.x6,
     this.sub,
+    this.valueLabel,
   });
   final String label;
   final String? value;
+
+  /// 값의 읽는 이름 — 기본은 [value] 그대로. 보이는 글을 묶어 바꾼 값(날짜 구간 `dateRangeShown`)은 원래 글을 준다.
+  final String? valueLabel;
 
   /// 값 아래 작은 글(t3 · `fg-neutral-subtle`) — 외화 예수금의 원화 어림 "약 130,000원"(I-13). 없으면 한 줄.
   final String? sub;
@@ -996,6 +1001,7 @@ class KvRow extends StatelessWidget {
               child: sub == null
                   ? KeepAllFitText(
                       v,
+                      semanticsLabel: valueLabel,
                       textAlign: TextAlign.end,
                       style: PTypography.t5.copyWith(
                         color: c.fgNeutralMuted,
@@ -1007,6 +1013,7 @@ class KvRow extends StatelessWidget {
                       children: [
                         KeepAllFitText(
                           v,
+                          semanticsLabel: valueLabel,
                           textAlign: TextAlign.end,
                           style: PTypography.t5.copyWith(
                             color: c.fgNeutralMuted,
@@ -2494,7 +2501,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
     final canPay =
         (st?.scheduled == true ? st!.amount : (b?.upcomingAmount ?? 0)) > 0 &&
         !_paying;
-    final periodText = st?.periodStart != null && st?.periodEnd != null
+    final period = st?.periodStart != null && st?.periodEnd != null
         ? _periodLabel(st!.periodStart!, st.periodEnd!)
         : null;
     // 이용 내역 — 선택 회차의 청구 기간(전월 1일~말일)만 조회(사용자 결정).
@@ -2761,8 +2768,12 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
               ),
             ],
           ),
-        if (periodText != null)
-          KvRow(label: l.assetUsagePeriodLabel, value: periodText),
+        if (period != null)
+          KvRow(
+            label: l.assetUsagePeriodLabel,
+            value: period.shown,
+            valueLabel: period.label,
+          ),
 
         // 이번 회차 구성 — 할부가 있을 때만. 예정액이 이용 내역 합과 다른 이유(과거 할부의 이번 회차분)를 설명한다.
         if (mix) ...[
@@ -3393,11 +3404,15 @@ class _PeriodButton extends StatelessWidget {
 }
 
 /// 청구 기간 — ko "10월 1일~10월 31일" · en "Oct 1–31"(날짜 규칙: 구간 기호는 붙이고 로케일 문구). 못 읽으면 서버 값 그대로.
-String _periodLabel(String startIso, String endIso) {
+/// [shown] 은 보이는 글(`dateRangeShown` — 기호 뒤에서 먼저 꺾는다), [label] 은 읽는 이름.
+({String shown, String label}) _periodLabel(String startIso, String endIso) {
   final a = DateTime.tryParse(startIso);
   final b = DateTime.tryParse(endIso);
-  if (a == null || b == null) return '$startIso${rangeSeparator()}$endIso';
-  return dateRange(a, b);
+  if (a == null || b == null) {
+    final raw = '$startIso${rangeSeparator()}$endIso';
+    return (shown: raw, label: raw);
+  }
+  return (shown: dateRangeShown(a, b), label: dateRange(a, b));
 }
 
 /// 결제일 — 날짜 규칙: 올해는 "10월 25일", 다른 해는 "2025년 12월 25일". 못 읽으면 서버 값 그대로(폴백).

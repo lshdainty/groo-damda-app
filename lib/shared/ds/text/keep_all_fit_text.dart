@@ -13,12 +13,16 @@ class KeepAllFitText extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.textKey,
+    this.semanticsLabel,
   });
 
   final String text;
   final TextStyle? style;
   final TextAlign? textAlign;
   final int? maxLines;
+
+  /// 읽는 이름 — 기본은 [text] 그대로. 보이는 글을 묶어 바꾼 자리(날짜 구간 [joinDateRange])는 원래 글을 준다.
+  final String? semanticsLabel;
 
   /// 줄 끝 맞춤을 시작 맞춤으로 바꾼 같은 글 — 목록 값이 본문 아래로 내려갈 때 쓴다.
   KeepAllFitText alignedStart() => KeepAllFitText(
@@ -28,6 +32,7 @@ class KeepAllFitText extends StatelessWidget {
     textAlign: TextAlign.start,
     maxLines: maxLines,
     textKey: textKey,
+    semanticsLabel: semanticsLabel,
   );
 
   /// 안의 [Text] 에 다는 키 — 글 위젯을 키로 찾는 자리(시트 머리 제목 `p-bottom-sheet-title` 등)가 그대로 [Text] 를 찾게.
@@ -39,7 +44,7 @@ class KeepAllFitText extends StatelessWidget {
     child: Text(
       keepAll(text),
       key: textKey,
-      semanticsLabel: text,
+      semanticsLabel: semanticsLabel ?? text,
       textAlign: textAlign,
       maxLines: maxLines,
       style: style,

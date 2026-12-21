@@ -1,6 +1,15 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+
+/// 기간 줄([dateRange])의 보이는 글 — 두 끝을 [joinDateRange] 로 묶어 구간 기호 뒤에서 먼저 꺾는다(웹 `DateRangeText`). 여러 줄이
+/// 될 수 있는 자리의 글([PText] · [KeepAllFitText] · [KeepAllFit])에 쓰고, 읽는 이름은 [dateRange] 그대로 넘긴다. 한 줄 자리(칩 ·
+/// 버튼 · 칸 값)는 [dateRange] 그대로다 — 부품의 한 줄 · "…" 규칙을 따른다.
+String dateRangeShown(DateTime from, DateTime to, {bool? en}) {
+  final r = dateRangeEnds(from, to, en: en);
+  return joinDateRange(r.start, rangeSeparator(en: en), r.end);
+}
 
 /// 구간 글 — "{시작}~{끝}" 한 글로 읽히고, 줄은 이 차례로 바뀐다(DESIGN.desk.md 날짜 구간, 웹 RangePiece 와 같은 규칙).
 ///

@@ -25,6 +25,7 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/forms/form_delete_footer.dart';
 
 /// 날을 누르면 뜨는 그날 시트(I-09 11) — ds Bottom Sheet. 제목 "10월 22일 (목)", 본문은 일정 줄 목록(공휴일 먼저, 그다음 시작 시각
@@ -485,15 +486,18 @@ class _EventRow extends StatelessWidget {
               .firstOrNull
               ?.calendarName;
     // "{시각} · {캘린더} · {라벨} · {반복}" — 없는 조각은 뺀다
-    final detail = [
-      eventTimeText(l, event),
+    String detail({bool shown = false}) => [
+      eventTimeText(l, event, shown: shown),
       ?calName,
       ?event.labelName,
       ?eventRepeatLabel(l, event.rrule),
     ].where((s) => s.isNotEmpty).join(' · ');
     return PListButtonItem(
       title: event.title,
-      detail: detail,
+      // 여러 날 구간은 묶은 글(기호 뒤에서 먼저 꺾는다) — 칸 폭에 맞춰(KeepAllFit) 칸보다 넓은 날짜만 안에서 꺾는다. 읽는 이름은 원래 글
+      detailChild: KeepAllFit(
+        child: Text(keepAll(detail(shown: true)), semanticsLabel: detail()),
+      ),
       prefix: ExcludeSemantics(
         child: PListTile(
           background: tone.weak,

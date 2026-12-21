@@ -2,6 +2,7 @@ import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
 /// rrule → 반복 글(편집 폼 `_rruleToRecurrence` 와 같은 매핑). 반복이 아니면 null, 다섯 밖 규칙은 원문 그대로.
 String? eventRepeatLabel(AppLocalizations l, String? rrule) {
@@ -14,7 +15,13 @@ String? eventRepeatLabel(AppLocalizations l, String? rrule) {
 }
 
 /// 일정 줄 설명 첫 조각 — 종일 "종일"(이어지는 종일은 "종일 · 10월 10일~11일"), 그 밖 "오전 10:00~오후 12:00"(구간 기호는 붙여 쓰고 로케일 문구 — DESIGN.desk.md 날짜).
-String eventTimeText(AppLocalizations l, CalendarEvent e) {
+/// [shown] — 보이는 글. 여러 날 구간을 [joinDateRange] 로 묶어 기호 뒤에서 먼저 꺾는다(웹 `eventLineDetailNode` 의 `DateRangeText`).
+/// 읽는 이름은 [shown] 없이 부른 글이다.
+String eventTimeText(
+  AppLocalizations l,
+  CalendarEvent e, {
+  bool shown = false,
+}) {
   final s = e.start;
   final end = e.end;
   if (e.isAllDayBool) {
@@ -25,7 +32,10 @@ String eventTimeText(AppLocalizations l, CalendarEvent e) {
     final endText = sd.month == ed.month && sd.year == ed.year
         ? (localeIsEn() ? '${ed.day}' : '${ed.day}일')
         : monthDay(ed);
-    return '${l.calAllDay} · ${monthDay(sd)}${rangeSeparator()}$endText';
+    final range = shown
+        ? joinDateRange(monthDay(sd), rangeSeparator(), endText)
+        : '${monthDay(sd)}${rangeSeparator()}$endText';
+    return '${l.calAllDay} · $range';
   }
   return '${timeOfDay12(s)}${rangeSeparator()}${timeOfDay12(end)}';
 }

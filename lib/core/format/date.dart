@@ -74,18 +74,29 @@ String rangeSeparator({bool? en}) => lookupAppLocalizations(
 
 /// 기간 줄 — ko "11월 2일~11월 8일" · en "Nov 2–8"(같은 달) / "Nov 2–Dec 1"(날짜 규칙: 올해 줄임, 0 채움 없음).
 /// 둘 중 하나라도 올해가 아니면 두 끝 모두 연도를 붙인다(ko "2025년 12월 29일~2026년 1월 4일" · en "Dec 29, 2025–Jan 4, 2026").
+/// 여러 줄이 될 수 있는 자리에 보일 때는 두 끝([dateRangeEnds])을 ds `joinDateRange` 로 이어 기호 뒤에서 먼저 꺾는다.
 String dateRange(DateTime from, DateTime to, {bool? en}) {
+  final r = dateRangeEnds(from, to, en: en);
+  return '${r.start}${rangeSeparator(en: en)}${r.end}';
+}
+
+/// [dateRange] 의 두 끝 — 앞 날짜 · 뒤 날짜(구간 기호 없이). 같은 달 영어는 뒤 끝이 날만이다("Nov 2" · "8").
+({String start, String end}) dateRangeEnds(
+  DateTime from,
+  DateTime to, {
+  bool? en,
+}) {
   final isEn = en ?? localeIsEn();
-  final sep = rangeSeparator(en: isEn);
   final thisYear = DateTime.now().year;
   final crossYear = from.year != thisYear || to.year != thisYear;
   if (isEn && !crossYear && from.month == to.month) {
     // "Nov 2–8" — 같은 달은 뒤쪽 달 이름을 줄인다
-    return '${monthDay(from, en: isEn)}$sep${to.day}';
+    return (start: monthDay(from, en: isEn), end: '${to.day}');
   }
-  final f = crossYear ? fullDate(from, en: isEn) : monthDay(from, en: isEn);
-  final t = crossYear ? fullDate(to, en: isEn) : monthDay(to, en: isEn);
-  return '$f$sep$t';
+  return (
+    start: crossYear ? fullDate(from, en: isEn) : monthDay(from, en: isEn),
+    end: crossYear ? fullDate(to, en: isEn) : monthDay(to, en: isEn),
+  );
 }
 
 /// 좁은 자리(통계 기간 버튼)의 해가 다른 기간 한 줄 — 두 자리 연도(11-10 7C): ko "25. 11. 10.~26. 11. 10."

@@ -27,6 +27,7 @@ import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_range.dart';
 
 /// 관측 리포트(I-11 15 ~ 21) — 상단 바 + 흰 면 하나: 주 고르기 → 날 줄 → 날짜 줄 → 관측 결과 → 별빛 모으기 → 별빛 분석 →
 /// 못다 켠 별. 주 · 날을 고르면 그 아래 전부가 바뀐다 — 조절하는 줄은 첫 내용과 한 덩어리다(틈 표 T7).
@@ -109,6 +110,7 @@ class _ForestReportScreenState extends ConsumerState<ForestReportScreen> {
     final selDate = DateTime.parse(_sel);
     final isToday = _sel == todayYmd;
     final rangeLabel = dateRange(days.first, days.last);
+    final rangeShown = dateRangeShown(days.first, days.last);
 
     final Widget content;
     if (failed) {
@@ -171,6 +173,7 @@ class _ForestReportScreenState extends ConsumerState<ForestReportScreen> {
                 children: [
                   ForestWeekPicker(
                     label: rangeLabel,
+                    shownLabel: rangeShown,
                     canPrev: _week == 1,
                     canNext: _week == 0,
                     onPrev: () => _goWeek(0),
@@ -249,6 +252,7 @@ class ForestWeekPicker extends StatelessWidget {
   const ForestWeekPicker({
     super.key,
     required this.label,
+    this.shownLabel,
     required this.canPrev,
     required this.canNext,
     required this.onPrev,
@@ -256,6 +260,9 @@ class ForestWeekPicker extends StatelessWidget {
   });
 
   final String label;
+
+  /// 보이는 범위 글 — 날짜 구간을 묶은 글(`dateRangeShown`, 기호 뒤에서 먼저 꺾는다). 없으면 [label]. 읽는 이름은 [label].
+  final String? shownLabel;
   final bool canPrev;
   final bool canNext;
   final VoidCallback onPrev;
@@ -285,7 +292,8 @@ class ForestWeekPicker extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: PSpacing.x2),
               child: PText(
-                label,
+                shownLabel ?? label,
+                semanticsLabel: label,
                 textAlign: TextAlign.center,
                 style: PTypography.t5.copyWith(
                   color: c.fgNeutral,
