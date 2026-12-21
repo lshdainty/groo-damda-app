@@ -2015,6 +2015,7 @@
   "expAddAmount": "추가 금액",
   "expSplitEven": "균등 분배",
   "exportTitle": "데이터 내보내기",
+  "importTitle": "데이터 가져오기",
   "exportShareText": "데이터 내보내기 ({range})",
   "@exportShareText": {
     "placeholders": {

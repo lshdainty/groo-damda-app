@@ -1964,6 +1964,7 @@
   "expAddAmount": "Extra amount",
   "expSplitEven": "Split evenly",
   "exportTitle": "Data export",
+  "importTitle": "Data import",
   "exportShareText": "Data export ({range})",
   "@exportShareText": {
     "placeholders": {

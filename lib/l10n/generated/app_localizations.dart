@@ -5893,6 +5893,12 @@ abstract class AppLocalizations {
   /// **'데이터 내보내기'**
   String get exportTitle;
 
+  /// No description provided for @importTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'데이터 가져오기'**
+  String get importTitle;
+
   /// No description provided for @exportShareText.
   ///
   /// In ko, this message translates to:
