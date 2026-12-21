@@ -8,6 +8,7 @@ import 'package:groo_damda_app/app/session_scope.dart';
 import 'package:groo_damda_app/core/diagnostics/global_error_hooks.dart';
 import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/core/update/update_notification.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,8 @@ Future<void> main() async {
   unawaited(initUpdateNotifications());
   // 기기 연결 상태를 따라간다 — 망 오류를 "오프라인" · "서버에 연결하지 못함" 으로 가를 때 쓴다(웹 navigator.onLine).
   DeviceConnectivity.start();
+  // 누른 자리를 기록한다 — 확인창이 닫힌 뒤 초점을 연 자리 · 그 줄 · 목록 머리로 돌려줄 때 쓴다(손가락 누름은 초점을 옮기지 않는다).
+  PFocusReturn.ensureInstalled();
   // 로그인한 사람마다 컨테이너를 새로 만든다 — 앞사람 몫으로 받아 둔 값이 다음
   // 사람에게 넘어가지 않게(SessionScope).
   runApp(const SessionScope(child: GrooDamdaApp()));

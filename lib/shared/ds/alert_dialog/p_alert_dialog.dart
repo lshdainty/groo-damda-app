@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_overlay.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 
@@ -256,6 +257,8 @@ abstract final class PAlertDialog {
     void Function(Object error)? onActionError,
   }) async {
     final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+    // 연 자리의 둘레 — 닫힌 뒤 초점을 연 자리로, 사라졌으면 그 줄 → 목록 머리로(alert-dialog.md 닫힌 뒤)
+    final anchor = PFocusReturn.capture();
     final route = _PAlertDialogRoute(
       themes: captureOverlayThemes(context, navigator),
       reduceMotion: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
@@ -270,7 +273,11 @@ abstract final class PAlertDialog {
         semanticLabel: semanticLabel,
       ),
     );
-    return await navigator.push<bool>(route) ?? false;
+    PFocusReturn.register(route, anchor);
+    final result = await navigator.push<bool>(route) ?? false;
+    // 다 사라진 뒤(라우트가 범위를 거둔 뒤) — 부른 쪽은 기다리지 않는다(확정 뒤 시트를 닫는 일 등은 바로 이어진다)
+    unawaited(route.completed.then((_) => PFocusReturn.restore(anchor)));
+    return result;
   }
 
   /// 작성 중 나가기 — 바뀐 값이 있을 때 닫기 전에 묻는다. 나가면 true, 계속 작성하면 false.
