@@ -15,14 +15,21 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
+import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 import 'package:groo_damda_app/shared/ds/toggle/p_toggle.dart';
+import 'package:groo_damda_app/shared/forms/form_delete_footer.dart';
+import 'package:groo_damda_app/shared/forms/save_failure.dart';
+import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
 
 /// 키를 받는 곳 — Anthropic Console 의 API Keys. 바깥 브라우저로 연다(설정의 처리방침 · 설명서와 같은 길).
 final Uri kAnthropicConsoleKeysUrl = Uri.parse(
   'https://console.anthropic.com/settings/keys',
 );
+
+/// 키 시트가 닫힌 까닭 — 등록했다 · 지웠다. 그냥 닫으면 null.
+enum AssistantKeySheetResult { saved, deleted }
 
 /// 키 넣기 · 바꾸기 시트(디자인 "키 넣기" 1280 미만). 등록되면 true.
 ///
@@ -34,10 +41,25 @@ final Uri kAnthropicConsoleKeysUrl = Uri.parse(
 Future<bool> showAssistantKeySheet(
   BuildContext context, {
   required bool replace,
-}) async {
+}) async =>
+    await _showKeySheet(context, replace: replace, edit: false) ==
+    AssistantKeySheetResult.saved;
+
+/// 등록된 키의 수정 시트 — 설정의 키 줄을 누르면 연다(list.md "줄의 동작은 들어간 화면에", QA 5차 8 판정 B).
+/// 본 일은 바꾸기(새 키 입력 — [showAssistantKeySheet] 의 바꾸기와 같은 입력 · 검증 · 저장)이고, 바닥 왼쪽 [지우기]
+/// (ghost + critical)가 확인창을 거쳐 키를 지운다(bottom-sheet.md "바닥 왼쪽 [삭제]"). 바닥에 [취소] 는 두지 않는다 — 위 닫기 버튼이 있다.
+Future<AssistantKeySheetResult?> showAssistantKeyEditSheet(
+  BuildContext context,
+) => _showKeySheet(context, replace: true, edit: true);
+
+Future<AssistantKeySheetResult?> _showKeySheet(
+  BuildContext context, {
+  required bool replace,
+  required bool edit,
+}) {
   final l = AppLocalizations.of(context);
   final probe = _DirtyProbe();
-  final ok = await PBottomSheet.show<bool>(
+  return PBottomSheet.show<AssistantKeySheetResult>(
     context,
     form: true,
     isDirty: () => probe.dirty(),
@@ -47,9 +69,8 @@ Future<bool> showAssistantKeySheet(
       stayLabel: l.sheetLeaveStay,
       leaveLabel: l.sheetLeaveLeave,
     ),
-    builder: (_) => _KeySheet(probe: probe, replace: replace),
+    builder: (_) => _KeySheet(probe: probe, replace: replace, edit: edit),
   );
-  return ok ?? false;
 }
 
 class _DirtyProbe {
@@ -57,10 +78,17 @@ class _DirtyProbe {
 }
 
 class _KeySheet extends ConsumerStatefulWidget {
-  const _KeySheet({required this.probe, required this.replace});
+  const _KeySheet({
+    required this.probe,
+    required this.replace,
+    required this.edit,
+  });
 
   final _DirtyProbe probe;
   final bool replace;
+
+  /// 등록된 키의 수정 시트 — 바닥 왼쪽 [지우기] + 오른쪽 [등록].
+  final bool edit;
 
   @override
   ConsumerState<_KeySheet> createState() => _KeySheetState();
@@ -70,6 +98,7 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
   final _keyCtrl = TextEditingController();
   bool _reveal = false;
   bool _submitting = false;
+  bool _deleting = false;
   String? _error;
 
   @override
@@ -157,7 +186,7 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
       container.invalidate(assistantStatusProvider);
       sheet?.setBusy(false);
       busy = false;
-      sheet?.close(true);
+      sheet?.close(AssistantKeySheetResult.saved);
     } catch (e) {
       // 응답을 못 받았으면 등록됐을 수 있다 — 상태를 다시 받는다
       if (e is ApiException && e.code == kApiNoResponseCode) {
@@ -173,11 +202,70 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
     }
   }
 
+  /// [지우기] → 확인창 → 지움. 확인창 뒤 실패는 확인창을 닫고 critical 스낵바 + [다시 시도](묻지 않고 바로 지움) — 시트는 열린 채다.
+  /// 지우는 동안과 지운 뒤 닫히기 전에는 두 버튼을 막는다.
+  Future<void> _delete() async {
+    if (_submitting || _deleting) return;
+    final l = AppLocalizations.of(context);
+    final sheet = PBottomSheet.of(context);
+    final snack = PSnackbar.maybeOf(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    void refresh() => container.invalidate(assistantStatusProvider);
+    setState(() => _deleting = true);
+    final ok = await askConfirmThenRequest(
+      context,
+      title: l.assistantKeyDeleteTitle,
+      description: l.assistantKeyDeleteDesc,
+      actionLabel: l.assistantKeyDelete,
+      cancelLabel: l.actionCancel,
+      request: () async {
+        final repo = await container.read(
+          assistantSettingsRepositoryProvider.future,
+        );
+        await repo.deleteKey();
+      },
+      failedMessage: l.assistantErrUnknown,
+      retryLabel: l.actionRetry,
+      // [다시 시도] 로 지웠다 — 시트가 열려 있으면 닫고(부른 쪽이 알린다), 이미 닫혔으면 여기서 알린다
+      onRetried: () {
+        refresh();
+        if (mounted) {
+          sheet.close(AssistantKeySheetResult.deleted);
+        } else {
+          snack?.show(message: l.assistantKeyDeleted);
+        }
+      },
+      kind: WriteKind.delete,
+      onUnconfirmed: refresh,
+    );
+    if (ok) {
+      refresh();
+      sheet.close(AssistantKeySheetResult.deleted);
+      return;
+    }
+    if (mounted) setState(() => _deleting = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final colors = context.colors;
     final hasText = _keyCtrl.text.trim().isNotEmpty;
+    final cancel = PButton(
+      label: l.assistantConsentCancel,
+      variant: PButtonVariant.neutralWeak,
+      size: PButtonSize.large,
+      onPressed: _submitting
+          ? null
+          : () => PBottomSheet.of(context).requestClose(),
+    );
+    final submit = PButton(
+      key: const ValueKey('assistant-key-submit'),
+      label: l.assistantKeySubmit,
+      size: PButtonSize.large,
+      loading: _submitting,
+      onPressed: hasText && !_submitting && !_deleting ? _submit : null,
+    );
     return PBottomSheetContent(
       title: widget.replace
           ? l.assistantKeyReplaceTitle
@@ -213,7 +301,7 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
                 if (_error != null) setState(() => _error = null);
               },
               onSubmitted: (_) {
-                if (hasText && !_submitting) _submit();
+                if (hasText && !_submitting && !_deleting) _submit();
               },
               trailing: PToggle(
                 semanticLabel: _reveal
@@ -247,23 +335,15 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
           ),
         ],
       ),
-      footer: [
-        PButton(
-          label: l.assistantConsentCancel,
-          variant: PButtonVariant.neutralWeak,
-          size: PButtonSize.large,
-          onPressed: _submitting
-              ? null
-              : () => PBottomSheet.of(context).requestClose(),
-        ),
-        PButton(
-          key: const ValueKey('assistant-key-submit'),
-          label: l.assistantKeySubmit,
-          size: PButtonSize.large,
-          loading: _submitting,
-          onPressed: hasText && !_submitting ? _submit : null,
-        ),
-      ],
+      footer: widget.edit ? const [] : [cancel, submit],
+      // 수정 시트 — 바닥 왼쪽 [지우기](ghost + critical, 글자만큼) + 오른쪽 [등록](남은 폭)
+      footerRow: widget.edit
+          ? PFormDeleteFooter(
+              deleteLabel: l.assistantKeyDelete,
+              onDelete: _submitting || _deleting ? null : _delete,
+              save: submit,
+            )
+          : null,
     );
   }
 }

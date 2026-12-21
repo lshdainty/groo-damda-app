@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
@@ -37,7 +38,7 @@ class AssistantSettingsSection extends ConsumerStatefulWidget {
       _AssistantSettingsSectionState();
 }
 
-enum _Busy { toggle, consent, deleteKey, saveLimit, resetLimit }
+enum _Busy { toggle, consent, saveLimit, resetLimit }
 
 class _AssistantSettingsSectionState
     extends ConsumerState<AssistantSettingsSection> {
@@ -191,48 +192,26 @@ class _AssistantSettingsSectionState
     );
   }
 
-  Future<void> _openKeySheet({required bool replace}) async {
+  Future<void> _openKeySheet() async {
     final l = AppLocalizations.of(context);
     final snack = PSnackbar.maybeOf(context);
-    final ok = await showAssistantKeySheet(context, replace: replace);
+    final ok = await showAssistantKeySheet(context, replace: false);
     if (ok) snack?.show(message: l.assistantKeySaved);
   }
 
-  Future<void> _deleteKey() async {
+  /// 키 줄을 누르면 — 수정 시트(바꾸기 + 바닥 왼쪽 [지우기]). 줄 끝에 동작 둘을 두지 않는다(list.md "줄의 동작은 들어간 화면에").
+  Future<void> _openKeyEdit() async {
     final l = AppLocalizations.of(context);
-    final container = ProviderScope.containerOf(context, listen: false);
     final snack = PSnackbar.maybeOf(context);
-    Future<void> request() async {
-      _setBusy(_Busy.deleteKey);
-      try {
-        final repo = await container.read(
-          assistantSettingsRepositoryProvider.future,
-        );
-        await repo.deleteKey();
-      } finally {
-        _setBusy(null);
-      }
+    final result = await showAssistantKeyEditSheet(context);
+    switch (result) {
+      case AssistantKeySheetResult.saved:
+        snack?.show(message: l.assistantKeySaved);
+      case AssistantKeySheetResult.deleted:
+        snack?.show(message: l.assistantKeyDeleted);
+      case null:
+        break;
     }
-
-    void done() {
-      _refresh(container);
-      snack?.show(message: l.assistantKeyDeleted);
-    }
-
-    final ok = await askConfirmThenRequest(
-      context,
-      title: l.assistantKeyDeleteTitle,
-      description: l.assistantKeyDeleteDesc,
-      actionLabel: l.assistantKeyDelete,
-      cancelLabel: l.actionCancel,
-      request: request,
-      failedMessage: l.assistantErrUnknown,
-      retryLabel: l.actionRetry,
-      onRetried: done,
-      kind: WriteKind.delete,
-      onUnconfirmed: () => _refresh(container),
-    );
-    if (ok) done();
   }
 
   /// 칸의 글이 틀렸으면 그 문장, 맞으면 null. 빈 칸은 오류로 보이지 않는다([저장] 이 꺼진다).
@@ -413,44 +392,30 @@ class _AssistantSettingsSectionState
         ? l.assistantKeyRegisteredNoTime
         : l.assistantKeyRegistered(at);
     final idle = _busy == null;
+    // 키가 있으면 줄 전체가 수정 시트를 연다(바꾸기 · 지우기는 들어간 시트에 — list.md "줄의 동작은 들어간 화면에").
+    // 없으면 동작이 [키 넣기] 하나라 줄 끝 글 단추 그대로다
+    if (s.keyRegistered) {
+      return PListButtonItem(
+        key: const ValueKey('assistant-key-row'),
+        title: l.assistantKeyLabel,
+        detail: detail,
+        suffix: const ExcludeSemantics(child: Icon(LucideIcons.chevronRight)),
+        onTap: idle ? _openKeyEdit : null,
+      );
+    }
     return PListItem(
       key: const ValueKey('assistant-key-row'),
       title: l.assistantKeyLabel,
       detail: detail,
-      suffix: s.keyRegistered
-          ? PListSuffix(
-              children: [
-                PListAction(
-                  child: PButton(
-                    key: const ValueKey('assistant-key-replace'),
-                    label: l.assistantKeyReplace,
-                    variant: PButtonVariant.ghost,
-                    size: PButtonSize.small,
-                    onPressed: idle ? () => _openKeySheet(replace: true) : null,
-                  ),
-                ),
-                PListAction(
-                  child: PButton(
-                    key: const ValueKey('assistant-key-delete'),
-                    label: l.assistantKeyDelete,
-                    variant: PButtonVariant.ghost,
-                    ghostColor: PButtonGhostColor.critical,
-                    size: PButtonSize.small,
-                    loading: _busy == _Busy.deleteKey,
-                    onPressed: idle ? _deleteKey : null,
-                  ),
-                ),
-              ],
-            )
-          : PListAction(
-              child: PButton(
-                key: const ValueKey('assistant-key-add'),
-                label: l.assistantKeyAdd,
-                variant: PButtonVariant.neutralWeak,
-                size: PButtonSize.small,
-                onPressed: idle ? () => _openKeySheet(replace: false) : null,
-              ),
-            ),
+      suffix: PListAction(
+        child: PButton(
+          key: const ValueKey('assistant-key-add'),
+          label: l.assistantKeyAdd,
+          variant: PButtonVariant.neutralWeak,
+          size: PButtonSize.small,
+          onPressed: idle ? _openKeySheet : null,
+        ),
+      ),
     );
   }
 

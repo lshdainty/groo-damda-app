@@ -19,6 +19,7 @@ import 'package:groo_damda_app/features/assistant/data/assistant_settings_reposi
 import 'package:groo_damda_app/features/assistant/domain/assistant_status.dart';
 import 'package:groo_damda_app/features/assistant/presentation/assistant_settings_section.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 
 import '../../support/plain_text.dart';
@@ -309,7 +310,83 @@ void main() {
     });
   });
 
-  testWidgets('켜짐 · 키 있음 — 등록 시각만, 바꾸기 · 지우기(확인창)', (tester) async {
+  // QA 5차 8 — 줄 끝에 [바꾸기] [지우기] 둘을 두면 AX5 en 에서 본문이 한 글자 폭으로 눌리고 넘쳤다. 판정 B(list.md "줄의 동작은
+  // 들어간 화면에"): 키가 있으면 줄 전체가 수정 시트를 열고, 바꾸기는 그 시트의 본 일 · 지우기는 바닥 왼쪽 [지우기] 다.
+  testWidgets('켜짐 · 키 있음 — 줄을 누르면 수정 시트, 바닥 왼쪽 [지우기] → 확인창 → 지움', (
+    tester,
+  ) async {
+    final on = _status(
+      enabled: true,
+      consentAt: '2026-11-30T05:02:00',
+      consentRequired: false,
+      key: true,
+    );
+    final (repo, _) = await _pump(tester, _Repo(on), snackbar: true);
+    expect(findTextContaining('등록됨 · '), findsOneWidget);
+    // 줄 끝 글 단추가 없다 — 줄이 버튼이다
+    expect(find.byKey(const ValueKey('assistant-key-replace')), findsNothing);
+    expect(find.byKey(const ValueKey('assistant-key-delete')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('assistant-key-row')),
+        matching: find.byType(PButton),
+      ),
+      findsNothing,
+    );
+    await _shot(tester, '06-on-key');
+
+    await tester.tap(find.byKey(const ValueKey('assistant-key-row')));
+    await tester.pumpAndSettle();
+    expect(findPlain(l.assistantKeyReplaceTitle), findsOneWidget);
+    expect(find.byKey(const ValueKey('assistant-key-field')), findsOneWidget);
+    // 바닥 — 왼쪽 [지우기](ghost critical) + 오른쪽 [등록], [취소] 는 없다(위 닫기 버튼)
+    final delete = find.widgetWithText(PButton, l.assistantKeyDelete);
+    expect(delete, findsOneWidget);
+    final deleteButton = tester.widget<PButton>(delete);
+    expect(deleteButton.variant, PButtonVariant.ghost);
+    expect(deleteButton.ghostColor, PButtonGhostColor.critical);
+    expect(
+      find.widgetWithText(PButton, l.assistantConsentCancel),
+      findsNothing,
+    );
+    expect(
+      tester.getCenter(delete).dx,
+      lessThan(
+        tester.getCenter(find.byKey(const ValueKey('assistant-key-submit'))).dx,
+      ),
+    );
+    await _shot(tester, '07-key-edit-sheet');
+
+    // 확인창에서 취소하면 지우지 않고 시트는 그대로다
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(findPlain(l.assistantKeyDeleteTitle), findsOneWidget);
+    expect(findPlain(l.assistantKeyDeleteDesc), findsOneWidget);
+    await tester.tap(findText(l.actionCancel).last);
+    await tester.pumpAndSettle();
+    expect(repo.deletes, 0);
+    expect(find.byKey(const ValueKey('assistant-key-field')), findsOneWidget);
+
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await _shot(tester, '07b-key-delete-confirm');
+    // 지운 뒤 서버 상태는 키 없음이다 — 줄이 다시 받아 [키 넣기] 로 돌아간다
+    repo.status = _status(
+      enabled: true,
+      consentAt: '2026-11-30T05:02:00',
+      consentRequired: false,
+    );
+    await tester.tap(findText(l.assistantKeyDelete).last);
+    await tester.pumpAndSettle();
+    expect(repo.deletes, 1);
+    expect(find.byKey(const ValueKey('assistant-key-field')), findsNothing);
+    expect(findPlain(l.assistantKeyDeleted), findsOneWidget);
+    expect(find.byKey(const ValueKey('assistant-key-add')), findsOneWidget);
+    expect(findPlain(l.assistantKeyNone), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+  });
+
+  testWidgets('켜짐 · 키 있음 — 수정 시트에서 바꾸기(새 키) → 시트가 닫히고 알림', (tester) async {
     final (repo, _) = await _pump(
       tester,
       _Repo(
@@ -320,18 +397,27 @@ void main() {
           key: true,
         ),
       ),
+      snackbar: true,
     );
-    expect(findTextContaining('등록됨 · '), findsOneWidget);
-    expect(find.byKey(const ValueKey('assistant-key-replace')), findsOneWidget);
-    await _shot(tester, '06-on-key');
+    await tester.tap(find.byKey(const ValueKey('assistant-key-row')));
+    await tester.pumpAndSettle();
+    // 모양이 틀리면 보내지 않는다 — 바꾸기 흐름의 검증 그대로
+    await tester.enterText(_keyInput, 'sk-proj-abcdefghijk');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-key-submit')));
+    await tester.pumpAndSettle();
+    expect(repo.keys, isEmpty);
+    expect(findPlain(l.assistantKeyInvalidFormat), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('assistant-key-delete')));
+    await tester.enterText(_keyInput, _fakeKey);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-key-submit')));
     await tester.pumpAndSettle();
-    expect(findPlain(l.assistantKeyDeleteTitle), findsOneWidget);
-    await _shot(tester, '07-key-delete-confirm');
-    await tester.tap(findText(l.assistantKeyDelete).last);
-    await tester.pumpAndSettle();
-    expect(repo.deletes, 1);
+    expect(repo.keys, [_fakeKey]);
+    expect(repo.deletes, 0);
+    expect(find.byKey(const ValueKey('assistant-key-field')), findsNothing);
+    expect(findPlain(l.assistantKeySaved), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
   });
 
   testWidgets('키 모양 — 보내지 않고 칸 아래 오류 · 값은 남긴다', (tester) async {
