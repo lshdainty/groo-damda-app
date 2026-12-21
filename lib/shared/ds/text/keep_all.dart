@@ -18,25 +18,91 @@ import 'package:flutter/widgets.dart'
 /// **멱등이다** — 이미 이음 문자가 있는 자리 옆에는 또 넣지 않고, 너비 0 공백(U+200B — [keepAllAmount] 의 쉼표 뒤 줄바꿈
 /// 자리)은 끊을 자리로 둔다. 그래서 `keepAll(keepAll(t)) == keepAll(t)` 이고, 포매터가 부호 뒤에 이음 문자를 둔 금액
 /// (`joinSign` — `−$12.50`)이 든 글에 다시 걸어도 낱말 단위로 묶인다. 이미 걸린 글인지 따로 가려낼 필요가 없다.
+///
+/// 날짜 구간 낱말([joinDateRange] — 앞 · 뒤 날짜 안 띄어쓰기를 U+00A0 로 묶은 "11월 29일~12월 2일")은 구간 기호 뒤가 늘 끊는
+/// 자리다(너비 0 공백) — 웹 `DateRangeText` 의 두 상자 사이 끊을 자리와 같다.
 String keepAll(String text) {
+  final opens = _dateRangeMarks(text);
   final out = StringBuffer();
   String? before;
   String? prev;
+  var at = 0; // 지금 글자(g)의 자리
+  var prevAt = -1;
   for (final g in text.characters) {
     if (prev != null &&
         !_breakable(prev) &&
         !_breakable(g) &&
         !_joiner(prev) &&
         !_joiner(g)) {
-      // 하이픈 뒤는 끊는 자리(너비 0 공백) — 웹 UAX #14 와 같다([_hyphenBreak])
-      out.writeCharCode(_hyphenBreak(before, prev, g) ? 0x200B : 0x2060);
+      // 하이픈 뒤 · 날짜 구간 기호 뒤는 끊는 자리(너비 0 공백) — 웹 UAX #14 와 같다([_hyphenBreak])
+      out.writeCharCode(
+        _hyphenBreak(before, prev, g) || opens.contains(prevAt)
+            ? 0x200B
+            : 0x2060,
+      );
     }
     out.write(g);
     before = prev;
     prev = g;
+    prevAt = at;
+    at += g.length;
   }
   return out.toString();
 }
+
+/// 날짜 구간 낱말 — 앞 · 뒤 날짜를 한 덩어리씩 묶는다: 날짜 안 띄어쓰기를 U+00A0 으로 바꿔 잇는다(웹 `DateRangeText` 의 두 원자 상자,
+/// DESIGN.md 날짜 구간 · groo-design #319 · #320). 줄은 구간 기호 뒤에서 먼저 바뀐다 — 앞 날짜는 기호까지 한 덩어리라 기호가 줄
+/// 첫머리에 오거나 혼자 한 줄이 되지 않고, 뒤 날짜는 통째로 다음 줄로 간다("11월 29일~" / "12월 2일" — "11월 29일~12월" / "2일"
+/// 이 아니다). 한 덩어리가 칸보다 넓을 때만 그 날짜 안의 띄어쓰기에서 바뀐다([keepAllFit] — 새 줄 맨 앞에서 시작하고 뒤 말도 새
+/// 줄에서 시작한다). 기호 뒤 끊는 자리는 [keepAll] 이 넣는다. **보이는 글에만** 쓴다 — 읽는 이름은 원래 글(보통 띄어쓰기)로 넘긴다.
+String joinDateRange(String start, String separator, String end) =>
+    '${start.replaceAll(' ', _nbsp)}$separator${end.replaceAll(' ', _nbsp)}';
+
+const String _nbsp = '\u00a0';
+
+/// 날짜 구간 낱말의 앞 덩어리 — 기호까지. 기호 앞에 U+00A0(뒤가 메타 구분 "·" 가 아닌 것)이 있고 기호 뒤에 글이 이어진다.
+/// 낱말 안에서는 첫 기호 하나만 본다. 이음 문자를 걷은 글에 건다.
+final RegExp _dateRangeHead = RegExp(
+  '^(?=[^~–]*\u00a0(?!·))[^~– \n\t\u3000\u200b]+[~–](?=[^ \n\t\u3000\u200b])',
+);
+
+/// [text] 안 날짜 구간 낱말의 구간 기호 자리(글 안 위치) — [keepAll] 이 그 뒤를 끊는 자리로 둔다.
+Set<int> _dateRangeMarks(String text) {
+  if (!text.contains(_nbsp) || !text.contains(_rangeMark)) return const {};
+  final marks = <int>{};
+  var i = 0;
+  while (i < text.length) {
+    // 낱말 하나 — 끊는 자리(띄어쓰기 · 줄바꿈 · 너비 0 공백) 사이, 이음 문자는 걷고 본다
+    final plain = StringBuffer();
+    final at = <int>[];
+    var j = i;
+    while (j < text.length && !_breakableUnit(text.codeUnitAt(j))) {
+      if (text.codeUnitAt(j) != 0x2060) {
+        at.add(j);
+        plain.writeCharCode(text.codeUnitAt(j));
+      }
+      j++;
+    }
+    final m = _dateRangeHead.firstMatch(plain.toString());
+    if (m != null) marks.add(at[m.end - 1]);
+    i = j + 1;
+  }
+  return marks;
+}
+
+bool _breakableUnit(int c) =>
+    c == 0x20 ||
+    c == 0x0A ||
+    c == 0x0D ||
+    c == 0x09 ||
+    c == 0x3000 ||
+    c == 0x200B;
+
+/// 날짜 구간 낱말([joinDateRange])을 앞 덩어리(기호까지) · 뒤 덩어리로 나눈 자리 — 아니면 -1. 이음 문자 없는 글에 건다.
+int _dateRangeCut(String word) => _dateRangeHead.firstMatch(word)?.end ?? -1;
+
+/// 칸보다 넓은 날짜 덩어리의 안 띄어쓰기를 다시 연다 — 메타 구분 앞 U+00A0("\u00a0·")은 그대로 둔다.
+String _unglueDate(String box) => box.replaceAll(RegExp('\u00a0(?!·)'), ' ');
 
 /// [hyphen] 뒤가 줄바꿈 자리인가 — 하이픈(U+002D) 앞이 글자 · 숫자이고 뒤가 글자일 때만(웹 UAX #14 — "already-" / "recorded",
 /// groo-design #307 규칙 ①). 맨 앞 하이픈(음수 "-1,000" · 기호), 숫자 앞 하이픈("10-20"), 잇기 글자(U+2060 · U+00A0)가 붙은
@@ -171,13 +237,45 @@ String _keepAllFit(
     var breakAfter = false;
     for (var i = 0; i < words.length; i++) {
       final w = words[i];
-      // 낱말 안의 줄바꿈 — 앞 조각은 앞 낱말과 이어지는 자리, 뒤 조각은 새 줄 맨 앞이다
+      // 날짜 구간 낱말([joinDateRange]) — 앞 덩어리(기호까지) · 뒤 덩어리가 웹 DateRangeText 의 두 원자 상자다. 칸에 드는 덩어리는
+      // 통째로 다니고(기호 뒤가 끊는 자리), 칸보다 넓은 덩어리만 새 줄 맨 앞에서 시작해 안의 띄어쓰기에서 바뀌고 뒤 말도 새 줄에서
+      // 시작한다(금액 상자와 같다)
+      final cut = w.contains('\n') ? -1 : _dateRangeCut(w);
+      if (cut > 0) {
+        final boxes = [w.substring(0, cut), w.substring(cut)];
+        final longs = [for (final b in boxes) width(b) > maxWidth];
+        if (i > 0) {
+          out.write(breakAfter || longs[0] ? '\n' : ' ');
+        } else if (continued && longs[0]) {
+          out.write('\n');
+        }
+        for (var k = 0; k < boxes.length; k++) {
+          if (k > 0) {
+            out.write(
+              longs[0] || longs[1] ? '\n' : String.fromCharCode(0x200B),
+            );
+          }
+          out.write(
+            longs[k]
+                ? _keepAllFit(
+                    _unglueDate(boxes[k]),
+                    style,
+                    scaler,
+                    maxWidth,
+                    false,
+                  )
+                : keepAll(boxes[k]),
+          );
+        }
+        breakAfter = longs[1];
+        continue;
+      }
       final parts = w.split('\n');
       final over = [for (final p in parts) p.isNotEmpty && width(p) > maxWidth];
       final long = over.contains(true);
       final firstLong = over.first;
       // 숫자 구간 — 구간 기호 뒤가 먼저 꺾는 자리, 금액처럼 새 줄 맨 앞에서 시작한다([_rangeSegments])
-      final range = long && _numberRange.hasMatch(w);
+      final range = long && _isNumberRange(w);
       final box = long && (range || _amountWord.hasMatch(w));
       // 하이픈 뒤 줄바꿈 — 금액 상자 · 구간 기호 낱말이 아닌 긴 낱말만(그 낱말들은 제 규칙이 먼저다)
       final hyphen = long && !box && !_rangeMark.hasMatch(w);
@@ -195,7 +293,7 @@ String _keepAllFit(
       if (range) {
         for (var k = 0; k < parts.length; k++) {
           if (k > 0) out.write('\n');
-          if (!over[k] || !_numberRange.hasMatch(parts[k])) {
+          if (!over[k] || !_isNumberRange(parts[k])) {
             out.write(keepAllRange(parts[k]));
             continue;
           }
@@ -248,13 +346,57 @@ String _keepAllFit(
 
 final RegExp _rangeMark = RegExp('[~–]');
 
-/// 숫자 구간 — 숫자 + 구간 기호(`~` · `–` U+2013) + 숫자(groo-design #319).
-final RegExp _numberRange = RegExp(r'\d[~–]\d');
+/// 숫자 구간의 끊을 자리 — 구간 기호(`~` · `–` U+2013) 바로 뒤(groo-design #319 · #320, 웹 `RANGE_POINT` 와 같은 식).
+/// 숫자에 붙여 쓴 단위 · 통화 기호도 같은 구간이다 — `50~100%` · `3~6개월` · `₩10,000–₩50,000` · `10,000원~50,000원`.
+/// 앞 숫자에 글자 · % 단위가 붙으면 **뒤 숫자 뒤에 같은 단위가 올 때만** 구간이다(한 양의 양 끝 — `3개월~6개월간` · `1일~30일` ·
+/// `10시~12시` 는 구간, `1개~3박스` · `10%~20개` · `1일~9월` 은 아니다). 띄어 쓴 단위(`10–50 MB`)는 숫자 `10–50` 만 구간이다.
+/// 보이는 글(이음 문자가 든 글)이 아니라 원래 글에 건다.
+final RegExp _rangePoint = RegExp(
+  r'(?<=\p{Nd}\p{Sc}?[~\u2013])(?=\p{Sc}?\p{Nd})'
+  r'|(?<=\p{Nd}(?<unit>[\p{L}%‰°℃]+)[~\u2013])(?=\p{Sc}?\p{Nd}[\p{Nd},.]*\k<unit>)',
+  unicode: true,
+);
 
-/// 낱말을 숫자 구간 기호 뒤에서 나눈 조각 — 기호는 앞 조각 끝에 남는다(`6,172,701–` / `6,172,800`).
-List<String> _rangeSegments(String word) => word.split(_rangeBreak);
+/// 숫자 구간이 든 낱말인가([_rangePoint]).
+bool _isNumberRange(String word) => _rangePoint.hasMatch(word);
 
-final RegExp _rangeBreak = RegExp(r'(?<=\d[~–])(?=\d)');
+/// 낱말을 숫자 구간 기호 뒤에서 나눈 조각 — 기호는 앞 조각 끝에 남는다(`6,172,701–` / `6,172,800` · `3개월~` / `6개월간`).
+List<String> _rangeSegments(String word) {
+  final cuts = [for (final m in _rangePoint.allMatches(word)) m.start];
+  return [
+    for (var i = 0; i <= cuts.length; i++)
+      word.substring(
+        i == 0 ? 0 : cuts[i - 1],
+        i < cuts.length ? cuts[i] : word.length,
+      ),
+  ];
+}
+
+/// 숫자 구간 기호 뒤([_rangePoint])를 [open] 글자로 연 글 — 이음 문자(U+2060)가 든 보이는 글도 받는다. 자리는 이음 문자를 걷은
+/// 원래 글에서 찾고, 그 자리의 이음 문자는 [open] 으로 바꾼다(없으면 넣는다). 자리가 없으면 같은 글. min-content 를 잴 때 쓴다.
+String openNumberRanges(String text, String open) {
+  final joiner = String.fromCharCode(0x2060);
+  final plain = StringBuffer();
+  final at = <int>[]; // 원래 글 글자 i → 보이는 글 위치
+  for (var i = 0; i < text.length; i++) {
+    if (text[i] == joiner) continue;
+    at.add(i);
+    plain.write(text[i]);
+  }
+  final cuts = _rangePoint.allMatches(plain.toString()).map((m) => m.start);
+  if (cuts.isEmpty) return text;
+  final out = StringBuffer();
+  var from = 0;
+  for (final c in cuts) {
+    final mark = at[c - 1]; // 구간 기호
+    out
+      ..write(text.substring(from, mark + 1))
+      ..write(open);
+    from = at[c]; // 기호와 뒤 숫자 사이 이음 문자는 걷는다
+  }
+  out.write(text.substring(from));
+  return out.toString();
+}
 
 /// 낱말을 하이픈(U+002D) 뒤에서 나눈 조각 — 하이픈은 앞 조각 끝에 남는다(웹 UAX #14 의 하이픈 뒤 줄바꿈 자리, `already-` /
 /// `recorded`). 자리는 [keepAll] 과 같다([_hyphenBreak]).

@@ -288,16 +288,11 @@ double? keepAllMinContent(
 
 final String _zwsp = String.fromCharCode(0x200B);
 
-// 숫자 + 구간 기호(앞뒤 이음 문자는 건너뛴다) 뒤, 숫자 앞 — 이음 문자가 있으면 띄어쓰기로 바꾸고 없으면 넣는다
-final RegExp _rangeJoin = RegExp(
-  '(?<=\\d${String.fromCharCode(0x2060)}?[~–])${String.fromCharCode(0x2060)}?(?=\\d)',
-);
-
 /// 글 조각 나무의 글마다 숫자 구간 기호 뒤를 끊는 자리(띄어쓰기)로 연 것 — 잴 때만 쓴다. 바뀐 글이 없으면 같은 객체.
 InlineSpan _openRanges(InlineSpan span) {
   if (span is! TextSpan) return span;
   final text = span.text;
-  final opened = text?.replaceAll(_rangeJoin, ' ');
+  final opened = text == null ? null : openNumberRanges(text, ' ');
   final children = span.children;
   final openedChildren = children?.map(_openRanges).toList();
   var same = opened == text;
