@@ -9,6 +9,7 @@ import 'package:groo_damda_app/features/stocks/presentation/stock_market_label.d
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/searchable_list/p_searchable_list.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 종목 추가 시트가 돌려주는 것 — 검색에서 찾은 종목([found]) 또는 검색어 그대로 직접 추가([manualName]).
 class StockPick {
@@ -106,7 +107,7 @@ class _StockAddSheetState extends ConsumerState<StockAddSheet> {
               symbol: s.symbol,
             ),
             detail:
-                '${s.symbol} · ${stockExchangeLabel(l, exchangeCode: s.exchangeCode, marketCode: s.marketCode)}',
+                '${s.symbol}$metaSeparator${stockExchangeLabel(l, exchangeCode: s.exchangeCode, marketCode: s.marketCode)}',
           ),
         manualRow,
       ],

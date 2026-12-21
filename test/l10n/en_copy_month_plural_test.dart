@@ -163,37 +163,37 @@ void main() {
       );
       expect(en.recEndSentenceCount(1, 0), 'repeats 1\u00A0time (0 done)');
       expect(en.recEndSentenceCount(12, 3), 'repeats 12\u00A0times (3 done)');
-      expect(en.importRowsDetected(1, 1), '1\u00A0row · 1 valid');
-      expect(en.importRowsDetected(20, 18), '20\u00A0rows · 18 valid');
+      expect(en.importRowsDetected(1, 1), '1\u00A0row · 1 valid');
+      expect(en.importRowsDetected(20, 18), '20\u00A0rows · 18 valid');
       expect(en.ttagUsage(1), 'Used by 1\u00A0to-do');
       expect(en.tdmTodayLeft(1), '1\u00A0to-do today');
       expect(ko.recEndSentenceCount(1, 0), '1번 반복해요(0번 했어요)');
     });
 
     test(
-      'QA — 내보내기 미리보기 "Top 1 rows · 1 selected types" — 행 · 종류 수마다 따로 단 · 복수',
+      'QA — 내보내기 미리보기 "Top 1 rows · 1 selected types" — 행 · 종류 수마다 따로 단 · 복수',
       () {
         // 한 문장에 수가 둘(행 · 종류) — ICU plural 둘을 잇는다(웹 export:section.previewRows · previewTypes 와 한 벌)
         expect(
           en.exportPreviewFooter(1, 1, 1),
-          'Top 1\u00A0row · 1 selected type, about 1 in total',
+          'Top 1\u00A0row · 1 selected type, about 1 in total',
         );
         expect(
           en.exportPreviewFooter(2, 2, 30),
-          'Top 2\u00A0rows · 2 selected types, about 30 in total',
+          'Top 2\u00A0rows · 2 selected types, about 30 in total',
         );
         expect(
           en.exportPreviewFooter(1, 3, 1234),
-          'Top 1\u00A0row · 3 selected types, about 1,234 in total',
+          'Top 1\u00A0row · 3 selected types, about 1,234 in total',
         );
         expect(
           en.exportPreviewFooter(1234, 1, 5),
-          'Top 1,234\u00A0rows · 1 selected type, about 5 in total',
+          'Top 1,234\u00A0rows · 1 selected type, about 5 in total',
         );
         // 한국어는 그대로
         expect(
           ko.exportPreviewFooter(1, 3, 1234),
-          '상위 1행 미리보기 · 선택한 3종 합계 약 1,234건',
+          '상위 1행 미리보기 · 선택한 3종 합계 약 1,234건',
         );
       },
     );

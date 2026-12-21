@@ -73,7 +73,7 @@ void main() {
     expect(stockCodeSub('SPY', 'SPY'), isNull);
     expect(stockCodeSub('금', null), isNull);
     expect(stockCodeSub('금', ' '), isNull);
-    expect(withStockCode('005930', '10주'), '005930 · 10주');
+    expect(withStockCode('005930', '10주'), '005930 · 10주');
     expect(withStockCode(null, '10주'), '10주');
   });
 

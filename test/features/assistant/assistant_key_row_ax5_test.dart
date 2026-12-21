@@ -106,7 +106,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await _pump(tester, width: 402, key: true);
     final node = tester.getSemantics(
-      find.bySemanticsLabel(RegExp(r'^Anthropic key\nAdded · ')),
+      find.bySemanticsLabel(RegExp(r'^Anthropic key\nAdded · ')),
     );
     expect(
       node,

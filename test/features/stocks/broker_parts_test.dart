@@ -442,9 +442,9 @@ void _more() {
     final en =
         jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync())
             as Map<String, dynamic>;
-    expect(en['stocksBuyingPowerKrw'], 'Orderable · KRW');
-    expect(en['stocksBuyingPowerUsd'], 'Orderable · USD');
-    expect(en['namuDepositUsd'], 'Deposit · USD');
+    expect(en['stocksBuyingPowerKrw'], 'Orderable · KRW');
+    expect(en['stocksBuyingPowerUsd'], 'Orderable · USD');
+    expect(en['namuDepositUsd'], 'Deposit · USD');
     expect(en['stocksTodayQuote'], "Today's quotes");
     expect(en['stocksInvestorTitle'], 'Net buying by investor');
     expect(en['stocksWarningInvestmentAttention'], 'Investment attention');

@@ -47,6 +47,7 @@ import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 종목 상세 화면 — 폰 띠 차례(U3): 머리 · 차트 / 내 보유 / 오늘 시세 / 호가 · 체결 / 투자자별(국내) / 기본 정보 / 일별 시세.
 /// 보유 종목이 아니면 내 보유 띠가 없고, 미국 종목은 투자자별 띠가 없다.
@@ -250,7 +251,7 @@ class _NamuStockDetailPageState extends ConsumerState<NamuStockDetailPage> {
             : !detailAsync.hasValue && !detailAsync.hasError);
 
     final sub = master != null
-        ? '$symbol · ${stockExchangeLabel(l, exchangeCode: master.exchangeCode, marketCode: master.marketCode)}'
+        ? '$symbol$metaSeparator${stockExchangeLabel(l, exchangeCode: master.exchangeCode, marketCode: master.marketCode)}'
         : symbol;
 
     final head = PScreenSection(

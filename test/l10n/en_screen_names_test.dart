@@ -302,7 +302,7 @@ void main() {
       expect(titleCaseWords('Ask Damda chatbot'), isEmpty);
       expect(titleCaseWords('Toss Securities'), isEmpty);
       expect(titleCaseWords('KRX index'), isEmpty);
-      expect(titleCaseWords('Principal {p} · Interest {i}'), isEmpty);
+      expect(titleCaseWords('Principal {p} · Interest {i}'), isEmpty);
       expect(titleCaseWords('Go to Accounts & cards'), isEmpty);
       expect(titleCaseWords("Couldn't open Stocks"), isEmpty);
       expect(titleCaseWords('Go to Accounts & Cards'), ['Accounts', 'Cards']);
@@ -334,30 +334,30 @@ void main() {
     });
 
     test('메타 줄 대표 값 — 대문자로 되돌린 그대로', () {
-      expect(en['expRefundDateToday'], '{date} · Today');
+      expect(en['expRefundDateToday'], '{date} · Today');
       expect(
         en['constHeroGuardInfo'],
-        'Guard {count} · High +3 · Medium +2 · Low +1',
+        'Guard {count} · High +3 · Medium +2 · Low +1',
       );
-      expect(en['subYearlyPerMonth'], '≈ {amount}/mo · Save {pct}%');
+      expect(en['subYearlyPerMonth'], '≈ {amount}/mo · Save {pct}%');
     });
 
     test('한 덩어리 목록 줄은 B(소문자) 그대로', () {
-      expect(en['stocksOrderbookTrades'], 'Order book · trades');
-      expect(en['moreDescStats'], 'Category · trends · compare');
+      expect(en['stocksOrderbookTrades'], 'Order book · trades');
+      expect(en['moreDescStats'], 'Category · trends · compare');
     });
 
     test('검사기가 가운뎃점 뒤 대문자를 잡고 약어 · 고유명사는 넘긴다', () {
-      expect(afterDotCaps('Due · Priority · Tags'), ['Priority', 'Tags']);
-      expect(afterDotCaps('{date} · Today'), ['Today']);
-      expect(afterDotCaps('Due · priority · tags'), isEmpty);
-      expect(afterDotCaps('CSV · Excel · JSON'), isEmpty);
-      expect(afterDotCaps('Excel · Google Sheets'), isEmpty);
-      expect(afterDotCaps('Stock name or code (KR + US · CN · VN)'), isEmpty);
-      expect(afterDotCaps('EasyBudget · Money Manager'), isEmpty);
-      expect(metaLineLower('{date} · today'), ['today']);
-      expect(metaLineLower('Guard {count} · High +3 · medium +2'), ['medium']);
-      expect(metaLineLower('Connected · Checked {date}'), isEmpty);
+      expect(afterDotCaps('Due · Priority · Tags'), ['Priority', 'Tags']);
+      expect(afterDotCaps('{date} · Today'), ['Today']);
+      expect(afterDotCaps('Due · priority · tags'), isEmpty);
+      expect(afterDotCaps('CSV · Excel · JSON'), isEmpty);
+      expect(afterDotCaps('Excel · Google Sheets'), isEmpty);
+      expect(afterDotCaps('Stock name or code (KR + US · CN · VN)'), isEmpty);
+      expect(afterDotCaps('EasyBudget · Money Manager'), isEmpty);
+      expect(metaLineLower('{date} · today'), ['today']);
+      expect(metaLineLower('Guard {count} · High +3 · medium +2'), ['medium']);
+      expect(metaLineLower('Connected · Checked {date}'), isEmpty);
     });
 
     test('원화 이름은 South Korean won', () {
@@ -577,7 +577,7 @@ void _abbrevGroup(Map<String, String> en) {
       expect(missingAbbrevPeriods('Avg income'), ['Avg']);
       expect(missingAbbrevPeriods('vs limit'), ['vs']);
       expect(missingAbbrevPeriods('Spending vs limit %'), ['vs']);
-      expect(missingAbbrevPeriods('Holding {qty} · avg {avg}'), ['avg']);
+      expect(missingAbbrevPeriods('Holding {qty} · avg {avg}'), ['avg']);
       expect(missingAbbrevPeriods('Min amount'), ['Min']);
       expect(missingAbbrevPeriods('Max'), ['Max']);
       expect(missingAbbrevPeriods('approx 3 days, est cost'), [
@@ -594,8 +594,8 @@ void _abbrevGroup(Map<String, String> en) {
       expect(missingAbbrevPeriods('{n} min ago'), isEmpty);
       expect(missingAbbrevPeriods('5 hr ago'), isEmpty);
       expect(missingAbbrevPeriods('≈ ₩2,500/mo'), isEmpty);
-      expect(missingAbbrevPeriods('≈ {amount}/mo · Save {pct}%'), isEmpty);
-      expect(missingAbbrevPeriods('₩1.2K · ₩3M'), isEmpty);
+      expect(missingAbbrevPeriods('≈ {amount}/mo · Save {pct}%'), isEmpty);
+      expect(missingAbbrevPeriods('₩1.2K · ₩3M'), isEmpty);
       // {min} · {max} 자리는 줄임말이 아니다
       expect(missingAbbrevPeriods('Set it between {min} and {max}'), isEmpty);
     });
@@ -606,7 +606,7 @@ void _abbrevGroup(Map<String, String> en) {
       expect(en['budgetComplianceSubtitle'], 'Spending vs. limit %');
       expect(en['assetVsLastMonth'], 'vs. last month');
       expect(en['holdingAvgPriceInline'], 'Avg. {avg}');
-      expect(en['tradeHeldSummary'], 'Holding {qtyUnit} · Avg. {avg}');
+      expect(en['tradeHeldSummary'], 'Holding {qtyUnit} · Avg. {avg}');
       expect(en['dateMinutesAgo'], '{n}\u00A0min ago');
     });
   });
@@ -643,7 +643,7 @@ void _unusedAbbrevGroup(Map<String, String> en) {
       expect(unusedAbbrevs('Price {price} × qty.'), ['qty']);
       expect(unusedAbbrevs('Qty'), ['Qty']);
       expect(unusedAbbrevs('Price {price} × quantity'), isEmpty);
-      expect(unusedAbbrevs('Holding {qty} · Avg. {avg}'), isEmpty);
+      expect(unusedAbbrevs('Holding {qty} · Avg. {avg}'), isEmpty);
       expect(
         unusedAbbrevs('{count, plural, =1{{qty} share} other{{qty} shares}}'),
         isEmpty,
@@ -654,7 +654,7 @@ void _unusedAbbrevGroup(Map<String, String> en) {
       for (final v in [
         'Mon',
         'Mo',
-        'Mon · Tue · Sun',
+        'Mon · Tue · Sun',
         'Jun 2026',
         'Sep 30',
         '₩9,900 / mo',
@@ -754,7 +754,7 @@ void _vsLastMonthGroup(Map<String, String> en) {
 
 /// 매매 시트 종목 줄 — en 수량은 단위까지(holdingQtyWithUnit — "1 share" · "0.5 units" · 금 g). 웹 시험 TRADE_HELD_SUMMARY 와
 /// 같은 꼴을 자리 이름만 앱 관례로 둔다. ko 는 수만("보유 {qty} · 평단가 {avg}").
-const _tradeHeldSummary = 'Holding {qtyUnit} · Avg. {avg}';
+const _tradeHeldSummary = 'Holding {qtyUnit} · Avg. {avg}';
 
 void _tradeHeldSummaryGroup(Map<String, String> en) {
   group('매매 시트 보유 수량은 웹 · 앱 같은 꼴', () {
@@ -765,9 +765,9 @@ void _tradeHeldSummaryGroup(Map<String, String> en) {
       expect(en['tradeHeldSummary'], _tradeHeldSummary);
       expect(
         l.tradeHeldSummary('1', '1\u00A0share', '₩1,000'),
-        'Holding 1\u00A0share · Avg. ₩1,000',
+        'Holding 1\u00A0share · Avg. ₩1,000',
       );
-      expect(ko.tradeHeldSummary('1', '1주', '1,000원'), '보유 1 · 평단가 1,000원');
+      expect(ko.tradeHeldSummary('1', '1주', '1,000원'), '보유 1 · 평단가 1,000원');
     });
   });
 }
@@ -802,7 +802,7 @@ void _qtyUnitAbbrevGroup(Map<String, String> en) {
       expect(qtyUnitAbbrevs('sh'), ['sh']);
       expect(qtyUnitAbbrevs('20sh'), ['sh']);
       expect(qtyUnitAbbrevs('{n}sh'), ['sh']);
-      expect(qtyUnitAbbrevs('{qty} sh · live at {price}'), ['sh']);
+      expect(qtyUnitAbbrevs('{qty} sh · live at {price}'), ['sh']);
       for (final v in [
         'Cash',
         'Brokerage cash',
@@ -995,8 +995,8 @@ void _numberUnitGroup(Map<String, String> en) {
       expect(spacedNumberUnits('5 GB'), ['5 GB']);
       expect(spacedNumberUnits('Up to 10\u00A0MB.'), isEmpty);
       expect(gluedNumberUnits('84\u00A0KB'), isEmpty);
-      expect(gluedNumberUnits('{n}g · live'), ['{n}g']);
-      expect(spacedNumberUnits('{n} g · live'), ['{n} g']);
+      expect(gluedNumberUnits('{n}g · live'), ['{n}g']);
+      expect(spacedNumberUnits('{n} g · live'), ['{n} g']);
       for (final v in ['{n}\u00A0g', 'Get 2 gifts', '4G', '3 groups', '1go']) {
         expect(gluedNumberUnits(v), isEmpty, reason: v);
         expect(spacedNumberUnits(v), isEmpty, reason: v);
@@ -1072,7 +1072,7 @@ void _periodRateGroup(Map<String, String> en) {
     test('할부 값 · 하루 평균은 묶은 꼴이다', () {
       expect(
         en['txfInstallmentValue'],
-        '{months}\u00A0months · About {amount} a\u00A0month',
+        '{months}\u00A0months · About {amount} a\u00A0month',
       );
       expect(en['dashDailyAvg'], 'You spent {amount} a\u00A0day on average.');
     });

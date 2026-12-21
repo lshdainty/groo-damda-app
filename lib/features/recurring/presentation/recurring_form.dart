@@ -49,6 +49,7 @@ import 'package:groo_damda_app/shared/forms/pick_list.dart';
 import 'package:groo_damda_app/shared/forms/picker_row.dart';
 import 'package:groo_damda_app/shared/forms/step_done.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 거래처(수입이면 수입처) 상한 · 메모 상한 · 끝 횟수 상한 — 웹 `recurring-steps-model.ts` 와 같은 값.
 const int kRecurringMerchantMax = 50;
@@ -1455,7 +1456,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
       dayOfMonth: _dom,
       startDate: dayKey(_startDate),
     );
-    return '$sentence · ${recClockText(_time)}';
+    return '$sentence$metaSeparator${recClockText(_time)}';
   }
 
   String _endValue(AppLocalizations l) => switch (_endMode) {
@@ -1719,11 +1720,11 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               child: Text(
                 keepAll(
                   l.recNextDatesLine(
-                    nextDates.map((d) => recDateKeyText(d)).join(' · '),
+                    nextDates.map((d) => recDateKeyText(d)).join(metaSeparator),
                   ),
                 ),
                 semanticsLabel: l.recNextDatesLine(
-                  nextDates.map((d) => recDateKeyText(d)).join(' · '),
+                  nextDates.map((d) => recDateKeyText(d)).join(metaSeparator),
                 ),
                 style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
               ),

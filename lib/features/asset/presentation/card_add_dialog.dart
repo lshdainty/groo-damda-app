@@ -31,6 +31,7 @@ import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/select/p_select.dart';
 import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 export 'package:groo_damda_app/features/asset/presentation/asset_form_sheet.dart'
     show showCardAddDialog, showCardEditDialog;
@@ -692,7 +693,7 @@ class _CardAddBodyState extends ConsumerState<CardAddBody> {
                     PSelectItem(
                       value: a.rowId,
                       label: a.institution != null && a.institution!.isNotEmpty
-                          ? '${a.institution} · ${a.assetName}'
+                          ? '${a.institution}$metaSeparator${a.assetName}'
                           : a.assetName,
                     ),
                 ],

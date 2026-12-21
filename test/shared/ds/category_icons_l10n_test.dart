@@ -9,6 +9,10 @@ import 'package:groo_damda_app/shared/ds/icon_picker/category_icons.dart';
 
 final _hangul = RegExp(r'[ㄱ-ㆎ가-힣]');
 
+/// 표(category-icons.yaml)의 한국어 이름은 " · " 를 보통 띄어쓰기로 잇고, 화면 문구(arb)는 구분 " · " 를 모두 앞 낱말에 붙인
+/// U+00A0 꼴로 둔다(groo-design #326 · 사용자 결정 2026-12-21, 웹 icon-picker.i18n.test 와 같다). 표의 이름을 화면 꼴로 옮겨 맞춘다.
+String _asShown(String name) => name.split(' · ').join('\u00a0· ');
+
 void main() {
   final ko = PCategoryIconLabels(lookupAppLocalizations(const Locale('ko')));
   final en = PCategoryIconLabels(lookupAppLocalizations(const Locale('en')));
@@ -19,7 +23,7 @@ void main() {
     for (final icon in kCategoryIcons) {
       expect(
         koL.dsCategoryIconName(categoryIconCase(icon.id)),
-        icon.name,
+        _asShown(icon.name),
         reason: icon.id,
       );
       expect(ko.aliases(icon), icon.aliases, reason: icon.id);

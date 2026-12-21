@@ -125,20 +125,20 @@ String _utc(Duration ago) {
 List<DeviceSession> _devices() => [
   DeviceSession(
     sessionId: 's1',
-    deviceLabel: 'Android 15 · 그루 담다 앱 · SM-X0000 아주 긴 모델 이름 테스트 기기',
+    deviceLabel: 'Android 15 · 그루 담다 앱 · SM-X0000 아주 긴 모델 이름 테스트 기기',
     deviceKind: DeviceKind.mobile,
     lastUsedAt: _utc(const Duration(seconds: 30)),
     current: true,
   ),
   DeviceSession(
     sessionId: 's2',
-    deviceLabel: 'Windows 11 · Chrome',
+    deviceLabel: 'Windows 11 · Chrome',
     deviceKind: DeviceKind.desktop,
     lastUsedAt: _utc(const Duration(hours: 3)),
   ),
   DeviceSession(
     sessionId: 's3',
-    deviceLabel: 'macOS 15 · Firefox',
+    deviceLabel: 'macOS 15 · Firefox',
     deviceKind: DeviceKind.desktop,
     lastUsedAt: _utc(const Duration(days: 10)),
   ),
@@ -276,7 +276,7 @@ void main() {
           .toList();
       expect(headers.take(7).toList(), [
         '데이터 관리',
-        '태그 · 라벨',
+        '태그 · 라벨',
         '공유',
         '앱 환경',
         '데이터',
@@ -299,7 +299,7 @@ void main() {
       expect(
         find.byType(PListLinkItem),
         findsNWidgets(2),
-        reason: '처리방침 · 설명서',
+        reason: '처리방침 · 설명서',
       );
       expect(find.byType(AnimatedOpacity), findsNothing);
       expect(find.byType(Opacity), findsNothing);
@@ -350,27 +350,27 @@ void main() {
     testWidgets('줄마다 웹 설정과 같은 설명이 붙는다', (tester) async {
       await _pump(tester, const SettingsScreen());
       for (final d in const [
-        '지출 · 수입 카테고리 추가 · 수정 · 삭제',
-        '계좌 · 카드 관리',
-        '월간 예산 · 카테고리별 한도',
-        '목표 추가 · 수정 · 삭제 및 진행률 관리',
-        '구독 · 고정 결제 · 정기 수입을 한곳에서',
+        '지출 · 수입 카테고리 추가 · 수정 · 삭제',
+        '계좌 · 카드 관리',
+        '월간 예산 · 카테고리별 한도',
+        '목표 추가 · 수정 · 삭제 및 진행률 관리',
+        '구독 · 고정 결제 · 정기 수입을 한곳에서',
         '자주 쓰는 내역을 한 번 탭으로 채우기',
-        '할 일 태그 이름 · 색 관리',
-        '메모 태그 이름 · 색 관리',
+        '할 일 태그 이름 · 색 관리',
+        '메모 태그 이름 · 색 관리',
         '전 캘린더 공용 라벨 관리',
         '다중 캘린더 생성과 멤버 공유 설정',
-        '테마 · 언어 · 기준 지역 · 기본 통화',
-        '결제 예정 · 예산 초과 알림',
-        'CSV · Excel · JSON으로 데이터 백업',
-        '프로필 · 보안 · 로그아웃',
-        '수집 항목 · 보유기간 · 권리 안내',
+        '테마 · 언어 · 기준 지역 · 기본 통화',
+        '결제 예정 · 예산 초과 알림',
+        'CSV · Excel · JSON으로 데이터 백업',
+        '프로필 · 보안 · 로그아웃',
+        '수집 항목 · 보유기간 · 권리 안내',
         '화면별 사용법과 자주 묻는 질문',
       ]) {
         // 계좌 · 카드 관리는 줄 이름과 설명이 같은 글이라 둘이 보인다
         expect(
           findPlain(d),
-          d == '계좌 · 카드 관리' ? findsNWidgets(2) : findsOneWidget,
+          d == '계좌 · 카드 관리' ? findsNWidgets(2) : findsOneWidget,
           reason: d,
         );
       }
@@ -572,7 +572,7 @@ void main() {
         const DevicesScreen(),
         repo: _Repo(devices: _devices()),
       );
-      expect(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'), findsOneWidget);
+      expect(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'), findsOneWidget);
     });
 
     testWidgets('[로그아웃] 글 fg-neutral · 글 끝이 화면 끝 24 · flush 없음', (
@@ -623,7 +623,7 @@ void main() {
           findsOneWidget,
           reason: '${e.key} ${e.value}',
         );
-        expect(findPlain('Windows 11 · Chrome에서 로그아웃할까요?'), findsOneWidget);
+        expect(findPlain('Windows 11 · Chrome에서 로그아웃할까요?'), findsOneWidget);
         await tester.tap(findWidgetWithText(PButton, '취소'));
         await _go(tester);
         await _go(tester);
@@ -654,7 +654,7 @@ void main() {
       );
       await tester.tapAt(Offset(next.center.dx, next.top - 3.5));
       await _go(tester);
-      expect(findPlain('macOS 15 · Firefox에서 로그아웃할까요?'), findsOneWidget);
+      expect(findPlain('macOS 15 · Firefox에서 로그아웃할까요?'), findsOneWidget);
       await tester.tap(findWidgetWithText(PButton, '취소'));
       await _go(tester);
     });
@@ -722,10 +722,10 @@ void main() {
     ) async {
       final repo = _Repo(devices: _devices());
       await _pump(tester, const DevicesScreen(), repo: repo);
-      await tester.tap(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'));
+      await tester.tap(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'));
       await _go(tester);
       expect(find.byType(PAlertDialogView), findsOneWidget);
-      expect(findPlain('Windows 11 · Chrome에서 로그아웃할까요?'), findsOneWidget);
+      expect(findPlain('Windows 11 · Chrome에서 로그아웃할까요?'), findsOneWidget);
       expect(findPlain('그 기기는 다시 로그인해야 해요.'), findsOneWidget);
       final confirm = tester.widget<PButton>(
         find.descendant(
@@ -748,7 +748,7 @@ void main() {
     testWidgets('끊기 실패 — 확인창은 닫히고 알림은 하나', (tester) async {
       final repo = _Repo(devices: _devices(), fail: true);
       await _pump(tester, const DevicesScreen(), repo: repo);
-      await tester.tap(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'));
+      await tester.tap(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'));
       await _go(tester);
       await tester.tap(
         find.descendant(
@@ -765,12 +765,12 @@ void main() {
     });
 
     testWidgets(
-      '끊기 응답 없음 — "처리됐는지 확인하지 못했어요." 한 문장 · [다시 시도] 없음 · 목록 다시 받음(판단 ①)',
+      '끊기 응답 없음 — "처리됐는지 확인하지 못했어요." 한 문장 · [다시 시도] 없음 · 목록 다시 받음(판단 ①)',
       (tester) async {
         final repo = _Repo(devices: _devices(), noResponse: true);
         await _pump(tester, const DevicesScreen(), repo: repo);
         final before = repo.listCalls;
-        await tester.tap(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'));
+        await tester.tap(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'));
         await _go(tester);
         await tester.tap(
           find.descendant(

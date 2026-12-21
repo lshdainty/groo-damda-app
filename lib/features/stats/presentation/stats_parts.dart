@@ -28,6 +28,7 @@ import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 import 'package:groo_damda_app/shared/icons/lucide_icon_map.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 // 통계 구역 부품 — 카테고리 탭(도넛 · TOP 5 · 열지도 · 요약)과 탭들이 함께 쓰는 것(I-08 29 ~ 35).
 // 구역 틀은 예산과 같은 `budget_parts.dart`(띠 안 구역 사이 48 · 머리 위 24 · 머리 ↔ 본문 8)를 쓴다.
@@ -1104,7 +1105,7 @@ class StatsHighlightsSection extends StatelessWidget {
             title: topMerchant?.merchant ?? '—',
             detail: detailText(
               topMerchant != null
-                  ? '${l.expTimesCount(topMerchant.count)} · ${statsWon(topMerchant.totalAmount, masked)}'
+                  ? '${l.expTimesCount(topMerchant.count)}$metaSeparator${statsWon(topMerchant.totalAmount, masked)}'
                   : l.statsNoDataShort,
             ),
             icon: merchantIcon,

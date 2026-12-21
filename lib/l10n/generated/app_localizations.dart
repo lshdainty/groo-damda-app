@@ -359,13 +359,13 @@ abstract class AppLocalizations {
   /// No description provided for @screenCaptureBlockDesc.
   ///
   /// In ko, this message translates to:
-  /// **'켜면 화면 캡처 · 녹화 · 최근 앱 미리보기에서 화면이 가려져요.'**
+  /// **'켜면 화면 캡처 · 녹화 · 최근 앱 미리보기에서 화면이 가려져요.'**
   String get screenCaptureBlockDesc;
 
   /// No description provided for @screenCaptureBlockDescIos.
   ///
   /// In ko, this message translates to:
-  /// **'켜면 최근 앱 미리보기에서 화면이 가려져요. iOS 에서는 화면 캡처 · 녹화를 막을 수 없어요.'**
+  /// **'켜면 최근 앱 미리보기에서 화면이 가려져요. iOS 에서는 화면 캡처 · 녹화를 막을 수 없어요.'**
   String get screenCaptureBlockDescIos;
 
   /// 이름 길이 상한 안내 — 계좌 별칭·저축목표·프리셋·참여자가 공유한다
@@ -665,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetGroupAccount.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 예금'**
+  /// **'계좌 · 예금'**
   String get assetGroupAccount;
 
   /// No description provided for @assetGroupCard.
@@ -719,13 +719,13 @@ abstract class AppLocalizations {
   /// No description provided for @assetEmptyHint.
   ///
   /// In ko, this message translates to:
-  /// **'설정 → 계좌 · 카드 관리에서 추가할 수 있어요.'**
+  /// **'설정 → 계좌 · 카드 관리에서 추가할 수 있어요.'**
   String get assetEmptyHint;
 
   /// No description provided for @assetSummaryColAccounts.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 예금'**
+  /// **'계좌 · 예금'**
   String get assetSummaryColAccounts;
 
   /// No description provided for @assetSummaryColCards.
@@ -791,7 +791,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetManageTitle.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 관리'**
+  /// **'계좌 · 카드 관리'**
   String get assetManageTitle;
 
   /// No description provided for @assetManageAdd.
@@ -809,7 +809,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetManageLoadFailed.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드를 불러오지 못했어요'**
+  /// **'계좌 · 카드를 불러오지 못했어요'**
   String get assetManageLoadFailed;
 
   /// No description provided for @assetHoldingsCount.
@@ -827,7 +827,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetIncludeInTotalDesc.
   ///
   /// In ko, this message translates to:
-  /// **'순자산 · 총자산 계산에 반영돼요.'**
+  /// **'순자산 · 총자산 계산에 반영돼요.'**
   String get assetIncludeInTotalDesc;
 
   /// No description provided for @assetTrendLoadError.
@@ -929,7 +929,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetEmptyCta.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 관리로 가기'**
+  /// **'계좌 · 카드 관리로 가기'**
   String get assetEmptyCta;
 
   /// No description provided for @assetAccountDelete.
@@ -1043,7 +1043,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetExchangeRateDesc.
   ///
   /// In ko, this message translates to:
-  /// **'외화 잔액 · 예수금을 원화로 바꿀 때 써요.'**
+  /// **'외화 잔액 · 예수금을 원화로 바꿀 때 써요.'**
   String get assetExchangeRateDesc;
 
   /// No description provided for @assetExchangeRateRequired.
@@ -1289,7 +1289,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetBrokerExchange.
   ///
   /// In ko, this message translates to:
-  /// **'증권사 · 거래소'**
+  /// **'증권사 · 거래소'**
   String get assetBrokerExchange;
 
   /// No description provided for @assetInvestSearchHint.
@@ -1451,7 +1451,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetMonthTxCount.
   ///
   /// In ko, this message translates to:
-  /// **'이번 달 내역 · {count}'**
+  /// **'이번 달 내역 · {count}'**
   String assetMonthTxCount(int count);
 
   /// No description provided for @assetValuationShort.
@@ -1469,7 +1469,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetRecentTxCount.
   ///
   /// In ko, this message translates to:
-  /// **'최근 거래 · {count}'**
+  /// **'최근 거래 · {count}'**
   String assetRecentTxCount(int count);
 
   /// No description provided for @assetViewAll.
@@ -1487,7 +1487,7 @@ abstract class AppLocalizations {
   /// No description provided for @tradeTitle.
   ///
   /// In ko, this message translates to:
-  /// **'매수 · 매도'**
+  /// **'매수 · 매도'**
   String get tradeTitle;
 
   /// No description provided for @tradeBuy.
@@ -1529,7 +1529,7 @@ abstract class AppLocalizations {
   /// No description provided for @tradeFee.
   ///
   /// In ko, this message translates to:
-  /// **'수수료 · 세금 (원)'**
+  /// **'수수료 · 세금 (원)'**
   String get tradeFee;
 
   /// No description provided for @tradeMemo.
@@ -1715,7 +1715,7 @@ abstract class AppLocalizations {
   /// No description provided for @tradeFeeLabel.
   ///
   /// In ko, this message translates to:
-  /// **'수수료 · 세금'**
+  /// **'수수료 · 세금'**
   String get tradeFeeLabel;
 
   /// No description provided for @tradeDateTime.
@@ -1756,7 +1756,7 @@ abstract class AppLocalizations {
   /// No description provided for @tradeHeldSummary.
   ///
   /// In ko, this message translates to:
-  /// **'보유 {qty} · 평단가 {avg}'**
+  /// **'보유 {qty} · 평단가 {avg}'**
   String tradeHeldSummary(String qty, String qtyUnit, String avg);
 
   /// No description provided for @assetCashBalance.
@@ -1786,13 +1786,13 @@ abstract class AppLocalizations {
   /// 투자 편집 보유 머리 요약 — 연동 시세를 못 받아 합계를 모를 때(0 이라 하지 않는다)
   ///
   /// In ko, this message translates to:
-  /// **'{count}종목 · —'**
+  /// **'{count}종목 · —'**
   String assetHoldingsSummaryUnknown(int count);
 
   /// No description provided for @assetHoldingsSummary.
   ///
   /// In ko, this message translates to:
-  /// **'{count}종목 · {amount}'**
+  /// **'{count}종목 · {amount}'**
   String assetHoldingsSummary(int count, String amount);
 
   /// No description provided for @assetHoldingRep.
@@ -1822,7 +1822,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetHoldingLinkedDetail.
   ///
   /// In ko, this message translates to:
-  /// **'{qty}주 · 현재가 {price} 연동'**
+  /// **'{qty}주 · 현재가 {price} 연동'**
   String assetHoldingLinkedDetail(String qty, String price, num count);
 
   /// No description provided for @assetHoldingManualDetail.
@@ -1930,13 +1930,13 @@ abstract class AppLocalizations {
   /// No description provided for @assetHoldingLinkedDetailQty.
   ///
   /// In ko, this message translates to:
-  /// **'{qty} · 현재가 {price} 연동'**
+  /// **'{qty} · 현재가 {price} 연동'**
   String assetHoldingLinkedDetailQty(String qty, String price);
 
   /// No description provided for @assetHoldingLinkedDetailGold.
   ///
   /// In ko, this message translates to:
-  /// **'{qty} · 현재가 g당 {price} 연동'**
+  /// **'{qty} · 현재가 g당 {price} 연동'**
   String assetHoldingLinkedDetailGold(String qty, String price);
 
   /// No description provided for @assetHoldingAddCrypto.
@@ -2014,7 +2014,7 @@ abstract class AppLocalizations {
   /// No description provided for @tradeFxFee.
   ///
   /// In ko, this message translates to:
-  /// **'수수료 · 세금 ({unit})'**
+  /// **'수수료 · 세금 ({unit})'**
   String tradeFxFee(String unit);
 
   /// No description provided for @tradeFxRate.
@@ -2890,7 +2890,7 @@ abstract class AppLocalizations {
   /// No description provided for @calFormRowsMore.
   ///
   /// In ko, this message translates to:
-  /// **'반복 · 알림 · 장소 · 설명'**
+  /// **'반복 · 알림 · 장소 · 설명'**
   String get calFormRowsMore;
 
   /// No description provided for @calFormSaveFailed.
@@ -2944,7 +2944,7 @@ abstract class AppLocalizations {
   /// No description provided for @calAllLabelsCount.
   ///
   /// In ko, this message translates to:
-  /// **'전체 라벨 · {count}'**
+  /// **'전체 라벨 · {count}'**
   String calAllLabelsCount(int count);
 
   /// No description provided for @calLabelsEmpty.
@@ -3070,7 +3070,7 @@ abstract class AppLocalizations {
   /// No description provided for @calManageShareSettings.
   ///
   /// In ko, this message translates to:
-  /// **'캘린더 관리 · 공유 설정'**
+  /// **'캘린더 관리 · 공유 설정'**
   String get calManageShareSettings;
 
   /// No description provided for @calNoEventsThisDay.
@@ -3088,7 +3088,7 @@ abstract class AppLocalizations {
   /// No description provided for @calManageShareTitle.
   ///
   /// In ko, this message translates to:
-  /// **'캘린더 관리 · 공유'**
+  /// **'캘린더 관리 · 공유'**
   String get calManageShareTitle;
 
   /// No description provided for @calJoinByCode.
@@ -3100,7 +3100,7 @@ abstract class AppLocalizations {
   /// No description provided for @calShareIntro.
   ///
   /// In ko, this message translates to:
-  /// **'캘린더를 만들고 멤버를 초대해 가족 · 친구와 함께 일정을 관리해요.'**
+  /// **'캘린더를 만들고 멤버를 초대해 가족 · 친구와 함께 일정을 관리해요.'**
   String get calShareIntro;
 
   /// No description provided for @calJoinSectionTitle.
@@ -3136,7 +3136,7 @@ abstract class AppLocalizations {
   /// No description provided for @calMyCalendarsCount.
   ///
   /// In ko, this message translates to:
-  /// **'내 캘린더 · {count}'**
+  /// **'내 캘린더 · {count}'**
   String calMyCalendarsCount(int count);
 
   /// No description provided for @calNoOwnedCalendars.
@@ -3148,7 +3148,7 @@ abstract class AppLocalizations {
   /// No description provided for @calSharedCalendarsCount.
   ///
   /// In ko, this message translates to:
-  /// **'공유받은 캘린더 · {count}'**
+  /// **'공유받은 캘린더 · {count}'**
   String calSharedCalendarsCount(int count);
 
   /// No description provided for @calNoSharedCalendars.
@@ -3352,7 +3352,7 @@ abstract class AppLocalizations {
   /// No description provided for @calMembersCount.
   ///
   /// In ko, this message translates to:
-  /// **'멤버 · {count}'**
+  /// **'멤버 · {count}'**
   String calMembersCount(int count);
 
   /// No description provided for @calMemberLoadFailed.
@@ -3904,7 +3904,7 @@ abstract class AppLocalizations {
   /// No description provided for @expRefundedAt.
   ///
   /// In ko, this message translates to:
-  /// **'환불됨 · {date} — 합계에서 빠져 있어요.'**
+  /// **'환불됨 · {date} — 합계에서 빠져 있어요.'**
   String expRefundedAt(String date);
 
   /// No description provided for @expRefundCancel.
@@ -4492,7 +4492,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetPaceBarValue.
   ///
   /// In ko, this message translates to:
-  /// **'{used} 사용 · 이번 달 {elapsed} 지남'**
+  /// **'{used} 사용 · 이번 달 {elapsed} 지남'**
   String budgetPaceBarValue(String used, String elapsed);
 
   /// No description provided for @budgetPaceOnTrack.
@@ -4678,7 +4678,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetByCategoryCount.
   ///
   /// In ko, this message translates to:
-  /// **'카테고리별 예산 · {count}개'**
+  /// **'카테고리별 예산 · {count}개'**
   String budgetByCategoryCount(int count);
 
   /// No description provided for @budgetAdd.
@@ -5236,7 +5236,7 @@ abstract class AppLocalizations {
   /// No description provided for @dutchPerPersonRestOf.
   ///
   /// In ko, this message translates to:
-  /// **'1인당 {amount} · {rest}은 {name}'**
+  /// **'1인당 {amount} · {rest}은 {name}'**
   String dutchPerPersonRestOf(String amount, String rest, String name);
 
   /// No description provided for @dutchPayerPaid.
@@ -5248,7 +5248,7 @@ abstract class AppLocalizations {
   /// No description provided for @dutchPayerPaidShare.
   ///
   /// In ko, this message translates to:
-  /// **'결제했어요 · 몫 {amount}'**
+  /// **'결제했어요 · 몫 {amount}'**
   String dutchPayerPaidShare(String amount);
 
   /// No description provided for @dutchShareDone.
@@ -5290,7 +5290,7 @@ abstract class AppLocalizations {
   /// No description provided for @dutchParticipantsHeader.
   ///
   /// In ko, this message translates to:
-  /// **'참여자 · {count}'**
+  /// **'참여자 · {count}'**
   String dutchParticipantsHeader(int count);
 
   /// No description provided for @dutchSuggestHeader.
@@ -5764,7 +5764,7 @@ abstract class AppLocalizations {
   /// No description provided for @expAccountCard.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드'**
+  /// **'계좌 · 카드'**
   String get expAccountCard;
 
   /// No description provided for @expInterest.
@@ -5782,7 +5782,7 @@ abstract class AppLocalizations {
   /// No description provided for @expInterestSplit.
   ///
   /// In ko, this message translates to:
-  /// **'원금 {principal} · 이자 {interest}'**
+  /// **'원금 {principal} · 이자 {interest}'**
   String expInterestSplit(String principal, String interest);
 
   /// No description provided for @expMemoPlaceholder.
@@ -5920,7 +5920,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportTypeAsset.
   ///
   /// In ko, this message translates to:
-  /// **'자산 · 계좌'**
+  /// **'자산 · 계좌'**
   String get exportTypeAsset;
 
   /// No description provided for @exportTypeBudget.
@@ -5956,7 +5956,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportFormatCsvDesc.
   ///
   /// In ko, this message translates to:
-  /// **'엑셀 · 구글 시트'**
+  /// **'엑셀 · 구글 시트'**
   String get exportFormatCsvDesc;
 
   /// No description provided for @exportFormatExcelDesc.
@@ -5968,7 +5968,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportFormatJsonDesc.
   ///
   /// In ko, this message translates to:
-  /// **'개발자 · 백업'**
+  /// **'개발자 · 백업'**
   String get exportFormatJsonDesc;
 
   /// No description provided for @exportPeriodThisMonth.
@@ -6040,7 +6040,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportMaskLabel.
   ///
   /// In ko, this message translates to:
-  /// **'민감 정보 가리기 (잔액 · 금액 · 기관)'**
+  /// **'민감 정보 가리기 (잔액 · 금액 · 기관)'**
   String get exportMaskLabel;
 
   /// No description provided for @exportPreview.
@@ -6148,7 +6148,7 @@ abstract class AppLocalizations {
   /// No description provided for @moreGroupSystem.
   ///
   /// In ko, this message translates to:
-  /// **'계정 · 시스템'**
+  /// **'계정 · 시스템'**
   String get moreGroupSystem;
 
   /// No description provided for @moreItemStocks.
@@ -6172,7 +6172,7 @@ abstract class AppLocalizations {
   /// No description provided for @moreItemAccountCard.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 관리'**
+  /// **'계좌 · 카드 관리'**
   String get moreItemAccountCard;
 
   /// No description provided for @moreItemCardBenefits.
@@ -6196,85 +6196,85 @@ abstract class AppLocalizations {
   /// No description provided for @moreDescExpense.
   ///
   /// In ko, this message translates to:
-  /// **'지출 · 수입 · 이체'**
+  /// **'지출 · 수입 · 이체'**
   String get moreDescExpense;
 
   /// No description provided for @moreDescAsset.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 · 투자 · 부채'**
+  /// **'계좌 · 카드 · 투자 · 부채'**
   String get moreDescAsset;
 
   /// No description provided for @moreDescStocks.
   ///
   /// In ko, this message translates to:
-  /// **'시세 · 보유 · 관심 · 호가'**
+  /// **'시세 · 보유 · 관심 · 호가'**
   String get moreDescStocks;
 
   /// No description provided for @moreDescBudget.
   ///
   /// In ko, this message translates to:
-  /// **'월간 예산 · 카테고리별 한도'**
+  /// **'월간 예산 · 카테고리별 한도'**
   String get moreDescBudget;
 
   /// No description provided for @moreDescSavingGoal.
   ///
   /// In ko, this message translates to:
-  /// **'목표 · 진행률'**
+  /// **'목표 · 진행률'**
   String get moreDescSavingGoal;
 
   /// No description provided for @moreDescStats.
   ///
   /// In ko, this message translates to:
-  /// **'카테고리 · 추이 · 비교'**
+  /// **'카테고리 · 추이 · 비교'**
   String get moreDescStats;
 
   /// No description provided for @moreDescRecurring.
   ///
   /// In ko, this message translates to:
-  /// **'구독 · 고정비'**
+  /// **'구독 · 고정비'**
   String get moreDescRecurring;
 
   /// No description provided for @moreDescAccountCard.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 관리'**
+  /// **'계좌 · 카드 관리'**
   String get moreDescAccountCard;
 
   /// No description provided for @moreDescCalendar.
   ///
   /// In ko, this message translates to:
-  /// **'일정 · 반복 · 알림'**
+  /// **'일정 · 반복 · 알림'**
   String get moreDescCalendar;
 
   /// No description provided for @moreDescTodo.
   ///
   /// In ko, this message translates to:
-  /// **'마감 · 우선순위 · 태그'**
+  /// **'마감 · 우선순위 · 태그'**
   String get moreDescTodo;
 
   /// No description provided for @moreDescMemo.
   ///
   /// In ko, this message translates to:
-  /// **'분류 · 고정 · 검색'**
+  /// **'분류 · 고정 · 검색'**
   String get moreDescMemo;
 
   /// No description provided for @moreDescDutchPay.
   ///
   /// In ko, this message translates to:
-  /// **'정산 · 친구 · 송금 요청'**
+  /// **'정산 · 친구 · 송금 요청'**
   String get moreDescDutchPay;
 
   /// No description provided for @moreDescCardBenefits.
   ///
   /// In ko, this message translates to:
-  /// **'신용 · 체크 카드 검색'**
+  /// **'신용 · 체크 카드 검색'**
   String get moreDescCardBenefits;
 
   /// No description provided for @moreDescCategories.
   ///
   /// In ko, this message translates to:
-  /// **'지출 · 수입'**
+  /// **'지출 · 수입'**
   String get moreDescCategories;
 
   /// No description provided for @moreDescPresets.
@@ -6286,7 +6286,7 @@ abstract class AppLocalizations {
   /// No description provided for @moreDescDisplay.
   ///
   /// In ko, this message translates to:
-  /// **'테마 · 언어 · 통화'**
+  /// **'테마 · 언어 · 통화'**
   String get moreDescDisplay;
 
   /// No description provided for @moreDescSettings.
@@ -6298,49 +6298,49 @@ abstract class AppLocalizations {
   /// No description provided for @moreDescNotifications.
   ///
   /// In ko, this message translates to:
-  /// **'푸시 · 이메일 · 방해 금지'**
+  /// **'푸시 · 이메일 · 방해 금지'**
   String get moreDescNotifications;
 
   /// No description provided for @moreDescExport.
   ///
   /// In ko, this message translates to:
-  /// **'CSV · Excel · JSON'**
+  /// **'CSV · Excel · JSON'**
   String get moreDescExport;
 
   /// No description provided for @moreDescAccount.
   ///
   /// In ko, this message translates to:
-  /// **'프로필 · 보안 · 구독'**
+  /// **'프로필 · 보안 · 구독'**
   String get moreDescAccount;
 
   /// No description provided for @settingsDescCategory.
   ///
   /// In ko, this message translates to:
-  /// **'지출 · 수입 카테고리 추가 · 수정 · 삭제'**
+  /// **'지출 · 수입 카테고리 추가 · 수정 · 삭제'**
   String get settingsDescCategory;
 
   /// No description provided for @settingsDescAccountCard.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 관리'**
+  /// **'계좌 · 카드 관리'**
   String get settingsDescAccountCard;
 
   /// No description provided for @settingsDescBudget.
   ///
   /// In ko, this message translates to:
-  /// **'월간 예산 · 카테고리별 한도'**
+  /// **'월간 예산 · 카테고리별 한도'**
   String get settingsDescBudget;
 
   /// No description provided for @settingsDescSavingGoal.
   ///
   /// In ko, this message translates to:
-  /// **'목표 추가 · 수정 · 삭제 및 진행률 관리'**
+  /// **'목표 추가 · 수정 · 삭제 및 진행률 관리'**
   String get settingsDescSavingGoal;
 
   /// No description provided for @settingsDescRecurring.
   ///
   /// In ko, this message translates to:
-  /// **'구독 · 고정 결제 · 정기 수입을 한곳에서'**
+  /// **'구독 · 고정 결제 · 정기 수입을 한곳에서'**
   String get settingsDescRecurring;
 
   /// No description provided for @settingsDescPreset.
@@ -6352,13 +6352,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDescTodoTag.
   ///
   /// In ko, this message translates to:
-  /// **'할 일 태그 이름 · 색 관리'**
+  /// **'할 일 태그 이름 · 색 관리'**
   String get settingsDescTodoTag;
 
   /// No description provided for @settingsDescMemoTag.
   ///
   /// In ko, this message translates to:
-  /// **'메모 태그 이름 · 색 관리'**
+  /// **'메모 태그 이름 · 색 관리'**
   String get settingsDescMemoTag;
 
   /// No description provided for @settingsDescCalendarLabel.
@@ -6376,31 +6376,31 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDescAppearance.
   ///
   /// In ko, this message translates to:
-  /// **'테마 · 언어 · 기준 지역 · 기본 통화'**
+  /// **'테마 · 언어 · 기준 지역 · 기본 통화'**
   String get settingsDescAppearance;
 
   /// No description provided for @settingsDescNotifications.
   ///
   /// In ko, this message translates to:
-  /// **'결제 예정 · 예산 초과 알림'**
+  /// **'결제 예정 · 예산 초과 알림'**
   String get settingsDescNotifications;
 
   /// No description provided for @settingsDescExport.
   ///
   /// In ko, this message translates to:
-  /// **'CSV · Excel · JSON으로 데이터 백업'**
+  /// **'CSV · Excel · JSON으로 데이터 백업'**
   String get settingsDescExport;
 
   /// No description provided for @settingsDescAccount.
   ///
   /// In ko, this message translates to:
-  /// **'프로필 · 보안 · 로그아웃'**
+  /// **'프로필 · 보안 · 로그아웃'**
   String get settingsDescAccount;
 
   /// No description provided for @settingsDescPrivacyPolicy.
   ///
   /// In ko, this message translates to:
-  /// **'수집 항목 · 보유기간 · 권리 안내'**
+  /// **'수집 항목 · 보유기간 · 권리 안내'**
   String get settingsDescPrivacyPolicy;
 
   /// No description provided for @settingsDescGuide.
@@ -6436,7 +6436,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsMenuAccountCard.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 관리'**
+  /// **'계좌 · 카드 관리'**
   String get settingsMenuAccountCard;
 
   /// No description provided for @settingsMenuBudget.
@@ -6460,7 +6460,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsGroupTagsLabels.
   ///
   /// In ko, this message translates to:
-  /// **'태그 · 라벨'**
+  /// **'태그 · 라벨'**
   String get settingsGroupTagsLabels;
 
   /// No description provided for @settingsGroupShare.
@@ -6472,7 +6472,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsMenuCalendarShare.
   ///
   /// In ko, this message translates to:
-  /// **'캘린더 관리 · 공유'**
+  /// **'캘린더 관리 · 공유'**
   String get settingsMenuCalendarShare;
 
   /// No description provided for @settingsMenuCalendarLabel.
@@ -6622,7 +6622,7 @@ abstract class AppLocalizations {
   /// No description provided for @hideAmountsScreensCount.
   ///
   /// In ko, this message translates to:
-  /// **'가릴 화면 · {count} / {total}'**
+  /// **'가릴 화면 · {count} / {total}'**
   String hideAmountsScreensCount(int count, int total);
 
   /// No description provided for @hideAmountsSaveFailed.
@@ -6664,7 +6664,7 @@ abstract class AppLocalizations {
   /// No description provided for @hideAmountsKindNote.
   ///
   /// In ko, this message translates to:
-  /// **'화면과 상관없이 그 종류의 거래 금액을 가려요. 수입이나 지출을 가리면 합계 · 잔액도 함께 가려져요.'**
+  /// **'화면과 상관없이 그 종류의 거래 금액을 가려요. 수입이나 지출을 가리면 합계 · 잔액도 함께 가려져요.'**
   String get hideAmountsKindNote;
 
   /// No description provided for @hideAmountsKindHelp.
@@ -6682,7 +6682,7 @@ abstract class AppLocalizations {
   /// No description provided for @hideAmountsScreensTitle.
   ///
   /// In ko, this message translates to:
-  /// **'가릴 화면 · '**
+  /// **'가릴 화면 · '**
   String get hideAmountsScreensTitle;
 
   /// No description provided for @hideCardKindExpense.
@@ -6760,7 +6760,7 @@ abstract class AppLocalizations {
   /// No description provided for @hideCardHomeMonthExpense.
   ///
   /// In ko, this message translates to:
-  /// **'이번달 수입 · 지출'**
+  /// **'이번달 수입 · 지출'**
   String get hideCardHomeMonthExpense;
 
   /// No description provided for @hideCardHomeCategoryDonut.
@@ -6790,7 +6790,7 @@ abstract class AppLocalizations {
   /// No description provided for @hideCardAssetNetWorth.
   ///
   /// In ko, this message translates to:
-  /// **'총 순자산 · 추이'**
+  /// **'총 순자산 · 추이'**
   String get hideCardAssetNetWorth;
 
   /// No description provided for @hideCardAssetComposition.
@@ -6802,7 +6802,7 @@ abstract class AppLocalizations {
   /// No description provided for @hideCardAssetAccounts.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 예금'**
+  /// **'계좌 · 예금'**
   String get hideCardAssetAccounts;
 
   /// No description provided for @hideCardAssetInvestments.
@@ -6844,7 +6844,7 @@ abstract class AppLocalizations {
   /// No description provided for @hideCardAssetManage.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 관리'**
+  /// **'계좌 · 카드 관리'**
   String get hideCardAssetManage;
 
   /// No description provided for @hideCardLedgerMonthSummary.
@@ -7018,7 +7018,7 @@ abstract class AppLocalizations {
   /// No description provided for @appearanceCurrencyDesc.
   ///
   /// In ko, this message translates to:
-  /// **'새 자산 · 거래를 만들 때 이 통화가 먼저 골라져요.'**
+  /// **'새 자산 · 거래를 만들 때 이 통화가 먼저 골라져요.'**
   String get appearanceCurrencyDesc;
 
   /// No description provided for @appearanceRegionLoadError.
@@ -7384,19 +7384,19 @@ abstract class AppLocalizations {
   /// No description provided for @accountSecuritiesDesc.
   ///
   /// In ko, this message translates to:
-  /// **'토스 · 나무 등 증권사 API 키를 연결해요'**
+  /// **'토스 · 나무 등 증권사 API 키를 연결해요'**
   String get accountSecuritiesDesc;
 
   /// No description provided for @accountBilling.
   ///
   /// In ko, this message translates to:
-  /// **'구독 · 결제'**
+  /// **'구독 · 결제'**
   String get accountBilling;
 
   /// No description provided for @accountNextBilling.
   ///
   /// In ko, this message translates to:
-  /// **'다음 결제 {date} · '**
+  /// **'다음 결제 {date} · '**
   String accountNextBilling(String date);
 
   /// No description provided for @accountProActive.
@@ -7408,7 +7408,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountProPromo.
   ///
   /// In ko, this message translates to:
-  /// **'증권 투자는 Pro 전용 · 지금 시작하기'**
+  /// **'증권 투자는 Pro 전용 · 지금 시작하기'**
   String get accountProPromo;
 
   /// No description provided for @accountManage.
@@ -7678,7 +7678,7 @@ abstract class AppLocalizations {
   /// No description provided for @withdrawCodeDescription.
   ///
   /// In ko, this message translates to:
-  /// **'10분 안에 입력해주세요 · 5번 틀리면 다시 받아요.'**
+  /// **'10분 안에 입력해주세요 · 5번 틀리면 다시 받아요.'**
   String get withdrawCodeDescription;
 
   /// No description provided for @withdrawCodeIncomplete.
@@ -7768,7 +7768,7 @@ abstract class AppLocalizations {
   /// No description provided for @notiBudgetDesc.
   ///
   /// In ko, this message translates to:
-  /// **'카테고리 예산 {threshold}% · 100% 도달'**
+  /// **'카테고리 예산 {threshold}% · 100% 도달'**
   String notiBudgetDesc(int threshold);
 
   /// No description provided for @notiAutoRecord.
@@ -7882,7 +7882,7 @@ abstract class AppLocalizations {
   /// No description provided for @notiSoundTitle.
   ///
   /// In ko, this message translates to:
-  /// **'소리 · 진동'**
+  /// **'소리 · 진동'**
   String get notiSoundTitle;
 
   /// No description provided for @notiSound.
@@ -8182,7 +8182,7 @@ abstract class AppLocalizations {
   /// No description provided for @presetNoAccount.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 없음'**
+  /// **'계좌 · 카드 없음'**
   String get presetNoAccount;
 
   /// No description provided for @presetNoPayment.
@@ -8248,7 +8248,7 @@ abstract class AppLocalizations {
   /// No description provided for @presetEmptyDesc.
   ///
   /// In ko, this message translates to:
-  /// **'자주 쓰는 내역(점심 · 교통비 등)을 저장해 두면 내역을 추가할 때 한 번 눌러 카테고리 · 계좌 · 내역을 채워요.'**
+  /// **'자주 쓰는 내역(점심 · 교통비 등)을 저장해 두면 내역을 추가할 때 한 번 눌러 카테고리 · 계좌 · 내역을 채워요.'**
   String get presetEmptyDesc;
 
   /// No description provided for @presetEditTitle.
@@ -8284,7 +8284,7 @@ abstract class AppLocalizations {
   /// No description provided for @presetAssetCard.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드'**
+  /// **'계좌 · 카드'**
   String get presetAssetCard;
 
   /// No description provided for @recurringDeleteTitle.
@@ -8332,7 +8332,7 @@ abstract class AppLocalizations {
   /// No description provided for @recurringAssetCard.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드'**
+  /// **'계좌 · 카드'**
   String get recurringAssetCard;
 
   /// No description provided for @savingGoalFailTitle.
@@ -8356,7 +8356,7 @@ abstract class AppLocalizations {
   /// No description provided for @savingGoalListCount.
   ///
   /// In ko, this message translates to:
-  /// **'목표 목록 · {n}개'**
+  /// **'목표 목록 · {n}개'**
   String savingGoalListCount(int n);
 
   /// No description provided for @savingGoalAddAction.
@@ -8764,7 +8764,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsPatternTitle.
   ///
   /// In ko, this message translates to:
-  /// **'요일 · 시간대 지출 패턴'**
+  /// **'요일 · 시간대 지출 패턴'**
   String get statsPatternTitle;
 
   /// No description provided for @statsPatternDesc.
@@ -8830,7 +8830,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsIncomeExpenseTrend.
   ///
   /// In ko, this message translates to:
-  /// **'수입 · 지출 추이'**
+  /// **'수입 · 지출 추이'**
   String get statsIncomeExpenseTrend;
 
   /// No description provided for @statsNoTrendData.
@@ -9184,7 +9184,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksWarningAdjustmentOfShares.
   ///
   /// In ko, this message translates to:
-  /// **'주식병합 · 분할'**
+  /// **'주식병합 · 분할'**
   String get stocksWarningAdjustmentOfShares;
 
   /// No description provided for @stocksNoWatchlist.
@@ -9208,7 +9208,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksMarketTrading.
   ///
   /// In ko, this message translates to:
-  /// **'장중 · {time}'**
+  /// **'장중 · {time}'**
   String stocksMarketTrading(String time);
 
   /// No description provided for @stocksMarketOpensAt.
@@ -9274,13 +9274,13 @@ abstract class AppLocalizations {
   /// No description provided for @stocksFeeUs.
   ///
   /// In ko, this message translates to:
-  /// **'미국주식 매매수수료 0.1% · 환전 수수료 별도 적용'**
+  /// **'미국주식 매매수수료 0.1% · 환전 수수료 별도 적용'**
   String get stocksFeeUs;
 
   /// No description provided for @stocksFeeKr.
   ///
   /// In ko, this message translates to:
-  /// **'국내주식 매매수수료 무료 (2026.6까지) · 이후 KRX 0.015% / NXT 0.014%'**
+  /// **'국내주식 매매수수료 무료 (2026.6까지) · 이후 KRX 0.015% / NXT 0.014%'**
   String get stocksFeeKr;
 
   /// No description provided for @stocksEvalAmount.
@@ -9322,7 +9322,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksFeesTax.
   ///
   /// In ko, this message translates to:
-  /// **'수수료 · 세금'**
+  /// **'수수료 · 세금'**
   String get stocksFeesTax;
 
   /// No description provided for @stocksSellable.
@@ -9508,13 +9508,13 @@ abstract class AppLocalizations {
   /// No description provided for @stocksSearchHint.
   ///
   /// In ko, this message translates to:
-  /// **'종목 이름이나 코드 (국내 + 미국 · 중국 · 일본 · 홍콩 · 베트남)'**
+  /// **'종목 이름이나 코드 (국내 + 미국 · 중국 · 일본 · 홍콩 · 베트남)'**
   String get stocksSearchHint;
 
   /// No description provided for @stocksPriceUnavailable.
   ///
   /// In ko, this message translates to:
-  /// **'토스 시세 미지원 종목이에요 (국내 · 미국만 제공)'**
+  /// **'토스 시세 미지원 종목이에요 (국내 · 미국만 제공)'**
   String get stocksPriceUnavailable;
 
   /// No description provided for @stocksRankingLoading.
@@ -9766,7 +9766,7 @@ abstract class AppLocalizations {
   /// No description provided for @subNextBilling.
   ///
   /// In ko, this message translates to:
-  /// **'다음 결제 {date} · {amount}'**
+  /// **'다음 결제 {date} · {amount}'**
   String subNextBilling(String date, String amount);
 
   /// No description provided for @subProUntil.
@@ -9778,13 +9778,13 @@ abstract class AppLocalizations {
   /// No description provided for @subFreeLockedDesc.
   ///
   /// In ko, this message translates to:
-  /// **'증권 연동 · 실시간 시세가 잠겨 있어요'**
+  /// **'증권 연동 · 실시간 시세가 잠겨 있어요'**
   String get subFreeLockedDesc;
 
   /// No description provided for @subSpotlightDesc.
   ///
   /// In ko, this message translates to:
-  /// **'증권 투자는 Pro 전용이에요. 실시간 시세 · 호가, 국내외 종목 검색, 관심종목, 보유 손익까지 — Pro를 구독하면 증권 탭이 바로 열려요.'**
+  /// **'증권 투자는 Pro 전용이에요. 실시간 시세 · 호가, 국내외 종목 검색, 관심종목, 보유 손익까지 — Pro를 구독하면 증권 탭이 바로 열려요.'**
   String get subSpotlightDesc;
 
   /// No description provided for @subCycleMonthly.
@@ -9814,7 +9814,7 @@ abstract class AppLocalizations {
   /// No description provided for @subYearlyPerMonth.
   ///
   /// In ko, this message translates to:
-  /// **'월 {amount} 꼴 · {pct}% 절약'**
+  /// **'월 {amount} 꼴 · {pct}% 절약'**
   String subYearlyPerMonth(String amount, int pct);
 
   /// No description provided for @subMonthlyBilling.
@@ -9844,19 +9844,19 @@ abstract class AppLocalizations {
   /// No description provided for @subFeatLedger.
   ///
   /// In ko, this message translates to:
-  /// **'가계부 · 자산 관리'**
+  /// **'가계부 · 자산 관리'**
   String get subFeatLedger;
 
   /// No description provided for @subFeatBudget.
   ///
   /// In ko, this message translates to:
-  /// **'예산 · 저축 목표 · 캘린더'**
+  /// **'예산 · 저축 목표 · 캘린더'**
   String get subFeatBudget;
 
   /// No description provided for @subFeatSecurities.
   ///
   /// In ko, this message translates to:
-  /// **'증권사 연동 · 실시간 시세 · 자산 실시간 금액'**
+  /// **'증권사 연동 · 실시간 시세 · 자산 실시간 금액'**
   String get subFeatSecurities;
 
   /// No description provided for @subStarted.
@@ -9970,7 +9970,7 @@ abstract class AppLocalizations {
   /// No description provided for @subBrokerStatusConnectedAt.
   ///
   /// In ko, this message translates to:
-  /// **'연결됨 · {date} 확인'**
+  /// **'연결됨 · {date} 확인'**
   String subBrokerStatusConnectedAt(String date);
 
   /// No description provided for @subBrokerStatusNone.
@@ -10036,13 +10036,13 @@ abstract class AppLocalizations {
   /// No description provided for @memoSectionPinned.
   ///
   /// In ko, this message translates to:
-  /// **'고정 · {count}'**
+  /// **'고정 · {count}'**
   String memoSectionPinned(int count);
 
   /// No description provided for @memoSectionAll.
   ///
   /// In ko, this message translates to:
-  /// **'모든 메모 · {count}'**
+  /// **'모든 메모 · {count}'**
   String memoSectionAll(int count);
 
   /// No description provided for @memoEmptyDesc.
@@ -10354,7 +10354,7 @@ abstract class AppLocalizations {
   /// No description provided for @constHeroCaptionDone.
   ///
   /// In ko, this message translates to:
-  /// **'도감에 새겨졌어요 · 완료할수록 더 반짝여요'**
+  /// **'도감에 새겨졌어요 · 완료할수록 더 반짝여요'**
   String get constHeroCaptionDone;
 
   /// No description provided for @constHeroCaptionProgress.
@@ -10390,7 +10390,7 @@ abstract class AppLocalizations {
   /// No description provided for @constHeroGuardInfo.
   ///
   /// In ko, this message translates to:
-  /// **'보호 {count} · 중요 +3 · 보통 +2 · 여유 +1'**
+  /// **'보호 {count} · 중요 +3 · 보통 +2 · 여유 +1'**
   String constHeroGuardInfo(int count);
 
   /// No description provided for @constMySkyTitle.
@@ -10408,7 +10408,7 @@ abstract class AppLocalizations {
   /// No description provided for @constMySkySubtitle.
   ///
   /// In ko, this message translates to:
-  /// **'최근 2주 · 흐린 밤도 기록에 남아요'**
+  /// **'최근 2주 · 흐린 밤도 기록에 남아요'**
   String get constMySkySubtitle;
 
   /// No description provided for @constCollectionTitle.
@@ -10522,7 +10522,7 @@ abstract class AppLocalizations {
   /// No description provided for @importSourceEasybudget.
   ///
   /// In ko, this message translates to:
-  /// **'편한가계부 · 머니매니저'**
+  /// **'편한가계부 · 머니매니저'**
   String get importSourceEasybudget;
 
   /// No description provided for @importSourceEasybudgetDesc.
@@ -10564,7 +10564,7 @@ abstract class AppLocalizations {
   /// No description provided for @importSourceCustomDesc.
   ///
   /// In ko, this message translates to:
-  /// **'CSV · Excel 직접 연결'**
+  /// **'CSV · Excel 직접 연결'**
   String get importSourceCustomDesc;
 
   /// No description provided for @importUploadTitle.
@@ -10582,7 +10582,7 @@ abstract class AppLocalizations {
   /// No description provided for @importNotice.
   ///
   /// In ko, this message translates to:
-  /// **'가져온 데이터는 기존 거래에 추가되며 덮어쓰지 않아요. 미리보기에서 중복 · 오류를 확인할 수 있어요.'**
+  /// **'가져온 데이터는 기존 거래에 추가되며 덮어쓰지 않아요. 미리보기에서 중복 · 오류를 확인할 수 있어요.'**
   String get importNotice;
 
   /// No description provided for @importFileTitle.
@@ -10594,7 +10594,7 @@ abstract class AppLocalizations {
   /// No description provided for @importRowsDetected.
   ///
   /// In ko, this message translates to:
-  /// **'{total}개 행 · 유효 {valid}건'**
+  /// **'{total}개 행 · 유효 {valid}건'**
   String importRowsDetected(int total, int valid);
 
   /// No description provided for @importChange.
@@ -10678,7 +10678,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoryMoveTxDesc.
   ///
   /// In ko, this message translates to:
-  /// **'{name}에 달린 거래 · 반복 거래 · 나눈 거래를 모두 옮겨요.'**
+  /// **'{name}에 달린 거래 · 반복 거래 · 나눈 거래를 모두 옮겨요.'**
   String categoryMoveTxDesc(String name);
 
   /// No description provided for @categoryMoveTxModeNew.
@@ -10768,7 +10768,7 @@ abstract class AppLocalizations {
   /// No description provided for @importFieldType.
   ///
   /// In ko, this message translates to:
-  /// **'수입 · 지출'**
+  /// **'수입 · 지출'**
   String get importFieldType;
 
   /// No description provided for @importFieldAmount.
@@ -10786,7 +10786,7 @@ abstract class AppLocalizations {
   /// No description provided for @importFieldAsset.
   ///
   /// In ko, this message translates to:
-  /// **'자산 · 결제수단'**
+  /// **'자산 · 결제수단'**
   String get importFieldAsset;
 
   /// No description provided for @importFieldMemo.
@@ -10828,7 +10828,7 @@ abstract class AppLocalizations {
   /// No description provided for @importOptDupSkipDesc.
   ///
   /// In ko, this message translates to:
-  /// **'날짜 · 금액 · 내용이 같은 {dup}건을 제외해요.'**
+  /// **'날짜 · 금액 · 내용이 같은 {dup}건을 제외해요.'**
   String importOptDupSkipDesc(int dup);
 
   /// No description provided for @importOptAutoCat.
@@ -10864,7 +10864,7 @@ abstract class AppLocalizations {
   /// No description provided for @importDoneDetail.
   ///
   /// In ko, this message translates to:
-  /// **'건너뛴 거래 {skipped}건 · 못 가져온 거래 {failed}건.'**
+  /// **'건너뛴 거래 {skipped}건 · 못 가져온 거래 {failed}건.'**
   String importDoneDetail(int skipped, int failed);
 
   /// No description provided for @importAnother.
@@ -10888,7 +10888,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportTabsLabel.
   ///
   /// In ko, this message translates to:
-  /// **'데이터 내보내기 · 가져오기'**
+  /// **'데이터 내보내기 · 가져오기'**
   String get exportTabsLabel;
 
   /// No description provided for @exportSelectAll.
@@ -10990,7 +10990,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportPreviewFooter.
   ///
   /// In ko, this message translates to:
-  /// **'상위 {rows}행 미리보기 · 선택한 {types}종 합계 약 {total}건'**
+  /// **'상위 {rows}행 미리보기 · 선택한 {types}종 합계 약 {total}건'**
   String exportPreviewFooter(int rows, int types, int total);
 
   /// No description provided for @exportPreviewEmptyTitle.
@@ -11044,7 +11044,7 @@ abstract class AppLocalizations {
   /// No description provided for @importFailReasonType.
   ///
   /// In ko, this message translates to:
-  /// **'수입 · 지출 구분을 읽을 수 없어요'**
+  /// **'수입 · 지출 구분을 읽을 수 없어요'**
   String get importFailReasonType;
 
   /// No description provided for @importFailReasonParentHasTx.
@@ -11272,13 +11272,13 @@ abstract class AppLocalizations {
   /// No description provided for @tdmStarlightHint.
   ///
   /// In ko, this message translates to:
-  /// **'별빛 {lit}/{goal} · {left}개 더 모으면 {name} 수집'**
+  /// **'별빛 {lit}/{goal} · {left}개 더 모으면 {name} 수집'**
   String tdmStarlightHint(int lit, int goal, int left, String name);
 
   /// No description provided for @tdmCollectedHint.
   ///
   /// In ko, this message translates to:
-  /// **'{name} 수집 완료 · 연속 {streak}일'**
+  /// **'{name} 수집 완료 · 연속 {streak}일'**
   String tdmCollectedHint(String name, int streak);
 
   /// No description provided for @tdmDoneRatio.
@@ -11464,7 +11464,7 @@ abstract class AppLocalizations {
   /// No description provided for @frpObsWitheredGuard.
   ///
   /// In ko, this message translates to:
-  /// **'흐린 밤 · 구름 보호로 스트릭 유지'**
+  /// **'흐린 밤 · 구름 보호로 스트릭 유지'**
   String get frpObsWitheredGuard;
 
   /// No description provided for @frpPctBang.
@@ -11518,7 +11518,7 @@ abstract class AppLocalizations {
   /// No description provided for @constDetailTodayRemain.
   ///
   /// In ko, this message translates to:
-  /// **'{lit}/{goal} 별빛 · {count}별 남음'**
+  /// **'{lit}/{goal} 별빛 · {count}별 남음'**
   String constDetailTodayRemain(int lit, int goal, int count);
 
   /// No description provided for @constDetailTodayAll.
@@ -11746,7 +11746,7 @@ abstract class AppLocalizations {
   /// No description provided for @smsPasteDesc.
   ///
   /// In ko, this message translates to:
-  /// **'카드사에서 온 결제 문자를 붙여넣으면 금액 · 가맹점 · 일시를 읽어 지출 폼을 채워드려요. 저장 전에 확인할 수 있어요.'**
+  /// **'카드사에서 온 결제 문자를 붙여넣으면 금액 · 가맹점 · 일시를 읽어 지출 폼을 채워드려요. 저장 전에 확인할 수 있어요.'**
   String get smsPasteDesc;
 
   /// No description provided for @smsPasteFieldLabel.
@@ -11920,7 +11920,7 @@ abstract class AppLocalizations {
   /// No description provided for @smsNotiAccessOffDesc.
   ///
   /// In ko, this message translates to:
-  /// **'알림 접근을 켜면 카드사 · 은행 앱 알림과 결제 문자를 읽어 기록할 수 있어요. 읽는 건 결제 알림뿐이고 나머지는 곧바로 버려요.'**
+  /// **'알림 접근을 켜면 카드사 · 은행 앱 알림과 결제 문자를 읽어 기록할 수 있어요. 읽는 건 결제 알림뿐이고 나머지는 곧바로 버려요.'**
   String get smsNotiAccessOffDesc;
 
   /// No description provided for @updateAutoBlockerTitle.
@@ -11968,7 +11968,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSecuritiesLinkDesc.
   ///
   /// In ko, this message translates to:
-  /// **'본인 API 키를 등록하면 보유 주식 · 시세를 자동으로 가져와요. 키는 서버에 암호화되어 저장되고 본인만 사용해요.'**
+  /// **'본인 API 키를 등록하면 보유 주식 · 시세를 자동으로 가져와요. 키는 서버에 암호화되어 저장되고 본인만 사용해요.'**
   String get settingsSecuritiesLinkDesc;
 
   /// No description provided for @securitiesLoadError.
@@ -12172,13 +12172,13 @@ abstract class AppLocalizations {
   /// No description provided for @expMoneyLockedNote.
   ///
   /// In ko, this message translates to:
-  /// **'결제가 끝난 거래예요. 금액 · 날짜를 바꾸려면 고쳐 쓰기를 눌러주세요'**
+  /// **'결제가 끝난 거래예요. 금액 · 날짜를 바꾸려면 고쳐 쓰기를 눌러주세요'**
   String get expMoneyLockedNote;
 
   /// No description provided for @expMoneyLockedPaidOffNote.
   ///
   /// In ko, this message translates to:
-  /// **'결제가 끝난 거래예요. 중도 정리한 할부라 금액 · 날짜를 바꿀 수 없어요.'**
+  /// **'결제가 끝난 거래예요. 중도 정리한 할부라 금액 · 날짜를 바꿀 수 없어요.'**
   String get expMoneyLockedPaidOffNote;
 
   /// No description provided for @expRewrite.
@@ -12316,7 +12316,7 @@ abstract class AppLocalizations {
   /// No description provided for @fixedHintExpense.
   ///
   /// In ko, this message translates to:
-  /// **'월세 · 통신비처럼 매달 나가는 돈이에요. 통계에서 따로 나눠 볼 수 있어요.'**
+  /// **'월세 · 통신비처럼 매달 나가는 돈이에요. 통계에서 따로 나눠 볼 수 있어요.'**
   String get fixedHintExpense;
 
   /// No description provided for @fixedHintIncome.
@@ -12358,13 +12358,13 @@ abstract class AppLocalizations {
   /// No description provided for @hideCardStatsFixed.
   ///
   /// In ko, this message translates to:
-  /// **'고정 · 변동 탭'**
+  /// **'고정 · 변동 탭'**
   String get hideCardStatsFixed;
 
   /// No description provided for @statsTabFixed.
   ///
   /// In ko, this message translates to:
-  /// **'고정 · 변동'**
+  /// **'고정 · 변동'**
   String get statsTabFixed;
 
   /// No description provided for @statsFixedViewAria.
@@ -12490,7 +12490,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsFixedEmptyDesc.
   ///
   /// In ko, this message translates to:
-  /// **'월세 · 통신비 · 월급처럼 매달 정해진 거래를 고정으로 표시하면 여기서 따로 볼 수 있어요.'**
+  /// **'월세 · 통신비 · 월급처럼 매달 정해진 거래를 고정으로 표시하면 여기서 따로 볼 수 있어요.'**
   String get statsFixedEmptyDesc;
 
   /// No description provided for @statsFixedManage.
@@ -12508,7 +12508,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsFixedTrendTitle.
   ///
   /// In ko, this message translates to:
-  /// **'월별 고정 · 변동 추이'**
+  /// **'월별 고정 · 변동 추이'**
   String get statsFixedTrendTitle;
 
   /// No description provided for @statsFixedTrendKindAria.
@@ -12550,7 +12550,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsFixedCategoryTitle.
   ///
   /// In ko, this message translates to:
-  /// **'카테고리별 고정 · 변동'**
+  /// **'카테고리별 고정 · 변동'**
   String get statsFixedCategoryTitle;
 
   /// No description provided for @statsFixedCategoryFixedPart.
@@ -13048,7 +13048,7 @@ abstract class AppLocalizations {
   /// Icon Picker 칸 이름 · 트리거 값 — category-icons.yaml name. 케이스는 lucide 이름의 - 를 _ 로
   ///
   /// In ko, this message translates to:
-  /// **'{id, select, utensils{식사} utensils_crossed{외식} chef_hat{요리} soup{국 · 찌개} salad{샐러드} sandwich{샌드위치} pizza{피자} hamburger{햄버거} drumstick{치킨} beef{고기} fish{생선} egg_fried{달걀} croissant{빵} cake_slice{케이크} ice_cream_cone{아이스크림} cookie{과자} candy{사탕} apple{과일} carrot{채소} popcorn{팝콘} milk{우유} wheat{쌀 · 곡물} shopping_basket{장보기} coffee{커피} cup_soda{음료} glass_water{물} beer{맥주} wine{와인} martini{칵테일} bean{원두} bus{버스} train_front{지하철} tram_front{트램} car{자동차} car_taxi_front{택시} fuel{주유} circle_parking{주차} plane{비행기} ship{배} bike{자전거} ticket{승차권} route{길 · 이동} house{집} building{아파트} key_round{열쇠} zap{전기} droplet{수도} flame{가스} wifi{인터넷} smartphone{휴대폰} tv{TV} sofa{가구} bed{침대} lamp{조명} wrench{수리} paint_roller{인테리어} shopping_cart{생활용품} spray_can{세제} washing_machine{세탁} scissors{미용} sparkles{청소} trash_2{쓰레기} package{택배} mail{우편} umbrella{우산} baby{육아} dog{강아지} cat{고양이} paw_print{반려동물} flower{꽃} sprout{식물} shopping_bag{쇼핑} shirt{옷} glasses{안경} watch{시계} gem{보석} gift{선물} store{가게} laptop{전자기기} headphones{이어폰} camera{카메라} book{책} backpack{가방} heart_pulse{병원} hospital{종합병원} pill{약} stethoscope{진료} syringe{주사} dumbbell{운동} activity{활동} heart{건강} smile{치과} eye{안과} wallet{지갑} banknote{현금} coins{동전} piggy_bank{저금} credit_card{카드} landmark{은행} receipt{영수증} percent{이자} trending_up{투자} chart_line{주식} hand_coins{대출} shield_check{보험} calculator{세금} briefcase{회사} arrow_left_right{이체} repeat{구독} film{영화} clapperboard{영상} music{음악} gamepad_2{게임} drama{공연} palette{미술} book_open{독서} tent{캠핑} mountain{등산} waves_horizontal{수영} trophy{스포츠} guitar{악기} party_popper{파티} dice_5{보드게임} puzzle{취미} luggage{여행} hotel{숙소} map{관광} map_pin{장소} globe{해외} tree_palm{휴양} graduation_cap{교육} school{학교} pencil{문구} notebook_pen{공부} library{도서관} languages{어학} cake{생일} heart_handshake{경조사} hand_heart{기부} users{모임} church{종교} mail_open{청첩장} tag{태그} star{별} bookmark{책갈피} box{상자} folder{폴더} ellipsis{그 밖} other{}}'**
+  /// **'{id, select, utensils{식사} utensils_crossed{외식} chef_hat{요리} soup{국 · 찌개} salad{샐러드} sandwich{샌드위치} pizza{피자} hamburger{햄버거} drumstick{치킨} beef{고기} fish{생선} egg_fried{달걀} croissant{빵} cake_slice{케이크} ice_cream_cone{아이스크림} cookie{과자} candy{사탕} apple{과일} carrot{채소} popcorn{팝콘} milk{우유} wheat{쌀 · 곡물} shopping_basket{장보기} coffee{커피} cup_soda{음료} glass_water{물} beer{맥주} wine{와인} martini{칵테일} bean{원두} bus{버스} train_front{지하철} tram_front{트램} car{자동차} car_taxi_front{택시} fuel{주유} circle_parking{주차} plane{비행기} ship{배} bike{자전거} ticket{승차권} route{길 · 이동} house{집} building{아파트} key_round{열쇠} zap{전기} droplet{수도} flame{가스} wifi{인터넷} smartphone{휴대폰} tv{TV} sofa{가구} bed{침대} lamp{조명} wrench{수리} paint_roller{인테리어} shopping_cart{생활용품} spray_can{세제} washing_machine{세탁} scissors{미용} sparkles{청소} trash_2{쓰레기} package{택배} mail{우편} umbrella{우산} baby{육아} dog{강아지} cat{고양이} paw_print{반려동물} flower{꽃} sprout{식물} shopping_bag{쇼핑} shirt{옷} glasses{안경} watch{시계} gem{보석} gift{선물} store{가게} laptop{전자기기} headphones{이어폰} camera{카메라} book{책} backpack{가방} heart_pulse{병원} hospital{종합병원} pill{약} stethoscope{진료} syringe{주사} dumbbell{운동} activity{활동} heart{건강} smile{치과} eye{안과} wallet{지갑} banknote{현금} coins{동전} piggy_bank{저금} credit_card{카드} landmark{은행} receipt{영수증} percent{이자} trending_up{투자} chart_line{주식} hand_coins{대출} shield_check{보험} calculator{세금} briefcase{회사} arrow_left_right{이체} repeat{구독} film{영화} clapperboard{영상} music{음악} gamepad_2{게임} drama{공연} palette{미술} book_open{독서} tent{캠핑} mountain{등산} waves_horizontal{수영} trophy{스포츠} guitar{악기} party_popper{파티} dice_5{보드게임} puzzle{취미} luggage{여행} hotel{숙소} map{관광} map_pin{장소} globe{해외} tree_palm{휴양} graduation_cap{교육} school{학교} pencil{문구} notebook_pen{공부} library{도서관} languages{어학} cake{생일} heart_handshake{경조사} hand_heart{기부} users{모임} church{종교} mail_open{청첩장} tag{태그} star{별} bookmark{책갈피} box{상자} folder{폴더} ellipsis{그 밖} other{}}'**
   String dsCategoryIconName(String id);
 
   /// Icon Picker 찾는 말(쉼표로 나눔) — category-icons.yaml aliases. 지금 언어의 말로만 찾는다
@@ -13360,7 +13360,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsLoadFailedHeatmap.
   ///
   /// In ko, this message translates to:
-  /// **'요일 · 시간대 지출을 불러오지 못했어요'**
+  /// **'요일 · 시간대 지출을 불러오지 못했어요'**
   String get statsLoadFailedHeatmap;
 
   /// No description provided for @statsLoadFailedTrend.
@@ -13384,7 +13384,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsLoadFailedFixed.
   ///
   /// In ko, this message translates to:
-  /// **'고정 · 변동 내용을 불러오지 못했어요'**
+  /// **'고정 · 변동 내용을 불러오지 못했어요'**
   String get statsLoadFailedFixed;
 
   /// No description provided for @statsFixedBulkLoadFailed.
@@ -13408,7 +13408,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsChartHeatName.
   ///
   /// In ko, this message translates to:
-  /// **'{period} 요일 · 시간대별 지출, 합계 {total}'**
+  /// **'{period} 요일 · 시간대별 지출, 합계 {total}'**
   String statsChartHeatName(String period, String total);
 
   /// No description provided for @statsChartHeatValue.
@@ -13420,7 +13420,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsChartTrendName.
   ///
   /// In ko, this message translates to:
-  /// **'{period} 수입 · 지출 추이, 수입 {income} · 지출 {expense}'**
+  /// **'{period} 수입 · 지출 추이, 수입 {income} · 지출 {expense}'**
   String statsChartTrendName(String period, String income, String expense);
 
   /// No description provided for @statsChartSavingsName.
@@ -13444,7 +13444,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsChartFixedName.
   ///
   /// In ko, this message translates to:
-  /// **'{kind} 월별 고정 · 변동 추이'**
+  /// **'{kind} 월별 고정 · 변동 추이'**
   String statsChartFixedName(String kind);
 
   /// No description provided for @statsTableDate.
@@ -13708,7 +13708,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetCashBalanceSeparateHelp.
   ///
   /// In ko, this message translates to:
-  /// **'보유 종목 평가금액과 따로 세요. 매수 · 매도하면 바뀌어요.'**
+  /// **'보유 종목 평가금액과 따로 세요. 매수 · 매도하면 바뀌어요.'**
   String get assetCashBalanceSeparateHelp;
 
   /// No description provided for @assetHoldingQuantity.
@@ -13804,7 +13804,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksOrderbookTrades.
   ///
   /// In ko, this message translates to:
-  /// **'호가 · 체결'**
+  /// **'호가 · 체결'**
   String get stocksOrderbookTrades;
 
   /// No description provided for @stocksVsPurchase.
@@ -13822,7 +13822,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksWatchGroupTitle.
   ///
   /// In ko, this message translates to:
-  /// **'{name} · {count}'**
+  /// **'{name} · {count}'**
   String stocksWatchGroupTitle(String name, int count);
 
   /// No description provided for @stocksWatchGroupRenameItem.
@@ -13876,7 +13876,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksPortfolioSub.
   ///
   /// In ko, this message translates to:
-  /// **'종목별 비중 · 통화별 합계'**
+  /// **'종목별 비중 · 통화별 합계'**
   String get stocksPortfolioSub;
 
   /// No description provided for @stocksPortfolioCount.
@@ -13948,13 +13948,13 @@ abstract class AppLocalizations {
   /// No description provided for @stocksSourceNotice.
   ///
   /// In ko, this message translates to:
-  /// **'토스증권 Open API · 시세 지연 표시'**
+  /// **'토스증권 Open API · 시세 지연 표시'**
   String get stocksSourceNotice;
 
   /// No description provided for @stocksDisclaimerLine1.
   ///
   /// In ko, this message translates to:
-  /// **'토스증권 Open API 연동 시 실시간 호가 · 체결가가 반영돼요.'**
+  /// **'토스증권 Open API 연동 시 실시간 호가 · 체결가가 반영돼요.'**
   String get stocksDisclaimerLine1;
 
   /// No description provided for @stocksDisclaimerLine2.
@@ -14044,7 +14044,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksConnectEmptyDesc.
   ///
   /// In ko, this message translates to:
-  /// **'토스증권 · 나무증권 키를 연결하면 시세와 보유 종목을 볼 수 있어요.'**
+  /// **'토스증권 · 나무증권 키를 연결하면 시세와 보유 종목을 볼 수 있어요.'**
   String get stocksConnectEmptyDesc;
 
   /// No description provided for @stocksConnectEmptyAction.
@@ -14098,7 +14098,7 @@ abstract class AppLocalizations {
   /// No description provided for @namuCountSplit.
   ///
   /// In ko, this message translates to:
-  /// **'국내 {kr} · 해외 {us}'**
+  /// **'국내 {kr} · 해외 {us}'**
   String namuCountSplit(int kr, int us);
 
   /// No description provided for @namuFilterAll.
@@ -14128,7 +14128,7 @@ abstract class AppLocalizations {
   /// No description provided for @namuDataNotice.
   ///
   /// In ko, this message translates to:
-  /// **'나무증권 Open API · 시세 지연 표시'**
+  /// **'나무증권 Open API · 시세 지연 표시'**
   String get namuDataNotice;
 
   /// No description provided for @namuDonutNeedsFx.
@@ -14140,19 +14140,19 @@ abstract class AppLocalizations {
   /// No description provided for @stocksBuyingPowerKrw.
   ///
   /// In ko, this message translates to:
-  /// **'주문 가능 · 원화'**
+  /// **'주문 가능 · 원화'**
   String get stocksBuyingPowerKrw;
 
   /// No description provided for @stocksBuyingPowerUsd.
   ///
   /// In ko, this message translates to:
-  /// **'주문 가능 · 달러'**
+  /// **'주문 가능 · 달러'**
   String get stocksBuyingPowerUsd;
 
   /// No description provided for @namuDepositUsd.
   ///
   /// In ko, this message translates to:
-  /// **'예수금 · 달러'**
+  /// **'예수금 · 달러'**
   String get namuDepositUsd;
 
   /// No description provided for @stocksTodayQuote.
@@ -14188,7 +14188,7 @@ abstract class AppLocalizations {
   /// No description provided for @stocksInvestorUnit.
   ///
   /// In ko, this message translates to:
-  /// **'▲ 순매수 · ▼ 순매도 · 주'**
+  /// **'▲ 순매수 · ▼ 순매도 · 주'**
   String get stocksInvestorUnit;
 
   /// No description provided for @stocksInvestorIndividual.
@@ -14524,7 +14524,7 @@ abstract class AppLocalizations {
   /// No description provided for @recOnWithCount.
   ///
   /// In ko, this message translates to:
-  /// **'켬 · {count}번 기록'**
+  /// **'켬 · {count}번 기록'**
   String recOnWithCount(int count);
 
   /// No description provided for @recAutoLog.
@@ -14644,7 +14644,7 @@ abstract class AppLocalizations {
   /// No description provided for @recEmptyDesc.
   ///
   /// In ko, this message translates to:
-  /// **'구독 · 월세처럼 정해진 날 오가는 돈을 등록해 두면 그날 저절로 기록해요.'**
+  /// **'구독 · 월세처럼 정해진 날 오가는 돈을 등록해 두면 그날 저절로 기록해요.'**
   String get recEmptyDesc;
 
   /// No description provided for @recAddButton.
@@ -14974,7 +14974,7 @@ abstract class AppLocalizations {
   /// No description provided for @expRefundDateToday.
   ///
   /// In ko, this message translates to:
-  /// **'{date} · 오늘'**
+  /// **'{date} · 오늘'**
   String expRefundDateToday(String date);
 
   /// No description provided for @expRefundDateHint.
@@ -15100,7 +15100,7 @@ abstract class AppLocalizations {
   /// No description provided for @txfNoAccountOption.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드 없음'**
+  /// **'계좌 · 카드 없음'**
   String get txfNoAccountOption;
 
   /// No description provided for @txfNoMethodOption.
@@ -15154,13 +15154,13 @@ abstract class AppLocalizations {
   /// No description provided for @txfAssetLoadFailed.
   ///
   /// In ko, this message translates to:
-  /// **'계좌 · 카드를 불러오지 못했어요'**
+  /// **'계좌 · 카드를 불러오지 못했어요'**
   String get txfAssetLoadFailed;
 
   /// No description provided for @txfNoPickableAsset.
   ///
   /// In ko, this message translates to:
-  /// **'이 결제 수단에 맞는 계좌 · 카드가 없어요.'**
+  /// **'이 결제 수단에 맞는 계좌 · 카드가 없어요.'**
   String get txfNoPickableAsset;
 
   /// No description provided for @txfFxHint.
@@ -15178,7 +15178,7 @@ abstract class AppLocalizations {
   /// No description provided for @txfInstallmentValue.
   ///
   /// In ko, this message translates to:
-  /// **'{months}개월 · 매달 약 {amount}'**
+  /// **'{months}개월 · 매달 약 {amount}'**
   String txfInstallmentValue(String months, String amount);
 
   /// No description provided for @txfSplitMismatchTitle.
@@ -15190,7 +15190,7 @@ abstract class AppLocalizations {
   /// No description provided for @txfSplitMismatchBody.
   ///
   /// In ko, this message translates to:
-  /// **'새 총액 {total} · 나눈 합계 {sum} — {diffText}'**
+  /// **'새 총액 {total} · 나눈 합계 {sum} — {diffText}'**
   String txfSplitMismatchBody(String total, String sum, String diffText);
 
   /// No description provided for @txfSplitOver.
@@ -15226,7 +15226,7 @@ abstract class AppLocalizations {
   /// No description provided for @txfSmsHelp.
   ///
   /// In ko, this message translates to:
-  /// **'카드사에서 온 결제 문자를 그대로 붙여넣어주세요. 읽은 금액 · 가맹점 · 시각이 칸에 채워져요.'**
+  /// **'카드사에서 온 결제 문자를 그대로 붙여넣어주세요. 읽은 금액 · 가맹점 · 시각이 칸에 채워져요.'**
   String get txfSmsHelp;
 
   /// No description provided for @txfPresetAmountEmpty.
@@ -15388,7 +15388,7 @@ abstract class AppLocalizations {
   /// No description provided for @expSplitItemHelp.
   ///
   /// In ko, this message translates to:
-  /// **'나머지 항목 합 {rest} · 총액 {total}'**
+  /// **'나머지 항목 합 {rest} · 총액 {total}'**
   String expSplitItemHelp(String rest, String total);
 
   /// No description provided for @expSplitRemaining.
@@ -15418,13 +15418,13 @@ abstract class AppLocalizations {
   /// No description provided for @expSplitReconcileShort.
   ///
   /// In ko, this message translates to:
-  /// **'나눈 합계 {sum} · 새 총액 {total} — {diff} 모자라요.'**
+  /// **'나눈 합계 {sum} · 새 총액 {total} — {diff} 모자라요.'**
   String expSplitReconcileShort(String sum, String total, String diff);
 
   /// No description provided for @expSplitReconcileOver.
   ///
   /// In ko, this message translates to:
-  /// **'나눈 합계 {sum} · 새 총액 {total} — {diff} 넘쳐요.'**
+  /// **'나눈 합계 {sum} · 새 총액 {total} — {diff} 넘쳐요.'**
   String expSplitReconcileOver(String sum, String total, String diff);
 
   /// No description provided for @expSplitActProportional.
@@ -15592,7 +15592,7 @@ abstract class AppLocalizations {
   /// No description provided for @dutchPerPersonMe.
   ///
   /// In ko, this message translates to:
-  /// **'{amount} · {rest}은 나'**
+  /// **'{amount} · {rest}은 나'**
   String dutchPerPersonMe(String amount, String rest);
 
   /// No description provided for @dutchErrNoOthers.
@@ -15748,7 +15748,7 @@ abstract class AppLocalizations {
   /// 웹 assistant.key.registered 와 같은 글
   ///
   /// In ko, this message translates to:
-  /// **'등록됨 · {time}'**
+  /// **'등록됨 · {time}'**
   String assistantKeyRegistered(String time);
 
   /// No description provided for @assistantKeyRegisteredNoTime.
@@ -15904,7 +15904,7 @@ abstract class AppLocalizations {
   /// 웹 assistant.limit.help 와 같은 글
   ///
   /// In ko, this message translates to:
-  /// **'{min}~{max} · 기본 {defaultLimit}'**
+  /// **'{min}~{max} · 기본 {defaultLimit}'**
   String assistantLimitHelp(String min, String max, String defaultLimit);
 
   /// 웹 assistant.limit.outOfRange 와 같은 글
@@ -15946,7 +15946,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantConsentB1.
   ///
   /// In ko, this message translates to:
-  /// **'질문과, 답에 필요한 내 가계부 · 일정 기록이 Anthropic 으로 보내져요.'**
+  /// **'질문과, 답에 필요한 내 가계부 · 일정 기록이 Anthropic 으로 보내져요.'**
   String get assistantConsentB1;
 
   /// 웹 assistant.consent.b2 와 같은 글
@@ -16108,7 +16108,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantChatEmptyDesc.
   ///
   /// In ko, this message translates to:
-  /// **'지출 · 예산 · 일정을 읽고 답해요. 답은 내 Anthropic 키로 만들어요.'**
+  /// **'지출 · 예산 · 일정을 읽고 답해요. 답은 내 Anthropic 키로 만들어요.'**
   String get assistantChatEmptyDesc;
 
   /// No description provided for @assistantChatExample1.

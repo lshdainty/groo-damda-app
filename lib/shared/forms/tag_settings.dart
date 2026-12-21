@@ -27,6 +27,7 @@ import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
 import 'package:groo_damda_app/shared/forms/name_policy.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 태그 설정 본문 — 메모 태그 · 할 일 태그가 한 부품을 쓴다(I-15 20 ~ 24 · I-10 33 ~ 37 · Q4 B). 웹 `TagSettings` 와 같은 짜임이다.
 /// 글은 [TagSettingsCopy] 로 받는다 — 키만 다르고 구조는 같다.
@@ -221,8 +222,8 @@ class _TagSettingsState extends State<TagSettings> {
     final header = PListHeader(
       // 불러오는 동안에도 버튼은 진짜, 수 자리만 Skeleton(웹 TagSettings 와 같다 — 실패에서는 수를 비운다)
       title: tags == null
-          ? (widget.failed ? copy.title : '${copy.title} · ')
-          : '${copy.title} · ${tags.length}',
+          ? (widget.failed ? copy.title : '${copy.title}$metaSeparator')
+          : '${copy.title}$metaSeparator${tags.length}',
       titleSuffix: tags == null && !widget.failed
           ? loadingInline(PSkeleton.text(PTypography.t4, width: PSpacing.x4))
           : null,

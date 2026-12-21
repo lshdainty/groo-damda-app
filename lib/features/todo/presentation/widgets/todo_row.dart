@@ -20,6 +20,7 @@ import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/widgets/p_day_group.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 할 일 줄(I-10 12 · 13) — ds List 누르는 줄 + 앞 Checkbox(24 · square · neutral). 줄을 누르면 상세, 체크는 따로 누르는 자리다.
 ///
@@ -219,7 +220,7 @@ class TodoDayGroup extends ConsumerWidget {
       TodoRelDay.yesterday => l.dateYesterday,
       null => null,
     };
-    return '${monthDayDow(d)}${rel == null ? '' : ' · $rel'}';
+    return '${monthDayDow(d)}${rel == null ? '' : '$metaSeparator$rel'}';
   }
 
   @override

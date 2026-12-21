@@ -25,6 +25,7 @@ import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_range.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 거래를 고정으로 정리하는 페이지(I-08 Q5-A) — 기간 안 거래 묶음이 처음부터 길어 시트가 아니라 페이지다.
 /// 위 상단 바(← + 제목), 가운데 스크롤(설명 · 종류 · 방향 · 묶음 줄), 아래 바닥 [N건 적용] 하나. 앞 화면은 그대로 아래에 남는다.
@@ -165,11 +166,11 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
                     children: [
                       TextSpan(
                         text:
-                            '${l.statsFixedBulkGroupSub(g.count)} · ${budgetWon(g.total, masked)}',
+                            '${l.statsFixedBulkGroupSub(g.count)}$metaSeparator${budgetWon(g.total, masked)}',
                       ),
                       if (badge != null)
                         TextSpan(
-                          text: ' · $badge',
+                          text: '$metaSeparator$badge',
                           style: TextStyle(
                             color: c.fgBrand,
                             fontWeight: FontWeight.w700,

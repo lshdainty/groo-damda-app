@@ -29,6 +29,7 @@ import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
 import 'package:groo_damda_app/shared/forms/pick_list.dart';
 import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 참여자 이름 길이 상한 — 웹 `PARTICIPANT_NAME_MAX` 와 같은 값.
 const int kDutchPersonNameMax = 20;
@@ -503,7 +504,7 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
               children: [
                 TextSpan(text: l.dutchNPeople(people.length)),
                 if (perText != null) ...[
-                  const TextSpan(text: ' · '),
+                  const TextSpan(text: metaSeparator),
                   ..._boldAmount(perText, perAmount),
                 ],
               ],

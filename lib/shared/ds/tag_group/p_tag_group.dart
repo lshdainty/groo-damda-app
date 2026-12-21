@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 크기 — t2 12/16(기본) · t3 13/18 · t4 14/19.
 enum PTagGroupSize { t2, t3, t4 }
@@ -57,7 +58,7 @@ class PTag {
     };
 
 /// 구분 — 줄이 안 바뀌는 공백(U+00A0) · 가운뎃점(U+00B7) · 공백. 앞 항목에 붙어 줄 끝에 남는다.
-const String tagGroupSeparator = ' · ';
+const String tagGroupSeparator = metaSeparator;
 
 /// Tag Group — 시간 · 개수 · 길이 같은 메타 정보를 " · " 로 잇는 묶음. 구조는 SEED Tag Group(2026-10-03), 수치 원본은
 /// groo-design `specs/components/tag-group.yaml`(값은 `test/fixtures/design_spec/tag-group.json`). 웹(desk-front

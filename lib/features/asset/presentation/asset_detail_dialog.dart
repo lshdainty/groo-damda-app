@@ -87,6 +87,7 @@ import 'package:groo_damda_app/features/stocks/application/live_prices.dart';
 import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_range.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 자산 상세 페이지로 간다(I-17 36) — 주소 `/asset/:id`. 라우터 밖(테스트 등)이면 같은 화면을 Navigator 로 연다.
 ///
@@ -659,7 +660,7 @@ class _InvChangeLine extends ConsumerWidget {
           direction: deltaDirection(chg),
           value: masked
               ? kHideMask
-              : '${formatChangeRateAbs(pct)} · ${l.assetTodayChange(krwSigned(chg.abs(), false, sign: chg > 0 ? '+' : kMinus, unit: true))}',
+              : '${formatChangeRateAbs(pct)}$metaSeparator${l.assetTodayChange(krwSigned(chg.abs(), false, sign: chg > 0 ? '+' : kMinus, unit: true))}',
         ),
       ),
     );
@@ -716,7 +717,7 @@ class _HoldingsSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PListHeader(
-          title: '${l.assetHoldings} · ${holdings.length}',
+          title: '${l.assetHoldings}$metaSeparator${holdings.length}',
           variant: PListHeaderVariant.boldSolid,
           topInset: PSpacing.x4,
         ),
@@ -805,7 +806,7 @@ class _TradeHistory extends ConsumerWidget {
             .firstOrNull
             ?.holdings ??
         const <AssetHolding>[];
-    final title = '${l.tradeHistory} · ${trades.length}';
+    final title = '${l.tradeHistory}$metaSeparator${trades.length}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -859,9 +860,10 @@ Widget _tradeRow(
       masked ? kHideMask : formatFxAmount(tr.fxAmount, tr.settlementCurrency!),
     if (tr.tradeType == 'SELL' && pl != null && pl != 0)
       '${l.tradeRealizedPreview} ${masked ? kHideMask : tradeSignedKrw(pl)}',
-  ].join(' · ');
+  ].join(metaSeparator);
   return PListButtonItem(
-    title: '${tradeKindLabel(l, tr)} · $holdingName ${tradeQtyText(l, tr)}',
+    title:
+        '${tradeKindLabel(l, tr)}$metaSeparator$holdingName ${tradeQtyText(l, tr)}',
     detail: desc,
     onTap: onTap,
     suffix: Text(
@@ -1245,7 +1247,7 @@ class _HoldingRow extends ConsumerWidget {
     final String sub;
     if (h.linked) {
       sub = rawPrice == null
-          ? '$qtyWithUnit · ${l.assetHoldingLinkedPending}'
+          ? '$qtyWithUnit$metaSeparator${l.assetHoldingLinkedPending}'
           : isStock
           ? l.assetHoldingLinkedDetail(
               qty,
@@ -1257,7 +1259,7 @@ class _HoldingRow extends ConsumerWidget {
           : l.assetHoldingLinkedDetailQty(qtyWithUnit, _fmtRawPrice(rawPrice!));
     } else {
       sub = h.quantityValue > 0
-          ? '$qtyWithUnit · ${l.assetHoldingManualDetail}'
+          ? '$qtyWithUnit$metaSeparator${l.assetHoldingManualDetail}'
           : l.assetHoldingManualDetail;
     }
 
@@ -1388,7 +1390,7 @@ class _HeroCard extends StatelessWidget {
       assetTypeLabelOf(l, asset),
       if (isInv) l.assetHoldingsCount(heldCount),
       asset.memo,
-    ].where((s) => s != null && s.isNotEmpty).join(' · ');
+    ].where((s) => s != null && s.isNotEmpty).join(metaSeparator);
     // 카드만 절대값이다. 카드 잔액은 "미결제 사용액이 음수" 라는 규약이라 화면에는
     // 얼마 썼나로 뒤집어 보여 준다. 그 밖의 자산은 음수가 정상 상태다 — 마이너스 통장,
     // 잔액을 실제와 맞추지 않은 계좌. abs() 를 씌우면 −5,000 이 "5,000원" 으로 보여
@@ -1525,7 +1527,7 @@ class _HeroCard extends StatelessWidget {
                             krwSigned(f.krwValue!, false, unit: true),
                           ),
                         l.assetFxCashRateInline(formatFxRate(f.exchangeRate)),
-                      ].join(' · '),
+                      ].join(metaSeparator),
               ),
             // 평가금액은 주식 · 금 · 코인 몫만 — 서버 보유 평가에 든 달러 예수금 몫을 뺀다(위 줄과 두 번 세지 않게)
             KvRow(
@@ -2013,7 +2015,7 @@ class _CardPerfBadge extends ConsumerWidget {
           title: l.assetPerfTitle('$month', monthNameOf(month)),
           detail: masked
               ? kHideMask
-              : '${money(p.currentAmount)} / ${money(p.requiredAmount!)} · $pct%',
+              : '${money(p.currentAmount)} / ${money(p.requiredAmount!)}$metaSeparator$pct%',
           suffix: PBadge(
             size: PBadgeSize.large,
             tone: done ? PBadgeTone.positive : PBadgeTone.neutral,
@@ -2601,7 +2603,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
             children: [
               // 앞 말 + 금액 — 띄어쓰기에서 먼저 넘기고 쉼표 뒤는 금액이 칸보다 길 때만(keepAllFit, Typography v114)
               KeepAllFitText(
-                '${masked ? kHideMask : l.assetInstallmentPrincipal(won(due.principalAmount))}${due.recordOnly ? ' · ${l.expRecordOnlyBadge}' : ''}',
+                '${masked ? kHideMask : l.assetInstallmentPrincipal(won(due.principalAmount))}${due.recordOnly ? '$metaSeparator${l.expRecordOnlyBadge}' : ''}',
                 style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
               ),
               // 정리/되돌리기 — 상환하면 남은 원금이 이 회차에 몰리므로 두 상태가 같은 자리를 쓴다.
@@ -2961,7 +2963,9 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
       children: [
         // 목록 제목 "이용 내역 · {n}" + 오른쪽 글 버튼 "전체 보기"(49) — 옛 구분선 · 꺾쇠 단추를 걷었다.
         PListHeader(
-          title: n > 0 ? '${l.assetUsageHistory} · $n' : l.assetUsageHistory,
+          title: n > 0
+              ? '${l.assetUsageHistory}$metaSeparator$n'
+              : l.assetUsageHistory,
           variant: PListHeaderVariant.boldSolid,
           topInset: PSpacing.x4,
           action: PTextButton(

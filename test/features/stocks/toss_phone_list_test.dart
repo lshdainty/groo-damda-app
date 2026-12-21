@@ -179,13 +179,13 @@ void main() {
 
   testWidgets('주문 가능 — 원화 · 달러 두 줄이 일간 손익 다음에, 가리면 점', (tester) async {
     await _pump(tester);
-    expect(_t('주문 가능 · 원화'), findsOneWidget);
-    expect(_t('주문 가능 · 달러'), findsOneWidget);
+    expect(_t('주문 가능 · 원화'), findsOneWidget);
+    expect(_t('주문 가능 · 달러'), findsOneWidget);
     expect(_t('200,000,000원'), findsOneWidget);
     expect(_t('\$1,234.56'), findsOneWidget);
     expect(
       tester.getTopLeft(_t('일간 손익')).dy <
-          tester.getTopLeft(_t('주문 가능 · 원화')).dy,
+          tester.getTopLeft(_t('주문 가능 · 원화')).dy,
       isTrue,
     );
   });
@@ -227,14 +227,14 @@ void main() {
       tester,
       groups: [
         _group(1, '반도체', ['A1', 'A2']),
-        _group(2, '배당 · 장기 보유 후보 종목 모음 아주 긴 그룹 이름 예시', []),
+        _group(2, '배당 · 장기 보유 후보 종목 모음 아주 긴 그룹 이름 예시', []),
       ],
     );
     await tester.tap(_chip('관심'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(_t('반도체 · 2'), findsOneWidget);
-    expect(_t('배당 · 장기 보유 후보 종목 모음 아주 긴 그룹 이름 예시 · 0'), findsOneWidget);
+    expect(_t('반도체 · 2'), findsOneWidget);
+    expect(_t('배당 · 장기 보유 후보 종목 모음 아주 긴 그룹 이름 예시 · 0'), findsOneWidget);
     expect(_t('반도체 더보기'), findsNothing); // 의미 이름은 Semantics
     expect(find.bySemanticsLabel('반도체 더보기'), findsOneWidget);
     expect(_t('아직 담은 종목이 없어요'), findsOneWidget);

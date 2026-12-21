@@ -139,7 +139,7 @@ void main() {
   setUpAll(loadOfflineShotFonts);
 
   testWidgets(
-    '흰 면 하나 — bg-layer-default · 상단 바 56 · AppBar 0 · 띠 0 · 흰 면이 화면 끝까지',
+    '흰 면 하나 — bg-layer-default · 상단 바 56 · AppBar 0 · 띠 0 · 흰 면이 화면 끝까지',
     (tester) async {
       await _pump(tester, memos: [_six[2]]);
       final c = tester.element(find.byType(MemoScreen)).colors;
@@ -272,7 +272,7 @@ void main() {
         .widgetList<PListHeader>(find.byType(PListHeader))
         .map((h) => h.title)
         .toList();
-    expect(titles, ['고정 · 2', '모든 메모 · 4']);
+    expect(titles, ['고정 · 2', '모든 메모 · 4']);
     expect(find.byType(MemoRow), findsNWidgets(6));
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, memos: [_six[2], _six[3]]);
@@ -280,7 +280,7 @@ void main() {
   });
 
   testWidgets(
-    '줄 — 점 8 · 제목 줄바꿈(말줄임 0) · 본문 한 줄 · 메타 "태그 · 시각" · 줄 끝 ⋮ 0 · 핀 0 · 줄 사이 선 0',
+    '줄 — 점 8 · 제목 줄바꿈(말줄임 0) · 본문 한 줄 · 메타 "태그 · 시각" · 줄 끝 ⋮ 0 · 핀 0 · 줄 사이 선 0',
     (tester) async {
       await _pump(tester);
       expect(find.byKey(const ValueKey('memo-dot')), findsNWidgets(6));
@@ -344,7 +344,7 @@ void main() {
   });
 
   testWidgets(
-    '메모 0개 — Result Section · 버튼 0 · 안내 "오른쪽 아래 + 버튼으로 첫 메모를 써보세요."',
+    '메모 0개 — Result Section · 버튼 0 · 안내 "오른쪽 아래 + 버튼으로 첫 메모를 써보세요."',
     (tester) async {
       await _pump(tester, memos: const []);
       final r = tester.widget<PResultSection>(find.byType(PResultSection));
@@ -449,7 +449,7 @@ void main() {
   }
 
   testWidgets(
-    'L5 — 목록 실패에서 [다시 시도] 를 누르면 실패 상자는 그대로 두고 단추가 진행 원이 된다(눌렀는데 그대로가 아니다 · skeleton.md:139)',
+    'L5 — 목록 실패에서 [다시 시도] 를 누르면 실패 상자는 그대로 두고 단추가 진행 원이 된다(눌렀는데 그대로가 아니다 · skeleton.md:139)',
     (tester) async {
       var calls = 0;
       await pumpApp(

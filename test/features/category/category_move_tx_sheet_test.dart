@@ -136,7 +136,7 @@ void main() {
   ) async {
     final repo = await _open(tester, source: _b);
     expect(_t('거래 옮기기'), findsOneWidget);
-    expect(_t('교통에 달린 거래 · 반복 거래 · 나눈 거래를 모두 옮겨요.'), findsOneWidget);
+    expect(_t('교통에 달린 거래 · 반복 거래 · 나눈 거래를 모두 옮겨요.'), findsOneWidget);
     expect(find.byType(PSegmentedControl<Object?>), findsNothing);
     expect(_t('새 하위 만들기'), findsOneWidget);
     expect(_t('기존 카테고리로'), findsOneWidget);

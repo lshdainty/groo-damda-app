@@ -8,6 +8,7 @@ import 'package:groo_damda_app/features/constellation/domain/constellation.dart'
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 밤하늘 히어로 — 오늘의 목표 별자리가 별빛만큼 점등.
 /// 하늘은 역할 색 그라디언트(01-033 C — 라이트는 짙은 하늘, 다크는 밝은 하늘), 글 · 아이콘은 `fg-neutral-inverted` 하나(웹 NightSkyHero 와 같다).
@@ -75,7 +76,7 @@ class NightSkyHero extends StatelessWidget {
             if (doneN != null) l.constHeroCaptionProgress(doneN),
             if (today.memoPoints > 0) l.constHeroCaptionMemo(today.memoPoints),
             l.constHeroCaptionRemain(today.goal - lit),
-          ].join(' · ')
+          ].join(metaSeparator)
         : l.constHeroCaptionEmpty;
 
     // 글 · 아이콘 색은 하나다 — 불투명도로 흐리지 않는다(I-11 8). 장식(달빛 · 잔별 · 별자리 그림)만 투명도를 남긴다.

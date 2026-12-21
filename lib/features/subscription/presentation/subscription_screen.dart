@@ -22,6 +22,7 @@ import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 구독 관리 화면 — 흰 화면 하나(I-14 3-2A · 14-2). 옛 바텀시트(0.92 고정)를 대신한다.
 ///
@@ -214,7 +215,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         ? l.subFreeLockedDesc
         : !renews
         ? (subAmount != null
-              ? '${l.subProUntil(nextBill)} · $subAmount'
+              ? '${l.subProUntil(nextBill)}$metaSeparator$subAmount'
               : l.subProUntil(nextBill))
         : subAmount != null
         ? l.subNextBilling(nextBill, subAmount)

@@ -239,7 +239,7 @@ void main() {
     expect(tester.takeException(), isNull);
     final hero = tester.getRect(find.byKey(const ValueKey('night-sky-hero')));
     expect(hero.height, greaterThan(168));
-    final texts = ['오늘의 목표 별자리', '오늘 5건 완료 · 메모 별빛 +2 · 4별 남음', '연속 관측 128일'];
+    final texts = ['오늘의 목표 별자리', '오늘 5건 완료 · 메모 별빛 +2 · 4별 남음', '연속 관측 128일'];
     final rects = <Rect>[];
     for (final t in texts) {
       final f = find.byWidgetPredicate(
@@ -600,7 +600,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         expect(_t('흐린 밤'), guard ? findsNothing : findsOneWidget);
         expect(
-          _t('흐린 밤 · 구름 보호로 스트릭 유지'),
+          _t('흐린 밤 · 구름 보호로 스트릭 유지'),
           guard ? findsOneWidget : findsNothing,
         );
       });
@@ -646,7 +646,7 @@ void main() {
     // 해를 넘는 주의 기간 줄은 "2025년 12월 22일~2026년 1월 4일" 로 길다 — 낱말 중간에서 끊기지 않는다(검수 M5)
     for (final scale in [1.0, 2.0]) {
       testWidgets(
-        '주 고르기 — 해를 넘는 기간 줄 · 폭 360 · 글자 ${scale * 100}% 낱말 중간 끊김 0',
+        '주 고르기 — 해를 넘는 기간 줄 · 폭 360 · 글자 ${scale * 100}% 낱말 중간 끊김 0',
         (tester) async {
           final label = dateRange(DateTime(2025, 12, 22), DateTime(2026, 1, 4));
           expect(label, '2025년 12월 22일~2026년 1월 4일');
@@ -710,7 +710,7 @@ void main() {
       expect(_t('오늘의 목표 별자리'), findsWidgets);
       expect(_t('오늘 모은 별빛'), findsOneWidget);
       expect(_t('75%'), findsOneWidget);
-      expect(_t('12/16 별빛 · 4별 남음'), findsOneWidget);
+      expect(_t('12/16 별빛 · 4별 남음'), findsOneWidget);
       expect(_t('아직 만나지 못한 별자리예요'), findsNothing);
       handle.dispose();
     });
@@ -729,7 +729,7 @@ void main() {
         find.byKey(const ValueKey('constellation-detail-progress')),
         findsOneWidget,
       );
-      expect(_t('12/16 별빛 · 4별 남음'), findsOneWidget);
+      expect(_t('12/16 별빛 · 4별 남음'), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
@@ -860,7 +860,7 @@ void main() {
     });
 
     testWidgets(
-      '상세 키-값 줄 — 제목 fg-neutral · 값 t5 fg-neutral-subtle 400(list.yaml)',
+      '상세 키-값 줄 — 제목 fg-neutral · 값 t5 fg-neutral-subtle 400(list.yaml)',
       (tester) async {
         await pumpApp(tester, const NightSkyScreen(), overrides: _ov().cast());
         await tester.tap(find.byKey(const ValueKey('night-sky-hero')));

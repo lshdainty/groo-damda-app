@@ -341,14 +341,14 @@ void main() {
     expect(_t('1,385.20원'), findsOneWidget);
     // 장 상태는 대표 종목의 시세에 딸려 온다(13b-1 17) — 나무에 없는 지수 · 발견은 그리지 않는다
     // 기본 데이터에는 국내 · 미국 보유가 다 있어 시장마다 한 줄씩 둘이다
-    expect(_tc('장중 · '), findsNWidgets(2));
+    expect(_tc('장중 · '), findsNWidgets(2));
     expect(_t('코스피'), findsNothing);
     expect(_tc('장마감'), findsNothing);
     expect(_chip('발견'), findsNothing);
     expect(_chip('보유'), findsOneWidget);
     expect(_chip('관심'), findsOneWidget);
     expect(_tc('토스'), findsNothing);
-    expect(_t('나무증권 Open API · 시세 지연 표시'), findsOneWidget);
+    expect(_t('나무증권 Open API · 시세 지연 표시'), findsOneWidget);
   });
 
   testWidgets('틈 — 내 투자 ↔ 시장 8, 시장 ↔ 종목 띠 8 (T3 · T4, 나무도 같다 T8)', (
@@ -384,7 +384,7 @@ void main() {
     expect(_tc('+'), findsNothing, reason: 'Delta 에 + 부호 없음');
     expect(_t('국내 평가금액'), findsOneWidget);
     expect(_t('해외 평가금액'), findsOneWidget);
-    expect(_t('국내 2 · 해외 1'), findsOneWidget);
+    expect(_t('국내 2 · 해외 1'), findsOneWidget);
     expect(_t('포트폴리오 구성'), findsOneWidget);
     // 나무 잔고에는 일간 손익이 없다
     expect(_t('일간 손익'), findsNothing);
@@ -410,7 +410,7 @@ void main() {
       await _pump(tester, holdingsPending: true, groups: kGroups);
       expect(_t('시장'), findsOneWidget);
       expect(_t('시장 정보를 불러오지 못했어요'), findsNothing);
-      expect(_tc('장중 · '), findsNothing);
+      expect(_tc('장중 · '), findsNothing);
       expect(quotesAsked, isEmpty, reason: '대표를 정하기 전에는 장 상태 시세를 부르지 않는다');
       // 환율 줄은 기다리지 않는다 — 환율 질의는 보유와 따로다
       expect(_t('1,385.20원'), findsOneWidget);
@@ -420,7 +420,7 @@ void main() {
       await _pump(tester, holdingsFail: true, groups: kGroups);
       expect(_t('시장 정보를 불러오지 못했어요'), findsNothing);
       expect(quotesAsked, contains('K1'));
-      expect(_tc('장중 · '), findsOneWidget);
+      expect(_tc('장중 · '), findsOneWidget);
       expect(_tc('프리마켓'), findsNothing, reason: '미국 대표는 없다 — 그 시장은 그리지 않는다');
     });
 
@@ -429,12 +429,12 @@ void main() {
     ) async {
       await _pump(tester, krw: const [], usd: const [], groups: kGroups);
       expect(quotesAsked, contains('K1'));
-      expect(_tc('장중 · '), findsOneWidget);
+      expect(_tc('장중 · '), findsOneWidget);
       // 먼저 비운다 — 같은 모양이면 ProviderScope 가 재사용돼 받아 둔 대표 시세가 남는다
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, krw: const [], usd: const []);
       expect(quotesAsked, isEmpty);
-      expect(_tc('장중 · '), findsNothing);
+      expect(_tc('장중 · '), findsNothing);
       expect(_t('환율(USD)'), findsOneWidget);
       expect(_t('시장 정보를 불러오지 못했어요'), findsNothing);
     });
@@ -452,10 +452,10 @@ void main() {
     tester,
   ) async {
     await _pump(tester, krw: [_item('A1', '가', 100)]);
-    expect(_t('주문 가능 · 원화'), findsOneWidget);
+    expect(_t('주문 가능 · 원화'), findsOneWidget);
     expect(_t('200,000,000원'), findsOneWidget);
-    expect(_t('예수금 · 달러'), findsOneWidget);
-    expect(_t('주문 가능 · 달러'), findsNothing);
+    expect(_t('예수금 · 달러'), findsOneWidget);
+    expect(_t('주문 가능 · 달러'), findsNothing);
   });
 
   testWidgets('한 통화뿐이면 그 통화 지표 + Delta, 거르기 Segmented 없음', (tester) async {
@@ -521,7 +521,7 @@ void main() {
     await tester.tap(_chip('관심'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(_t('반도체 · 2'), findsOneWidget);
+    expect(_t('반도체 · 2'), findsOneWidget);
     expect(_t('아직 담은 종목이 없어요'), findsOneWidget);
     expect(find.bySemanticsLabel('반도체 더보기'), findsOneWidget);
     expect(quotesAsked, isNotEmpty);
@@ -551,12 +551,12 @@ void main() {
       await tester.tap(_chip('관심'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(_t('반도체 · 2'), findsOneWidget);
+      expect(_t('반도체 · 2'), findsOneWidget);
       await tester.tap(_chip('보유'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
-      expect(_t('반도체 · 2'), findsNothing);
+      expect(_t('반도체 · 2'), findsNothing);
     },
   );
 
@@ -587,10 +587,10 @@ void main() {
       for (final k in ['평가금액', '평가손익', '보유수량', '수익률', '평균단가', '매입금액']) {
         expect(_t(k), findsOneWidget, reason: k);
       }
-      expect(_t('수수료 · 세금'), findsNothing);
+      expect(_t('수수료 · 세금'), findsNothing);
       // 13b-1 — 오늘 시세 · 호가 · 체결 · 투자자별 · 업종 · 투자유의 배지가 더해졌다. 매매 단추는 없다.
       expect(_t('오늘 시세'), findsOneWidget);
-      expect(_t('호가 · 체결'), findsOneWidget);
+      expect(_t('호가 · 체결'), findsOneWidget);
       expect(_t('투자자별 매매동향'), findsOneWidget);
       expect(_t('업종'), findsOneWidget);
       expect(_t('투자유의'), findsOneWidget);
@@ -678,7 +678,7 @@ void main() {
     });
 
     testWidgets(
-      'H5 검색이 실패하면 시세 · 투자자별 · 기본 정보 · 일별 시세 스켈레톤을 걷는다 — 가격 자리도 "—" 없이 비운다',
+      'H5 검색이 실패하면 시세 · 투자자별 · 기본 정보 · 일별 시세 스켈레톤을 걷는다 — 가격 자리도 "—" 없이 비운다',
       (tester) async {
         await _pump(
           tester,
@@ -859,7 +859,7 @@ void main() {
     ) async {
       await _pump(tester, cashFail: {'KRW'});
       await offlineShot(tester, 'namu_buying_power_failed');
-      expect(_t('주문 가능 · 원화'), findsOneWidget);
+      expect(_t('주문 가능 · 원화'), findsOneWidget);
       // 실패면 라벨만 두고 값 자리를 비운다 — "—" · "0원" 을 두지 않는다(content-placeholder.md 113)
       expect(_t('—'), findsNothing);
       expect(_t('0원'), findsNothing, reason: '실패가 0 원처럼 읽히면 안 된다');
@@ -874,7 +874,7 @@ void main() {
       );
       expect(_t('5,000원'), findsOneWidget);
       expect(
-        _t('예수금 · 달러'),
+        _t('예수금 · 달러'),
         findsOneWidget,
         reason: '실패는 줄을 없애지 않는다(값 자리만 비운다)',
       );
@@ -897,8 +897,8 @@ void main() {
           ),
         ],
       );
-      expect(_t('주문 가능 · 원화'), findsOneWidget);
-      expect(_t('예수금 · 달러'), findsNothing);
+      expect(_t('주문 가능 · 원화'), findsOneWidget);
+      expect(_t('예수금 · 달러'), findsNothing);
     });
 
     testWidgets('M6 나무 상장일은 연도가 붙은 날짜로(원문 20040101 도 읽는다)', (tester) async {

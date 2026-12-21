@@ -23,14 +23,14 @@ const _removedRows = <String>[
   '월 거래 기록',
   '100건',
   '무제한',
-  'CSV · Excel 가져오기 / 내보내기',
+  'CSV · Excel 가져오기 / 내보내기',
   '다중 캘린더 공유',
   '카드 혜택 추천',
 ];
 
-/// 가운뎃점은 **U+00B7**, 양옆에 공백 하나씩. 이스케이프로 박아 둔다 —
+/// 가운뎃점은 **U+00B7**, 앞은 U+00A0(앞 낱말에 붙는다 — groo-design #326) · 뒤는 공백 하나. 이스케이프로 박아 둔다 —
 /// 눈으로는 같아 보이는 U+2022(•) · U+30FB(・) 를 붙여 넣어도 여기서 걸린다.
-const _sep = ' \u00B7 ';
+const _sep = '\u00A0\u00B7 ';
 
 /// 증권 줄은 **세 레포가 같은 문자열**을 쓴다. 웹이
 /// `tests/subscription-copy-matches-gates.test.ts` 에서 전문 `toBe` 로 잠갔고,
@@ -121,7 +121,7 @@ void main() {
 
     // 가계부 · 예산은 둘 다, 증권은 Pro 에만 — 폰은 표 대신 줄이고 값 글이 그 기능이 있는 플랜이다.
     expect(
-      find.descendant(of: table, matching: findPlain('Free · Pro')),
+      find.descendant(of: table, matching: findPlain('Free · Pro')),
       findsNWidgets(2),
     );
     expect(
@@ -178,6 +178,6 @@ void main() {
   // 잠긴 건 증권 줄뿐이다. Free 잠금 안내는 원래 '$_ambiguousWord' 를 쓰지 않으므로
   // 이번 교체 범위 밖이고, 그대로 둔다는 것을 여기서 못박는다.
   test('subFreeLockedDesc 는 건드리지 않았다', () {
-    expect(AppLocalizationsKo().subFreeLockedDesc, '증권 연동 · 실시간 시세가 잠겨 있어요');
+    expect(AppLocalizationsKo().subFreeLockedDesc, '증권 연동 · 실시간 시세가 잠겨 있어요');
   });
 }

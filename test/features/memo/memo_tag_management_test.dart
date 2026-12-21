@@ -129,7 +129,7 @@ void main() {
   ) async {
     await _open(tester, tags: [_tag(11, '회의록', usage: 3)]);
     final header = tester.widget<PListHeader>(find.byType(PListHeader));
-    expect(header.title, '메모 태그 · 1');
+    expect(header.title, '메모 태그 · 1');
     expect(header.variant, PListHeaderVariant.boldSolid);
     expect(tester.widget<PTextButton>(find.byType(PTextButton)).label, '태그 추가');
     expect(findPlain('3건에 사용 중'), findsOneWidget);

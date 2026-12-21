@@ -27,6 +27,7 @@ import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/forms/form_delete_footer.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 날을 누르면 뜨는 그날 시트(I-09 11) — ds Bottom Sheet. 제목 "10월 22일 (목)", 본문은 일정 줄 목록(공휴일 먼저, 그다음 시작 시각
 /// 차례), 바닥 "일정 추가" 폭 전체. 높이는 내용만큼 · 90% 상한.
@@ -491,7 +492,7 @@ class _EventRow extends StatelessWidget {
       ?calName,
       ?event.labelName,
       ?eventRepeatLabel(l, event.rrule),
-    ].where((s) => s.isNotEmpty).join(' · ');
+    ].where((s) => s.isNotEmpty).join(metaSeparator);
     return PListButtonItem(
       title: event.title,
       // 여러 날 구간은 묶은 글(기호 뒤에서 먼저 꺾는다) — 칸 폭에 맞춰(KeepAllFit) 칸보다 넓은 날짜만 안에서 꺾는다. 읽는 이름은 원래 글

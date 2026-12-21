@@ -280,7 +280,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(_tc('1,500원 · 2.04%'), findsOneWidget);
+      expect(_tc('1,500원 · 2.04%'), findsOneWidget);
     });
 
     testWidgets('M4 전일 종가가 없으면 등락 자리를 비운다 — 가짜 0.00% 없음', (tester) async {
@@ -441,7 +441,7 @@ void main() {
     );
     await _settle(tester, 1000);
     final first = calls['buyingPower'] ?? 0;
-    expect(first, 2, reason: '처음에 원화 · 달러 한 번씩');
+    expect(first, 2, reason: '처음에 원화 · 달러 한 번씩');
     await _settle(tester, 61000);
     expect(
       calls['buyingPower'],
@@ -734,8 +734,8 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(_tc('AAPL · 나스닥 · 주식'), findsOneWidget);
-    expect(_tc('AAPL · 미국'), findsNothing);
+    expect(_tc('AAPL · 나스닥 · 주식'), findsOneWidget);
+    expect(_tc('AAPL · 미국'), findsNothing);
     expect(_tc('NASDAQ'), findsNothing);
     expect(_t('나스닥'), findsOneWidget, reason: '기본 정보 시장 칸');
     expect(_t('2010년 1월 4일'), findsOneWidget);
@@ -761,7 +761,7 @@ void main() {
     );
     await _settle(tester);
     expect(_t('증권사를 연결해주세요'), findsOneWidget);
-    expect(_t('토스증권 · 나무증권 키를 연결하면 시세와 보유 종목을 볼 수 있어요.'), findsOneWidget);
+    expect(_t('토스증권 · 나무증권 키를 연결하면 시세와 보유 종목을 볼 수 있어요.'), findsOneWidget);
     expect(_t('증권사 연결하기'), findsOneWidget);
     expect(find.byIcon(LucideIcons.plug), findsOneWidget);
     expect(

@@ -24,6 +24,7 @@ import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/swipe_actions/p_swipe_actions.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 아직 기록하지 않은 결제 알림 목록 (안드로이드). 흰 화면 하나(I-12 6-A).
 ///
@@ -299,7 +300,7 @@ String _dateLabel(BuildContext context, DateTime date, DateTime now) {
           date.year == now.year ? 'M월 d일 (E)' : 'yyyy년 M월 d일 (E)',
           'ko',
         ).format(date);
-  return today ? '$base · ${l.dateToday}' : base;
+  return today ? '$base$metaSeparator${l.dateToday}' : base;
 }
 
 /// 확인창이 부르는 이름 — 가맹점(못 읽으면 받은 시각)에 금액이 있으면 " 12,000원".
@@ -337,7 +338,7 @@ class _InboxRow extends StatelessWidget {
     final sub = [
       preview.issuer,
       timeOfDay12(entry.receivedAt),
-    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+    ].whereType<String>().where((s) => s.isNotEmpty).join(metaSeparator);
 
     return PTouchTargetScope(
       child: PListButtonItem(

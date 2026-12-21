@@ -28,6 +28,7 @@ import 'package:groo_damda_app/features/notification/application/notification_pr
 import 'package:groo_damda_app/features/notification/domain/notification.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 알림 목록(I-15 41 ~ 44) — 상단 바(← "알림" + ⚙ "알림 설정") → 흰 면 하나: 목록 머리 "읽지 않은 알림 N개" +
 /// 오른쪽 글 버튼 "모두 읽음" → 날짜 묶음("10월 23일 (금) · 오늘") + 줄. 바닥 고정 띠는 없다.
@@ -239,8 +240,8 @@ class _DayGroup {
     final d = day;
     if (d == null) return '';
     final base = monthDayDow(d);
-    if (today) return '$base · ${l.dateToday}';
-    if (yesterday) return '$base · ${l.dateYesterday}';
+    if (today) return '$base$metaSeparator${l.dateToday}';
+    if (yesterday) return '$base$metaSeparator${l.dateYesterday}';
     return base;
   }
 }

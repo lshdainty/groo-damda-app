@@ -226,7 +226,7 @@ void main() {
         const Scaffold(body: AssetDetailScreen(assetId: 3)),
         overrides(expensesLoaded: true),
       );
-      expect(recentHeader(tester).title, '최근 거래 · 2');
+      expect(recentHeader(tester).title, '최근 거래 · 2');
     });
   });
 
@@ -251,13 +251,13 @@ void main() {
       testWidgets(name, (tester) async {
         await _pump(tester, const NightSkyScreen(), ov);
         expect(findTextContaining('오늘 0건 완료'), findsNothing);
-        expect(findTextContaining('메모 별빛 +1 · 2별 남음'), findsWidgets);
+        expect(findTextContaining('메모 별빛 +1 · 2별 남음'), findsWidgets);
       });
     }
 
     testWidgets('할 일을 받았고 오늘 끝낸 것이 없으면 "오늘 0건 완료"', (tester) async {
       await _pump(tester, const NightSkyScreen(), overrides());
-      expect(findTextContaining('오늘 0건 완료 · 메모 별빛 +1 · 2별 남음'), findsWidgets);
+      expect(findTextContaining('오늘 0건 완료 · 메모 별빛 +1 · 2별 남음'), findsWidgets);
     });
   });
 }
