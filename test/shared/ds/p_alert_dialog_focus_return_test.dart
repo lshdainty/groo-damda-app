@@ -4,8 +4,11 @@
 // 않으므로 연 자리(단추)는 열 때 초점이 없다. 확정하면 목록은 확인창이 닫힌 뒤에 다시 받아 줄이 빠진다(예산 · 저축 목표의
 // invalidate 와 같은 차례). 웹 desk-front #782 의 같은 시험과 짝이다.
 import 'dart:async';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SemanticsAction;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
@@ -391,4 +394,58 @@ void main() {
     await _settle(tester);
     expect(_focusedAt(), startsWith('('), reason: '오래된 누름 — 자리를 고르지 않는다');
   });
+
+  testWidgets(
+    '목록 머리 초점 자리는 읽기 트리의 플래그 · 동작을 바꾸지 않는다 — 초점이 오면 그 머리 노드로 focus 이벤트',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final events = <Map<Object?, Object?>>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+            message,
+          ) async {
+            events.add(message! as Map<Object?, Object?>);
+            return null;
+          });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<Object?>(
+              SystemChannels.accessibility,
+              null,
+            ),
+      );
+      await tester.pumpWidget(_app());
+      final head = tester.getSemantics(findText('카테고리별 예산'));
+      final data = head.getSemanticsData();
+      expect(data.flagsCollection.isHeader, isTrue);
+      expect(
+        data.flagsCollection.isFocused,
+        Tristate.none,
+        reason: '포커스 자리로 읽지 않는다',
+      );
+      expect(data.hasAction(SemanticsAction.focus), isFalse);
+      expect(data.hasAction(SemanticsAction.tap), isFalse);
+
+      // 트레이 [삭제] → 확정 — 줄이 빠지고 초점이 머리로 오면 그 머리 노드로 focus 이벤트가 간다
+      await _openTray(tester, 1);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('swipe-tray')).at(1),
+          matching: findTextContaining('삭제'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      events.clear();
+      await tester.tap(_alertButton('삭제'));
+      await _settle(tester);
+      expect(_focusedAt(), '카테고리별 예산');
+      final headId = tester.getSemantics(findText('카테고리별 예산')).id;
+      expect(
+        events.where((e) => e['type'] == 'focus' && e['nodeId'] == headId),
+        hasLength(1),
+        reason: '머리 노드(#$headId)로 focus 이벤트 — 받은 것 $events',
+      );
+      semantics.dispose();
+    },
+  );
 }
