@@ -18,6 +18,7 @@ import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/forms/form_delete_footer.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 정산 상세(I-15 38 · 39 · 40) — ds Bottom Sheet 조회. 머리 제목 = 정산 이름(줄바꿈), 본문 = "{날짜 (요일)} · {장소}" · 총액(t9 24 / 32 · 700 ·
 /// 쉼표 뒤에서만 줄바꿈) · "1인당 … · {n}명" · 선 · "참여자 · {n}" + ds List 줄(앞 Avatar 36 · 이름 · 설명 · 뒤 Badge 또는 [받음]).
@@ -104,7 +105,7 @@ class _DetailSheetState extends ConsumerState<_DetailSheet> {
     final meta = [
       if (date.isNotEmpty) date,
       if (place.isNotEmpty) place,
-    ].join(' · ');
+    ].join(metaSeparator);
     final per = dutchPerPerson(d);
     final perText = !per.shown
         ? null
@@ -115,7 +116,7 @@ class _DetailSheetState extends ConsumerState<_DetailSheet> {
             txMoney(per.rest, masked),
             per.restName!.isEmpty ? l.dutchNoName : per.restName!,
           );
-    final perLine = [?perText, l.dutchNPeople(n)].join(' · ');
+    final perLine = [?perText, l.dutchNPeople(n)].join(metaSeparator);
     final totalText = txMoney(d.totalAmount, masked);
     final shares = d.participants.map((p) => p.amount).toSet();
     final payerExtra =

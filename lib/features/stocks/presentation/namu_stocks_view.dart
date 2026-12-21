@@ -35,6 +35,7 @@ import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 나무증권 폰 화면 — 토스와 같은 띠 틀(내 투자 → 시장 → 종목, I-13 13-3).
 ///
@@ -410,7 +411,7 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
         symbol: item.symbol,
       ),
       detail:
-          '${item.symbol} · ${stockExchangeLabel(l, exchangeCode: item.exchangeCode, marketCode: item.marketCode)}',
+          '${item.symbol}$metaSeparator${stockExchangeLabel(l, exchangeCode: item.exchangeCode, marketCode: item.marketCode)}',
       amount: q == null ? null : fmtByCurrency(q.price, q.currency),
       pct: q == null ? null : changePctOf(q.price, q.previousClose),
       onTap: () => _openDetail(item.symbol),
@@ -490,7 +491,7 @@ class _NamuStocksViewState extends ConsumerState<NamuStocksView> {
                   key: ValueKey(r.key),
                   name: r.displayName,
                   detail:
-                      '${r.symbol} · ${l.stocksSharesUnit(stocksQty(r.quantity), r.quantity)}',
+                      '${r.symbol}$metaSeparator${l.stocksSharesUnit(stocksQty(r.quantity), r.quantity)}',
                   amount: masked
                       ? kHideMask
                       : fmtByCurrency(r.evalAmount ?? 0, r.currency),
@@ -521,7 +522,7 @@ PDelta namuPnlDelta(
     direction: stocksDir(d),
     value: d == StockDirection.flat
         ? null
-        : '$amount · ${formatChangeRateAbs(pct)}',
+        : '$amount$metaSeparator${formatChangeRateAbs(pct)}',
     text: text,
     basis: basis,
   );

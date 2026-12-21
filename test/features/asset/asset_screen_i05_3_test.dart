@@ -311,7 +311,7 @@ void main() {
 
   group('56 · 자산 줄', () {
     testWidgets(
-      '카드 한도 막대 — 75% · 95% 는 fg-brand 그대로, 넘침은 fg-critical + "N원 초과"',
+      '카드 한도 막대 — 75% · 95% 는 fg-brand 그대로, 넘침은 fg-critical + "N원 초과"',
       (tester) async {
         final handle = tester.ensureSemantics();
         await _pump(tester);
@@ -481,10 +481,10 @@ void main() {
     ) async {
       await _pump(tester);
       expect(
-        findPlain('2028년 12월 · 1,234,567,890원 / 9,999,999,999원'),
+        findPlain('2028년 12월 · 1,234,567,890원 / 9,999,999,999원'),
         findsOneWidget,
       );
-      expect(findPlain('기한 없음 · 100원 / 4,900원'), findsOneWidget);
+      expect(findPlain('기한 없음 · 100원 / 4,900원'), findsOneWidget);
       expect(findTextContaining('만'), findsNothing);
       expect(findPlain('12%'), findsOneWidget);
       expect(findPlain('달성'), findsWidgets, reason: '배지 + 막대 값 글');
@@ -499,9 +499,9 @@ void main() {
       final rs = tester.widget<PResultSection>(find.byType(PResultSection));
       expect(rs.kind, PResultKind.empty);
       expect(rs.size, PResultSize.large);
-      expect(rs.primaryAction?.label, '계좌 · 카드 관리로 가기');
+      expect(rs.primaryAction?.label, '계좌 · 카드 관리로 가기');
       expect(findPlain('아직 등록된 자산이 없어요'), findsOneWidget);
-      expect(findPlain('설정 → 계좌 · 카드 관리에서 추가할 수 있어요.'), findsOneWidget);
+      expect(findPlain('설정 → 계좌 · 카드 관리에서 추가할 수 있어요.'), findsOneWidget);
     });
 
     // 판정 4 — 결과만 남은 화면은 띠 하나 + 그 아래 회색 바닥이 아니라 흰 면 하나가 남은 높이를 채우고 결과는 세로 가운데
@@ -538,9 +538,9 @@ void main() {
       expect(findPlain('자산을 불러오지 못했어요'), findsOneWidget);
       expect(findPlain('순자산을 불러오지 못했어요'), findsNothing);
       expect(findTextContaining('원문'), findsNothing, reason: '오류 원문을 그리지 않는다');
-      expect(findPlain('계좌 · 예금'), findsNothing);
+      expect(findPlain('계좌 · 예금'), findsNothing);
       expect(
-        findPlain('2028년 12월 · 1,234,567,890원 / 9,999,999,999원'),
+        findPlain('2028년 12월 · 1,234,567,890원 / 9,999,999,999원'),
         findsOneWidget,
       );
       expect(
@@ -562,7 +562,7 @@ void main() {
         assets: () => Completer<List<Asset>>().future,
         goals: () => Completer<List<SavingGoal>>().future,
       );
-      expect(findPlain('계좌 · 예금'), findsOneWidget);
+      expect(findPlain('계좌 · 예금'), findsOneWidget);
       expect(findPlain('카드'), findsOneWidget);
       expect(findPlain('저축 목표'), findsOneWidget);
       expect(find.byType(PSkeleton), findsWidgets);

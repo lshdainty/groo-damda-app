@@ -17,6 +17,7 @@ import 'package:groo_damda_app/shared/ds/swipe_actions/p_swipe_actions.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 줄의 설명 — "오늘 · 2번 물음 · 보기만"(디자인 "대화 목록"). 시각은 `[UTC]` 를 기기 시각으로 읽는다.
 String assistantHistoryDetail(
@@ -42,7 +43,7 @@ String assistantHistoryDetail(
     ?day,
     l.assistantHistoryTurns(c.turnCount),
     if (c.closed) l.assistantHistoryClosed,
-  ].join(' · ');
+  ].join(metaSeparator);
 }
 
 /// 대화 목록 — 최근 순. 줄을 누르면 그 대화가 열리고, 밀면 [지우기](확인 뒤). 맨 아래 보관 안내.

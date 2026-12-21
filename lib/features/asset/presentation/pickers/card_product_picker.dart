@@ -12,6 +12,7 @@ import 'package:groo_damda_app/shared/ds/image_frame/p_card_art.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/searchable_list/p_searchable_list.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 카드 상품 고르기(I-17 19) — 칸의 Input Button 이 여는 검색 시트.
 ///
@@ -186,11 +187,11 @@ class _Detail extends StatelessWidget {
     // 연회비 정보가 아예 없으면(annualFee == null) 목록에서 생략한다 — 정보가 있으면 금액이든 "무료"든 보인다
     final fee = item.annualFee == null
         ? ''
-        : ' · ${l.assetAnnualFee} ${cardFeeValue(l, item.annualFee, preferLabel: false)}';
+        : '$metaSeparator${l.assetAnnualFee} ${cardFeeValue(l, item.annualFee, preferLabel: false)}';
     final kind = item.cardType == 'CREDIT'
         ? l.assetCardShortCredit
         : l.assetCardShortCheck;
-    final text = '${item.company?.name ?? '—'} · $kind$fee';
+    final text = '${item.company?.name ?? '—'}$metaSeparator$kind$fee';
     return Wrap(
       spacing: PSpacing.x1_5,
       runSpacing: PSpacing.x0_5,

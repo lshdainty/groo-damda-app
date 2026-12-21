@@ -105,7 +105,7 @@ const _worst = Expense(
   amount: 128000000,
   merchant: '아주 길고 긴 이름의 온라인 종합 쇼핑몰 본점',
   description:
-      '이사 가구 · 커튼 · 조명 일괄 구매. 배송 일정 확인하고 설치 기사님 방문 시간 조율하기. 영수증은 따로 보관.',
+      '이사 가구 · 커튼 · 조명 일괄 구매. 배송 일정 확인하고 설치 기사님 방문 시간 조율하기. 영수증은 따로 보관.',
   paymentMethod: 'CARD',
   installmentMonths: 12,
   expenseDate: '2026-10-28T12:00:00',
@@ -331,7 +331,7 @@ void main() {
     test('카테고리 줄: 하위면 "{상위} · {하위}", 못 찾으면 거래가 든 이름', () {
       expect(
         txCategoryLabel(_worst, const [_parent, _child], '미분류'),
-        '쇼핑 · 가전·가구',
+        '쇼핑 · 가전·가구',
       );
       expect(txCategoryLabel(_worst, const [], '미분류'), '가전·가구');
     });
@@ -347,9 +347,9 @@ void main() {
       expect(find.byKey(const ValueKey('tx-detail-name')), findsOneWidget);
       // 머리와 같은 값 두 번 — 키-값 줄에 금액 · 날짜 · 시간이 없다
       expect(findText('금액'), findsNothing);
-      expect(findText('날짜 · 시간'), findsNothing);
+      expect(findText('날짜 · 시간'), findsNothing);
       expect(findText('메모'), findsNothing, reason: '값이 없는 줄은 그리지 않는다');
-      expect(findText('쇼핑 · 가전·가구'), findsOneWidget);
+      expect(findText('쇼핑 · 가전·가구'), findsOneWidget);
     });
 
     testWidgets('금액은 쉼표 뒤에서만 줄이 바뀌고 자르지 않는다(360 · 200%)', (tester) async {
@@ -414,7 +414,7 @@ void main() {
       expect(findText('수입 방식'), findsOneWidget);
       expect(findText('입금 계좌'), findsOneWidget);
       expect(findText('결제 수단'), findsNothing);
-      expect(findText('계좌 · 카드'), findsNothing);
+      expect(findText('계좌 · 카드'), findsNothing);
     });
 
     testWidgets('값 줄 이름 — 지출은 결제 수단 · 계좌 · 카드 그대로', (tester) async {
@@ -422,7 +422,7 @@ void main() {
       await _pump(tester, _opener((ctx) => showTxDetailDialog(ctx, expense)));
       await _openDetail(tester);
       expect(findText('결제 수단'), findsOneWidget);
-      expect(findText('계좌 · 카드'), findsOneWidget);
+      expect(findText('계좌 · 카드'), findsOneWidget);
       expect(findText('수입 방식'), findsNothing);
       expect(findText('입금 계좌'), findsNothing);
     });

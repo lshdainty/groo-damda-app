@@ -358,13 +358,17 @@ void main() {
     });
 
     testWidgets('투자', (tester) async {
+      // 칸 이름은 plainOf(U+00A0 → 띄어쓰기)로 견준다 — "증권사\u00a0· 거래소"(메타 구분, groo-design #326)
       expect(await labelsOf(tester, AssetKind.investment), [
-        l.assetBrokerExchange,
-        l.assetNickname,
-        l.assetHoldings,
-        l.assetCashBalance,
-        l.assetCurrency,
-        l.assetMemo,
+        for (final x in [
+          l.assetBrokerExchange,
+          l.assetNickname,
+          l.assetHoldings,
+          l.assetCashBalance,
+          l.assetCurrency,
+          l.assetMemo,
+        ])
+          plainOf(x),
       ]);
       // 보유 종목 칸(Field)은 별칭과 예수금 사이에 선다
       final name = tester.getRect(fieldWithLabel(l.assetNickname));
@@ -533,7 +537,7 @@ void main() {
     });
 
     testWidgets(
-      '1단계 상자는 compact(위아래 12 · 앞↔글 4) — 폰 390 × 844 의 90% 시트 첫 화면에 "투자" 상자가 스크롤 없이 든다',
+      '1단계 상자는 compact(위아래 12 · 앞↔글 4) — 폰 390 × 844 의 90% 시트 첫 화면에 "투자" 상자가 스크롤 없이 든다',
       (tester) async {
         await _host(tester, showAssetAddFlow);
         tester.view.physicalSize = const Size(390, 844);

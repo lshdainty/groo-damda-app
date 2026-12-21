@@ -1,4 +1,5 @@
-// I-29 — 날짜 머리 "10월 29일 (목) · 오늘": 앞 공백도 비분리(U+00A0)라 " · 오늘" 이 따로 줄을 바꾸지 않는다(웹 LedgerDayDate 와 같다).
+// I-29 — 날짜 머리 "10월 29일 (목) · 오늘": 점 앞이 비분리(U+00A0)라 "·" 가 줄 첫머리로 가지 않는다 — 메타 구분 하나(metaSeparator,
+// groo-design #325 · #326, 웹 LedgerDayDate 의 META_SEPARATOR 와 같다).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -10,7 +11,7 @@ import 'package:groo_damda_app/shared/widgets/p_day_group.dart';
 import '../support/plain_text.dart';
 
 void main() {
-  testWidgets('오늘 머리 — 점 앞뒤가 비분리 공백이라 쪼개지지 않는다', (tester) async {
+  testWidgets('오늘 머리 — 점 앞이 비분리 공백이라 점이 줄 첫머리로 가지 않는다', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -39,8 +40,8 @@ void main() {
         .widgetList<Text>(findTextContaining('·'))
         .map((t) => t.data!)
         .first;
-    expect(text, contains(' · '));
-    expect(text, isNot(contains(' · ')), reason: '보통 공백이면 점 앞에서 줄이 바뀐다');
+    expect(text, contains('\u00a0· '));
+    expect(text, isNot(contains(' ·')), reason: '보통 공백이면 점 앞에서 줄이 바뀐다');
   });
 
   group('날짜 규칙(DESIGN "날짜" 표 — 요일) — 올해 M월 d일 (E) · 다른 해 표준 · 영어 E, MMM d', () {
@@ -96,20 +97,17 @@ void main() {
       expect(await headOf(tester, DateTime(2025, 10, 25)), '2025년 10월 25일 (토)');
     });
 
-    testWidgets('오늘 · 어제 — 붙임 그대로(비분리 공백)', (tester) async {
+    testWidgets('오늘 · 어제 — 메타 구분(점 앞 비분리 공백)', (tester) async {
       final y = now.subtract(const Duration(days: 1));
       final dow = ['일', '월', '화', '수', '목', '금', '토'];
       expect(
         await headOf(tester, now),
-        '${now.month}월 ${now.day}일 (${dow[now.weekday % 7]})\u00A0·\u00A0오늘',
+        '${now.month}월 ${now.day}일 (${dow[now.weekday % 7]})\u00A0· 오늘',
       );
       final yd = y.year == now.year
           ? '${y.month}월 ${y.day}일'
           : '${y.year}년 ${y.month}월 ${y.day}일';
-      expect(
-        await headOf(tester, y),
-        '$yd (${dow[y.weekday % 7]})\u00A0·\u00A0어제',
-      );
+      expect(await headOf(tester, y), '$yd (${dow[y.weekday % 7]})\u00A0· 어제');
     });
 
     testWidgets('영어 — "E, MMM d"', (tester) async {

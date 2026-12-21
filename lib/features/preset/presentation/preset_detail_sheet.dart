@@ -20,6 +20,7 @@ import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/forms/form_delete_footer.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 상세에서 돌려주는 동작 — 삭제는 이 시트 안에서 끝낸다(확인창 → 지움 → 목록을 다시 받은 뒤 닫힘).
 enum PresetDetailAction { edit }
@@ -159,7 +160,7 @@ class _PresetDetailBodyState extends ConsumerState<PresetDetailBody> {
       uses > 0 ? l.presetNoteUses(uses) : l.presetNoteUnused,
       if (uses > 0 && last != null)
         l.presetNoteLast(last.month, last.day, monthDay(last)),
-    ].join(' · ');
+    ].join(metaSeparator);
   }
 
   @override

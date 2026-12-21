@@ -6,6 +6,7 @@ import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 상세 머리의 날짜 · 시각 — "10월 28일 (수) 오후 12:00" · en "Wed, Oct 28 at 12:00 PM"(International Design 날짜 표
 /// `E, MMM d 'at' h:mm a`, [joinDateTime]). 다른 해면 연도가 붙고(`monthDayDow`), 시각이 00:00 이면 날짜만 쓴다
@@ -38,7 +39,7 @@ String txCategoryLabel(
   final parent = parentId == null ? null : categories.byRowId(parentId);
   return parent == null
       ? cat.categoryName
-      : '${parent.categoryName} · ${cat.categoryName}';
+      : '${parent.categoryName}$metaSeparator${cat.categoryName}';
 }
 
 /// 결제 수단 줄의 값 — 모르는 값이면 null(줄을 그리지 않는다).
@@ -60,7 +61,7 @@ String? txAssetLabel({
   return institution != null &&
           institution.isNotEmpty &&
           institution != assetName
-      ? '$institution · $assetName'
+      ? '$institution$metaSeparator$assetName'
       : assetName;
 }
 

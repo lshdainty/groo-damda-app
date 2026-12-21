@@ -140,22 +140,22 @@ void main() {
     test('연동 종목 줄 — 3 shares · Current price ₩71,500 (linked)', () {
       expect(
         en['assetHoldingLinkedDetail'],
-        '{count, plural, =1{{qty}${nb}share · Current price {price} (linked)} '
-        'other{{qty}${nb}shares · Current price {price} (linked)}}',
+        '{count, plural, =1{{qty}${nb}share · Current price {price} (linked)} '
+        'other{{qty}${nb}shares · Current price {price} (linked)}}',
       );
       expect(
         en['assetHoldingLinkedDetailQty'],
-        '{qty} · Current price {price} (linked)',
+        '{qty} · Current price {price} (linked)',
       );
       // 연동 금 — 주식 줄과 같은 짜임(수량 칸 · 현재가 칸), 값은 g 당이라 "/g"(웹 asset:holdings.linkedGoldSub 와 같은 글)
       expect(
         en['assetHoldingLinkedDetailGold'],
-        '{qty} · Current price {price}/g (linked)',
+        '{qty} · Current price {price}/g (linked)',
       );
-      expect(ko['assetHoldingLinkedDetailGold'], '{qty} · 현재가 g당 {price} 연동');
+      expect(ko['assetHoldingLinkedDetailGold'], '{qty} · 현재가 g당 {price} 연동');
       expect(en['assetHoldingLinkedSub'], 'Current price {price} × quantity');
       // ko 는 그대로
-      expect(ko['assetHoldingLinkedDetail'], '{qty}주 · 현재가 {price} 연동');
+      expect(ko['assetHoldingLinkedDetail'], '{qty}주 · 현재가 {price} 연동');
       expect(ko['assetHoldingLinkedSub'], '현재가 {price} × 수량');
     });
   });
@@ -225,7 +225,7 @@ void main() {
     });
 
     test(
-      '코드에 AM/PM 앞이 U+0020 인 시각 꼴(`\$mm \${… AM}` · `\$clock \$period`)이 없다',
+      '코드에 AM/PM 앞이 U+0020 인 시각 꼴(`\$mm \${… AM}` · `\$clock \$period`)이 없다',
       () {
         final bad = RegExp(
           r"(\$\w+|\}) \$\{[^}]*'(AM|PM)'|\$clock \$period|[\d}] (AM|PM)\b",
@@ -277,7 +277,7 @@ void main() {
     });
 
     test(
-      '매매 상세 거래 일시 — 거래 상세 머리와 같은 꼴(en "Sat, Dec 5 at 6:05 PM" · ko "12월 5일 (토) 오후 6:05")',
+      '매매 상세 거래 일시 — 거래 상세 머리와 같은 꼴(en "Sat, Dec 5 at 6:05 PM" · ko "12월 5일 (토) 오후 6:05")',
       () {
         final iso = '$y-12-05T18:05:00';
         for (final lang in ['en', 'ko']) {

@@ -133,7 +133,10 @@ void main() {
     testWidgets('묶음 머리 · 칸 이름이 표의 한국어 그대로다', (tester) async {
       await _openSheet(tester, ko);
       expect(_headers(tester), kCategoryIconGroups);
-      expect(_cellNames(tester), [for (final i in kCategoryIcons) i.name]);
+      // 표(yaml)는 " · " 를 보통 띄어쓰기로, 화면 문구(arb)는 앞 낱말에 붙인 U+00A0 꼴로 둔다(groo-design #326)
+      expect(_cellNames(tester), [
+        for (final i in kCategoryIcons) i.name.split(' · ').join('\u00a0· '),
+      ]);
     });
 
     testWidgets('찾기 — "커피" → 커피 · 원두, "월세" → 집, lucide 이름 "coffee" 도 그대로', (

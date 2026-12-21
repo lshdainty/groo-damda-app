@@ -1,4 +1,5 @@
 import 'package:groo_damda_app/core/format/format_locale.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 종목 이름 고르기 — 보유 · 거래 기록 · 관심 종목 · 종목 검색이 모두 이 함수 하나로 이름을 정한다(2026-12-03 사용자 결정).
 ///
@@ -37,4 +38,4 @@ String? stockCodeSub(String name, String? symbol) {
 
 /// 보조 줄 글 — 코드가 있으면 앞에 "코드 · " 를 붙인다(관심 종목 줄 "005930 · 코스피" 와 같은 꼴).
 String withStockCode(String? code, String rest) =>
-    code == null ? rest : (rest.isEmpty ? code : '$code · $rest');
+    code == null ? rest : (rest.isEmpty ? code : '$code$metaSeparator$rest');

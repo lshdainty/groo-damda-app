@@ -69,6 +69,7 @@ import 'package:groo_damda_app/shared/forms/name_policy.dart';
 import 'package:groo_damda_app/shared/forms/pick_list.dart';
 import 'package:groo_damda_app/features/category/presentation/category_tile.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 String _formatTime(TimeOfDay t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
@@ -1866,7 +1867,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
           )
         : null;
     final parts = [?approxText, ?receiveText];
-    return parts.isEmpty ? null : parts.join(' · ');
+    return parts.isEmpty ? null : parts.join(metaSeparator);
   }
 
   PBottomSheetContent _frame({
@@ -2083,7 +2084,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
           : cats.byRowId(cat.parentRowId!);
       catValue = parent == null
           ? cat.categoryName
-          : '${parent.categoryName} · ${cat.categoryName}';
+          : '${parent.categoryName}$metaSeparator${cat.categoryName}';
       catDot = chartToneOf(context, cat.color).solid;
     } else if (c.categoryRowId != null) {
       catValue = catsLoaded ? l.txfDeletedCategory : '…';
@@ -2828,7 +2829,9 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
                 title: isTransfer || merchant.isEmpty
                     ? l.txfPresetNoMerchant
                     : merchant,
-                detail: detailParts.isEmpty ? null : detailParts.join(' · '),
+                detail: detailParts.isEmpty
+                    ? null
+                    : detailParts.join(metaSeparator),
                 // 이체 타일 — 프리셋 목록 · 이체 줄과 같은 회색 바탕 · 회색 아이콘(다크에서도 보인다)
                 prefix: isTransfer
                     ? PListTile(

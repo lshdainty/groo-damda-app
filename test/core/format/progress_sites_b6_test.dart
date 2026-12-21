@@ -120,7 +120,7 @@ void main() {
         ),
       );
       expect(ko.budgetPercentUsed('99%'), '99% 사용');
-      expect(ko.budgetPaceBarValue('99%', '101%'), '99% 사용 · 이번 달 101% 지남');
+      expect(ko.budgetPaceBarValue('99%', '101%'), '99% 사용 · 이번 달 101% 지남');
       expect(ko.budgetMonthElapsed('34%'), '이번 달 34% 경과 ↑');
       expect(ko.statsSavingsInsight('34%'), '월 평균 수입의 34%를 저축하고 있어요');
       expect(ko.assetLimitPctUsed('2000%'), '2000% 사용');

@@ -140,7 +140,7 @@ void main() {
       overrides: [..._overrides(_Repo())].cast(),
     );
     final header = tester.widget<PListHeader>(find.byType(PListHeader));
-    expect(header.title, '할 일 태그 · 6');
+    expect(header.title, '할 일 태그 · 6');
     expect(header.variant, PListHeaderVariant.boldSolid);
     expect(header.action, isA<PTextButton>());
     // 글 끝이 오른쪽 여백(360 − 24) 안에 선다 — 버튼 상자는 14 밖으로 나간다
@@ -193,7 +193,7 @@ void main() {
     expect(r.description, "\"태그 추가\" 버튼으로 첫 태그를 만들어보세요.");
     expect(
       tester.widget<PListHeader>(find.byType(PListHeader)).title,
-      '할 일 태그 · 0',
+      '할 일 태그 · 0',
     );
   });
 
@@ -214,7 +214,7 @@ void main() {
 
   group('수정 시트 [삭제]', () {
     testWidgets(
-      '수정 — 바닥 왼쪽 ghost critical large(48) [삭제] + 나머지 폭 [저장] large(48) · 빨간 글',
+      '수정 — 바닥 왼쪽 ghost critical large(48) [삭제] + 나머지 폭 [저장] large(48) · 빨간 글',
       (tester) async {
         await pumpApp(
           tester,

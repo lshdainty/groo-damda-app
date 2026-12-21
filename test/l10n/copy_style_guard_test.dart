@@ -35,9 +35,11 @@ void main() {
   for (final lang in const ['ko', 'en']) {
     final arb = _load(lang);
 
-    test('$lang — 가운뎃점은 앞뒤를 띄운다 ("계좌 · 카드")', () {
+    // 앞은 U+00A0(앞 낱말에 붙어 줄 끝에 남는다), 뒤는 보통 띄어쓰기 — "계좌\u00a0· 카드"(groo-design #325 · #326, 사용자 결정
+    // 2026-12-21). 보통 띄어쓰기 앞 "·" 는 meta_separator_usage_test 가 막는다
+    test('$lang — 가운뎃점은 앞뒤를 띄운다 ("계좌\u00a0· 카드")', () {
       // U+00B7 한 글자가 공백 없이 글자에 붙은 곳(앞이나 뒤 어느 한쪽이라도)
-      expect(_offenders(arb, RegExp('(?<! )·|·(?! )')), isEmpty);
+      expect(_offenders(arb, RegExp('(?<![ \u00a0])·|·(?! )')), isEmpty);
     });
 
     test('$lang — 구간 기호 "~" 는 띄우지 않는다 (붙임 + 로케일 구간 기호)', () {

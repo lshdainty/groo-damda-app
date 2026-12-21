@@ -3,6 +3,7 @@ import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// rrule → 반복 글(편집 폼 `_rruleToRecurrence` 와 같은 매핑). 반복이 아니면 null, 다섯 밖 규칙은 원문 그대로.
 String? eventRepeatLabel(AppLocalizations l, String? rrule) {
@@ -35,7 +36,7 @@ String eventTimeText(
     final range = shown
         ? joinDateRange(monthDay(sd), rangeSeparator(), endText)
         : '${monthDay(sd)}${rangeSeparator()}$endText';
-    return '${l.calAllDay} · $range';
+    return '${l.calAllDay}$metaSeparator$range';
   }
   return '${timeOfDay12(s)}${rangeSeparator()}${timeOfDay12(end)}';
 }

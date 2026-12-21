@@ -27,6 +27,7 @@ import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
 import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 // ---- 관심 그룹 -----------------------------------------------------------------
 
@@ -499,8 +500,8 @@ class _StockSearchSheetState extends ConsumerState<_StockSearchSheet> {
               symbol: s.symbol,
             ),
             detail:
-                '${s.symbol} · ${stockExchangeLabel(l, exchangeCode: s.exchangeCode, marketCode: s.marketCode)}'
-                ' · ${stockSecurityTypeLabel(l, s.securityType)}',
+                '${s.symbol}$metaSeparator${stockExchangeLabel(l, exchangeCode: s.exchangeCode, marketCode: s.marketCode)}'
+                '$metaSeparator${stockSecurityTypeLabel(l, s.securityType)}',
           ),
       ],
     );

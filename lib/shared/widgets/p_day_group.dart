@@ -10,6 +10,7 @@ import 'package:groo_damda_app/features/expense/domain/expense_aggregates.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart' as ds;
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 날짜 묶음 머리의 틀 — 글 + 오른쪽 자리(슬롯). 가계부 · 검색([PDayHeader])과 할 일(날짜 오른쪽 "2/5 완료")이 같이 쓴다.
 ///
@@ -106,7 +107,7 @@ class PDayHeader extends StatelessWidget {
     // 날짜 규칙(DESIGN "날짜" 표 — 요일): 올해 "10월 25일 (일)", 다른 해 "2025년 10월 25일 (토)", 영어 "Sun, Oct 25" — 할 일
     // 원장 머리와 같은 함수
     final text =
-        '${monthDayDow(date)}${rel == null ? '' : '\u00A0·\u00A0$rel'}';
+        '${monthDayDow(date)}${rel == null ? '' : '$metaSeparator$rel'}';
     final style = PDayHeaderRow.textStyle(c);
     final dayExpense = expenseSum(items);
     final dayIncome = incomeSum(items);

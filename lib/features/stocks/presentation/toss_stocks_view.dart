@@ -43,6 +43,7 @@ import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 증권 — 시세 · 보유 · 관심 · 호가 (토스증권 탭). 데이터는 증권사 무관 공통 경로(`/securities/**`)를 [_broker] 로 부른다 —
 /// 토스에만 있는 랭킹 · 시장 지표만 `/toss/**` 다.
@@ -878,7 +879,7 @@ class _HoldingsList extends StatelessWidget {
             key: ValueKey(h.key),
             name: h.displayName,
             detail:
-                '${h.symbol} · ${l.stocksSharesUnit(stocksQty(h.quantity), h.quantity)}',
+                '${h.symbol}$metaSeparator${l.stocksSharesUnit(stocksQty(h.quantity), h.quantity)}',
             amount: masked
                 ? kHideMask
                 : fmtByCurrency(h.evalAmount ?? 0, h.currency),
@@ -916,7 +917,7 @@ class _WatchLine extends StatelessWidget {
         symbol: item.symbol,
       ),
       detail:
-          '${item.symbol} · ${stockExchangeLabel(l, exchangeCode: item.exchangeCode, marketCode: item.marketCode)}',
+          '${item.symbol}$metaSeparator${stockExchangeLabel(l, exchangeCode: item.exchangeCode, marketCode: item.marketCode)}',
       amount: last == null ? null : fmtByCurrency(last, item.currency),
       pct: changePctOf(last, quote?.previousClose),
       onTap: onTap,
@@ -1182,7 +1183,7 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
       symbol,
       if (marketText.isNotEmpty) marketText,
       typeText,
-    ].join(' · ');
+    ].join(metaSeparator);
 
     final head = PScreenSection(
       padding: const EdgeInsets.symmetric(vertical: PSpacing.x6),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/shared/ds/catalog/ds_registry.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 컴포넌트 라이브러리 카탈로그 — debug 빌드 전용(/dev/ds). 운영 빌드에는 들어가지 않는다
 /// (`app/router.dart` 가 kDebugMode 일 때만 길을 둔다).
@@ -43,7 +44,7 @@ class DsCatalogScreen extends StatelessWidget {
           const SizedBox(height: PSpacing.x1_5),
           Text(
             '확정 스펙 ${entries.length}개 중 $built개를 만들었다 · 스펙 값 '
-            '${PDesignSource.file} · ${PDesignSource.sha256} '
+            '${PDesignSource.file}$metaSeparator${PDesignSource.sha256} '
             '(scripts/sync_design.sh)',
             style: PTypography.t4.copyWith(color: c.fgNeutralMuted),
           ),

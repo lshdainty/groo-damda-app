@@ -40,6 +40,7 @@ import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/forms/list_bleed_target.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 계정 화면 — 흰 화면 하나(I-14 1-B · 14-1).
 ///
@@ -700,7 +701,7 @@ class _AppVersionLine extends ConsumerWidget {
           children: [
             TextSpan(text: l.accountAppVersion(version)),
             if (suffix != null) ...[
-              const TextSpan(text: ' · '),
+              const TextSpan(text: metaSeparator),
               TextSpan(
                 text: suffix,
                 // 새 버전이 있을 때만 눈에 걸리게. 최신이면 나머지와 같은 톤으로 묻는다.

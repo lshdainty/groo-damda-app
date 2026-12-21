@@ -127,7 +127,7 @@ void main() {
     });
 
     testWidgets(
-      'N5 가장 나쁜 값(1,234,000원 · 320 · 200%) — 체결 가격이 끝까지 보이고 호가 가운데 현재가 줄이 넘치지 않는다',
+      'N5 가장 나쁜 값(1,234,000원 · 320 · 200%) — 체결 가격이 끝까지 보이고 호가 가운데 현재가 줄이 넘치지 않는다',
       (tester) async {
         tester.view.physicalSize = const Size(320 * 3, 2400 * 3);
         tester.view.devicePixelRatio = 3;
@@ -323,7 +323,7 @@ void main() {
         ),
       );
       expect(_t('투자자별 매매동향'), findsOneWidget);
-      expect(_t('▲ 순매수 · ▼ 순매도 · 주'), findsOneWidget);
+      expect(_t('▲ 순매수 · ▼ 순매도 · 주'), findsOneWidget);
       expect(_t('10월 29일'), findsOneWidget);
       expect(_t('—'), findsOneWidget, reason: '당일 잠정 개인은 null');
       expect(_t('0'), findsOneWidget);
@@ -348,7 +348,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       final title = tester.getRect(_t('투자자별 매매동향'));
-      final unit = tester.getRect(_t('▲ 순매수 · ▼ 순매도 · 주'));
+      final unit = tester.getRect(_t('▲ 순매수 · ▼ 순매도 · 주'));
       // 한 줄에 못 들어가면 단위 글이 제목 아래로 내려온다 — 둘이 같은 줄에서 겹치지 않는다
       expect(
         title.bottom <= unit.top + 1 || unit.left >= title.right - 1,
@@ -388,7 +388,7 @@ void main() {
     });
 
     testWidgets(
-      'D2 영어 줄 이름("Individual" · "Foreign" · "Institution")이 낱말 중간에서 꺾이지 않는다',
+      'D2 영어 줄 이름("Individual" · "Foreign" · "Institution")이 낱말 중간에서 꺾이지 않는다',
       (tester) async {
         tester.view.physicalSize = const Size(360 * 3, 2400 * 3);
         tester.view.devicePixelRatio = 3;
@@ -613,7 +613,7 @@ void main() {
         return const SizedBox();
       });
       expect(marketStateText(l, 'REGULAR')!.open, isTrue);
-      expect(marketStateText(l, 'REGULAR')!.text, '장중 · 오후 1:05');
+      expect(marketStateText(l, 'REGULAR')!.text, '장중 · 오후 1:05');
       const expected = {
         'PRE': '프리마켓',
         'AFTER': '애프터마켓',
@@ -641,21 +641,21 @@ void main() {
           children: [
             stocksBuyingPowerRow(
               c,
-              title: '주문 가능 · 원화',
+              title: '주문 가능 · 원화',
               state: const AsyncValue3(amount: 200000000),
               masked: false,
               format: (v) => '${v.round()}원',
             ),
             stocksBuyingPowerRow(
               c,
-              title: '주문 가능 · 달러',
+              title: '주문 가능 · 달러',
               state: const AsyncValue3(amount: 12.5),
               masked: true,
               format: (v) => '\$$v',
             ),
             stocksBuyingPowerRow(
               c,
-              title: '예수금 · 달러',
+              title: '예수금 · 달러',
               state: const AsyncValue3(failed: true),
               masked: false,
               format: (v) => '',
@@ -666,7 +666,7 @@ void main() {
       expect(_t('200000000원'), findsOneWidget);
       expect(_t('••••'), findsOneWidget);
       // 실패면 이름만 두고 값 자리를 비운다 — "—" 를 두지 않는다(content-placeholder.md 113)
-      expect(_t('예수금 · 달러'), findsOneWidget);
+      expect(_t('예수금 · 달러'), findsOneWidget);
       expect(_t('—'), findsNothing);
       expect(
         const AsyncValue3().hasRow,

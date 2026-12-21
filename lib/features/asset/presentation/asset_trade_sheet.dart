@@ -32,6 +32,7 @@ import 'package:groo_damda_app/shared/forms/pick_list.dart';
 import 'package:groo_damda_app/shared/forms/picker_row.dart';
 import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 매수·매도 입력(I-17 56) — 입력 폼 시트. web `AssetTradeDialog` 미러.
 ///
@@ -448,7 +449,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
 
   String _accountLabel(Asset a) =>
       a.institution != null && a.institution!.isNotEmpty
-      ? '${a.institution} · ${a.assetName}'
+      ? '${a.institution}$metaSeparator${a.assetName}'
       : a.assetName;
 
   @override

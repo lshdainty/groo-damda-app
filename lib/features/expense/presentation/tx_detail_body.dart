@@ -23,6 +23,7 @@ import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/widgets/p_day_group.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 거래 상세 · 이체 상세가 함께 쓰는 본문 조각(I-21 B · C). 상세는 읽는 상세다 — 머리(타일 + 이름 + 금액 + 날짜) → 상태 Callout →
 /// 키-값 줄 → "더 하기" 동작 줄 → 내역 분할 → 이 가맹점 이번 달.
@@ -599,7 +600,8 @@ class TxHistorySection extends StatelessWidget {
       sign: isIncome ? '+' : kMinus,
       unit: true,
     );
-    final headerRight = '${l.expTxCount(history.monthCount)} · $total';
+    final headerRight =
+        '${l.expTxCount(history.monthCount)}$metaSeparator$total';
     return Column(
       key: const ValueKey('tx-detail-history'),
       crossAxisAlignment: CrossAxisAlignment.stretch,

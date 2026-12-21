@@ -23,6 +23,7 @@ import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 숫자 정렬용 tabular figures.
 const List<FontFeature> kStocksTnum = [FontFeature.tabularFigures()];
@@ -106,7 +107,9 @@ PDelta stocksPnlDelta(
     direction: stocksDir(d),
     value: d == StockDirection.flat
         ? null
-        : (pct == null ? amount : '$amount · ${formatChangeRateAbs(pct)}'),
+        : (pct == null
+              ? amount
+              : '$amount$metaSeparator${formatChangeRateAbs(pct)}'),
     text: text,
     basis: basis,
   );

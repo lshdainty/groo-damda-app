@@ -770,7 +770,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetMonthTxCount(int count) {
-    return 'This month · $count';
+    return 'This month · $count';
   }
 
   @override
@@ -781,7 +781,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetRecentTxCount(int count) {
-    return 'Recent transactions · $count';
+    return 'Recent transactions · $count';
   }
 
   @override
@@ -940,7 +940,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tradeHeldSummary(String qty, String qtyUnit, String avg) {
-    return 'Holding $qtyUnit · Avg. $avg';
+    return 'Holding $qtyUnit · Avg. $avg';
   }
 
   @override
@@ -962,8 +962,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count holdings · —',
-      one: '1 holding · —',
+      other: '$count holdings · —',
+      one: '1 holding · —',
     );
     return '$_temp0';
   }
@@ -973,8 +973,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count holdings · $amount',
-      one: '1 holding · $amount',
+      other: '$count holdings · $amount',
+      one: '1 holding · $amount',
     );
     return '$_temp0';
   }
@@ -1000,8 +1000,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$qty shares · Current price $price (linked)',
-      one: '$qty share · Current price $price (linked)',
+      other: '$qty shares · Current price $price (linked)',
+      one: '$qty share · Current price $price (linked)',
     );
     return '$_temp0';
   }
@@ -1065,12 +1065,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assetHoldingLinkedDetailQty(String qty, String price) {
-    return '$qty · Current price $price (linked)';
+    return '$qty · Current price $price (linked)';
   }
 
   @override
   String assetHoldingLinkedDetailGold(String qty, String price) {
-    return '$qty · Current price $price/g (linked)';
+    return '$qty · Current price $price/g (linked)';
   }
 
   @override
@@ -1669,7 +1669,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calAllLabelsCount(int count) {
-    return 'All labels · $count';
+    return 'All labels · $count';
   }
 
   @override
@@ -1792,7 +1792,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calMyCalendarsCount(int count) {
-    return 'My calendars · $count';
+    return 'My calendars · $count';
   }
 
   @override
@@ -1800,7 +1800,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calSharedCalendarsCount(int count) {
-    return 'Shared calendars · $count';
+    return 'Shared calendars · $count';
   }
 
   @override
@@ -1924,7 +1924,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calMembersCount(int count) {
-    return 'Members · $count';
+    return 'Members · $count';
   }
 
   @override
@@ -2234,7 +2234,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expRefundedAt(String date) {
-    return 'Refunded · $date — left out of your totals.';
+    return 'Refunded · $date — left out of your totals.';
   }
 
   @override
@@ -2585,7 +2585,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetPaceBarValue(String used, String elapsed) {
-    return '$used used · $elapsed of the month passed';
+    return '$used used · $elapsed of the month passed';
   }
 
   @override
@@ -2712,7 +2712,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetByCategoryCount(int count) {
-    return 'Budget by category · $count';
+    return 'Budget by category · $count';
   }
 
   @override
@@ -3071,7 +3071,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dutchPerPersonRestOf(String amount, String rest, String name) {
-    return '$amount each · $rest extra for $name';
+    return '$amount each · $rest extra for $name';
   }
 
   @override
@@ -3079,7 +3079,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dutchPayerPaidShare(String amount) {
-    return 'Paid the bill · share $amount';
+    return 'Paid the bill · share $amount';
   }
 
   @override
@@ -3108,7 +3108,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dutchParticipantsHeader(int count) {
-    return 'Participants · $count';
+    return 'Participants · $count';
   }
 
   @override
@@ -3410,7 +3410,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expInterestSplit(String principal, String interest) {
-    return 'Principal $principal · Interest $interest';
+    return 'Principal $principal · Interest $interest';
   }
 
   @override
@@ -3502,7 +3502,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportTypeTodo => 'To-dos';
 
   @override
-  String get exportFormatCsvDesc => 'Excel · Google Sheets';
+  String get exportFormatCsvDesc => 'Excel · Google Sheets';
 
   @override
   String get exportFormatExcelDesc => 'Microsoft Excel';
@@ -3637,81 +3637,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreItemAccount => 'Account';
 
   @override
-  String get moreDescExpense => 'Expense · income · transfer';
+  String get moreDescExpense => 'Expense · income · transfer';
 
   @override
-  String get moreDescAsset => 'Accounts · cards · investments · debt';
+  String get moreDescAsset => 'Accounts · cards · investments · debt';
 
   @override
-  String get moreDescStocks => 'Quotes · holdings · watchlist · orders';
+  String get moreDescStocks => 'Quotes · holdings · watchlist · orders';
 
   @override
-  String get moreDescBudget => 'Monthly budget · per-category limits';
+  String get moreDescBudget => 'Monthly budget · per-category limits';
 
   @override
-  String get moreDescSavingGoal => 'Goals · progress';
+  String get moreDescSavingGoal => 'Goals · progress';
 
   @override
-  String get moreDescStats => 'Category · trends · compare';
+  String get moreDescStats => 'Category · trends · compare';
 
   @override
-  String get moreDescRecurring => 'Subscriptions · fixed costs';
+  String get moreDescRecurring => 'Subscriptions · fixed costs';
 
   @override
   String get moreDescAccountCard => 'Manage accounts and cards';
 
   @override
-  String get moreDescCalendar => 'Events · recurring · reminders';
+  String get moreDescCalendar => 'Events · recurring · reminders';
 
   @override
-  String get moreDescTodo => 'Due · priority · tags';
+  String get moreDescTodo => 'Due · priority · tags';
 
   @override
-  String get moreDescMemo => 'Category · pin · search';
+  String get moreDescMemo => 'Category · pin · search';
 
   @override
-  String get moreDescDutchPay => 'Settle · friends · payment requests';
+  String get moreDescDutchPay => 'Settle · friends · payment requests';
 
   @override
   String get moreDescCardBenefits => 'Search credit & check cards';
 
   @override
-  String get moreDescCategories => 'Expense · income';
+  String get moreDescCategories => 'Expense · income';
 
   @override
   String get moreDescPresets => 'Frequently used entries';
 
   @override
-  String get moreDescDisplay => 'Theme · language · currency';
+  String get moreDescDisplay => 'Theme · language · currency';
 
   @override
   String get moreDescSettings => 'All settings menu';
 
   @override
-  String get moreDescNotifications => 'Push · email · do not disturb';
+  String get moreDescNotifications => 'Push · email · do not disturb';
 
   @override
-  String get moreDescExport => 'CSV · Excel · JSON';
+  String get moreDescExport => 'CSV · Excel · JSON';
 
   @override
-  String get moreDescAccount => 'Profile · security · subscription';
+  String get moreDescAccount => 'Profile · security · subscription';
 
   @override
   String get settingsDescCategory =>
-      'Add · edit · delete expense and income categories';
+      'Add · edit · delete expense and income categories';
 
   @override
   String get settingsDescAccountCard => 'Manage accounts and cards';
 
   @override
-  String get settingsDescBudget => 'Monthly budget · per-category limits';
+  String get settingsDescBudget => 'Monthly budget · per-category limits';
 
   @override
   String get settingsDescSavingGoal => 'Manage goals and track progress';
 
   @override
   String get settingsDescRecurring =>
-      'Subscriptions · fixed payments · regular income in one place';
+      'Subscriptions · fixed payments · regular income in one place';
 
   @override
   String get settingsDescPreset => 'Fill frequent entries with a single tap';
@@ -3732,24 +3732,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDescAppearance =>
-      'Theme · language · region · default currency';
+      'Theme · language · region · default currency';
 
   @override
   String get settingsDescNotifications =>
       'Payment due and budget overage alerts';
 
   @override
-  String get settingsDescExport => 'Back up data as CSV · Excel · JSON';
+  String get settingsDescExport => 'Back up data as CSV · Excel · JSON';
 
   @override
-  String get settingsDescAccount => 'Profile · security · logout';
+  String get settingsDescAccount => 'Profile · security · logout';
 
   @override
   String get settingsDescPrivacyPolicy =>
-      'Data collected · retention · your rights';
+      'Data collected · retention · your rights';
 
   @override
-  String get settingsDescGuide => 'How to use each screen · FAQ';
+  String get settingsDescGuide => 'How to use each screen · FAQ';
 
   @override
   String get moreSearchHint => 'Search menu';
@@ -3776,7 +3776,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsMenuPreset => 'Presets';
 
   @override
-  String get settingsGroupTagsLabels => 'Tags · labels';
+  String get settingsGroupTagsLabels => 'Tags · labels';
 
   @override
   String get settingsGroupShare => 'Sharing';
@@ -3861,7 +3861,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String hideAmountsScreensCount(int count, int total) {
-    return 'Screens to hide · $count / $total';
+    return 'Screens to hide · $count / $total';
   }
 
   @override
@@ -3894,7 +3894,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideAmountsTabsLabel => 'Choose screen';
 
   @override
-  String get hideAmountsScreensTitle => 'Screens to hide · ';
+  String get hideAmountsScreensTitle => 'Screens to hide · ';
 
   @override
   String get hideCardKindExpense => 'Expense';
@@ -4283,14 +4283,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String accountNextBilling(String date) {
-    return 'Next billing $date · ';
+    return 'Next billing $date · ';
   }
 
   @override
   String get accountProActive => 'Pro active';
 
   @override
-  String get accountProPromo => 'Securities investing is Pro-only · start now';
+  String get accountProPromo => 'Securities investing is Pro-only · start now';
 
   @override
   String get accountManage => 'Account management';
@@ -4484,7 +4484,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get withdrawCodeDescription =>
-      'Enter it within 10 minutes · after 5 wrong tries, request a new one.';
+      'Enter it within 10 minutes · after 5 wrong tries, request a new one.';
 
   @override
   String get withdrawCodeIncomplete => 'Enter the 6-digit verification code.';
@@ -4534,7 +4534,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notiBudgetDesc(int threshold) {
-    return 'Category budget reaches $threshold% · 100%';
+    return 'Category budget reaches $threshold% · 100%';
   }
 
   @override
@@ -4873,7 +4873,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String savingGoalListCount(int n) {
-    return 'Goals · $n';
+    return 'Goals · $n';
   }
 
   @override
@@ -5353,7 +5353,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String stocksMarketTrading(String time) {
-    return 'Open · $time';
+    return 'Open · $time';
   }
 
   @override
@@ -5390,11 +5390,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stocksFeeUs =>
-      'US stock trading fee 0.1% · FX fee applies separately';
+      'US stock trading fee 0.1% · FX fee applies separately';
 
   @override
   String get stocksFeeKr =>
-      'Domestic stock trading free (until Jun 2026) · then KRX 0.015% / NXT 0.014%';
+      'Domestic stock trading free (until Jun 2026) · then KRX 0.015% / NXT 0.014%';
 
   @override
   String get stocksEvalAmount => 'Market value';
@@ -5509,11 +5509,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stocksSearchHint =>
-      'Stock name or code (KR + US · CN · JP · HK · VN)';
+      'Stock name or code (KR + US · CN · JP · HK · VN)';
 
   @override
   String get stocksPriceUnavailable =>
-      'Price unavailable via Toss (KR · US only)';
+      'Price unavailable via Toss (KR · US only)';
 
   @override
   String get stocksRankingLoading => 'Loading rankings';
@@ -5653,7 +5653,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subNextBilling(String date, String amount) {
-    return 'Next billing $date · $amount';
+    return 'Next billing $date · $amount';
   }
 
   @override
@@ -5685,7 +5685,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subYearlyPerMonth(String amount, int pct) {
-    return '≈ $amount/mo · Save $pct%';
+    return '≈ $amount/mo · Save $pct%';
   }
 
   @override
@@ -5701,14 +5701,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subFreeCaption => 'Basic ledger features';
 
   @override
-  String get subFeatLedger => 'Ledger · asset management';
+  String get subFeatLedger => 'Ledger · asset management';
 
   @override
-  String get subFeatBudget => 'Budget · savings goals · calendar';
+  String get subFeatBudget => 'Budget · savings goals · calendar';
 
   @override
   String get subFeatSecurities =>
-      'Securities link · real-time quotes · real-time asset value';
+      'Securities link · real-time quotes · real-time asset value';
 
   @override
   String get subStarted => 'Your Pro subscription has started.';
@@ -5774,7 +5774,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subBrokerStatusConnectedAt(String date) {
-    return 'Connected · Checked $date';
+    return 'Connected · Checked $date';
   }
 
   @override
@@ -5812,12 +5812,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memoSectionPinned(int count) {
-    return 'Pinned · $count';
+    return 'Pinned · $count';
   }
 
   @override
   String memoSectionAll(int count) {
-    return 'All memos · $count';
+    return 'All memos · $count';
   }
 
   @override
@@ -6012,7 +6012,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get constHeroCaptionDone =>
-      'Etched in your collection · shines brighter as you complete more';
+      'Etched in your collection · shines brighter as you complete more';
 
   @override
   String constHeroCaptionProgress(int count) {
@@ -6045,7 +6045,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String constHeroGuardInfo(int count) {
-    return 'Guard $count · High +3 · Medium +2 · Low +1';
+    return 'Guard $count · High +3 · Medium +2 · Low +1';
   }
 
   @override
@@ -6057,7 +6057,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get constMySkySubtitle => 'Last 2 weeks · cloudy nights count too';
+  String get constMySkySubtitle => 'Last 2 weeks · cloudy nights count too';
 
   @override
   String get constCollectionTitle => 'Constellation collection';
@@ -6119,7 +6119,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importSourceGrooDesc => 'File exported from 그루 담다';
 
   @override
-  String get importSourceEasybudget => 'EasyBudget · Money Manager';
+  String get importSourceEasybudget => 'EasyBudget · Money Manager';
 
   @override
   String get importSourceEasybudgetDesc => 'Excel backup';
@@ -6171,7 +6171,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$totalString rows',
       one: '1 row',
     );
-    return '$_temp0 · $validString valid';
+    return '$_temp0 · $validString valid';
   }
 
   @override
@@ -6379,7 +6379,7 @@ class AppLocalizationsEn extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String failedString = failedNumberFormat.format(failed);
 
-    return '$skippedString skipped · $failedString not imported.';
+    return '$skippedString skipped · $failedString not imported.';
   }
 
   @override
@@ -6470,7 +6470,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$types selected types',
       one: '$types selected type',
     );
-    return 'Top $_temp0 · $_temp1, about $totalString in total';
+    return 'Top $_temp0 · $_temp1, about $totalString in total';
   }
 
   @override
@@ -6683,12 +6683,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tdmStarlightHint(int lit, int goal, int left, String name) {
-    return 'Starlight $lit/$goal · $left more to collect $name';
+    return 'Starlight $lit/$goal · $left more to collect $name';
   }
 
   @override
   String tdmCollectedHint(String name, int streak) {
-    return '$name collected · $streak-day streak';
+    return '$name collected · $streak-day streak';
   }
 
   @override
@@ -6819,7 +6819,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get frpNextWeek => 'Next week';
 
   @override
-  String get frpObsWitheredGuard => 'Cloudy night · streak kept by cloud guard';
+  String get frpObsWitheredGuard => 'Cloudy night · streak kept by cloud guard';
 
   @override
   String frpPctBang(String pct) {
@@ -6855,7 +6855,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String constDetailTodayRemain(int lit, int goal, int count) {
-    return '$lit/$goal starlight · $count to go';
+    return '$lit/$goal starlight · $count to go';
   }
 
   @override
@@ -8365,7 +8365,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String statsChartTrendName(String period, String income, String expense) {
-    return '$period income and spending trend, income $income · spending $expense';
+    return '$period income and spending trend, income $income · spending $expense';
   }
 
   @override
@@ -8596,7 +8596,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stocksSectionStocks => 'Stocks';
 
   @override
-  String get stocksOrderbookTrades => 'Order book · trades';
+  String get stocksOrderbookTrades => 'Order book · trades';
 
   @override
   String get stocksVsPurchase => 'vs. purchase';
@@ -8606,7 +8606,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String stocksWatchGroupTitle(String name, int count) {
-    return '$name · $count';
+    return '$name · $count';
   }
 
   @override
@@ -8646,7 +8646,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stocksPortfolioTitle => 'Portfolio breakdown';
 
   @override
-  String get stocksPortfolioSub => 'Weight by stock · totals by currency';
+  String get stocksPortfolioSub => 'Weight by stock · totals by currency';
 
   @override
   String stocksPortfolioCount(int count) {
@@ -8692,7 +8692,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stocksSourceNotice =>
-      'Toss Securities Open API · quotes may be delayed';
+      'Toss Securities Open API · quotes may be delayed';
 
   @override
   String get stocksDisclaimerLine1 =>
@@ -8783,7 +8783,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String namuCountSplit(int kr, int us) {
-    return 'KR $kr · US $us';
+    return 'KR $kr · US $us';
   }
 
   @override
@@ -8800,19 +8800,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get namuDataNotice =>
-      'Namu Securities Open API · quotes may be delayed';
+      'Namu Securities Open API · quotes may be delayed';
 
   @override
   String get namuDonutNeedsFx => 'Cannot compute weights without an FX rate';
 
   @override
-  String get stocksBuyingPowerKrw => 'Orderable · KRW';
+  String get stocksBuyingPowerKrw => 'Orderable · KRW';
 
   @override
-  String get stocksBuyingPowerUsd => 'Orderable · USD';
+  String get stocksBuyingPowerUsd => 'Orderable · USD';
 
   @override
-  String get namuDepositUsd => 'Deposit · USD';
+  String get namuDepositUsd => 'Deposit · USD';
 
   @override
   String get stocksTodayQuote => 'Today\'s quotes';
@@ -8830,7 +8830,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stocksInvestorTitle => 'Net buying by investor';
 
   @override
-  String get stocksInvestorUnit => '▲ Net buy · ▼ Net sell · shares';
+  String get stocksInvestorUnit => '▲ Net buy · ▼ Net sell · shares';
 
   @override
   String get stocksInvestorIndividual => 'Individual';
@@ -9026,7 +9026,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recOnWithCount(int count) {
-    return 'On · $count recorded';
+    return 'On · $count recorded';
   }
 
   @override
@@ -9292,7 +9292,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expRefundDateToday(String date) {
-    return '$date · Today';
+    return '$date · Today';
   }
 
   @override
@@ -9414,7 +9414,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String txfInstallmentValue(String months, String amount) {
-    return '$months months · About $amount a month';
+    return '$months months · About $amount a month';
   }
 
   @override
@@ -9422,7 +9422,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String txfSplitMismatchBody(String total, String sum, String diffText) {
-    return 'New total $total · Split total $sum — $diffText';
+    return 'New total $total · Split total $sum — $diffText';
   }
 
   @override
@@ -9539,7 +9539,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expSplitItemHelp(String rest, String total) {
-    return 'Other items $rest · Total $total';
+    return 'Other items $rest · Total $total';
   }
 
   @override
@@ -9561,12 +9561,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expSplitReconcileShort(String sum, String total, String diff) {
-    return 'Split total $sum · New total $total — $diff short.';
+    return 'Split total $sum · New total $total — $diff short.';
   }
 
   @override
   String expSplitReconcileOver(String sum, String total, String diff) {
-    return 'Split total $sum · New total $total — $diff over.';
+    return 'Split total $sum · New total $total — $diff over.';
   }
 
   @override
@@ -9670,7 +9670,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dutchPerPersonMe(String amount, String rest) {
-    return '$amount · $rest is mine';
+    return '$amount · $rest is mine';
   }
 
   @override
@@ -9767,7 +9767,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assistantKeyRegistered(String time) {
-    return 'Added · $time';
+    return 'Added · $time';
   }
 
   @override
@@ -9852,7 +9852,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String assistantLimitHelp(String min, String max, String defaultLimit) {
-    return '$min–$max · default $defaultLimit';
+    return '$min–$max · default $defaultLimit';
   }
 
   @override

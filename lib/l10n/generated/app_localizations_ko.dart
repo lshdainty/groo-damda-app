@@ -139,11 +139,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get screenCaptureBlockTitle => '화면 캡처 막기';
 
   @override
-  String get screenCaptureBlockDesc => '켜면 화면 캡처 · 녹화 · 최근 앱 미리보기에서 화면이 가려져요.';
+  String get screenCaptureBlockDesc => '켜면 화면 캡처 · 녹화 · 최근 앱 미리보기에서 화면이 가려져요.';
 
   @override
   String get screenCaptureBlockDescIos =>
-      '켜면 최근 앱 미리보기에서 화면이 가려져요. iOS 에서는 화면 캡처 · 녹화를 막을 수 없어요.';
+      '켜면 최근 앱 미리보기에서 화면이 가려져요. iOS 에서는 화면 캡처 · 녹화를 막을 수 없어요.';
 
   @override
   String nameTooLong(int max) {
@@ -300,7 +300,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetTypeLoan => '대출';
 
   @override
-  String get assetGroupAccount => '계좌 · 예금';
+  String get assetGroupAccount => '계좌 · 예금';
 
   @override
   String get assetGroupCard => '카드';
@@ -327,10 +327,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetEmptyState => '아직 등록된 자산이 없어요';
 
   @override
-  String get assetEmptyHint => '설정 → 계좌 · 카드 관리에서 추가할 수 있어요.';
+  String get assetEmptyHint => '설정 → 계좌 · 카드 관리에서 추가할 수 있어요.';
 
   @override
-  String get assetSummaryColAccounts => '계좌 · 예금';
+  String get assetSummaryColAccounts => '계좌 · 예금';
 
   @override
   String get assetSummaryColCards => '카드값';
@@ -365,7 +365,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetHideThisAmountDesc => '이 자산의 금액만 가려요. 합계는 그대로 보여요.';
 
   @override
-  String get assetManageTitle => '계좌 · 카드 관리';
+  String get assetManageTitle => '계좌 · 카드 관리';
 
   @override
   String get assetManageAdd => '추가';
@@ -374,7 +374,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetManageEmptyHint => '[추가]를 눌러 첫 계좌나 카드를 등록해보세요.';
 
   @override
-  String get assetManageLoadFailed => '계좌 · 카드를 불러오지 못했어요';
+  String get assetManageLoadFailed => '계좌 · 카드를 불러오지 못했어요';
 
   @override
   String assetHoldingsCount(int count) {
@@ -385,7 +385,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetIncludeInTotal => '전체 자산 합계에 포함';
 
   @override
-  String get assetIncludeInTotalDesc => '순자산 · 총자산 계산에 반영돼요.';
+  String get assetIncludeInTotalDesc => '순자산 · 총자산 계산에 반영돼요.';
 
   @override
   String get assetTrendLoadError => '추이를 불러오지 못했어요';
@@ -440,7 +440,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetLoadFailedGoals => '저축 목표를 불러오지 못했어요';
 
   @override
-  String get assetEmptyCta => '계좌 · 카드 관리로 가기';
+  String get assetEmptyCta => '계좌 · 카드 관리로 가기';
 
   @override
   String get assetAccountDelete => '계좌 삭제';
@@ -502,7 +502,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get assetExchangeRateDesc => '외화 잔액 · 예수금을 원화로 바꿀 때 써요.';
+  String get assetExchangeRateDesc => '외화 잔액 · 예수금을 원화로 바꿀 때 써요.';
 
   @override
   String get assetExchangeRateRequired => '환율을 입력해주세요.';
@@ -646,7 +646,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetDeleteConfirmStop => '삭제하고 일시정지';
 
   @override
-  String get assetBrokerExchange => '증권사 · 거래소';
+  String get assetBrokerExchange => '증권사 · 거래소';
 
   @override
   String get assetInvestSearchHint => '증권사 이름 검색';
@@ -732,7 +732,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String assetMonthTxCount(int count) {
-    return '이번 달 내역 · $count';
+    return '이번 달 내역 · $count';
   }
 
   @override
@@ -743,7 +743,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String assetRecentTxCount(int count) {
-    return '최근 거래 · $count';
+    return '최근 거래 · $count';
   }
 
   @override
@@ -753,7 +753,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetHoldings => '보유 종목';
 
   @override
-  String get tradeTitle => '매수 · 매도';
+  String get tradeTitle => '매수 · 매도';
 
   @override
   String get tradeBuy => '매수';
@@ -774,7 +774,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tradeAmountHelp => '수수료를 뺀 금액이에요. 수수료는 아래에 따로 적어주세요.';
 
   @override
-  String get tradeFee => '수수료 · 세금 (원)';
+  String get tradeFee => '수수료 · 세금 (원)';
 
   @override
   String get tradeMemo => '메모';
@@ -871,7 +871,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tradeAmountLabel => '거래대금';
 
   @override
-  String get tradeFeeLabel => '수수료 · 세금';
+  String get tradeFeeLabel => '수수료 · 세금';
 
   @override
   String get tradeDateTime => '거래 일시';
@@ -899,7 +899,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tradeHeldSummary(String qty, String qtyUnit, String avg) {
-    return '보유 $qty · 평단가 $avg';
+    return '보유 $qty · 평단가 $avg';
   }
 
   @override
@@ -918,12 +918,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String assetHoldingsSummaryUnknown(int count) {
-    return '$count종목 · —';
+    return '$count종목 · —';
   }
 
   @override
   String assetHoldingsSummary(int count, String amount) {
-    return '$count종목 · $amount';
+    return '$count종목 · $amount';
   }
 
   @override
@@ -944,7 +944,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String assetHoldingLinkedDetail(String qty, String price, num count) {
-    return '$qty주 · 현재가 $price 연동';
+    return '$qty주 · 현재가 $price 연동';
   }
 
   @override
@@ -1005,12 +1005,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String assetHoldingLinkedDetailQty(String qty, String price) {
-    return '$qty · 현재가 $price 연동';
+    return '$qty · 현재가 $price 연동';
   }
 
   @override
   String assetHoldingLinkedDetailGold(String qty, String price) {
-    return '$qty · 현재가 g당 $price 연동';
+    return '$qty · 현재가 g당 $price 연동';
   }
 
   @override
@@ -1059,7 +1059,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tradeFxFee(String unit) {
-    return '수수료 · 세금 ($unit)';
+    return '수수료 · 세금 ($unit)';
   }
 
   @override
@@ -1553,7 +1553,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get calFormRows => '일정 정보';
 
   @override
-  String get calFormRowsMore => '반복 · 알림 · 장소 · 설명';
+  String get calFormRowsMore => '반복 · 알림 · 장소 · 설명';
 
   @override
   String get calFormSaveFailed => '일정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
@@ -1587,7 +1587,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String calAllLabelsCount(int count) {
-    return '전체 라벨 · $count';
+    return '전체 라벨 · $count';
   }
 
   @override
@@ -1659,7 +1659,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get calEventTypeHoliday => '공휴일';
 
   @override
-  String get calManageShareSettings => '캘린더 관리 · 공유 설정';
+  String get calManageShareSettings => '캘린더 관리 · 공유 설정';
 
   @override
   String get calNoEventsThisDay => '이 날에 일정이 없어요.';
@@ -1676,13 +1676,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get calManageShareTitle => '캘린더 관리 · 공유';
+  String get calManageShareTitle => '캘린더 관리 · 공유';
 
   @override
   String get calJoinByCode => '초대 코드로 참여';
 
   @override
-  String get calShareIntro => '캘린더를 만들고 멤버를 초대해 가족 · 친구와 함께 일정을 관리해요.';
+  String get calShareIntro => '캘린더를 만들고 멤버를 초대해 가족 · 친구와 함께 일정을 관리해요.';
 
   @override
   String get calJoinSectionTitle => '초대 코드';
@@ -1701,7 +1701,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String calMyCalendarsCount(int count) {
-    return '내 캘린더 · $count';
+    return '내 캘린더 · $count';
   }
 
   @override
@@ -1709,7 +1709,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String calSharedCalendarsCount(int count) {
-    return '공유받은 캘린더 · $count';
+    return '공유받은 캘린더 · $count';
   }
 
   @override
@@ -1826,7 +1826,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String calMembersCount(int count) {
-    return '멤버 · $count';
+    return '멤버 · $count';
   }
 
   @override
@@ -2126,7 +2126,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String expRefundedAt(String date) {
-    return '환불됨 · $date — 합계에서 빠져 있어요.';
+    return '환불됨 · $date — 합계에서 빠져 있어요.';
   }
 
   @override
@@ -2460,7 +2460,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String budgetPaceBarValue(String used, String elapsed) {
-    return '$used 사용 · 이번 달 $elapsed 지남';
+    return '$used 사용 · 이번 달 $elapsed 지남';
   }
 
   @override
@@ -2569,7 +2569,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String budgetByCategoryCount(int count) {
-    return '카테고리별 예산 · $count개';
+    return '카테고리별 예산 · $count개';
   }
 
   @override
@@ -2892,7 +2892,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String dutchPerPersonRestOf(String amount, String rest, String name) {
-    return '1인당 $amount · $rest은 $name';
+    return '1인당 $amount · $rest은 $name';
   }
 
   @override
@@ -2900,7 +2900,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String dutchPayerPaidShare(String amount) {
-    return '결제했어요 · 몫 $amount';
+    return '결제했어요 · 몫 $amount';
   }
 
   @override
@@ -2929,7 +2929,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String dutchParticipantsHeader(int count) {
-    return '참여자 · $count';
+    return '참여자 · $count';
   }
 
   @override
@@ -3187,7 +3187,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get expDepositAccount => '입금 계좌';
 
   @override
-  String get expAccountCard => '계좌 · 카드';
+  String get expAccountCard => '계좌 · 카드';
 
   @override
   String get expInterest => '이자';
@@ -3197,7 +3197,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String expInterestSplit(String principal, String interest) {
-    return '원금 $principal · 이자 $interest';
+    return '원금 $principal · 이자 $interest';
   }
 
   @override
@@ -3271,7 +3271,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportTypeExpense => '거래 내역';
 
   @override
-  String get exportTypeAsset => '자산 · 계좌';
+  String get exportTypeAsset => '자산 · 계좌';
 
   @override
   String get exportTypeBudget => '예산 설정';
@@ -3289,13 +3289,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportTypeTodo => '할 일';
 
   @override
-  String get exportFormatCsvDesc => '엑셀 · 구글 시트';
+  String get exportFormatCsvDesc => '엑셀 · 구글 시트';
 
   @override
   String get exportFormatExcelDesc => 'Microsoft Excel';
 
   @override
-  String get exportFormatJsonDesc => '개발자 · 백업';
+  String get exportFormatJsonDesc => '개발자 · 백업';
 
   @override
   String get exportPeriodThisMonth => '이번 달';
@@ -3339,7 +3339,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportFormatTitle => '파일 형식';
 
   @override
-  String get exportMaskLabel => '민감 정보 가리기 (잔액 · 금액 · 기관)';
+  String get exportMaskLabel => '민감 정보 가리기 (잔액 · 금액 · 기관)';
 
   @override
   String get exportPreview => '미리보기';
@@ -3397,7 +3397,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get moreGroupPersonal => '개인화';
 
   @override
-  String get moreGroupSystem => '계정 · 시스템';
+  String get moreGroupSystem => '계정 · 시스템';
 
   @override
   String get moreItemStocks => '증권';
@@ -3409,7 +3409,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get moreItemRecurring => '반복 거래';
 
   @override
-  String get moreItemAccountCard => '계좌 · 카드 관리';
+  String get moreItemAccountCard => '계좌 · 카드 관리';
 
   @override
   String get moreItemCardBenefits => '카드 혜택';
@@ -3421,88 +3421,88 @@ class AppLocalizationsKo extends AppLocalizations {
   String get moreItemAccount => '계정';
 
   @override
-  String get moreDescExpense => '지출 · 수입 · 이체';
+  String get moreDescExpense => '지출 · 수입 · 이체';
 
   @override
-  String get moreDescAsset => '계좌 · 카드 · 투자 · 부채';
+  String get moreDescAsset => '계좌 · 카드 · 투자 · 부채';
 
   @override
-  String get moreDescStocks => '시세 · 보유 · 관심 · 호가';
+  String get moreDescStocks => '시세 · 보유 · 관심 · 호가';
 
   @override
-  String get moreDescBudget => '월간 예산 · 카테고리별 한도';
+  String get moreDescBudget => '월간 예산 · 카테고리별 한도';
 
   @override
-  String get moreDescSavingGoal => '목표 · 진행률';
+  String get moreDescSavingGoal => '목표 · 진행률';
 
   @override
-  String get moreDescStats => '카테고리 · 추이 · 비교';
+  String get moreDescStats => '카테고리 · 추이 · 비교';
 
   @override
-  String get moreDescRecurring => '구독 · 고정비';
+  String get moreDescRecurring => '구독 · 고정비';
 
   @override
-  String get moreDescAccountCard => '계좌 · 카드 관리';
+  String get moreDescAccountCard => '계좌 · 카드 관리';
 
   @override
-  String get moreDescCalendar => '일정 · 반복 · 알림';
+  String get moreDescCalendar => '일정 · 반복 · 알림';
 
   @override
-  String get moreDescTodo => '마감 · 우선순위 · 태그';
+  String get moreDescTodo => '마감 · 우선순위 · 태그';
 
   @override
-  String get moreDescMemo => '분류 · 고정 · 검색';
+  String get moreDescMemo => '분류 · 고정 · 검색';
 
   @override
-  String get moreDescDutchPay => '정산 · 친구 · 송금 요청';
+  String get moreDescDutchPay => '정산 · 친구 · 송금 요청';
 
   @override
-  String get moreDescCardBenefits => '신용 · 체크 카드 검색';
+  String get moreDescCardBenefits => '신용 · 체크 카드 검색';
 
   @override
-  String get moreDescCategories => '지출 · 수입';
+  String get moreDescCategories => '지출 · 수입';
 
   @override
   String get moreDescPresets => '자주 쓰는 내역';
 
   @override
-  String get moreDescDisplay => '테마 · 언어 · 통화';
+  String get moreDescDisplay => '테마 · 언어 · 통화';
 
   @override
   String get moreDescSettings => '전체 설정 메뉴';
 
   @override
-  String get moreDescNotifications => '푸시 · 이메일 · 방해 금지';
+  String get moreDescNotifications => '푸시 · 이메일 · 방해 금지';
 
   @override
-  String get moreDescExport => 'CSV · Excel · JSON';
+  String get moreDescExport => 'CSV · Excel · JSON';
 
   @override
-  String get moreDescAccount => '프로필 · 보안 · 구독';
+  String get moreDescAccount => '프로필 · 보안 · 구독';
 
   @override
-  String get settingsDescCategory => '지출 · 수입 카테고리 추가 · 수정 · 삭제';
+  String get settingsDescCategory => '지출 · 수입 카테고리 추가 · 수정 · 삭제';
 
   @override
-  String get settingsDescAccountCard => '계좌 · 카드 관리';
+  String get settingsDescAccountCard => '계좌 · 카드 관리';
 
   @override
-  String get settingsDescBudget => '월간 예산 · 카테고리별 한도';
+  String get settingsDescBudget => '월간 예산 · 카테고리별 한도';
 
   @override
-  String get settingsDescSavingGoal => '목표 추가 · 수정 · 삭제 및 진행률 관리';
+  String get settingsDescSavingGoal => '목표 추가 · 수정 · 삭제 및 진행률 관리';
 
   @override
-  String get settingsDescRecurring => '구독 · 고정 결제 · 정기 수입을 한곳에서';
+  String get settingsDescRecurring => '구독 · 고정 결제 · 정기 수입을 한곳에서';
 
   @override
   String get settingsDescPreset => '자주 쓰는 내역을 한 번 탭으로 채우기';
 
   @override
-  String get settingsDescTodoTag => '할 일 태그 이름 · 색 관리';
+  String get settingsDescTodoTag => '할 일 태그 이름 · 색 관리';
 
   @override
-  String get settingsDescMemoTag => '메모 태그 이름 · 색 관리';
+  String get settingsDescMemoTag => '메모 태그 이름 · 색 관리';
 
   @override
   String get settingsDescCalendarLabel => '전 캘린더 공용 라벨 관리';
@@ -3511,19 +3511,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsDescCalendarShare => '다중 캘린더 생성과 멤버 공유 설정';
 
   @override
-  String get settingsDescAppearance => '테마 · 언어 · 기준 지역 · 기본 통화';
+  String get settingsDescAppearance => '테마 · 언어 · 기준 지역 · 기본 통화';
 
   @override
-  String get settingsDescNotifications => '결제 예정 · 예산 초과 알림';
+  String get settingsDescNotifications => '결제 예정 · 예산 초과 알림';
 
   @override
-  String get settingsDescExport => 'CSV · Excel · JSON으로 데이터 백업';
+  String get settingsDescExport => 'CSV · Excel · JSON으로 데이터 백업';
 
   @override
-  String get settingsDescAccount => '프로필 · 보안 · 로그아웃';
+  String get settingsDescAccount => '프로필 · 보안 · 로그아웃';
 
   @override
-  String get settingsDescPrivacyPolicy => '수집 항목 · 보유기간 · 권리 안내';
+  String get settingsDescPrivacyPolicy => '수집 항목 · 보유기간 · 권리 안내';
 
   @override
   String get settingsDescGuide => '화면별 사용법과 자주 묻는 질문';
@@ -3541,7 +3541,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsMenuCategory => '카테고리 관리';
 
   @override
-  String get settingsMenuAccountCard => '계좌 · 카드 관리';
+  String get settingsMenuAccountCard => '계좌 · 카드 관리';
 
   @override
   String get settingsMenuBudget => '예산 설정';
@@ -3553,13 +3553,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsMenuPreset => '프리셋 관리';
 
   @override
-  String get settingsGroupTagsLabels => '태그 · 라벨';
+  String get settingsGroupTagsLabels => '태그 · 라벨';
 
   @override
   String get settingsGroupShare => '공유';
 
   @override
-  String get settingsMenuCalendarShare => '캘린더 관리 · 공유';
+  String get settingsMenuCalendarShare => '캘린더 관리 · 공유';
 
   @override
   String get settingsMenuCalendarLabel => '캘린더 라벨';
@@ -3635,7 +3635,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String hideAmountsScreensCount(int count, int total) {
-    return '가릴 화면 · $count / $total';
+    return '가릴 화면 · $count / $total';
   }
 
   @override
@@ -3658,7 +3658,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get hideAmountsKindNote =>
-      '화면과 상관없이 그 종류의 거래 금액을 가려요. 수입이나 지출을 가리면 합계 · 잔액도 함께 가려져요.';
+      '화면과 상관없이 그 종류의 거래 금액을 가려요. 수입이나 지출을 가리면 합계 · 잔액도 함께 가려져요.';
 
   @override
   String get hideAmountsKindHelp => '거래 종류 안내';
@@ -3667,7 +3667,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hideAmountsTabsLabel => '화면 고르기';
 
   @override
-  String get hideAmountsScreensTitle => '가릴 화면 · ';
+  String get hideAmountsScreensTitle => '가릴 화면 · ';
 
   @override
   String get hideCardKindExpense => '지출 거래';
@@ -3706,7 +3706,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hideCardHomeNetWorth => '순자산';
 
   @override
-  String get hideCardHomeMonthExpense => '이번달 수입 · 지출';
+  String get hideCardHomeMonthExpense => '이번달 수입 · 지출';
 
   @override
   String get hideCardHomeCategoryDonut => '카테고리 도넛';
@@ -3721,13 +3721,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hideCardHomeUpcoming => '예정 결제';
 
   @override
-  String get hideCardAssetNetWorth => '총 순자산 · 추이';
+  String get hideCardAssetNetWorth => '총 순자산 · 추이';
 
   @override
   String get hideCardAssetComposition => '자산 구성';
 
   @override
-  String get hideCardAssetAccounts => '계좌 · 예금';
+  String get hideCardAssetAccounts => '계좌 · 예금';
 
   @override
   String get hideCardAssetInvestments => '투자';
@@ -3748,7 +3748,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hideCardAssetDetail => '자산 상세';
 
   @override
-  String get hideCardAssetManage => '계좌 · 카드 관리';
+  String get hideCardAssetManage => '계좌 · 카드 관리';
 
   @override
   String get hideCardLedgerMonthSummary => '월 합계';
@@ -3836,7 +3836,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get appearanceCurrencyJpy => '일본 엔';
 
   @override
-  String get appearanceCurrencyDesc => '새 자산 · 거래를 만들 때 이 통화가 먼저 골라져요.';
+  String get appearanceCurrencyDesc => '새 자산 · 거래를 만들 때 이 통화가 먼저 골라져요.';
 
   @override
   String get appearanceRegionLoadError => '기준 지역을 불러오지 못했어요';
@@ -4037,21 +4037,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get accountUnlinkedToast => 'Google 연결을 해제했어요.';
 
   @override
-  String get accountSecuritiesDesc => '토스 · 나무 등 증권사 API 키를 연결해요';
+  String get accountSecuritiesDesc => '토스 · 나무 등 증권사 API 키를 연결해요';
 
   @override
-  String get accountBilling => '구독 · 결제';
+  String get accountBilling => '구독 · 결제';
 
   @override
   String accountNextBilling(String date) {
-    return '다음 결제 $date · ';
+    return '다음 결제 $date · ';
   }
 
   @override
   String get accountProActive => 'Pro 이용 중';
 
   @override
-  String get accountProPromo => '증권 투자는 Pro 전용 · 지금 시작하기';
+  String get accountProPromo => '증권 투자는 Pro 전용 · 지금 시작하기';
 
   @override
   String get accountManage => '계정 관리';
@@ -4205,7 +4205,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get withdrawnToLogin => '로그인 화면으로';
 
   @override
-  String get withdrawCodeDescription => '10분 안에 입력해주세요 · 5번 틀리면 다시 받아요.';
+  String get withdrawCodeDescription => '10분 안에 입력해주세요 · 5번 틀리면 다시 받아요.';
 
   @override
   String get withdrawCodeIncomplete => '인증 코드 6자리를 입력해주세요.';
@@ -4253,7 +4253,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String notiBudgetDesc(int threshold) {
-    return '카테고리 예산 $threshold% · 100% 도달';
+    return '카테고리 예산 $threshold% · 100% 도달';
   }
 
   @override
@@ -4311,7 +4311,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get notiQuietEnd => '종료';
 
   @override
-  String get notiSoundTitle => '소리 · 진동';
+  String get notiSoundTitle => '소리 · 진동';
 
   @override
   String get notiSound => '알림음';
@@ -4475,7 +4475,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get presetMemoNone => '메모 없음';
 
   @override
-  String get presetNoAccount => '계좌 · 카드 없음';
+  String get presetNoAccount => '계좌 · 카드 없음';
 
   @override
   String get presetNoPayment => '결제 수단 없음';
@@ -4509,7 +4509,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get presetEmptyDesc =>
-      '자주 쓰는 내역(점심 · 교통비 등)을 저장해 두면 내역을 추가할 때 한 번 눌러 카테고리 · 계좌 · 내역을 채워요.';
+      '자주 쓰는 내역(점심 · 교통비 등)을 저장해 두면 내역을 추가할 때 한 번 눌러 카테고리 · 계좌 · 내역을 채워요.';
 
   @override
   String get presetEditTitle => '프리셋 수정';
@@ -4527,7 +4527,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get presetMerchantPlaceholder => '예: 회사 앞 도시락';
 
   @override
-  String get presetAssetCard => '계좌 · 카드';
+  String get presetAssetCard => '계좌 · 카드';
 
   @override
   String get recurringDeleteTitle => '반복 거래 삭제';
@@ -4555,7 +4555,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recurringMerchant => '거래처';
 
   @override
-  String get recurringAssetCard => '계좌 · 카드';
+  String get recurringAssetCard => '계좌 · 카드';
 
   @override
   String get savingGoalFailTitle => '저축 목표를 불러오지 못했어요';
@@ -4568,7 +4568,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String savingGoalListCount(int n) {
-    return '목표 목록 · $n개';
+    return '목표 목록 · $n개';
   }
 
   @override
@@ -4783,7 +4783,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statsTimeDawn => '새벽';
 
   @override
-  String get statsPatternTitle => '요일 · 시간대 지출 패턴';
+  String get statsPatternTitle => '요일 · 시간대 지출 패턴';
 
   @override
   String get statsPatternDesc => '색이 진할수록 지출이 많은 시간대예요 (단위: 원)';
@@ -4824,7 +4824,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statsTopMerchant => '가장 많이 쓴 가맹점';
 
   @override
-  String get statsIncomeExpenseTrend => '수입 · 지출 추이';
+  String get statsIncomeExpenseTrend => '수입 · 지출 추이';
 
   @override
   String get statsNoTrendData => '추이 데이터가 없어요.';
@@ -5023,7 +5023,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksWarningAdministrative => '관리종목';
 
   @override
-  String get stocksWarningAdjustmentOfShares => '주식병합 · 분할';
+  String get stocksWarningAdjustmentOfShares => '주식병합 · 분할';
 
   @override
   String get stocksNoWatchlist => '관심 종목이 없어요';
@@ -5036,7 +5036,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String stocksMarketTrading(String time) {
-    return '장중 · $time';
+    return '장중 · $time';
   }
 
   @override
@@ -5072,11 +5072,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksBuy => '매수';
 
   @override
-  String get stocksFeeUs => '미국주식 매매수수료 0.1% · 환전 수수료 별도 적용';
+  String get stocksFeeUs => '미국주식 매매수수료 0.1% · 환전 수수료 별도 적용';
 
   @override
   String get stocksFeeKr =>
-      '국내주식 매매수수료 무료 (2026.6까지) · 이후 KRX 0.015% / NXT 0.014%';
+      '국내주식 매매수수료 무료 (2026.6까지) · 이후 KRX 0.015% / NXT 0.014%';
 
   @override
   String get stocksEvalAmount => '평가금액';
@@ -5097,7 +5097,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksAvgPrice => '평균단가';
 
   @override
-  String get stocksFeesTax => '수수료 · 세금';
+  String get stocksFeesTax => '수수료 · 세금';
 
   @override
   String get stocksSellable => '매도가능';
@@ -5190,10 +5190,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksDailyPricesEmpty => '일별 시세가 없어요';
 
   @override
-  String get stocksSearchHint => '종목 이름이나 코드 (국내 + 미국 · 중국 · 일본 · 홍콩 · 베트남)';
+  String get stocksSearchHint => '종목 이름이나 코드 (국내 + 미국 · 중국 · 일본 · 홍콩 · 베트남)';
 
   @override
-  String get stocksPriceUnavailable => '토스 시세 미지원 종목이에요 (국내 · 미국만 제공)';
+  String get stocksPriceUnavailable => '토스 시세 미지원 종목이에요 (국내 · 미국만 제공)';
 
   @override
   String get stocksRankingLoading => '순위를 불러오는 중이에요';
@@ -5324,7 +5324,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String subNextBilling(String date, String amount) {
-    return '다음 결제 $date · $amount';
+    return '다음 결제 $date · $amount';
   }
 
   @override
@@ -5333,11 +5333,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get subFreeLockedDesc => '증권 연동 · 실시간 시세가 잠겨 있어요';
+  String get subFreeLockedDesc => '증권 연동 · 실시간 시세가 잠겨 있어요';
 
   @override
   String get subSpotlightDesc =>
-      '증권 투자는 Pro 전용이에요. 실시간 시세 · 호가, 국내외 종목 검색, 관심종목, 보유 손익까지 — Pro를 구독하면 증권 탭이 바로 열려요.';
+      '증권 투자는 Pro 전용이에요. 실시간 시세 · 호가, 국내외 종목 검색, 관심종목, 보유 손익까지 — Pro를 구독하면 증권 탭이 바로 열려요.';
 
   @override
   String get subCycleMonthly => '월간';
@@ -5355,7 +5355,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String subYearlyPerMonth(String amount, int pct) {
-    return '월 $amount 꼴 · $pct% 절약';
+    return '월 $amount 꼴 · $pct% 절약';
   }
 
   @override
@@ -5371,13 +5371,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subFreeCaption => '기본 가계부 기능';
 
   @override
-  String get subFeatLedger => '가계부 · 자산 관리';
+  String get subFeatLedger => '가계부 · 자산 관리';
 
   @override
-  String get subFeatBudget => '예산 · 저축 목표 · 캘린더';
+  String get subFeatBudget => '예산 · 저축 목표 · 캘린더';
 
   @override
-  String get subFeatSecurities => '증권사 연동 · 실시간 시세 · 자산 실시간 금액';
+  String get subFeatSecurities => '증권사 연동 · 실시간 시세 · 자산 실시간 금액';
 
   @override
   String get subStarted => '담다 Pro 구독이 시작됐어요.';
@@ -5443,7 +5443,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String subBrokerStatusConnectedAt(String date) {
-    return '연결됨 · $date 확인';
+    return '연결됨 · $date 확인';
   }
 
   @override
@@ -5481,12 +5481,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String memoSectionPinned(int count) {
-    return '고정 · $count';
+    return '고정 · $count';
   }
 
   @override
   String memoSectionAll(int count) {
-    return '모든 메모 · $count';
+    return '모든 메모 · $count';
   }
 
   @override
@@ -5666,7 +5666,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get constHeroCaptionDone => '도감에 새겨졌어요 · 완료할수록 더 반짝여요';
+  String get constHeroCaptionDone => '도감에 새겨졌어요 · 완료할수록 더 반짝여요';
 
   @override
   String constHeroCaptionProgress(int count) {
@@ -5693,7 +5693,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String constHeroGuardInfo(int count) {
-    return '보호 $count · 중요 +3 · 보통 +2 · 여유 +1';
+    return '보호 $count · 중요 +3 · 보통 +2 · 여유 +1';
   }
 
   @override
@@ -5705,7 +5705,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get constMySkySubtitle => '최근 2주 · 흐린 밤도 기록에 남아요';
+  String get constMySkySubtitle => '최근 2주 · 흐린 밤도 기록에 남아요';
 
   @override
   String get constCollectionTitle => '별자리 도감';
@@ -5766,7 +5766,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importSourceGrooDesc => '그루 담다에서 내보낸 파일';
 
   @override
-  String get importSourceEasybudget => '편한가계부 · 머니매니저';
+  String get importSourceEasybudget => '편한가계부 · 머니매니저';
 
   @override
   String get importSourceEasybudgetDesc => 'Excel 백업';
@@ -5787,7 +5787,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importSourceCustom => '직접 매핑';
 
   @override
-  String get importSourceCustomDesc => 'CSV · Excel 직접 연결';
+  String get importSourceCustomDesc => 'CSV · Excel 직접 연결';
 
   @override
   String get importUploadTitle => '파일 업로드';
@@ -5798,7 +5798,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get importNotice =>
-      '가져온 데이터는 기존 거래에 추가되며 덮어쓰지 않아요. 미리보기에서 중복 · 오류를 확인할 수 있어요.';
+      '가져온 데이터는 기존 거래에 추가되며 덮어쓰지 않아요. 미리보기에서 중복 · 오류를 확인할 수 있어요.';
 
   @override
   String get importFileTitle => '가져올 파일';
@@ -5812,7 +5812,7 @@ class AppLocalizationsKo extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String validString = validNumberFormat.format(valid);
 
-    return '$totalString개 행 · 유효 $validString건';
+    return '$totalString개 행 · 유효 $validString건';
   }
 
   @override
@@ -5859,7 +5859,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String categoryMoveTxDesc(String name) {
-    return '$name에 달린 거래 · 반복 거래 · 나눈 거래를 모두 옮겨요.';
+    return '$name에 달린 거래 · 반복 거래 · 나눈 거래를 모두 옮겨요.';
   }
 
   @override
@@ -5909,7 +5909,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importFieldDate => '날짜';
 
   @override
-  String get importFieldType => '수입 · 지출';
+  String get importFieldType => '수입 · 지출';
 
   @override
   String get importFieldAmount => '금액';
@@ -5918,7 +5918,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importFieldCategory => '카테고리';
 
   @override
-  String get importFieldAsset => '자산 · 결제수단';
+  String get importFieldAsset => '자산 · 결제수단';
 
   @override
   String get importFieldMemo => '메모';
@@ -5952,7 +5952,7 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     final String dupString = dupNumberFormat.format(dup);
 
-    return '날짜 · 금액 · 내용이 같은 $dupString건을 제외해요.';
+    return '날짜 · 금액 · 내용이 같은 $dupString건을 제외해요.';
   }
 
   @override
@@ -5991,7 +5991,7 @@ class AppLocalizationsKo extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String failedString = failedNumberFormat.format(failed);
 
-    return '건너뛴 거래 $skippedString건 · 못 가져온 거래 $failedString건.';
+    return '건너뛴 거래 $skippedString건 · 못 가져온 거래 $failedString건.';
   }
 
   @override
@@ -6004,7 +6004,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importStepMapping => '열 매핑';
 
   @override
-  String get exportTabsLabel => '데이터 내보내기 · 가져오기';
+  String get exportTabsLabel => '데이터 내보내기 · 가져오기';
 
   @override
   String get exportSelectAll => '모두';
@@ -6066,7 +6066,7 @@ class AppLocalizationsKo extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return '상위 $rowsString행 미리보기 · 선택한 $types종 합계 약 $totalString건';
+    return '상위 $rowsString행 미리보기 · 선택한 $types종 합계 약 $totalString건';
   }
 
   @override
@@ -6123,7 +6123,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importFailReasonAmount => '금액을 읽을 수 없어요';
 
   @override
-  String get importFailReasonType => '수입 · 지출 구분을 읽을 수 없어요';
+  String get importFailReasonType => '수입 · 지출 구분을 읽을 수 없어요';
 
   @override
   String get importFailReasonParentHasTx =>
@@ -6260,12 +6260,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String tdmStarlightHint(int lit, int goal, int left, String name) {
-    return '별빛 $lit/$goal · $left개 더 모으면 $name 수집';
+    return '별빛 $lit/$goal · $left개 더 모으면 $name 수집';
   }
 
   @override
   String tdmCollectedHint(String name, int streak) {
-    return '$name 수집 완료 · 연속 $streak일';
+    return '$name 수집 완료 · 연속 $streak일';
   }
 
   @override
@@ -6389,7 +6389,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get frpNextWeek => '다음 주';
 
   @override
-  String get frpObsWitheredGuard => '흐린 밤 · 구름 보호로 스트릭 유지';
+  String get frpObsWitheredGuard => '흐린 밤 · 구름 보호로 스트릭 유지';
 
   @override
   String frpPctBang(String pct) {
@@ -6425,7 +6425,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String constDetailTodayRemain(int lit, int goal, int count) {
-    return '$lit/$goal 별빛 · $count별 남음';
+    return '$lit/$goal 별빛 · $count별 남음';
   }
 
   @override
@@ -6568,7 +6568,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get smsPasteDesc =>
-      '카드사에서 온 결제 문자를 붙여넣으면 금액 · 가맹점 · 일시를 읽어 지출 폼을 채워드려요. 저장 전에 확인할 수 있어요.';
+      '카드사에서 온 결제 문자를 붙여넣으면 금액 · 가맹점 · 일시를 읽어 지출 폼을 채워드려요. 저장 전에 확인할 수 있어요.';
 
   @override
   String get smsPasteFieldLabel => '결제 문자';
@@ -6664,7 +6664,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get smsNotiAccessOffDesc =>
-      '알림 접근을 켜면 카드사 · 은행 앱 알림과 결제 문자를 읽어 기록할 수 있어요. 읽는 건 결제 알림뿐이고 나머지는 곧바로 버려요.';
+      '알림 접근을 켜면 카드사 · 은행 앱 알림과 결제 문자를 읽어 기록할 수 있어요. 읽는 건 결제 알림뿐이고 나머지는 곧바로 버려요.';
 
   @override
   String get updateAutoBlockerTitle => '삼성 자동 차단을 꺼야 설치돼요';
@@ -6693,7 +6693,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSecuritiesLinkDesc =>
-      '본인 API 키를 등록하면 보유 주식 · 시세를 자동으로 가져와요. 키는 서버에 암호화되어 저장되고 본인만 사용해요.';
+      '본인 API 키를 등록하면 보유 주식 · 시세를 자동으로 가져와요. 키는 서버에 암호화되어 저장되고 본인만 사용해요.';
 
   @override
   String get securitiesLoadError => '증권사 목록을 불러오지 못했어요';
@@ -6807,11 +6807,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get expFixBalance => '잔액 고치기';
 
   @override
-  String get expMoneyLockedNote => '결제가 끝난 거래예요. 금액 · 날짜를 바꾸려면 고쳐 쓰기를 눌러주세요';
+  String get expMoneyLockedNote => '결제가 끝난 거래예요. 금액 · 날짜를 바꾸려면 고쳐 쓰기를 눌러주세요';
 
   @override
   String get expMoneyLockedPaidOffNote =>
-      '결제가 끝난 거래예요. 중도 정리한 할부라 금액 · 날짜를 바꿀 수 없어요.';
+      '결제가 끝난 거래예요. 중도 정리한 할부라 금액 · 날짜를 바꿀 수 없어요.';
 
   @override
   String get expRewrite => '고쳐 쓰기';
@@ -6892,7 +6892,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fixedSwitchIncome => '고정 수입';
 
   @override
-  String get fixedHintExpense => '월세 · 통신비처럼 매달 나가는 돈이에요. 통계에서 따로 나눠 볼 수 있어요.';
+  String get fixedHintExpense => '월세 · 통신비처럼 매달 나가는 돈이에요. 통계에서 따로 나눠 볼 수 있어요.';
 
   @override
   String get fixedHintIncome => '월급처럼 매달 들어오는 돈이에요. 통계에서 따로 나눠 볼 수 있어요.';
@@ -6913,10 +6913,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get presetFixedDesc => '이 프리셋으로 만든 거래가 통계의 고정 항목으로 잡혀요.';
 
   @override
-  String get hideCardStatsFixed => '고정 · 변동 탭';
+  String get hideCardStatsFixed => '고정 · 변동 탭';
 
   @override
-  String get statsTabFixed => '고정 · 변동';
+  String get statsTabFixed => '고정 · 변동';
 
   @override
   String get statsFixedViewAria => '보기 방식';
@@ -6986,7 +6986,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get statsFixedEmptyDesc =>
-      '월세 · 통신비 · 월급처럼 매달 정해진 거래를 고정으로 표시하면 여기서 따로 볼 수 있어요.';
+      '월세 · 통신비 · 월급처럼 매달 정해진 거래를 고정으로 표시하면 여기서 따로 볼 수 있어요.';
 
   @override
   String get statsFixedManage => '거래를 고정으로 정리하기';
@@ -6995,7 +6995,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statsFixedManageHint => '매달 같은 이름으로 나가는 돈은 한 번에 정리할 수 있어요';
 
   @override
-  String get statsFixedTrendTitle => '월별 고정 · 변동 추이';
+  String get statsFixedTrendTitle => '월별 고정 · 변동 추이';
 
   @override
   String get statsFixedTrendKindAria => '지출 또는 수입';
@@ -7016,7 +7016,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statsFixedLegendVariable => '변동';
 
   @override
-  String get statsFixedCategoryTitle => '카테고리별 고정 · 변동';
+  String get statsFixedCategoryTitle => '카테고리별 고정 · 변동';
 
   @override
   String statsFixedCategoryFixedPart(String pct) {
@@ -7342,7 +7342,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'utensils': '식사',
       'utensils_crossed': '외식',
       'chef_hat': '요리',
-      'soup': '국 · 찌개',
+      'soup': '국 · 찌개',
       'salad': '샐러드',
       'sandwich': '샌드위치',
       'pizza': '피자',
@@ -7360,7 +7360,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'carrot': '채소',
       'popcorn': '팝콘',
       'milk': '우유',
-      'wheat': '쌀 · 곡물',
+      'wheat': '쌀 · 곡물',
       'shopping_basket': '장보기',
       'coffee': '커피',
       'cup_soda': '음료',
@@ -7380,7 +7380,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'ship': '배',
       'bike': '자전거',
       'ticket': '승차권',
-      'route': '길 · 이동',
+      'route': '길 · 이동',
       'house': '집',
       'building': '아파트',
       'key_round': '열쇠',
@@ -7805,7 +7805,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statsLoadFailedMerchant => '가맹점 순위를 불러오지 못했어요';
 
   @override
-  String get statsLoadFailedHeatmap => '요일 · 시간대 지출을 불러오지 못했어요';
+  String get statsLoadFailedHeatmap => '요일 · 시간대 지출을 불러오지 못했어요';
 
   @override
   String get statsLoadFailedTrend => '추이를 불러오지 못했어요';
@@ -7817,7 +7817,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statsLoadFailedWeekday => '요일별 지출을 불러오지 못했어요';
 
   @override
-  String get statsLoadFailedFixed => '고정 · 변동 내용을 불러오지 못했어요';
+  String get statsLoadFailedFixed => '고정 · 변동 내용을 불러오지 못했어요';
 
   @override
   String get statsFixedBulkLoadFailed => '거래를 불러오지 못했어요';
@@ -7832,7 +7832,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String statsChartHeatName(String period, String total) {
-    return '$period 요일 · 시간대별 지출, 합계 $total';
+    return '$period 요일 · 시간대별 지출, 합계 $total';
   }
 
   @override
@@ -7840,7 +7840,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String statsChartTrendName(String period, String income, String expense) {
-    return '$period 수입 · 지출 추이, 수입 $income · 지출 $expense';
+    return '$period 수입 · 지출 추이, 수입 $income · 지출 $expense';
   }
 
   @override
@@ -7860,7 +7860,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String statsChartFixedName(String kind) {
-    return '$kind 월별 고정 · 변동 추이';
+    return '$kind 월별 고정 · 변동 추이';
   }
 
   @override
@@ -8018,7 +8018,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get assetCashBalanceSeparateHelp =>
-      '보유 종목 평가금액과 따로 세요. 매수 · 매도하면 바뀌어요.';
+      '보유 종목 평가금액과 따로 세요. 매수 · 매도하면 바뀌어요.';
 
   @override
   String get assetHoldingQuantity => '수량';
@@ -8068,7 +8068,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksSectionStocks => '종목';
 
   @override
-  String get stocksOrderbookTrades => '호가 · 체결';
+  String get stocksOrderbookTrades => '호가 · 체결';
 
   @override
   String get stocksVsPurchase => '매입금액보다';
@@ -8078,7 +8078,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String stocksWatchGroupTitle(String name, int count) {
-    return '$name · $count';
+    return '$name · $count';
   }
 
   @override
@@ -8112,7 +8112,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksPortfolioTitle => '포트폴리오 구성';
 
   @override
-  String get stocksPortfolioSub => '종목별 비중 · 통화별 합계';
+  String get stocksPortfolioSub => '종목별 비중 · 통화별 합계';
 
   @override
   String stocksPortfolioCount(int count) {
@@ -8150,10 +8150,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksFailDesc => '잠시 뒤 다시 시도해주세요.';
 
   @override
-  String get stocksSourceNotice => '토스증권 Open API · 시세 지연 표시';
+  String get stocksSourceNotice => '토스증권 Open API · 시세 지연 표시';
 
   @override
-  String get stocksDisclaimerLine1 => '토스증권 Open API 연동 시 실시간 호가 · 체결가가 반영돼요.';
+  String get stocksDisclaimerLine1 => '토스증권 Open API 연동 시 실시간 호가 · 체결가가 반영돼요.';
 
   @override
   String get stocksDisclaimerLine2 =>
@@ -8210,7 +8210,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get stocksConnectEmptyDesc =>
-      '토스증권 · 나무증권 키를 연결하면 시세와 보유 종목을 볼 수 있어요.';
+      '토스증권 · 나무증권 키를 연결하면 시세와 보유 종목을 볼 수 있어요.';
 
   @override
   String get stocksConnectEmptyAction => '증권사 연결하기';
@@ -8240,7 +8240,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String namuCountSplit(int kr, int us) {
-    return '국내 $kr · 해외 $us';
+    return '국내 $kr · 해외 $us';
   }
 
   @override
@@ -8256,19 +8256,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get namuFailDesc => '계좌가 없거나 조회 권한이 없을 수 있어요.';
 
   @override
-  String get namuDataNotice => '나무증권 Open API · 시세 지연 표시';
+  String get namuDataNotice => '나무증권 Open API · 시세 지연 표시';
 
   @override
   String get namuDonutNeedsFx => '환율을 못 받아 구성 비중을 낼 수 없어요';
 
   @override
-  String get stocksBuyingPowerKrw => '주문 가능 · 원화';
+  String get stocksBuyingPowerKrw => '주문 가능 · 원화';
 
   @override
-  String get stocksBuyingPowerUsd => '주문 가능 · 달러';
+  String get stocksBuyingPowerUsd => '주문 가능 · 달러';
 
   @override
-  String get namuDepositUsd => '예수금 · 달러';
+  String get namuDepositUsd => '예수금 · 달러';
 
   @override
   String get stocksTodayQuote => '오늘 시세';
@@ -8286,7 +8286,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksInvestorTitle => '투자자별 매매동향';
 
   @override
-  String get stocksInvestorUnit => '▲ 순매수 · ▼ 순매도 · 주';
+  String get stocksInvestorUnit => '▲ 순매수 · ▼ 순매도 · 주';
 
   @override
   String get stocksInvestorIndividual => '개인';
@@ -8475,7 +8475,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String recOnWithCount(int count) {
-    return '켬 · $count번 기록';
+    return '켬 · $count번 기록';
   }
 
   @override
@@ -8546,7 +8546,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recEmptyTitle => '반복 거래가 없어요';
 
   @override
-  String get recEmptyDesc => '구독 · 월세처럼 정해진 날 오가는 돈을 등록해 두면 그날 저절로 기록해요.';
+  String get recEmptyDesc => '구독 · 월세처럼 정해진 날 오가는 돈을 등록해 두면 그날 저절로 기록해요.';
 
   @override
   String get recAddButton => '반복 거래 추가';
@@ -8730,7 +8730,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String expRefundDateToday(String date) {
-    return '$date · 오늘';
+    return '$date · 오늘';
   }
 
   @override
@@ -8806,7 +8806,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get txfNone => '없음';
 
   @override
-  String get txfNoAccountOption => '계좌 · 카드 없음';
+  String get txfNoAccountOption => '계좌 · 카드 없음';
 
   @override
   String get txfNoMethodOption => '결제 수단 없음';
@@ -8833,10 +8833,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get txfSaveFailed => '저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
-  String get txfAssetLoadFailed => '계좌 · 카드를 불러오지 못했어요';
+  String get txfAssetLoadFailed => '계좌 · 카드를 불러오지 못했어요';
 
   @override
-  String get txfNoPickableAsset => '이 결제 수단에 맞는 계좌 · 카드가 없어요.';
+  String get txfNoPickableAsset => '이 결제 수단에 맞는 계좌 · 카드가 없어요.';
 
   @override
   String txfFxHint(String local, String code, String rate, String krw) {
@@ -8848,7 +8848,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String txfInstallmentValue(String months, String amount) {
-    return '$months개월 · 매달 약 $amount';
+    return '$months개월 · 매달 약 $amount';
   }
 
   @override
@@ -8856,7 +8856,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String txfSplitMismatchBody(String total, String sum, String diffText) {
-    return '새 총액 $total · 나눈 합계 $sum — $diffText';
+    return '새 총액 $total · 나눈 합계 $sum — $diffText';
   }
 
   @override
@@ -8880,7 +8880,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get txfSmsHelp =>
-      '카드사에서 온 결제 문자를 그대로 붙여넣어주세요. 읽은 금액 · 가맹점 · 시각이 칸에 채워져요.';
+      '카드사에서 온 결제 문자를 그대로 붙여넣어주세요. 읽은 금액 · 가맹점 · 시각이 칸에 채워져요.';
 
   @override
   String get txfPresetAmountEmpty => '비워 둠';
@@ -8970,7 +8970,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String expSplitItemHelp(String rest, String total) {
-    return '나머지 항목 합 $rest · 총액 $total';
+    return '나머지 항목 합 $rest · 총액 $total';
   }
 
   @override
@@ -8991,12 +8991,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String expSplitReconcileShort(String sum, String total, String diff) {
-    return '나눈 합계 $sum · 새 총액 $total — $diff 모자라요.';
+    return '나눈 합계 $sum · 새 총액 $total — $diff 모자라요.';
   }
 
   @override
   String expSplitReconcileOver(String sum, String total, String diff) {
-    return '나눈 합계 $sum · 새 총액 $total — $diff 넘쳐요.';
+    return '나눈 합계 $sum · 새 총액 $total — $diff 넘쳐요.';
   }
 
   @override
@@ -9092,7 +9092,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String dutchPerPersonMe(String amount, String rest) {
-    return '$amount · $rest은 나';
+    return '$amount · $rest은 나';
   }
 
   @override
@@ -9184,7 +9184,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String assistantKeyRegistered(String time) {
-    return '등록됨 · $time';
+    return '등록됨 · $time';
   }
 
   @override
@@ -9265,7 +9265,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String assistantLimitHelp(String min, String max, String defaultLimit) {
-    return '$min~$max · 기본 $defaultLimit';
+    return '$min~$max · 기본 $defaultLimit';
   }
 
   @override
@@ -9290,7 +9290,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get assistantConsentB1 =>
-      '질문과, 답에 필요한 내 가계부 · 일정 기록이 Anthropic 으로 보내져요.';
+      '질문과, 답에 필요한 내 가계부 · 일정 기록이 Anthropic 으로 보내져요.';
 
   @override
   String assistantConsentB2(String amount) {
@@ -9379,7 +9379,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get assistantChatEmptyDesc =>
-      '지출 · 예산 · 일정을 읽고 답해요. 답은 내 Anthropic 키로 만들어요.';
+      '지출 · 예산 · 일정을 읽고 답해요. 답은 내 Anthropic 키로 만들어요.';
 
   @override
   String get assistantChatExample1 => '이번 달 식비는?';

@@ -134,7 +134,7 @@ void main() {
 
   group('5 · 6 흰 화면 · 상단 바', () {
     testWidgets(
-      'Scaffold 가 bg-layer-default 하나 · 띠(PScreenBandBody) · AppBar 0',
+      'Scaffold 가 bg-layer-default 하나 · 띠(PScreenBandBody) · AppBar 0',
       (tester) async {
         await pumpApp(
           tester,
@@ -148,13 +148,13 @@ void main() {
         expect(
           find.byKey(const ValueKey('screen-band-body')),
           findsNothing,
-          reason: '띠 · 테두리 카드를 두지 않는다',
+          reason: '띠 · 테두리 카드를 두지 않는다',
         );
       },
     );
 
     testWidgets(
-      '상단 바 = ds Top Navigation 56 · 제목 "할 일" · ← 44 · 머리 바로 아래부터 본문 면(T1)',
+      '상단 바 = ds Top Navigation 56 · 제목 "할 일" · ← 44 · 머리 바로 아래부터 본문 면(T1)',
       (tester) async {
         await pumpApp(
           tester,
@@ -227,7 +227,7 @@ void main() {
     });
 
     testWidgets(
-      '"오늘 할 일 N개" t9 · 700 · [밤하늘] neutralOutline small + sparkles',
+      '"오늘 할 일 N개" t9 · 700 · [밤하늘] neutralOutline small + sparkles',
       (tester) async {
         await pumpApp(
           tester,
@@ -352,7 +352,7 @@ void main() {
 
   for (final scale in [1.0, 2.0]) {
     testWidgets(
-      '불러오는 중 · 글자 ${(scale * 100).round()}% — 달력 칸마다 표시 자리를 static 스켈레톤(32 × 15)으로 채운다(groo-design #267)',
+      '불러오는 중 · 글자 ${(scale * 100).round()}% — 달력 칸마다 표시 자리를 static 스켈레톤(32 × 15)으로 채운다(groo-design #267)',
       (tester) async {
         await pumpApp(
           tester,
@@ -395,13 +395,13 @@ void main() {
     ];
 
     for (final (name, now) in [
-      ('월초 · 해 바뀜', DateTime(2027, 1, 1, 12)),
+      ('월초 · 해 바뀜', DateTime(2027, 1, 1, 12)),
       ('데이터 밖 날', fixed),
       ('31 일 월말', DateTime(2026, 12, 31, 12)),
       ('짧은 달 말일', DateTime(2027, 2, 28, 12)),
     ]) {
       testWidgets(
-        '내리면 오늘 할 일 줄만 숨고 달 줄 · 주 달력 · 꺾쇠는 남는다 · 고른 날이 목록을 따라간다 — 오늘 $name ${ymd(now)}',
+        '내리면 오늘 할 일 줄만 숨고 달 줄 · 주 달력 · 꺾쇠는 남는다 · 고른 날이 목록을 따라간다 — 오늘 $name ${ymd(now)}',
         (tester) async {
           await pumpApp(
             tester,
@@ -1024,7 +1024,7 @@ void main() {
 
   group('16 날짜 묶음 머리', () {
     testWidgets(
-      '머리말 2 · t4 · 500 · fg-neutral-subtle · "10월 21일 (수) · 오늘" 꼴 · 끝낸 날 초록 없음',
+      '머리말 2 · t4 · 500 · fg-neutral-subtle · "10월 21일 (수) · 오늘" 꼴 · 끝낸 날 초록 없음',
       (tester) async {
         await pumpApp(
           tester,
@@ -1038,9 +1038,9 @@ void main() {
         final head = find.byType(PDayHeaderRow);
         expect(head, findsOneWidget);
         final row = tester.widget<PDayHeaderRow>(head);
-        expect(row.text, endsWith(' · 오늘'));
+        expect(row.text, endsWith(' · 오늘'));
         expect(row.text, startsWith('${_now.month}월 ${_now.day}일 ('));
-        final text = tester.widget<Text>(findPlainContaining(' · 오늘'));
+        final text = tester.widget<Text>(findPlainContaining(' · 오늘'));
         expect(text.style!.fontSize, 14);
         expect(text.style!.fontWeight, FontWeight.w500);
         expect(text.style!.color, c.fgNeutralSubtle);
@@ -1336,7 +1336,7 @@ void main() {
     for (final scale in [1.0, 2.0]) {
       for (final dark in [false, true]) {
         testWidgets(
-          'x$scale ${dark ? "다크" : "라이트"} — 넘침 오류 0 · 머리 아래 선 · 줄이 화면 끝(360)까지',
+          'x$scale ${dark ? "다크" : "라이트"} — 넘침 오류 0 · 머리 아래 선 · 줄이 화면 끝(360)까지',
           (tester) async {
             final worst = [
               todo(
