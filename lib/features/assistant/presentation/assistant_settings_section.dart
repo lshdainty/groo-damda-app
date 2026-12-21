@@ -196,7 +196,7 @@ class _AssistantSettingsSectionState
     final l = AppLocalizations.of(context);
     final snack = PSnackbar.maybeOf(context);
     final ok = await showAssistantKeySheet(context, replace: false);
-    if (ok) snack?.show(message: l.assistantKeySaved);
+    if (ok) snack?.show(message: l.assistantKeyAdded);
   }
 
   /// 키 줄을 누르면 — 수정 시트(바꾸기 + 바닥 왼쪽 [지우기]). 줄 끝에 동작 둘을 두지 않는다(list.md "줄의 동작은 들어간 화면에").
@@ -206,7 +206,7 @@ class _AssistantSettingsSectionState
     final result = await showAssistantKeyEditSheet(context);
     switch (result) {
       case AssistantKeySheetResult.saved:
-        snack?.show(message: l.assistantKeySaved);
+        snack?.show(message: l.assistantKeyReplaced);
       case AssistantKeySheetResult.deleted:
         snack?.show(message: l.assistantKeyDeleted);
       case null:

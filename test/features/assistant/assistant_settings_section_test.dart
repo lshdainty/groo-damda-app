@@ -339,7 +339,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(findPlain(l.assistantKeyReplaceTitle), findsOneWidget);
     expect(find.byKey(const ValueKey('assistant-key-field')), findsOneWidget);
-    // 바닥 — 왼쪽 [지우기](ghost critical) + 오른쪽 [등록], [취소] 는 없다(위 닫기 버튼)
+    // 바닥 — 왼쪽 [지우기](ghost critical) + 오른쪽 [바꾸기], [취소] 는 없다(위 닫기 버튼)
     final delete = find.widgetWithText(PButton, l.assistantKeyDelete);
     expect(delete, findsOneWidget);
     final deleteButton = tester.widget<PButton>(delete);
@@ -416,9 +416,62 @@ void main() {
     expect(repo.keys, [_fakeKey]);
     expect(repo.deletes, 0);
     expect(find.byKey(const ValueKey('assistant-key-field')), findsNothing);
-    expect(findPlain(l.assistantKeySaved), findsOneWidget);
+    expect(findPlain(l.assistantKeyReplaced), findsOneWidget);
     await tester.pump(const Duration(seconds: 7));
   });
+
+  // 제목 · 제출 단추 · 저장 알림은 늘 같은 동사다(button.md 206 "라벨은 사용자가 할 행동") — 키 없음은 넣기, 키 있음은 바꾸기.
+  // 두 경우 × ko · en 의 세 자리를 글 그대로 고정한다.
+  for (final (locale, hasKey, title, submit, snack) in [
+    ('ko', false, 'Anthropic 키 넣기', '넣기', '키를 넣었어요.'),
+    ('en', false, 'Add Anthropic key', 'Add', 'Key added.'),
+    ('ko', true, 'Anthropic 키 바꾸기', '바꾸기', '키를 바꿨어요.'),
+    ('en', true, 'Replace Anthropic key', 'Replace', 'Key replaced.'),
+  ]) {
+    testWidgets(
+      '$locale · ${hasKey ? '키 있음' : '키 없음'} — 제목 "$title" · 단추 "$submit" · 알림 "$snack"',
+      (tester) async {
+        final status = _status(
+          enabled: true,
+          consentAt: '2026-11-30T05:02:00',
+          consentRequired: false,
+          key: hasKey,
+        );
+        final (repo, _) = await _pump(
+          tester,
+          _Repo(status),
+          locale: locale,
+          snackbar: true,
+        );
+        await tester.tap(
+          find.byKey(
+            ValueKey(hasKey ? 'assistant-key-row' : 'assistant-key-add'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(findPlain(title), findsOneWidget);
+        final submitButton = tester.widget<PButton>(
+          find.byKey(const ValueKey('assistant-key-submit')),
+        );
+        expect(submitButton.label, submit);
+        await _shot(
+          tester,
+          '10-key-verb-$locale-${hasKey ? 'replace' : 'add'}',
+        );
+        await tester.enterText(_keyInput, _fakeKey);
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('assistant-key-submit')));
+        await tester.pumpAndSettle();
+        expect(repo.keys, [_fakeKey]);
+        expect(findPlain(snack), findsOneWidget);
+        await _shot(
+          tester,
+          '11-key-verb-snack-$locale-${hasKey ? 'replace' : 'add'}',
+        );
+        await tester.pump(const Duration(seconds: 7));
+      },
+    );
+  }
 
   testWidgets('키 모양 — 보내지 않고 칸 아래 오류 · 값은 남긴다', (tester) async {
     final (repo, _) = await _pump(tester, _Repo(_status()));

@@ -9780,9 +9780,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantKeyAdd => 'Add key';
 
   @override
-  String get assistantKeyReplace => 'Replace';
-
-  @override
   String get assistantKeyDelete => 'Delete';
 
   @override
@@ -9817,7 +9814,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantKeyPaste => 'Paste';
 
   @override
-  String get assistantKeySubmit => 'Add';
+  String get assistantKeySubmitAdd => 'Add';
+
+  @override
+  String get assistantKeySubmitReplace => 'Replace';
 
   @override
   String get assistantKeyChecking => 'Checking your key';
@@ -9835,7 +9835,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t paste. Paste into the field directly.';
 
   @override
-  String get assistantKeySaved => 'Key added.';
+  String get assistantKeyAdded => 'Key added.';
+
+  @override
+  String get assistantKeyReplaced => 'Key replaced.';
 
   @override
   String get assistantKeyDeleteTitle => 'Delete this key?';

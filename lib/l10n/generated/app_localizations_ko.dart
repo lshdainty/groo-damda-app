@@ -9197,9 +9197,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantKeyAdd => '키 넣기';
 
   @override
-  String get assistantKeyReplace => '바꾸기';
-
-  @override
   String get assistantKeyDelete => '지우기';
 
   @override
@@ -9234,7 +9231,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantKeyPaste => '붙여넣기';
 
   @override
-  String get assistantKeySubmit => '등록';
+  String get assistantKeySubmitAdd => '넣기';
+
+  @override
+  String get assistantKeySubmitReplace => '바꾸기';
 
   @override
   String get assistantKeyChecking => '키를 확인하는 중';
@@ -9249,7 +9249,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantKeyPasteFailed => '붙여넣지 못했어요. 칸에 직접 붙여넣어주세요.';
 
   @override
-  String get assistantKeySaved => '키를 등록했어요.';
+  String get assistantKeyAdded => '키를 넣었어요.';
+
+  @override
+  String get assistantKeyReplaced => '키를 바꿨어요.';
 
   @override
   String get assistantKeyDeleteTitle => '키를 지울까요?';
