@@ -341,7 +341,8 @@ abstract final class PFocusReturn {
 }
 
 /// 초점을 둘 수 있는 자리(탭 차례에는 들지 않는다) — 목록 머리처럼 스스로는 누르지 않는 곳. 표면이 닫히고 연 자리 · 줄이 모두
-/// 사라졌을 때 [PFocusReturn] 이 여기에 초점을 둔다(웹의 `tabindex="-1"`). 감싼 Semantics 노드에 초점 표시가 합쳐진다.
+/// 사라졌을 때 [PFocusReturn] 이 여기에 초점을 둔다(웹의 `tabindex="-1"`). 감싼 Semantics 노드의 플래그 · 동작은 바꾸지 않고,
+/// 초점이 오면 그 노드로 focus 이벤트를 보낸다.
 class PFocusPlace extends StatefulWidget {
   const PFocusPlace({super.key, required this.child});
 
@@ -363,7 +364,20 @@ class _PFocusPlaceState extends State<PFocusPlace> {
     super.dispose();
   }
 
+  // 읽기 트리에는 포커스 자리로 드러내지 않는다 — 머리는 누르거나 포커스를 받는 컨트롤이 아니다(받는 동안 본문에 포커스 받을 것이
+  // 없어야 하고, 화면 낭독이 목록 머리마다 포커스 자리로 멈추지 않게). 키보드 초점은 여기 두고(웹 `tabindex="-1"` 과 같다), 초점이
+  // 오면 화면 낭독에 그 머리 노드로 초점 알림(focus 이벤트 — 안드로이드 TYPE_VIEW_FOCUSED)을 보낸다.
   @override
-  Widget build(BuildContext context) =>
-      Focus(focusNode: _node, child: widget.child);
+  Widget build(BuildContext context) => Focus(
+    focusNode: _node,
+    includeSemantics: false,
+    onFocusChange: (focused) {
+      if (focused) {
+        context.findRenderObject()?.sendSemanticsEvent(
+          const FocusSemanticEvent(),
+        );
+      }
+    },
+    child: widget.child,
+  );
 }
