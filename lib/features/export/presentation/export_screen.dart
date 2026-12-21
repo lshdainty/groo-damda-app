@@ -435,11 +435,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final l = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: c.bgLayerBasement,
-      // 머리 = ds 상단 바(← + 제목) — I-05 39
+      // 머리 = ds 상단 바(← + 제목) — I-05 39. 제목(= 낭독 머리말)은 탭을 따라간다(웹 #777):
+      // 가져오기 탭이면 "데이터 가져오기", 내보내기 탭은 "데이터 내보내기".
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(PTopNavigation.heightOf(context)),
         child: PTopNavigation(
-          title: l.exportTitle,
+          title: _mode == 'import' ? l.importTitle : l.exportTitle,
           leading: PTopNavigationIconButton.back(
             label: l.actionBack,
             onPressed: () => context.pop(),

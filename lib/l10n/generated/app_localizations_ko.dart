@@ -3257,6 +3257,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportTitle => '데이터 내보내기';
 
   @override
+  String get importTitle => '데이터 가져오기';
+
+  @override
   String exportShareText(String range) {
     return '데이터 내보내기 ($range)';
   }

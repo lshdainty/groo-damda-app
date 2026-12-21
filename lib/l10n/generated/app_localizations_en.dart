@@ -3470,6 +3470,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportTitle => 'Data export';
 
   @override
+  String get importTitle => 'Data import';
+
+  @override
   String exportShareText(String range) {
     return 'Data export ($range)';
   }

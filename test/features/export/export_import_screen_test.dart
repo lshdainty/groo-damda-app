@@ -641,6 +641,68 @@ void main() {
     });
   });
 
+  // QA 5차 관찰(2026-12-20) · 웹 #777 대응 — 가져오기 탭을 볼 때도 상단 바 제목이 "데이터 내보내기" 였다.
+  // 머리 제목(= 낭독 머리말)은 탭을 따라간다: 가져오기 탭이면 "데이터 가져오기", 내보내기 탭은 그대로.
+  group('머리 제목이 탭을 따라간다', () {
+    for (final (locale, exportTitle, importTitle) in [
+      (const Locale('ko'), '데이터 내보내기', '데이터 가져오기'),
+      (const Locale('en'), 'Data export', 'Data import'),
+    ]) {
+      testWidgets('${locale.languageCode} — 처음 내보내기 · 가져오기 탭 · 다시 내보내기', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        final l = lookupAppLocalizations(locale);
+        await _pump(
+          tester,
+          const ExportScreen(),
+          locale: locale,
+          overrides: [
+            exportRepositoryProvider.overrideWith((ref) async => _ExportRepo()),
+            importRepositoryProvider.overrideWith((ref) async => _ImportRepo()),
+          ],
+        );
+        await tester.pumpAndSettle();
+        String title() =>
+            tester.widget<PTopNavigation>(find.byType(PTopNavigation)).title;
+        Finder heading(String s) => find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.header == true &&
+              w.child is Text &&
+              plainOf((w.child! as Text).data ?? '') == s,
+        );
+
+        // 화면에 들어올 때 = 내보내기 탭
+        expect(title(), exportTitle);
+        expect(heading(exportTitle), findsOneWidget);
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PTabs<String>),
+            matching: _t(l.importTab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(ImportView), findsOneWidget);
+        expect(title(), importTitle);
+        expect(heading(importTitle), findsOneWidget);
+        expect(heading(exportTitle), findsNothing);
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PTabs<String>),
+            matching: _t(l.exportTab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(title(), exportTitle);
+        expect(heading(exportTitle), findsOneWidget);
+        semantics.dispose();
+      });
+    }
+  });
+
   group('받기 10초 멈춤(47)', () {
     Dio dioWith(HttpClientAdapter a) => Dio()..httpClientAdapter = a;
 
