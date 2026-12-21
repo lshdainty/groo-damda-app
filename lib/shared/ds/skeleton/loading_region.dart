@@ -11,6 +11,9 @@ import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 ///
 /// 한 화면에 기다리는 영역(쿼리)이 여럿이면 영역마다 한 번씩 감싼다 — 읽는 글은 announcer 가 한 번만 읽는다.
 ///
+/// 이 헬퍼는 부속 영역(카드 하나 · 섹션 하나)이다 — 5초 글을 화면에 두지 않고 보조 기술 알림만 한다. 화면(시트)이 통째로
+/// 기다릴 때 그 화면을 대신하는 첫 영역은 [loadingRegionWithText] 로 감싼다(skeleton.md "오래 걸림 글" — 한 화면에 한 번).
+///
 /// 폭이 정해진 자리(Column · ListView 안)에서 쓴다 — 기다리는 영역은 폭을 채우고 스켈레톤은 왼쪽 맞춤으로 제 폭을 지킨다.
 ///
 /// [bleed] — 스켈레톤이 화면 끝까지 그려지는 자리(캘린더 달 격자)면 5초 글을 화면 여백 24 에 세운다([PLoadingRegion.bleed]).
@@ -27,8 +30,10 @@ Widget loadingRegion(
   child: const SizedBox.shrink(),
 );
 
-/// 화면의 첫 기다리는 영역 — 5초에 화면에도 "평소보다 오래 걸리고 있어요." 를 더한다. 한 화면에 한 번이고 고르기 시트도
-/// 열려 있는 동안은 시트가 곧 화면이다(skeleton.md). 나머지 영역은 [loadingRegion](보조 기술 알림만).
+/// 화면의 첫 영역 — 화면이 통째로 기다릴 때 그 화면을 대신해 기다리는 영역. 5초에 화면에도 "평소보다 오래 걸리고 있어요." 를
+/// 더한다. 한 화면에 한 번이고 고르기 · 상세 시트도 열려 있는 동안은 시트가 곧 화면이다(skeleton.md "오래 걸림 글").
+/// 이미 다른 내용이 떠 있는데 이 자리만 기다리는 부속 영역(통계 열지도처럼 섹션 하나)은 [loadingRegion](보조 기술 알림만) —
+/// 보이는 글이 떠 있는 아래 내용을 밀었다가 되돌리기 때문이다.
 Widget loadingRegionWithText(Widget skeleton, {bool bleed = false}) =>
     loadingRegion(skeleton, slowText: true, bleed: bleed);
 
@@ -38,8 +43,8 @@ Widget loadingInline(Widget skeleton) =>
 
 /// 화면 한 장을 채우는 스켈레톤(스크롤 본문 자리) — 영역이 높이를 재야 해서 Column 으로 그린 스켈레톤이 화면 높이보다
 /// 길어도(큰 글자 · 작은 폰) 넘치지 않도록 스크롤 가능한 상자에 둔다. 당겨 새로고침도 그대로 받는다.
-Widget loadingRegionScroll(Widget skeleton, {bool slowText = false}) =>
-    SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: loadingRegion(skeleton, slowText: slowText),
-    );
+/// 본문 전체를 대신하므로 화면의 첫 영역이다 — 5초 글을 더한다.
+Widget loadingRegionScroll(Widget skeleton) => SingleChildScrollView(
+  physics: const AlwaysScrollableScrollPhysics(),
+  child: loadingRegionWithText(skeleton),
+);

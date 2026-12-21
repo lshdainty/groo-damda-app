@@ -508,7 +508,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
                       horizontal: PSpacing.globalGutter,
                       vertical: PSpacing.x4,
                     ),
-                    child: loadingRegion(const PSkeleton(height: 120)),
+                    child: loadingRegionWithText(const PSkeleton(height: 120)),
                   ),
           );
         }

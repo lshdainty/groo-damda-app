@@ -253,7 +253,7 @@ class _TagSettingsState extends State<TagSettings> {
     } else if (tags == null) {
       body = [
         header,
-        loadingRegion(
+        loadingRegionWithText(
           Column(
             children: [for (var i = 0; i < 4; i++) const _TagRowSkeleton()],
           ),

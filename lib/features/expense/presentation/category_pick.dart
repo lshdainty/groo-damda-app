@@ -75,7 +75,7 @@ class CategoryPickBody extends ConsumerWidget {
           ),
         );
       }
-      return loadingRegion(
+      return loadingRegionWithText(
         Column(
           children: [
             for (var i = 0; i < 3; i++)

@@ -317,7 +317,7 @@ class _TransferDetailState extends ConsumerState<_TransferDetail> {
     final assetsAsync = ref.watch(assetsProvider);
     final loading = assetsAsync.isLoading && !assetsAsync.hasValue;
     if (loading) {
-      return loadingRegion(const TxDetailSkeleton());
+      return loadingRegionWithText(const TxDetailSkeleton());
     }
     final assets = assetsAsync.value ?? const <Asset>[];
     final from = assets.byRowId(tr.fromAssetRowId);

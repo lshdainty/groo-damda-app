@@ -120,7 +120,7 @@ class _CalendarLabelsScreenState extends ConsumerState<CalendarLabelsScreen> {
                         // 다시 받기가 실패해도 받아 둔 목록은 남긴다(웹과 같다)
                         skipError: true,
                         // 추가 버튼은 정적 UI라 로딩에도 진짜를 쓴다 — 개수 글과 줄만 데이터 자리
-                        loading: () => loadingRegion(
+                        loading: () => loadingRegionWithText(
                           Column(
                             children: [
                               CalendarSurfaceHeaderSkeleton(

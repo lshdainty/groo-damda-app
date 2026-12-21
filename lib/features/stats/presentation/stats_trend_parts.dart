@@ -687,9 +687,7 @@ class StatsSavingsBarsSection extends StatelessWidget {
     if (data == null) {
       return statsSection(
         header: head,
-        children: [
-          loadingRegionWithText(const StatsChartSkeleton(height: 180)),
-        ],
+        children: [loadingRegion(const StatsChartSkeleton(height: 180))],
       );
     }
     if (data.isEmpty) {
@@ -843,9 +841,7 @@ class StatsCatTrendSection extends StatelessWidget {
     if (s == null) {
       return statsSection(
         header: head,
-        children: [
-          loadingRegionWithText(const StatsChartSkeleton(height: 180)),
-        ],
+        children: [loadingRegion(const StatsChartSkeleton(height: 180))],
       );
     }
     final t = _catTrendOf(l, s, categories, today: today);

@@ -112,7 +112,7 @@ class _MemoScreenState extends ConsumerState<MemoScreen> {
         ),
       );
     } else if (loading) {
-      body = loadingRegion(
+      body = loadingRegionWithText(
         Column(
           children: [for (var i = 0; i < 4; i++) const _MemoRowSkeleton()],
         ),

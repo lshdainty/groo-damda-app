@@ -85,6 +85,7 @@ void main() {
             PLoadingRegion.inline(fallback: PSkeleton(width: 60, height: 20)),
             PLoadingRegion(
               pending: true,
+              showSlowText: true,
               fallback: PSkeleton(height: 40),
               child: Text('내용'),
             ),

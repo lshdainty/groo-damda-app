@@ -9,6 +9,8 @@ import 'package:flutter/widgets.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
+import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 
 // slider.yaml 의 값 — 토큰이 있는 값은 토큰으로 적는다.
 const double _controlHeight = PTouch.min; // control.height 44 — 줄 전체가 누르는 자리
@@ -235,6 +237,70 @@ class PSliderValue extends StatelessWidget {
           fontFeatures: const [FontFeature.tabularFigures()],
           color: off ? context.colors.fgDisabled : context.colors.fgNeutral,
         ),
+      ),
+    );
+  }
+}
+
+/// 값을 받는 동안의 슬라이더 자리 — slider.md "값을 받는 동안"(groo-design #324). 값이 서버 값이면 값이 오기 전에 기본 자리의
+/// 막힌 슬라이더(대체값)로 그리지 않는다 — 손잡이 자리와 채움이 둘 다 값을 말하기 때문이다. 트랙 + 손잡이 전체를 값 조각
+/// 하나(손잡이 높이 20 × 트랙 폭, 모서리 full)로 두고, 양 끝 표식은 글 그대로다. 자리는 [PSlider] 그대로(말풍선 자리 위 24 ·
+/// 손잡이 줄 44 의 가운데 · 2 띄운 표식 줄 18)라 값이 와서 [PSlider] 로 바뀌어도 아래가 밀리지 않는다.
+/// 조각은 값 조각 시간표(0 ~ 1초 보이지 않음 · 1초부터, 5초 글 없음 · 앱 맨 위 상태 글이 한 번 — [loadingInline])를 따르고
+/// 보조 기술에 숨는다. 손잡이가 없으니 끌기 · 누르기 · 키보드 · 포커스가 없다. 머리 값([PSliderValue]) 자리는 부르는 쪽이 같은 줄
+/// 높이(t5)의 값 조각으로 둔다.
+class PSliderSkeleton extends StatelessWidget {
+  const PSliderSkeleton({
+    super.key,
+    required this.markers,
+    this.bubbleSpace = true,
+  });
+
+  /// 양 끝 표식 글 — [PSlider.formatValue] 의 min · max 와 같은 글("50%" · "100%").
+  final List<String> markers;
+
+  /// [PSlider.bubbleSpace] 와 같게 준다 — 위 24(말풍선 자리)를 둘지.
+  final bool bubbleSpace;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Padding(
+      padding: EdgeInsets.only(top: bubbleSpace ? _rootPaddingTop : 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: _rootGap,
+        children: [
+          SizedBox(
+            key: const ValueKey('slider-skeleton-control'),
+            height: _controlHeight,
+            child: Center(
+              child: loadingInline(
+                const PSkeleton(
+                  key: ValueKey('slider-skeleton'),
+                  width: double.infinity,
+                  height: _thumb,
+                  radius: PSkeletonRadius.full,
+                ),
+              ),
+            ),
+          ),
+          ExcludeSemantics(
+            child: SizedBox(
+              height: PTypography.t3.fontSize! * PTypography.t3.height!,
+              child: LayoutBuilder(
+                builder: (context, constraints) => _Markers(
+                  key: const ValueKey('slider-markers'),
+                  texts: markers,
+                  width: constraints.maxWidth,
+                  rtl: rtl,
+                  color: context.colors.fgNeutralMuted,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -554,7 +554,7 @@ class StatsMerchantsSection extends StatelessWidget {
     final all = merchants;
     if (all == null) {
       return list([
-        loadingRegionWithText(
+        loadingRegion(
           Column(
             children: [
               for (var i = 0; i < 5; i++)
@@ -702,7 +702,7 @@ class StatsHeatmapSection extends StatelessWidget {
         children: [
           BudgetDesc(l.statsPatternDesc),
           const SizedBox(height: PSpacing.x3),
-          loadingRegionWithText(
+          loadingRegion(
             Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -974,7 +974,7 @@ class StatsHighlightsSection extends StatelessWidget {
     final children = <Widget>[];
     if (loading) {
       children.add(
-        loadingRegionWithText(
+        loadingRegion(
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

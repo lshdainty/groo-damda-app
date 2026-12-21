@@ -107,14 +107,18 @@ class LedgerDayGroup extends ConsumerWidget {
 /// 가계부 목록 자리의 기다리는 영역 — 날짜 묶음 스켈레톤 둘(줄 3 · 2). 화면 여백 24 와 첫 묶음 머리 위 12(위 4 + 머리 줄 8)는
 /// 기다리는 영역 밖에 둔다 — 5초 "오래 걸림" 글이 첫 스켈레톤 위에 왼쪽 맞춤으로 16 띄워 선다(skeleton.md "오래 걸림 글").
 /// 여백이 스켈레톤 안에 있으면 글만 화면 왼쪽 끝에 붙는다. 5초 전 스켈레톤 자리는 예전과 같다.
-Widget ledgerListLoading() => Padding(
+///
+/// [first] — 화면의 첫 영역인가. 보통은 위 합계 줄([LedgerTotalRow])이 같은 질의를 기다리는 첫 영역이라 목록은 부속 영역(글 없이
+/// 알림만)이다. 필터가 걸려 합계 줄이 빠지면 목록이 화면을 대신해 기다리는 첫 영역이 된다(skeleton.md "오래 걸림 글").
+Widget ledgerListLoading({bool first = false}) => Padding(
   padding: const EdgeInsets.fromLTRB(
     PSpacing.globalGutter,
     PSpacing.x1 + PSpacing.x2,
     PSpacing.globalGutter,
     0,
   ),
-  child: loadingRegionWithText(
+  child: loadingRegion(
+    slowText: first,
     const Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

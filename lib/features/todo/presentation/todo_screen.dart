@@ -515,7 +515,8 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
         );
       } else if (loading) {
         children.add(
-          loadingRegion(
+          // 화면의 첫 영역 — 머리(달 · 걸러보기)는 받지 않는 틀이고 이 목록이 화면을 대신해 기다린다(웹 #784 와 같다)
+          loadingRegionWithText(
             const Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

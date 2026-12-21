@@ -238,7 +238,7 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
       // 실패 한 벌은 아래 build 가 달 줄 아래 남은 본문의 세로 가운데에 둔다
     } else if (budgets == null || summary == null) {
       children.addAll([
-        loadingRegion(const _TotalSkeleton()),
+        loadingRegionWithText(const _TotalSkeleton()),
         loadingRegion(const _ListSkeleton()),
       ]);
     } else {

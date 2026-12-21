@@ -526,7 +526,7 @@ class _CategoryPickSheet extends ConsumerWidget {
         ),
       );
     } else if (!async.hasValue) {
-      body = loadingRegion(
+      body = loadingRegionWithText(
         Column(
           children: [
             for (var i = 0; i < 4; i++)

@@ -71,6 +71,8 @@ class _SkeletonDemoState extends State<SkeletonDemo> {
             PLoadingRegion(
               key: _run,
               pending: true,
+              // 화면의 첫 영역 — 5초 글을 보인다(부속 영역은 기본값대로 알림만)
+              showSlowText: true,
               fallback: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: PSpacing.x2,

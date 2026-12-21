@@ -41,7 +41,7 @@ class NetWorthChart extends ConsumerWidget {
         );
       }
       // 불러오는 중 — 차트 높이 그대로(옛 화면 전체 게이트가 아니라 이 자리만)
-      return loadingRegionWithText(PSkeleton(height: height));
+      return loadingRegion(PSkeleton(height: height));
     }
     if (points.isEmpty) {
       return SizedBox(

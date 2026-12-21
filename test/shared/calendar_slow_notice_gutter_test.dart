@@ -105,6 +105,7 @@ void main() {
               child: PLoadingRegion(
                 key: ValueKey(bleed),
                 pending: true,
+                showSlowText: true,
                 bleed: bleed,
                 fallback: const PSkeleton(height: 40),
                 child: const SizedBox.shrink(),
