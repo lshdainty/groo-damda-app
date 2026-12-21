@@ -149,7 +149,9 @@ void main() {
       testWidgets('가계부 목록 자리(날짜 묶음 스켈레톤)', (tester) async {
         await _pump(
           tester,
-          Scaffold(body: SingleChildScrollView(child: ledgerListLoading())),
+          Scaffold(
+            body: SingleChildScrollView(child: ledgerListLoading(first: true)),
+          ),
           width: width,
         );
         final slow = findPlainContaining(_slow);

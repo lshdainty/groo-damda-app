@@ -250,14 +250,14 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                   onTrack: onTrack,
                   masked: paceMasked,
                 )
-              : loadingRegionWithText(const _PaceSkeleton()),
+              : loadingRegion(const _PaceSkeleton()),
         ]),
       );
       bands.add(
         budgetBand([
           ready
               ? _StatusSection(overCount: overCount, healthyCount: healthyCount)
-              : loadingRegionWithText(const _StatusSkeleton()),
+              : loadingRegion(const _StatusSkeleton()),
           ready
               ? _CategoryListSection(
                   budgets: categoryBudgets,
@@ -266,7 +266,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                   masked: categoriesMasked,
                   onGoSettings: () => context.push('/budget/settings'),
                 )
-              : loadingRegionWithText(const _ListSkeleton()),
+              : loadingRegion(const _ListSkeleton()),
         ]),
       );
       bands.add(budgetBand([compliance]));

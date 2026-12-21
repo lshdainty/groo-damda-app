@@ -876,7 +876,7 @@ class NamuPortfolioPage extends ConsumerWidget {
     } else if (loading) {
       content = Padding(
         padding: const EdgeInsets.all(PSpacing.x6),
-        child: loadingRegion(
+        child: loadingRegionWithText(
           const Center(
             child: PSkeleton(
               width: 112,

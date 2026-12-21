@@ -239,8 +239,9 @@ class _PLoadingAnnouncerState extends State<PLoadingAnnouncer> {
   /// 글이 "이미 읽음" 으로 남아 라이브 영역이 바뀐 언어의 글에 멈춘다.
   final Set<PWaitPhase> _said = {};
 
-  /// 값 조각([PLoadingRegion.inline])인 영역 — 알림에는 들지만 화면에 보이는 5초 글의 주인은 못 된다.
-  final Set<Object> _inline = {};
+  /// 화면에 5초 글을 두지 않는 영역 — 부속 영역([PLoadingRegion.showSlowText] 꺼짐) · 값 조각([PLoadingRegion.inline]).
+  /// 알림에는 들지만 화면에 보이는 5초 글의 주인은 못 된다 — 부속 영역이 먼저 알려도 화면의 첫 영역이 주인 자리를 지킨다.
+  final Set<Object> _textless = {};
 
   /// 알림을 받지 않는 플랫폼(MediaQuery.supportsAnnounce 가 false — 안드로이드 등)에서 읽힐 단계. 화면 밖 라이브
   /// 영역에 두면 글이 바뀔 때 읽힌다(Field 의 오류와 같은 길). 글은 [build] 에서 지금 로케일로 고른다 — 알린 때의 글을
@@ -280,17 +281,18 @@ class _PLoadingAnnouncerState extends State<PLoadingAnnouncer> {
   /// 떠날 때는 새 글을 넣지 않는다 — 남은 영역의 글은 이미 읽혔다.
   void leave(Object region) {
     _phases.remove(region);
-    _inline.remove(region);
+    _textless.remove(region);
     if (_phases.isEmpty) {
       _said.clear();
       _setLive(null);
     }
   }
 
-  /// 5초 글을 화면에 보이는 영역인가 — 한 번의 기다림에서 맨 처음 알린 영역(화면 맨 위 영역)만. 나머지는 알림만 받는다.
+  /// 5초 글을 화면에 보이는 영역인가 — 화면의 첫 영역([PLoadingRegion.showSlowText]) 가운데 한 번의 기다림에서 맨 처음 알린
+  /// 영역만(시트가 화면 위에 열려 둘이 함께 기다려도 한 번). 나머지는 알림만 받는다.
   bool ownsSlowText(Object region) {
     for (final key in _phases.keys) {
-      if (!_inline.contains(key)) return key == region;
+      if (!_textless.contains(key)) return key == region;
     }
     return true;
   }
@@ -300,10 +302,14 @@ class _PLoadingAnnouncerState extends State<PLoadingAnnouncer> {
     Object region,
     PWaitPhase phase,
     BuildContext context, {
-    bool inline = false,
+    bool showsText = false,
   }) {
     _phases[region] = phase;
-    if (inline) _inline.add(region);
+    if (showsText) {
+      _textless.remove(region);
+    } else {
+      _textless.add(region);
+    }
     final all = _phases.values;
     final next = all.contains(PWaitPhase.slow)
         ? PWaitPhase.slow
@@ -378,7 +384,7 @@ class PLoadingRegion extends StatefulWidget {
     this.failed = false,
     required Widget this.fallback,
     this.failure,
-    this.showSlowText = true,
+    this.showSlowText = false,
     this.bleed = false,
     required this.child,
   }) : inline = false;
@@ -389,7 +395,7 @@ class PLoadingRegion extends StatefulWidget {
     required this.pending,
     this.failed = false,
     this.failure,
-    this.showSlowText = true,
+    this.showSlowText = false,
     required this.child,
   }) : fallback = null,
        bleed = false,
@@ -402,8 +408,10 @@ class PLoadingRegion extends StatefulWidget {
   final Widget? fallback;
   final Widget? failure;
 
-  /// 5초에 오래 걸림 글을 화면에 더하는가. false 여도 보조 기술 알림([PLoadingAnnouncer])은 그대로 읽는다 —
-  /// 화면에 보이는 5초 글은 한 화면에 한 번, 화면의 첫 영역에 켠다 — 고르기 시트도 열려 있는 동안은 시트가 곧 화면이다(skeleton.md).
+  /// 화면의 첫 영역인가 — 화면(고르기 시트 · 상세 시트도 열려 있는 동안은 그 시트가 곧 화면)이 통째로 기다릴 때 그 화면을
+  /// 대신해 기다리는 영역이면 켠다. 켜면 5초에 오래 걸림 글을 화면에도 더한다 — 한 화면에 한 번(skeleton.md "오래 걸림 글").
+  /// 기본은 꺼짐(부속 영역 — 카드 하나 · 섹션 하나) — 함께 기다리는 부속 영역은 보이는 글을 두지 않는다. 이미 떠 있는 아래
+  /// 내용을 글 한 줄만큼 밀었다가 되돌리지 않게. 꺼도 보조 기술 알림([PLoadingAnnouncer] — 1초 · 5초 한 번씩)은 그대로 읽는다.
   final bool showSlowText;
 
   /// 스켈레톤이 화면 끝까지 그려지는 자리(캘린더 달 격자처럼 화면 여백 없이 그리는 영역)인가 — 그러면 5초 글은 첫 스켈레톤이
@@ -516,7 +524,7 @@ class _PLoadingRegionState extends State<PLoadingRegion> {
   void _report() {
     // 가려진 화면 · 숨은 탭 영역(TickerMode 꺼짐)은 알리지 않는다 — 보이지 않는 곳의 기다림을 읽어 주지 않게
     if (_waiting && TickerMode.valuesOf(context).enabled) {
-      _announcer?.report(this, _phase, context, inline: widget.inline);
+      _announcer?.report(this, _phase, context, showsText: widget.showSlowText);
     } else {
       _announcer?.leave(this);
     }

@@ -257,7 +257,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                       ),
                     )
                   else if (loading)
-                    loadingRegion(
+                    loadingRegionWithText(
                       const _SkeletonRows(
                         key: ValueKey('subscription-loading-current'),
                         count: 1,

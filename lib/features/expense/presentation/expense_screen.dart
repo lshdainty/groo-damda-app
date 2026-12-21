@@ -609,7 +609,8 @@ class _ExpenseScreenState extends ConsumerState<ExpenseScreen> {
           ),
         );
       } else if (loading) {
-        listChildren.add(ledgerListLoading());
+        // 합계 줄이 첫 영역 — 필터로 합계 줄이 빠지면 목록이 첫 영역
+        listChildren.add(ledgerListLoading(first: filterActive));
       } else if (groupKeys.isEmpty) {
         // 걸러서 0건(필터 · 자산이 걸림) ↔ 이 달 0건 — 갈래가 다르다. 버튼은 두지 않는다(추가는 탭 바 + 가 맡는다).
         result = filterActive

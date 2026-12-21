@@ -665,7 +665,7 @@ class _TxDetailFlowState extends ConsumerState<_TxDetailFlow> {
     if (loading) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [loadingRegion(const TxDetailSkeleton())],
+        children: [loadingRegionWithText(const TxDetailSkeleton())],
       );
     }
 

@@ -277,7 +277,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (_loading) {
       return [
         SliverToBoxAdapter(
-          child: loadingRegion(
+          child: loadingRegionWithText(
             const Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

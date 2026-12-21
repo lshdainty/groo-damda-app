@@ -959,7 +959,7 @@ class _CategorySection extends StatelessWidget {
       // 첫 불러오기 — 도넛 지름 그대로 + 범례 줄 높이(44) 그대로
       return _TextSection(
         header: head,
-        body: loadingRegionWithText(
+        body: loadingRegion(
           Column(
             children: [
               const PSkeleton(
@@ -1140,7 +1140,7 @@ class _BudgetSection extends StatelessWidget {
       }
       return _TextSection(
         header: head,
-        body: loadingRegionWithText(
+        body: loadingRegion(
           Column(
             children: [
               for (var i = 0; i < 3; i++) ...[
@@ -1304,7 +1304,7 @@ class _SchedulePlaceholder extends StatelessWidget {
     // 틀은 먼저 — 머리와 "전체 보기" 는 실제와 같다
     header: _head(context, title, onAll: onAll),
     children: [
-      loadingRegionWithText(
+      loadingRegion(
         const Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1586,7 +1586,7 @@ class _TodaySection extends StatelessWidget {
       return _ListSection(
         header: _head(context, l.dashTodaySpend, onAll: onAll),
         children: [
-          loadingRegionWithText(
+          loadingRegion(
             const Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

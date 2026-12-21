@@ -309,7 +309,7 @@ class StatsCompareMetricsSection extends StatelessWidget {
     if (loading) {
       return statsSection(
         children: [
-          loadingRegionWithText(
+          loadingRegion(
             Column(
               children: [
                 for (var i = 0; i < 3; i++) ...[
@@ -401,7 +401,7 @@ class StatsCompareCategorySection extends StatelessWidget {
       return BudgetListSection(
         header: head,
         children: [
-          loadingRegionWithText(
+          loadingRegion(
             Column(
               children: [
                 for (var i = 0; i < 4; i++)
@@ -598,9 +598,7 @@ class _StatsCompareWeekdaySectionState
     if (widget.nowExpenses == null || widget.prevExpenses == null) {
       return statsSection(
         header: head,
-        children: [
-          loadingRegionWithText(const StatsChartSkeleton(height: 180)),
-        ],
+        children: [loadingRegion(const StatsChartSkeleton(height: 180))],
       );
     }
     final now = statsWeekdaySums(widget.nowExpenses!);

@@ -74,7 +74,7 @@ class _CalendarShareScreenState extends ConsumerState<CalendarShareScreen> {
               listAsync.when(
                 // 다시 받기가 실패해도 받아 둔 목록은 남긴다(웹과 같다)
                 skipError: true,
-                loading: () => loadingRegion(
+                loading: () => loadingRegionWithText(
                   _ShareSkeleton(
                     onCreate: () => showCalendarCreateSheet(context),
                   ),

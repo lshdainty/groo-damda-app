@@ -82,7 +82,7 @@ class _PresetPickBodyState extends ConsumerState<PresetPickBody> {
           ),
         );
       } else {
-        state = loadingRegion(
+        state = loadingRegionWithText(
           Column(
             children: [
               for (var i = 0; i < 4; i++)

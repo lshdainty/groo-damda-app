@@ -124,7 +124,7 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
         ),
       );
     } else if (expenses == null) {
-      body = loadingRegion(
+      body = loadingRegionWithText(
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: PSpacing.x6),
           child: Column(

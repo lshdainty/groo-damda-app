@@ -518,9 +518,7 @@ class _MonthlyStackState extends ConsumerState<_MonthlyStack> {
     if (loading) {
       return statsSection(
         header: head,
-        children: [
-          loadingRegionWithText(const StatsChartSkeleton(height: 200)),
-        ],
+        children: [loadingRegion(const StatsChartSkeleton(height: 200))],
       );
     }
     if (!rows.any((r) => r.total > 0)) {

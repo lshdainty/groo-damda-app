@@ -1060,6 +1060,8 @@ class _PSearchableListSkeletonState extends State<PSearchableListSkeleton> {
     // 바뀌면 같은 상자에서 흐림만 걷는다
     final skeleton = PLoadingRegion(
       pending: true,
+      // 검색 결과 자리는 화면(고르기 시트)을 대신해 기다리는 첫 영역 — 5초 글을 화면에도 둔다
+      showSlowText: true,
       // 줄 모양은 보조 기술에 숨기고, 5초 글 · 10초 실패는 읽힌다
       fallback: ExcludeSemantics(child: list),
       failure: widget.failure,

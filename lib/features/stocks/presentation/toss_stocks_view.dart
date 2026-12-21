@@ -413,7 +413,7 @@ class _InvestBand extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: PSpacing.x1),
-                loadingRegion(
+                loadingRegionWithText(
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1788,7 +1788,7 @@ class TossPortfolioPage extends ConsumerWidget {
     } else if (holdingsAsync.isLoading && !holdingsAsync.hasValue) {
       content = Padding(
         padding: const EdgeInsets.all(PSpacing.x6),
-        child: loadingRegion(
+        child: loadingRegionWithText(
           const Center(
             child: PSkeleton(
               width: 112,

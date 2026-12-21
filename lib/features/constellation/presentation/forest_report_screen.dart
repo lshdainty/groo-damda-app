@@ -131,7 +131,7 @@ class _ForestReportScreenState extends ConsumerState<ForestReportScreen> {
         todos == null ||
         !skyQ.hasValue ||
         !collectionQ.hasValue) {
-      content = loadingRegion(const _ReportSkeleton());
+      content = loadingRegionWithText(const _ReportSkeleton());
     } else {
       content = _Body(
         today: today,

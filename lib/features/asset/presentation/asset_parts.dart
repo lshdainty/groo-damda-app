@@ -679,7 +679,7 @@ class AssetGroupSection extends StatelessWidget {
       children: [
         ?notice,
         if (loading)
-          loadingRegionWithText(const AssetRowsSkeleton())
+          loadingRegion(const AssetRowsSkeleton())
         else if (assets.isEmpty)
           BudgetEmptyLine(l.assetGroupEmpty)
         else
@@ -840,7 +840,7 @@ class AssetSavingGoalsSection extends StatelessWidget {
         if (failed)
           _failureBody(l.assetLoadFailedGoals, onRetry, retrying: loading)
         else if (loading)
-          loadingRegionWithText(const _GoalRowsSkeleton())
+          loadingRegion(const _GoalRowsSkeleton())
         else if (goals.isEmpty)
           _emptyBody(
             PResultSection(

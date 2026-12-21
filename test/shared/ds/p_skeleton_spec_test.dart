@@ -197,6 +197,7 @@ void main() {
         PLoadingRegion(
           pending: pending,
           failed: failed,
+          showSlowText: true,
           fallback: const PSkeleton(width: 200, height: 19),
           failure: const Text('실패'),
           child: const Text('내용'),
@@ -277,6 +278,7 @@ void main() {
           Brightness.light,
           const PLoadingRegion(
             pending: true,
+            showSlowText: true,
             fallback: PSkeleton(width: 200, height: 19),
             child: Text('내용'),
           ),
@@ -320,7 +322,11 @@ void main() {
       await tester.pumpWidget(
         _host(
           Brightness.light,
-          const PLoadingRegion.circle(pending: true, child: Text('내용')),
+          const PLoadingRegion.circle(
+            pending: true,
+            showSlowText: true,
+            child: Text('내용'),
+          ),
         ),
       );
       await tester.pump(const Duration(seconds: 5));

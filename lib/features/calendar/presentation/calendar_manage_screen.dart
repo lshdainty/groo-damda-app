@@ -178,7 +178,7 @@ class _CalendarManageScreenState extends ConsumerState<CalendarManageScreen> {
                         }),
                       )
                     else if (calendars == null)
-                      loadingRegion(const _ManageSkeleton()),
+                      loadingRegionWithText(const _ManageSkeleton()),
                   ],
                 ),
         ),
