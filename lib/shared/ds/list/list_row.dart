@@ -6,10 +6,12 @@ import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
+import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 
 // List 의 줄 틀 — 줄의 종류(보기만 · 누르는 · 링크 · 컨트롤 · 부모)가 함께 쓰는 짜임. 화면에서 직접 쓰지 않는다 —
 // PListItem · PListButtonItem · PListLinkItem · PListSwitchItem · PListCheckItem · PListRadioItem · PListParentItem
@@ -92,6 +94,55 @@ double listTitleMinWidth({
 }) {
   final longest = _longestWordWidth(title, style, scaler, direction);
   return math.min(longest.ceilToDouble(), math.max(0.0, cap));
+}
+
+/// 줄 단추 내리기의 본문 최소 폭(list.md "줄 단추가 넓으면 단추를 본문 아래로" · list.yaml suffix.controlsBelow,
+/// groo-design #329) — min(max(제목의 가장 긴 낱말 폭, 설명의 가장 긴 낱말 폭(금액 낱말 포함)), [cap]) + 본문 뒤 여백 10.
+/// 낱말은 공백으로 가르고, 금액의 쉼표 뒤 줄바꿈 기회(U+200B)는 빼고 잰다("₩12,000" 은 한 낱말). 제목은 제목 글자(t5), 설명은 설명 글자(t3)로 잰다 — 글자 배율은 [scaler].
+/// [cap] 은 글 값과 같은 절반 상한((줄 안 폭 − [listLead]) ÷ 2).
+@visibleForTesting
+double listControlsMinBody({
+  required String title,
+  String? detail,
+  required TextStyle titleStyle,
+  required TextStyle detailStyle,
+  required TextScaler scaler,
+  required TextDirection direction,
+  required double cap,
+}) {
+  var longest = _longestWordWidth(title, titleStyle, scaler, direction);
+  if (detail != null && detail.trim().isNotEmpty) {
+    longest = math.max(
+      longest,
+      _longestWordWidth(
+        detail.replaceAll('\u200B', ''),
+        detailStyle,
+        scaler,
+        direction,
+      ),
+    );
+  }
+  return math.min(longest.ceilToDouble(), math.max(0.0, cap)) +
+      kPListBodyTrailGap;
+}
+
+/// 뒤 붙이개 조각이 단추 · 링크([PButton] · [PTextButton])뿐인가 — 줄 단추 내리기의 범위(groo-design #329, 웹
+/// `controlsOnly` 와 같다). 한 아이만 감싸는 층([PListAction] · Flexible · Padding · Semantics 따위)은 안을 따라 들어가고,
+/// 단추 묶음(Row · Wrap)은 아이가 모두 단추일 때만 그렇다. 꺾쇠 · 스위치 · 체크 · 라디오는 늘 줄 끝이라 아니다.
+@visibleForTesting
+bool isListButtonControl(Widget w) {
+  if (w is PButton || w is PTextButton) return true;
+  if (w is PListAction) return isListButtonControl(w.child);
+  if (w is KeyedSubtree) return isListButtonControl(w.child);
+  if (w is ProxyWidget) return isListButtonControl(w.child);
+  if (w is SingleChildRenderObjectWidget) {
+    final child = w.child;
+    return child != null && isListButtonControl(child);
+  }
+  if (w is MultiChildRenderObjectWidget && (w is Flex || w is Wrap)) {
+    return w.children.isNotEmpty && w.children.every(isListButtonControl);
+  }
+  return false;
 }
 
 /// 좁은 줄의 문턱 — 줄 안 폭이 제목 글자 16개(16em)보다 좁으면 값(글 값 · 금액)이 본문 아래로 내려간다
@@ -765,6 +816,16 @@ class _PListRowFrameState extends State<PListRowFrame> {
               cap: titleCap,
             ) +
             kPListBodyTrailGap;
+        // 줄 단추 내리기의 본문 최소 폭 — 제목 · 설명 가운데 긴 낱말, 절반 상한(groo-design #329)
+        final controlsMin = listControlsMinBody(
+          title: widget.title,
+          detail: widget.detail,
+          titleStyle: DefaultTextStyle.of(context).style.merge(titleStyle),
+          detailStyle: DefaultTextStyle.of(context).style.merge(PTypography.t3),
+          scaler: MediaQuery.textScalerOf(context),
+          direction: Directionality.of(context),
+          cap: titleCap,
+        );
         // 글 값이 쓸 수 있는 가장 넓은 폭 — 본문 최소 폭을 남긴다(조작 요소 자리는 뺀다)
         Widget valueWidget(double available) => isText
             ? ConstrainedBox(
@@ -775,6 +836,18 @@ class _PListRowFrameState extends State<PListRowFrame> {
               )
             : styled;
         if (!merge) {
+          // 단추 · 링크만 든 뒤 붙이개 — 본문 최소 폭을 남기지 못하면 본문 아래 8, 오른쪽 끝으로 내린다(groo-design #329).
+          // 값이 섞인 줄은 아래 16em 규칙, 꺾쇠 · 스위치 · 체크 · 라디오는 늘 줄 끝
+          if (parts.values.isEmpty &&
+              parts.controls.isNotEmpty &&
+              parts.controls.every(isListButtonControl)) {
+            return PListControlsWrap(
+              minBody: controlsMin,
+              crossAxis: crossAxis,
+              body: bodyNode,
+              controls: styled,
+            );
+          }
           return Row(
             crossAxisAlignment: crossAxis,
             children: [
@@ -816,8 +889,10 @@ class _PListRowFrameState extends State<PListRowFrame> {
   Widget _narrowBody(
     Widget Function({Widget? valueBelow, required bool padEnd}) buildBody,
     Color detailColor,
-    Color arrowColor,
-  ) {
+    Color arrowColor, {
+    required TextStyle titleStyle,
+    required double titleCap,
+  }) {
     final parts = splitListSuffix(widget.suffix);
     Widget? valueBelow;
     if (parts.values.isNotEmpty) {
@@ -853,12 +928,32 @@ class _PListRowFrameState extends State<PListRowFrame> {
             spacing: PSpacing.x1,
             children: parts.controls,
           );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: body),
-        _styledSuffix(controls, detailColor, arrowColor),
-      ],
+    // 값이 섞였거나 단추 · 링크가 아닌 조작 요소(꺾쇠 · 스위치 · 체크 · 라디오)는 늘 줄 끝
+    if (valueBelow != null || !parts.controls.every(isListButtonControl)) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: body),
+          _styledSuffix(controls, detailColor, arrowColor),
+        ],
+      );
+    }
+    // 단추 · 링크가 본문 최소 폭을 남기지 못하면 본문 아래 8, 오른쪽 끝으로 내린다(좁은 줄도 같은 기준, groo-design #329)
+    return Builder(
+      builder: (context) => PListControlsWrap(
+        minBody: listControlsMinBody(
+          title: widget.title,
+          detail: widget.detail,
+          titleStyle: DefaultTextStyle.of(context).style.merge(titleStyle),
+          detailStyle: DefaultTextStyle.of(context).style.merge(PTypography.t3),
+          scaler: MediaQuery.textScalerOf(context),
+          direction: Directionality.of(context),
+          cap: titleCap,
+        ),
+        crossAxis: CrossAxisAlignment.start,
+        body: body,
+        controls: _styledSuffix(controls, detailColor, arrowColor),
+      ),
     );
   }
 
@@ -1055,7 +1150,15 @@ class _PListRowFrameState extends State<PListRowFrame> {
                 ),
               Expanded(
                 child: narrow
-                    ? _narrowBody(buildBody, detailColor, arrowColor)
+                    ? _narrowBody(
+                        buildBody,
+                        detailColor,
+                        arrowColor,
+                        titleCap: (constraints.maxWidth - lead) / 2,
+                        titleStyle: PTypography.t5.copyWith(
+                          fontWeight: widget.titleWeight ?? FontWeight.w400,
+                        ),
+                      )
                     : _bodyAndSuffix(
                         ({bool container = true}) =>
                             buildBody(container: container),
@@ -1390,4 +1493,199 @@ class _RenderUnscaleBySpan extends RenderBox
         hitTest: (result, position) =>
             child!.hitTest(result, position: position),
       );
+}
+
+/// 줄 단추가 줄 안에 들지 않을 때의 자리(list.md "줄 단추가 넓으면 단추를 본문 아래로" · list.yaml suffix.controlsBelow,
+/// groo-design #329 — 웹 · 앱 모든 목록 줄 같은 기준). 뒤 붙이개가 단추 · 링크뿐인 줄([isListButtonControl])에만 쓴다.
+/// 단추 폭 > 줄 안 폭 − 본문 최소 폭([minBody])이면 단추를 본문 아래 8(controlsBelowGap), 오른쪽 끝(controlsBelowAlign)으로
+/// 내린다. 그렇지 않으면 `Row[Expanded(본문), 단추]` 와 똑같이 놓는다(100% 모양 불변). 본문 최소 폭은
+/// [listControlsMinBody](제목 · 설명 가운데 가장 긴 낱말, 본문 자리 절반까지 + 뒤 여백 10)다.
+class PListControlsWrap extends MultiChildRenderObjectWidget {
+  PListControlsWrap({
+    super.key,
+    required this.minBody,
+    required this.crossAxis,
+    required Widget body,
+    required Widget controls,
+  }) : super(children: [body, controls]);
+
+  final double minBody;
+  final CrossAxisAlignment crossAxis;
+
+  /// 내려간 조작 요소와 본문 사이
+  static const double gap = PSpacing.x2;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderPListControlsWrap(
+        minBody: minBody,
+        crossAxis: crossAxis,
+        textDirection: Directionality.of(context),
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderPListControlsWrap renderObject,
+  ) {
+    renderObject
+      ..minBody = minBody
+      ..crossAxis = crossAxis
+      ..textDirection = Directionality.of(context);
+  }
+}
+
+class _WrapParentData extends ContainerBoxParentData<RenderBox> {}
+
+@visibleForTesting
+class RenderPListControlsWrap extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _WrapParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _WrapParentData> {
+  RenderPListControlsWrap({
+    required double minBody,
+    required CrossAxisAlignment crossAxis,
+    required TextDirection textDirection,
+  }) : _minBody = minBody,
+       _crossAxis = crossAxis,
+       _textDirection = textDirection;
+
+  double _minBody;
+  set minBody(double v) {
+    if (v == _minBody) return;
+    _minBody = v;
+    markNeedsLayout();
+  }
+
+  CrossAxisAlignment _crossAxis;
+  set crossAxis(CrossAxisAlignment v) {
+    if (v == _crossAxis) return;
+    _crossAxis = v;
+    markNeedsLayout();
+  }
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection v) {
+    if (v == _textDirection) return;
+    _textDirection = v;
+    markNeedsLayout();
+  }
+
+  /// 마지막 배치에서 조작 요소를 본문 아래로 내렸는가 — 시험용
+  bool get stacked => _stacked;
+  bool _stacked = false;
+
+  RenderBox get _body => firstChild!;
+  RenderBox get _controls => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _WrapParentData) {
+      child.parentData = _WrapParentData();
+    }
+  }
+
+  // 조작 요소는 늘 줄 안 폭(maxWidth)까지만 받는다 — 내려가도 줄 폭을 넘지 않고, 단추 라벨은 한 줄 "…" 로 준다
+  // (button.md 282 · 웹의 max-w-full · min-w-0 과 같다). PButton 라벨은 Flexible + ellipsis 다.
+  bool _shouldStack(double maxWidth, double controlsWidth) =>
+      maxWidth.isFinite && controlsWidth > maxWidth - _minBody;
+
+  ({Size size, Offset body, Offset controls, bool stacked}) _place(
+    BoxConstraints c,
+    Size Function(RenderBox, BoxConstraints) layoutChild,
+  ) {
+    final maxW = c.maxWidth;
+    final cs = layoutChild(_controls, BoxConstraints(maxWidth: maxW));
+    final rtl = _textDirection == TextDirection.rtl;
+    if (_shouldStack(maxW, cs.width)) {
+      final bs = layoutChild(_body, BoxConstraints.tightFor(width: maxW));
+      final size = c.constrain(
+        Size(maxW, bs.height + PListControlsWrap.gap + cs.height),
+      );
+      return (
+        size: size,
+        body: Offset.zero,
+        controls: Offset(
+          rtl ? 0 : maxW - cs.width,
+          bs.height + PListControlsWrap.gap,
+        ),
+        stacked: true,
+      );
+    }
+    final bodyW = maxW.isFinite ? math.max(0.0, maxW - cs.width) : 0.0;
+    final bs = layoutChild(_body, BoxConstraints.tightFor(width: bodyW));
+    final h = math.max(bs.height, cs.height);
+    final size = c.constrain(Size(bodyW + cs.width, h));
+    double dy(double childH) => _crossAxis == CrossAxisAlignment.start
+        ? 0
+        : _crossAxis == CrossAxisAlignment.end
+        ? h - childH
+        : (h - childH) / 2;
+    return (
+      size: size,
+      body: Offset(rtl ? cs.width : 0, dy(bs.height)),
+      controls: Offset(rtl ? 0 : bodyW, dy(cs.height)),
+      stacked: false,
+    );
+  }
+
+  @override
+  void performLayout() {
+    final r = _place(constraints, (child, c) {
+      child.layout(c, parentUsesSize: true);
+      return child.size;
+    });
+    (_body.parentData! as _WrapParentData).offset = r.body;
+    (_controls.parentData! as _WrapParentData).offset = r.controls;
+    _stacked = r.stacked;
+    size = r.size;
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _place(constraints, (child, c) => child.getDryLayout(c)).size;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _body.getMinIntrinsicWidth(height),
+    _controls.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _body.getMaxIntrinsicWidth(height) +
+      _controls.getMaxIntrinsicWidth(height);
+
+  double _height(double width, double Function(RenderBox, double) h) {
+    final cw = _controls.getMaxIntrinsicWidth(double.infinity);
+    if (_shouldStack(width, cw)) {
+      return h(_body, width) +
+          PListControlsWrap.gap +
+          h(_controls, double.infinity);
+    }
+    return math.max(
+      h(_body, width.isFinite ? math.max(0.0, width - cw) : width),
+      h(_controls, double.infinity),
+    );
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (c, w) => c.getMinIntrinsicHeight(w));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (c, w) => c.getMaxIntrinsicHeight(w));
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToFirstActualBaseline(baseline);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
