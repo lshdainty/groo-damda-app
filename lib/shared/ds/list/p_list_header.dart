@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 
@@ -110,21 +111,24 @@ class PListHeader extends StatelessWidget {
             headingLevel: headingLevel > 0 ? headingLevel : null,
             container: true,
             label: title,
-            child: ExcludeSemantics(
-              child: Text.rich(
-                TextSpan(
-                  text: keepAll(title),
-                  semanticsLabel: title,
-                  children: [
-                    if (titleSuffix != null)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: titleSuffix!,
-                      ),
-                  ],
+            // 초점을 둘 수 있는 자리(탭 차례 밖) — 표면이 닫히고 연 줄이 사라졌을 때 초점이 목록 머리로 온다(alert-dialog.md 닫힌 뒤)
+            child: PFocusPlace(
+              child: ExcludeSemantics(
+                child: Text.rich(
+                  TextSpan(
+                    text: keepAll(title),
+                    semanticsLabel: title,
+                    children: [
+                      if (titleSuffix != null)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: titleSuffix!,
+                        ),
+                    ],
+                  ),
+                  key: const ValueKey('plist-header-title'),
+                  style: style,
                 ),
-                key: const ValueKey('plist-header-title'),
-                style: style,
               ),
             ),
           ),
