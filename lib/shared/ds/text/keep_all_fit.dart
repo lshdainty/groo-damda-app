@@ -167,7 +167,7 @@ InlineSpan fitKeepAllSpan(
   InlineSpan span, {
   required TextScaler scaler,
   required double maxWidth,
-}) => _fitSpan(span, scaler, maxWidth, null, _SpanCursor());
+}) => _fitSpan(span, scaler, maxWidth, null, _SpanCursor(), '');
 
 /// 문단 안에서 앞 조각이 띄어쓰기로 끝났는지.
 class _SpanCursor {
@@ -180,6 +180,7 @@ InlineSpan _fitSpan(
   double maxWidth,
   TextStyle? inherited,
   _SpanCursor cursor,
+  String tail,
 ) {
   if (span is! TextSpan) {
     cursor.afterSpace = false;
@@ -198,6 +199,10 @@ InlineSpan _fitSpan(
       scaler: scaler,
       maxWidth: maxWidth,
       continued: cursor.afterSpace,
+      // 자식이 있으면 끝 낱말 뒤는 첫 자식 글이다 — 뒤 조각 머리는 마지막 자식이 받는다
+      tail: span.children == null || span.children!.isEmpty
+          ? tail
+          : _glueHead(span.children!.first),
     );
     // 긴 낱말 · 금액이 없어 keepAll 과 같으면 원래 글 그대로(금액 쉼표 자리 등 부르는 쪽이 고른 글을 지킨다)
     if (fit != keepAll(plain)) fitted = fit;
@@ -207,8 +212,15 @@ InlineSpan _fitSpan(
   final fittedChildren = children == null
       ? null
       : [
-          for (final c in children)
-            _fitSpan(c, scaler, maxWidth, style, cursor),
+          for (var i = 0; i < children.length; i++)
+            _fitSpan(
+              children[i],
+              scaler,
+              maxWidth,
+              style,
+              cursor,
+              i + 1 < children.length ? _glueHead(children[i + 1]) : tail,
+            ),
         ];
   var same = fitted == text;
   if (same && children != null) {
@@ -231,6 +243,16 @@ InlineSpan _fitSpan(
     locale: span.locale,
     spellOut: span.spellOut,
   );
+}
+
+/// 뒤 조각 머리에서 앞 글에 붙는 글 — U+00A0 으로 시작하면 첫 끊는 자리(띄어쓰기)까지("\u00a0· " → "\u00a0·"), 아니면 없음.
+/// 웹이 구분 머리를 앞 상자 안 끝에 두는 것과 같은 덩이다(groo-design #326).
+String _glueHead(InlineSpan next) {
+  if (next is! TextSpan) return '';
+  final t = next.text ?? '';
+  if (!t.startsWith('\u00a0')) return '';
+  final end = t.indexOf(' ');
+  return end < 0 ? t : t.substring(0, end);
 }
 
 /// 글의 min-content — 끊는 자리(띄어쓰기 · 줄바꿈 · 너비 0 공백 — 하이픈 뒤 · 쉼표 뒤 · 숫자 구간 기호 뒤) 사이 조각 중 가장 넓은 폭.
