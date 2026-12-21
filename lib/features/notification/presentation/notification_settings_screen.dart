@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,7 +62,10 @@ class NotificationSettingsScreen extends ConsumerWidget {
         child: prefsAsync.when(
           // 받아 둔 값이 있으면 다시 받기 실패에도 내용을 그린다 — 실패 화면은 값이 없을 때만(검수 M2, result-section.md:53)
           skipError: true,
-          loading: () => loadingRegionScroll(const _PrefsSkeleton()),
+          // 받는 동안 — 틀(줄 이름 · 설명 · 묶음 제목)은 처음부터 글로 그리고 값 자리만 값 조각으로 기다린다(웹 NotificationsManager 와
+          // 같다 — skeleton.md "무엇으로 기다리나" 의 값 조각: 5초 글 없음 · 상태 글 한 번). 10초에 못 받으면 요청 제한이 실패로 올려
+          // 아래 error 가 화면 실패 + [다시 시도] 를 그린다 — 값 자리를 "—" 로 채우지 않는다(content-placeholder.md)
+          loading: () => _PrefsSkeleton(email: email),
           // 실패는 상단 바 아래 남은 높이의 세로 가운데(result-section.md "놓인 자리의 가운데" · 프리셋 관리와 같다)
           error: (e, _) => CustomScrollView(
             slivers: [
@@ -629,15 +634,59 @@ class _ThresholdBlockState extends State<_ThresholdBlock> {
 
 // ── skeleton ──────────────────────────────────────────────────────────────────
 
-/// 불러오는 동안 — 틀(묶음 제목 · 줄 제목 · 아이콘)은 그리고 스위치 · 값 · 이메일 자리만 Skeleton.
+/// 불러오는 동안 — [_Content] 와 같은 틀(묶음 제목 · 줄 제목 · 아이콘 · 값과 상관없는 설명)을 글로 그리고, 서버 값을 기다리는 자리만
+/// 값 조각([loadingInline])으로 둔다. 받은 뒤 같은 자리에 값이 서 아래가 밀리지 않는다.
+/// - 켬 · 끔 — 막힌 꺼짐 스위치(대체값)가 아니라 스위치 크기(52 × 32 알약)의 조각, 줄은 누를 수 없는 보기 줄(switch.md
+///   "켬 · 끔을 받는 동안", groo-design #321)
+/// - 예산 알림 기준 — 기본 85% 의 막힌 슬라이더가 아니라 트랙 + 손잡이 전체가 조각 하나([PSliderSkeleton]), 양 끝 표식은 글,
+///   머리 값은 조각(slider.md "값을 받는 동안", groo-design #324)
+/// - 값에 따라 바뀌는 설명 — 푸시 켬 · 끔은 그 글 줄 높이의 조각, 예산 알림 설명은 글 그대로 두고 기준 % 숫자 자리만 조각
+///   (설명이 두 줄로 접히는 자리 · 언어에서도 받은 뒤와 같은 줄 수가 되게). 시각 · 소리 값은 그 글 줄 높이의 조각
+/// - 이메일 받기 주기 줄은 이메일 알림이 켜졌을 때만 있는 줄이라 받는 동안 그리지 않는다(웹과 같다)
 class _PrefsSkeleton extends StatelessWidget {
-  const _PrefsSkeleton();
+  const _PrefsSkeleton({required this.email});
 
-  static const _switchSlot = PSkeleton(
-    width: 52,
-    height: 32,
-    radius: PSkeletonRadius.full,
+  /// 이메일 줄 설명 — 알림 설정이 아니라 로그인 정보라 받는 동안에도 글 그대로다.
+  final String email;
+
+  static Widget get _switchSlot => loadingInline(
+    const PSkeleton(
+      key: ValueKey('switch-skeleton'),
+      width: 52,
+      height: 32,
+      radius: PSkeletonRadius.full,
+    ),
   );
+
+  /// 예산 알림 설명 — 글은 그대로, 기준 % 숫자 자리만 조각. 받은 뒤의 설명과 같은 자리에서 접히도록 숫자 앞뒤 글을 받은 뒤와 같은
+  /// 줄바꿈 규칙(keepAll)으로 둔다. 숫자 없이 읽히는 반쪽 글을 들려주지 않게 보조 기술에는 숨긴다(값 조각).
+  static Widget _budgetDetail(AppLocalizations l) {
+    const mark = 987654321;
+    final parts = l.notiBudgetDesc(mark).split('$mark');
+    return ExcludeSemantics(
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: keepAll(parts.first), semanticsLabel: parts.first),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: loadingInline(
+                PSkeleton.text(
+                  PTypography.t3,
+                  // 기준 % 두 자리 숫자 폭
+                  width: 16,
+                  scaled: false,
+                  key: const ValueKey('budget-threshold-skeleton'),
+                ),
+              ),
+            ),
+            if (parts.length > 1)
+              TextSpan(text: keepAll(parts.last), semanticsLabel: parts.last),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _row(
     IconData icon,
@@ -652,21 +701,35 @@ class _PrefsSkeleton extends StatelessWidget {
     suffix: _switchSlot,
   );
 
-  /// 시작 · 종료 · 발송 주기 — 들인 줄, 값 자리만 Skeleton.
+  /// 시작 · 종료 — 들인 줄, 값 자리만 조각. 폭은 두 자리 시각(오전 · 오후) 글의 폭 — 큰 글자에서 값이 본문 아래로 내려가는
+  /// 좁은 줄 배치도 받은 뒤와 같게.
   Widget _valueRow(String title) => PListItem(
     prefix: const SizedBox(width: kPListIconSize),
     title: title,
-    // 값 글(t5) 줄 높이
-    suffix: PSkeleton.text(PTypography.t5, width: 64),
+    // 값 노드(PListValue) — 큰 글자에서 받은 뒤의 값 글처럼 본문 아래로 내려간다
+    suffix: PListValue(
+      child: _CandidateWidth([_clockLabel('10:00'), _clockLabel('22:00')]),
+    ),
   );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = context.colors;
-    return Column(
+    return ListView(
+      padding: EdgeInsets.zero,
+      physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        PList(children: [_row(LucideIcons.bell, l.notiPush)]),
+        PList(
+          semanticLabel: l.notiPush,
+          children: [
+            _row(
+              LucideIcons.bell,
+              l.notiPush,
+              detailChild: _CandidateLines([l.notiPushOn, l.notiPushOff]),
+            ),
+          ],
+        ),
         PListHeader(
           title: l.notiKindTitle,
           variant: PListHeaderVariant.boldSolid,
@@ -679,7 +742,11 @@ class _PrefsSkeleton extends StatelessWidget {
               l.notiPayment,
               detail: l.notiPaymentDesc,
             ),
-            _row(LucideIcons.target, l.notiTypeBudgetAlert),
+            _row(
+              LucideIcons.target,
+              l.notiTypeBudgetAlert,
+              detailChild: _budgetDetail(l),
+            ),
             _row(
               LucideIcons.zap,
               l.notiAutoRecord,
@@ -708,10 +775,11 @@ class _PrefsSkeleton extends StatelessWidget {
           variant: PListHeaderVariant.boldSolid,
           topInset: 16,
         ),
+        // [_ThresholdBlock] 과 같은 자리 — 머리 줄 · 8 · 슬라이더 · 8 · 설명
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
@@ -719,18 +787,32 @@ class _PrefsSkeleton extends StatelessWidget {
                     child: Text(
                       keepAll(l.notiThresholdLabel),
                       semanticsLabel: l.notiThresholdLabel,
-                      style: PTypography.t4.copyWith(color: c.fgNeutral),
+                      style: PTypography.t4.copyWith(
+                        color: c.fgNeutral,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                  // 머리 값 PSliderValue(t5) 줄 높이
-                  PSkeleton.text(PTypography.t5, width: 36),
+                  // 머리 값 PSliderValue(t5) 자리
+                  loadingInline(
+                    PSkeleton.text(
+                      PTypography.t5,
+                      width: 40,
+                      key: const ValueKey('slider-value-skeleton'),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              const PSkeleton(
-                width: double.infinity,
-                height: 4,
-                radius: PSkeletonRadius.full,
+              const SizedBox(height: 8),
+              const PSliderSkeleton(
+                markers: ['50%', '100%'],
+                bubbleSpace: false,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                keepAll(l.notiThresholdDesc),
+                semanticsLabel: l.notiThresholdDesc,
+                style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
               ),
             ],
           ),
@@ -758,7 +840,19 @@ class _PrefsSkeleton extends StatelessWidget {
         ),
         PList(
           children: [
-            _row(LucideIcons.volume2, l.notiSound, detail: l.notiSoundDesc),
+            // 소리는 고르는 줄(스위치가 아니다) — 값 글 자리만 조각
+            PListItem(
+              prefix: const Icon(LucideIcons.volume2),
+              title: l.notiSound,
+              detail: l.notiSoundDesc,
+              suffix: PListValue(
+                child: _CandidateWidth([
+                  l.notiSoundChime,
+                  l.notiSoundDefault,
+                  l.notiSoundNone,
+                ]),
+              ),
+            ),
             _row(
               LucideIcons.vibrate,
               l.notiVibration,
@@ -776,14 +870,85 @@ class _PrefsSkeleton extends StatelessWidget {
             _row(
               LucideIcons.mail,
               l.notiEmailToggle,
-              // 이메일 설명(t3) 줄 높이
-              detailChild: PSkeleton.text(PTypography.t3, width: 160),
+              detail: email.isNotEmpty ? email : l.notiEmailNone,
             ),
-            _valueRow(l.notiEmailFreq),
           ],
         ),
         const SizedBox(height: 24),
       ],
+    );
+  }
+}
+
+/// 값에 따라 바뀌는 설명 자리 — 올 수 있는 글(후보) 가운데 이 폭에서 가장 많은 줄 수만큼 설명 글(t3) 줄 높이의 조각을 둔다. 한 줄
+/// 조각만 두면 받은 글이 두 줄로 접히는 언어 · 글자 크기에서 받은 뒤 아래가 한 줄 밀린다. 마지막 줄은 짧게(skeleton.md).
+class _CandidateLines extends StatelessWidget {
+  const _CandidateLines(this.candidates);
+
+  final List<String> candidates;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style.merge(PTypography.t3);
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var lines = 1;
+        for (final t in candidates) {
+          final tp = TextPainter(
+            text: TextSpan(text: keepAll(t), style: style),
+            textDirection: dir,
+            textScaler: scaler,
+          )..layout(maxWidth: constraints.maxWidth);
+          lines = math.max(lines, tp.computeLineMetrics().length);
+          tp.dispose();
+        }
+        return loadingInline(
+          Column(
+            key: const ValueKey('candidate-lines-skeleton'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < lines; i++)
+                PSkeleton.text(
+                  PTypography.t3,
+                  width: i == lines - 1
+                      ? math.min(160, constraints.maxWidth)
+                      : constraints.maxWidth,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 고르는 값 글(t5) 자리 — 올 수 있는 값 글(후보) 가운데 가장 넓은 글의 폭. 값 폭이 줄 본문(설명)의 접힘을 바꾸므로 받은 뒤와
+/// 같은 폭을 남긴다(언어마다 값 글 길이가 다르다).
+class _CandidateWidth extends StatelessWidget {
+  const _CandidateWidth(this.candidates);
+
+  final List<String> candidates;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style.merge(PTypography.t5);
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    var width = 0.0;
+    for (final t in candidates) {
+      final tp = TextPainter(
+        text: TextSpan(text: t, style: style),
+        textDirection: dir,
+        textScaler: scaler,
+      )..layout();
+      width = math.max(width, tp.width);
+      tp.dispose();
+    }
+    return loadingInline(
+      PSkeleton.text(PTypography.t5, width: width.ceilToDouble()),
     );
   }
 }

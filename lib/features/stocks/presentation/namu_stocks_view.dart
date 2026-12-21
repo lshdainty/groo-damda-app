@@ -621,9 +621,18 @@ class NamuInvestBand extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: PSpacing.x1),
-                PSkeleton.text(PTypography.t9, width: 200),
-                const SizedBox(height: PSpacing.x1),
-                PSkeleton.text(PTypography.t3, width: 160),
+                // 화면의 첫 영역 — 나무 화면은 맨 위 투자 띠가 화면을 대신해 기다린다(토스 _InvestBand 와 같다). 10초에 못 받으면
+                // 요청 제한(ReadRetryInterceptor)이 실패로 올려 위 [failed] 의 실패 + [다시 시도] 가 맡는다
+                loadingRegionWithText(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PSkeleton.text(PTypography.t9, width: 200),
+                      const SizedBox(height: PSpacing.x1),
+                      PSkeleton.text(PTypography.t3, width: 160),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
