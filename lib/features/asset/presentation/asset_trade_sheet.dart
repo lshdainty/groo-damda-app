@@ -704,7 +704,10 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
               padding: gutter,
               child: PField(
                 label: l.tradeFxRate,
-                description: l.tradeFxRateHelp,
+                // 처음 값이 줄의 환율이면 그렇게 알린다 — 줄이 없으면 칸이 비어 열려 직접 넣는다(웹 AssetTradeStep 과 같은 두 벌)
+                description: _fxLine != null
+                    ? l.tradeFxRateHelpFromLine(_fxCurrency)
+                    : l.tradeFxRateHelpNoLine(_fxCurrency),
                 invalid: fxRateError != null,
                 errorMessage: fxRateError,
                 child: PInput(

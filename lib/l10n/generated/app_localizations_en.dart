@@ -1134,11 +1134,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tradeFxRate => 'Exchange rate applied';
+  String get tradeFxRate => 'Exchange rate';
 
   @override
-  String get tradeFxRateHelp =>
-      'The KRW amount is calculated by the server at this rate.';
+  String tradeFxRateHelpFromLine(String code) {
+    return 'KRW per 1 $code. Starts from the USD cash rate.';
+  }
+
+  @override
+  String tradeFxRateHelpNoLine(String code) {
+    return 'KRW per 1 $code. Enter the rate applied to this trade.';
+  }
 
   @override
   String tradeFxAfter(String name) {
@@ -1160,7 +1166,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tradeFxLineCreated(String name) {
-    return 'Saving adds a new $name line.';
+    return 'Saving creates a new $name line.';
   }
 
   @override
@@ -2211,7 +2217,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expCurrency => 'Currency';
 
   @override
-  String get expExchangeRate => 'Rate';
+  String get expExchangeRate => 'Exchange rate';
 
   @override
   String get expInstallment => 'Installment';

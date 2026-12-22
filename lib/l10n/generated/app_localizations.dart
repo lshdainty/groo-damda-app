@@ -2014,13 +2014,13 @@ abstract class AppLocalizations {
   /// No description provided for @tradeReceiveCashHelp.
   ///
   /// In ko, this message translates to:
-  /// **'판 대금이 증권계좌 예수금으로 들어와요.'**
+  /// **'매도 대금이 증권계좌 예수금으로 들어가요.'**
   String get tradeReceiveCashHelp;
 
   /// No description provided for @tradeReceiveFxHelp.
   ///
   /// In ko, this message translates to:
-  /// **'판 대금이 달러 예수금으로 들어와요. 원화 예수금은 그대로예요.'**
+  /// **'매도 대금이 달러 예수금으로 들어가요. 원화 예수금은 그대로예요.'**
   String get tradeReceiveFxHelp;
 
   /// No description provided for @tradeFxAmount.
@@ -2038,14 +2038,20 @@ abstract class AppLocalizations {
   /// No description provided for @tradeFxRate.
   ///
   /// In ko, this message translates to:
-  /// **'적용 환율'**
+  /// **'환율'**
   String get tradeFxRate;
 
-  /// No description provided for @tradeFxRateHelp.
+  /// No description provided for @tradeFxRateHelpFromLine.
   ///
   /// In ko, this message translates to:
-  /// **'원화 금액은 이 환율로 서버가 계산해요.'**
-  String get tradeFxRateHelp;
+  /// **'{code} 1당 원화예요. 처음 값은 달러 예수금의 환율이에요.'**
+  String tradeFxRateHelpFromLine(String code);
+
+  /// No description provided for @tradeFxRateHelpNoLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'{code} 1당 원화예요. 이 거래에 적용한 환율을 넣어주세요.'**
+  String tradeFxRateHelpNoLine(String code);
 
   /// No description provided for @tradeFxAfter.
   ///
