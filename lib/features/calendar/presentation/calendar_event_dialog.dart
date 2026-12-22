@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
+import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/patch.dart';
@@ -384,7 +385,7 @@ class _CalendarEventFormSheetState
     final l = AppLocalizations.of(context);
     releaseFocusForSheet(context);
     final cur = isStart ? _start : _end;
-    final picked = await showCalendarDaySheet(
+    final picked = await showDaySheet(
       context,
       title: isStart ? l.calFormStartDay : l.calFormEndDay,
       value: cur,
