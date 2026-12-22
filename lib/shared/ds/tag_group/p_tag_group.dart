@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 크기 — t2 12/16(기본) · t3 13/18 · t4 14/19.
@@ -108,37 +109,42 @@ class PTagGroup extends StatelessWidget {
 
     final Widget body;
     if (overflow == PTagGroupOverflow.wrap) {
-      body = Text.rich(
-        TextSpan(
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (items[i].icon != null && !items[i].iconAfter)
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: PSpacing.x0_5),
-                    child: icon(items[i]),
+      // 칸 폭을 보고 꺾는다(KeepAllFit) — 금액 · 구간 항목이 칸보다 길면 새 줄 맨 앞에서 시작해 쉼표 · 구간 기호 뒤에서 꺾이고, 항목 끝
+      // 낱말은 뒤 구분 머리("\u00a0·")까지 한 덩이로 재 "·" 가 줄 첫머리에 오거나 칸 밖으로 넘치지 않는다(groo-design #325 · #326,
+      // 웹 #795 · #798)
+      body = KeepAllFit(
+        child: Text.rich(
+          TextSpan(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (items[i].icon != null && !items[i].iconAfter)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: PSpacing.x0_5),
+                      child: icon(items[i]),
+                    ),
                   ),
+                TextSpan(
+                  text: keepAll(items[i].label),
+                  semanticsLabel: items[i].label,
+                  style: itemStyle(items[i]),
                 ),
-              TextSpan(
-                text: keepAll(items[i].label),
-                semanticsLabel: items[i].label,
-                style: itemStyle(items[i]),
-              ),
-              if (items[i].icon != null && items[i].iconAfter)
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: PSpacing.x0_5),
-                    child: icon(items[i]),
+                if (items[i].icon != null && items[i].iconAfter)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: PSpacing.x0_5),
+                      child: icon(items[i]),
+                    ),
                   ),
-                ),
-              if (i < items.length - 1)
-                TextSpan(text: tagGroupSeparator, style: separatorStyle),
+                if (i < items.length - 1)
+                  TextSpan(text: tagGroupSeparator, style: separatorStyle),
+              ],
             ],
-          ],
+          ),
+          style: m.style,
         ),
-        style: m.style,
       );
     } else {
       body = _TruncateRow(

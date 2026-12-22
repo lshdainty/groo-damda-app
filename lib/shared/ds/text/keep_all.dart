@@ -102,7 +102,14 @@ bool _breakableUnit(int c) =>
 int _dateRangeCut(String word) => _dateRangeHead.firstMatch(word)?.end ?? -1;
 
 /// 칸보다 넓은 날짜 덩어리의 안 띄어쓰기를 다시 연다 — 메타 구분 앞 U+00A0("\u00a0·")은 그대로 둔다.
-String _unglueDate(String box) => box.replaceAll(RegExp('\u00a0(?!·)'), ' ');
+String _unglueDate(String box) => box.replaceAll(_boxGlue, ' ');
+
+/// 상자를 묶은 U+00A0 — 메타 구분 머리("\u00a0·")와 숫자 ↔ 단위 잇기("3\u00a0to-dos" · "3:00\u00a0PM" — 숫자 뒤 글자)는 빼고.
+/// 숫자와 단위 사이는 상자가 칸보다 넓어도 끊는 자리가 아니다.
+final RegExp _boxGlue = RegExp(
+  r'\u00a0(?!·)(?<!\d\u00a0(?=\p{L}))',
+  unicode: true,
+);
 
 /// [hyphen] 뒤가 줄바꿈 자리인가 — 하이픈(U+002D) 앞이 글자 · 숫자이고 뒤가 글자일 때만(웹 UAX #14 — "already-" / "recorded",
 /// groo-design #307 규칙 ①). 맨 앞 하이픈(음수 "-1,000" · 기호), 숫자 앞 하이픈("10-20"), 잇기 글자(U+2060 · U+00A0)가 붙은
@@ -191,24 +198,73 @@ String keepAllRange(String text) => keepAllAmount(text)
 ///
 /// [continued] — 한 문단의 앞 글 조각(띄어쓰기로 끝난다) 뒤에 이어지는 조각이다(콜아웃 · 페이지 배너의 "제목  본문"). 첫 낱말이
 /// 한 줄보다 길면 그 앞에도 줄바꿈을 둔다.
+///
+/// [tail] — 뒤 글 조각 머리에 U+00A0 으로 붙어 이 글의 끝 낱말과 한 덩이로 다니는 글(Tag Group · 메타 줄의 구분 "\u00a0·").
+/// 끝 낱말 폭을 그 글까지 넣어 잰다 — 웹이 구분 머리를 끝 상자 안에 두는 것과 같다(groo-design #326, 웹 #798). 낱말 + 구분이 칸에
+/// 들지 않으면 낱말이 새 줄 맨 앞에서 시작하고 안에서 꺾여, 구분이 줄 첫머리에 오거나 칸 밖으로 넘치지 않는다. 돌려주는 글에는
+/// 넣지 않는다.
+///
+/// U+00A0 으로 이은 낱말(날짜 구간 덩어리 · [joinBox])은 웹의 원자 상자다 — 칸에 들면 통째로 다니고, 칸보다 넓으면 새 줄 맨
+/// 앞에서 시작해 안의 띄어쓰기 → 쉼표 뒤 차례로 꺾이고 뒤 말도 새 줄에서 시작한다. 구분 앞 U+00A0("\u00a0·")은 그대로 묶는다.
 String keepAllFit(
   String text, {
   required TextStyle style,
   required TextScaler scaler,
   required double maxWidth,
   bool continued = false,
+  String tail = '',
 }) {
-  final key = (text, style, scaler, maxWidth, continued);
+  // 끝이 끊는 자리(띄어쓰기 등)면 뒤 글이 붙지 않는다
+  final glued =
+      tail.isEmpty ||
+          text.isEmpty ||
+          _breakableUnit(text.codeUnitAt(text.length - 1))
+      ? ''
+      : tail;
+  final key = (text, style, scaler, maxWidth, continued, glued);
   final hit = _fitCache.remove(key);
   if (hit != null) return _fitCache[key] = hit;
-  final out = _keepAllFit(text, style, scaler, maxWidth, continued);
+  final out = glued.isEmpty
+      ? _keepAllFit(text, style, scaler, maxWidth, continued)
+      : _withoutTail(
+          _keepAllFit('$text$glued', style, scaler, maxWidth, continued),
+          glued,
+        );
   _fitCache[key] = out;
   if (_fitCache.length > _fitCacheSize) _fitCache.remove(_fitCache.keys.first);
   return out;
 }
 
 const int _fitCacheSize = 256;
-final Map<(String, TextStyle, TextScaler, double, bool), String> _fitCache = {};
+final Map<(String, TextStyle, TextScaler, double, bool, String), String>
+_fitCache = {};
+
+/// 맞춘 글 끝에서 [tail] 글자들을(사이 이음 문자 · 너비 0 공백과 함께) 걷는다 — 끝 낱말 뒤 이음 문자도 걷는다(다음 조각과는
+/// U+00A0 이 붙인다).
+String _withoutTail(String fitted, String tail) {
+  var end = fitted.length;
+  bool joinerAt(int i) {
+    final c = fitted.codeUnitAt(i);
+    return c == 0x2060 || c == 0x200B;
+  }
+
+  for (var k = tail.length - 1; k >= 0; k--) {
+    while (end > 0 && joinerAt(end - 1)) {
+      end--;
+    }
+    assert(end > 0 && fitted.codeUnitAt(end - 1) == tail.codeUnitAt(k));
+    end--;
+  }
+  while (end > 0 && joinerAt(end - 1)) {
+    end--;
+  }
+  return fitted.substring(0, end);
+}
+
+/// 낱말 상자 — 안 띄어쓰기를 U+00A0 으로 바꿔 한 덩이로 묶는다(웹 `inline-block` 원자 상자). 칸에 들면 통째로 다음 줄로 가고,
+/// 칸보다 넓으면 [keepAllFit] 이 새 줄 맨 앞에서 시작해 안의 띄어쓰기 → 쉼표 뒤 차례로 연다("실적 300,000원" — 카드 줄 실적 항목).
+/// **보이는 글에만** 쓴다 — 읽는 이름은 원래 글로 넘긴다.
+String joinBox(String text) => text.replaceAll(' ', _nbsp);
 
 String _keepAllFit(
   String text,
@@ -268,6 +324,13 @@ String _keepAllFit(
           );
         }
         breakAfter = longs[1];
+        continue;
+      }
+      // U+00A0 으로 이은 상자 낱말([joinBox])이 칸보다 넓다 — 새 줄 맨 앞에서 시작해 안 띄어쓰기를 열고, 뒤 말도 새 줄에서
+      if (!w.contains('\n') && _boxGlue.hasMatch(w) && width(w) > maxWidth) {
+        if (i > 0 || continued) out.write('\n');
+        out.write(_keepAllFit(_unglueDate(w), style, scaler, maxWidth, false));
+        breakAfter = true;
         continue;
       }
       final parts = w.split('\n');

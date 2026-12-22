@@ -15,7 +15,8 @@ String? eventRepeatLabel(AppLocalizations l, String? rrule) {
   return rrule;
 }
 
-/// 일정 줄 설명 첫 조각 — 종일 "종일"(이어지는 종일은 "종일 · 10월 10일~11일"), 그 밖 "오전 10:00~오후 12:00"(구간 기호는 붙여 쓰고 로케일 문구 — DESIGN.desk.md 날짜).
+/// 일정 줄 설명 첫 조각 — 종일 "종일"(이어지는 종일은 "종일 · 10월 10일~11일"), 그 밖 "오전 10:00~오후 12:00"(여러 날이면
+/// "12월 15일 오후 3:00~12월 16일 오전 11:00" — 구간 기호는 붙여 쓰고 로케일 문구, DESIGN.desk.md 날짜).
 /// [shown] — 보이는 글. 여러 날 구간을 [joinDateRange] 로 묶어 기호 뒤에서 먼저 꺾는다(웹 `eventLineDetailNode` 의 `DateRangeText`).
 /// 읽는 이름은 [shown] 없이 부른 글이다.
 String eventTimeText(
@@ -38,5 +39,15 @@ String eventTimeText(
         : '${monthDay(sd)}${rangeSeparator()}$endText';
     return '${l.calAllDay}$metaSeparator$range';
   }
-  return '${timeOfDay12(s)}${rangeSeparator()}${timeOfDay12(end)}';
+  // 하루 안의 시각 일정은 시각만, 여러 날에 걸친 시각 일정은 날짜까지 — "12월 15일 오후 3:00~12월 16일 오전 11:00"(웹
+  // eventLineParts 와 같다, 규칙 ①). 날짜가 든 구간은 날짜 구간처럼 기호 뒤에서 먼저 꺾는다([joinDateRange])
+  if (s.year == end.year && s.month == end.month && s.day == end.day) {
+    return '${timeOfDay12(s)}${rangeSeparator()}${timeOfDay12(end)}';
+  }
+  // 날짜 + 시각은 joinDateTime 으로 잇는다(International 날짜 표 — en "Dec 15 at 3:00 PM")
+  final from = joinDateTime(monthDay(s), timeOfDay12(s));
+  final to = joinDateTime(monthDay(end), timeOfDay12(end));
+  return shown
+      ? joinDateRange(from, rangeSeparator(), to)
+      : '$from${rangeSeparator()}$to';
 }
