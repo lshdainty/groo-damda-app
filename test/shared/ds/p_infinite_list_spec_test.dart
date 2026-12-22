@@ -47,7 +47,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1100));
         final root = tester.getRect(_key('infinite-list-end'));
         final padding = tester.widget<Padding>(_key('infinite-list-end'));
-        k.px('root.paddingY', (padding.padding as EdgeInsets).top);
+        final insets = padding.padding as EdgeInsets;
+        k.px('root.paddingY', insets.top);
+        expect(insets.bottom, insets.top);
+        // 양옆 — 목록 줄과 같은 화면 여백(모든 상태)
+        k.px('root.paddingX', insets.left);
+        expect(insets.right, insets.left);
         // justifyContent: center — 안의 것이 가운데에 선다
         final inner = switch (status) {
           PInfiniteListStatus.loading => tester.getRect(
@@ -91,6 +96,62 @@ void main() {
       });
     }
   }
+
+  testWidgets('다시 받는 중(retrying) — 글 · 단추 그대로, 단추에 로딩, 자리 높이 그대로', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        Brightness.light,
+        PInfiniteListEnd(status: PInfiniteListStatus.error, onRetry: _noop),
+      ),
+    );
+    final idle = tester.getSize(_key('infinite-list-end'));
+    await tester.pumpWidget(
+      _host(
+        Brightness.light,
+        PInfiniteListEnd(
+          status: PInfiniteListStatus.error,
+          onRetry: _noop,
+          retrying: true,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byKey(const ValueKey('infinite-list-message')), findsOneWidget);
+    expect(tester.widget<PButton>(_key('infinite-list-retry')).loading, isTrue);
+    // 목록 끝의 원(받는 중)으로 바꾸지 않는다 — 원은 단추 안의 로딩 하나뿐
+    expect(_key('infinite-list-progress'), findsNothing);
+    expect(_key('infinite-list-quiet'), findsNothing);
+    expect(tester.getSize(_key('infinite-list-end')), idle);
+  });
+
+  testWidgets('다시 받기로 그 쪽을 받은 뒤 loading — 아직 가까우면 다음 쪽을 바로 부른다', (
+    tester,
+  ) async {
+    var calls = 0;
+    Widget at(PInfiniteListStatus status, {bool retrying = false}) => _host(
+      Brightness.light,
+      SizedBox(
+        height: 600,
+        child: ListView(
+          children: [
+            const SizedBox(height: 100),
+            PInfiniteListEnd(
+              status: status,
+              retrying: retrying,
+              onRetry: _noop,
+              onReachEnd: () => calls++,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(at(PInfiniteListStatus.error, retrying: true));
+    await tester.pumpWidget(at(PInfiniteListStatus.loading));
+    await tester.pump();
+    expect(calls, 1);
+  });
 
   test('받는 시점 300 — 스펙 값', () {
     expect(_spec.resolve({}, 'enabled')['sentinel.threshold'], 300);

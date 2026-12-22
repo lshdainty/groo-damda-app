@@ -7775,6 +7775,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dsInfiniteListError => '더 불러오지 못했어요.';
 
   @override
+  String get dsInfiniteListErrorOffline => '더 불러오지 못했어요. 인터넷 연결을 확인해주세요.';
+
+  @override
   String get dsInfiniteListEnd => '모두 봤어요.';
 
   @override

@@ -21,11 +21,16 @@ const double kPInfiniteListReach = 300;
 /// `specs/components/infinite-list.yaml`(값은 `test/fixtures/design_spec/infinite-list.json`), 규칙은 `pagination.md` 의
 /// "폰은 끝없이 불러오기". 웹(desk-front `src/shared/ds/infinite-list` 의 `InfiniteListEnd`)과 같은 값이다.
 ///
-/// 목록 맨 아래에 둔다 — 위아래 24, 가운데. 상태 하나를 보인다.
+/// 목록 맨 아래에 둔다 — 위아래 24 · 양옆 화면 여백 24(목록 줄과 같다, 모든 상태), 가운데. 글이 한 줄에 들지 않으면 그 안에서
+/// 가운데 맞춰 줄을 바꾼다. 상태 하나를 보인다.
 ///   loading  Progress Circle 24 · neutral. 1초가 지나야 보인다(그 전에 오면 깜빡이지 않게 높이만 지킨다).
 ///   error    "더 불러오지 못했어요."(t4 · 400 · fg-neutral-muted) + 12 아래 Button neutralWeak small "다시 시도".
 ///            이미 받은 줄은 그대로 둔다. 연결 없음 꼴이면 망이 돌아올 때 [onRetry] 를 저절로 한 번 부른다
-///            (`RetryOnReconnect` — Result Section 실패와 같다). 글은 연결 없음이어도 한 줄 그대로다(설명 자리가 없다).
+///            (`RetryOnReconnect` — Result Section 실패와 같다). 연결 없음 꼴이면 같은 글에 한 문장을 잇는다 —
+///            "더 불러오지 못했어요. 인터넷 연결을 확인해주세요."(판정은 `RetryOnReconnect` 의 offline, Result Section 과 같다).
+///            [retrying] — "다시 시도"(누름 · 망 복귀로 저절로)가 그 쪽을 다시 받는 동안은 글과 단추를 그대로 두고 단추에 로딩을
+///            건다(infinite-list.yaml retryButton "누르면 그 쪽을 다시 받는다(로딩을 건다)"). 받으면 쓰는 쪽이 줄을 붙이고
+///            loading · end 로, 또 못 받으면 [retrying] 을 내려 다시 실패 꼴로 둔다.
 ///   end      [endText](기본 "모두 봤어요." — t4 · 400 · fg-neutral-subtle). 한 쪽으로 끝나는 짧은 목록에는 두지 않는다.
 ///
 /// [onReachEnd] — loading 일 때 이 자리가 가장 가까운 스크롤 상자 아래 끝에서 [kPInfiniteListReach] 안으로 오면 부른다.
@@ -39,6 +44,7 @@ class PInfiniteListEnd extends StatefulWidget {
     super.key,
     required this.status,
     this.onRetry,
+    this.retrying = false,
     this.endText,
     this.onReachEnd,
   });
@@ -47,6 +53,9 @@ class PInfiniteListEnd extends StatefulWidget {
 
   /// "다시 시도" — 그 쪽을 다시 받는다.
   final VoidCallback? onRetry;
+
+  /// error 에서 "다시 시도" 가 그 쪽을 다시 받는 중 — 글 · 단추는 그대로, 단추에 로딩.
+  final bool retrying;
 
   /// 끝 글 — 기본 "모두 봤어요."(목록마다 "카드를 모두 봤어요." 처럼).
   final String? endText;
@@ -88,8 +97,9 @@ class _PInfiniteListEndState extends State<PInfiniteListEnd> {
     super.didUpdateWidget(old);
     if (old.status != widget.status) {
       _restartWait();
-      // 다시 시도로 돌아온 loading 은 그 요청이 받고 있다 — 300 밖으로 나갔다 오거나 목록이 자랄 때까지 기다린다
-      _armed = old.status != PInfiniteListStatus.error;
+      // 다시 시도로 돌아온 loading 은 그 요청이 받고 있다 — 300 밖으로 나갔다 오거나 목록이 자랄 때까지 기다린다.
+      // [retrying] 으로 받는 동안을 error 에 두었으면 loading 은 그 쪽을 받은 뒤라 바로 부를 수 있다
+      _armed = old.status != PInfiniteListStatus.error || old.retrying;
     }
   }
 
@@ -174,7 +184,10 @@ class _PInfiniteListEndState extends State<PInfiniteListEnd> {
     final status = widget.status;
     return Padding(
       key: const ValueKey('infinite-list-end'),
-      padding: const EdgeInsets.symmetric(vertical: PSpacing.x6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: PSpacing.globalGutter,
+        vertical: PSpacing.x6,
+      ),
       child: Center(
         heightFactor: 1,
         child: switch (status) {
@@ -189,36 +202,43 @@ class _PInfiniteListEndState extends State<PInfiniteListEnd> {
                     key: ValueKey('infinite-list-quiet'),
                     dimension: 24,
                   ),
-          // 연결 없음 꼴이면 망이 돌아올 때 [다시 시도] 를 저절로 한 번(Result Section 실패와 같다). 글은 한 줄 그대로 —
-          // 설명 자리가 없어 연결 글을 어떻게 둘지는 판정 대기(groo-design #340 뒤)
+          // 연결 없음 꼴이면 망이 돌아올 때 [다시 시도] 를 저절로 한 번(Result Section 실패와 같다). 글은 같은 글에 연결 문장을
+          // 잇는다(pagination.md "연결이 없어 못 불러왔으면 한 문장을 잇습니다", groo-design #342)
           PInfiniteListStatus.error => RetryOnReconnect(
             onRetry: widget.onRetry,
-            builder: (context, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    keepAll(l.dsInfiniteListError),
-                    key: const ValueKey('infinite-list-message'),
-                    semanticsLabel: l.dsInfiniteListError,
-                    textAlign: TextAlign.center,
-                    style: PTypography.t4.copyWith(
-                      color: c.fgNeutralMuted,
-                      fontWeight: FontWeight.w400,
+            busy: widget.retrying,
+            builder: (context, offline) {
+              final error = offline
+                  ? l.dsInfiniteListErrorOffline
+                  : l.dsInfiniteListError;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      keepAll(error),
+                      key: const ValueKey('infinite-list-message'),
+                      semanticsLabel: error,
+                      textAlign: TextAlign.center,
+                      style: PTypography.t4.copyWith(
+                        color: c.fgNeutralMuted,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: PSpacing.x3),
-                PButton(
-                  key: const ValueKey('infinite-list-retry'),
-                  label: l.dsCommonRetry,
-                  variant: PButtonVariant.neutralWeak,
-                  size: PButtonSize.small,
-                  onPressed: widget.onRetry,
-                ),
-              ],
-            ),
+                  const SizedBox(height: PSpacing.x3),
+                  PButton(
+                    key: const ValueKey('infinite-list-retry'),
+                    label: l.dsCommonRetry,
+                    variant: PButtonVariant.neutralWeak,
+                    size: PButtonSize.small,
+                    loading: widget.retrying,
+                    onPressed: widget.onRetry,
+                  ),
+                ],
+              );
+            },
           ),
           PInfiniteListStatus.end => Semantics(
             liveRegion: true,
