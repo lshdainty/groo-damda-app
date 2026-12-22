@@ -13,8 +13,11 @@ import 'package:groo_damda_app/shared/ds/input_button/p_input_button.dart';
 /// 날짜 칸은 글이 다 들어가는 폭 이상, 시각 칸은 최소 [minTimeWidth] 이고 글자 크기 설정을 따라 글만큼 넓어진다. 한 줄에 둘이
 /// 들어가지 않으면 시각 칸이 다음 줄로 내려간다. 칸의 글은 자르지 않는다(말줄임 없음).
 ///
-/// 라벨은 짝마다 하나(날짜 칸 위). 시각 칸은 라벨 없이 아래를 맞추고 이름은 보조 기술에만 둔다 — [timeName]
-/// (스펙 site `date-screens.tsx` `DateTimeRow` 의 `${label} 시간`).
+/// 라벨은 짝마다 하나(날짜 칸 위). 시각 칸은 라벨 없이 아래를 맞춘다.
+///
+/// 이름(groo-design #336 `time-picker.md` 접근성 "날짜 칸 · 시각 칸 짝") — 보이는 라벨([label])은 두 칸을 감싼 묶음(Semantics
+/// container)의 이름이고, 칸은 [dateName] · [timeName] + 값이다(짝이 하나면 "날짜" · "시각", 한 폼에 짝이 여럿이면 짝 라벨을 앞에
+/// 붙인 "시작 날짜" · "종료 시각"). 값은 칸에 보이는 글 그대로 [PInputButton] 이 이어 읽는다 — "날짜, 12월 22일 (화)".
 ///
 /// 오류 글([errorMessage])은 짝 아래 한 줄이다 — 날짜 칸 하나의 꼬리에 두면 짝의 아래 맞춤 때문에 시각 칸이 오류 글만큼
 /// 내려간다. 짝 전체를 [PField] 하나로 감싸 그 꼬리를 쓰므로 생기거나 바뀔 때 읽는 것도 Field 와 같다. 두 칸 모두 오류 테를
@@ -23,6 +26,7 @@ class DateTimeFields extends StatelessWidget {
   const DateTimeFields({
     super.key,
     required this.label,
+    required this.dateName,
     required this.timeName,
     required this.dateText,
     required this.timeText,
@@ -31,10 +35,13 @@ class DateTimeFields extends StatelessWidget {
     this.errorMessage,
   });
 
-  /// 짝의 라벨 — 날짜 칸 위에 보이고 날짜 칸의 이름이다.
+  /// 짝의 라벨 — 날짜 칸 위에 보이고 두 칸을 감싼 묶음의 이름이다.
   final String label;
 
-  /// 시각 칸의 이름 — 보조 기술에만.
+  /// 날짜 칸의 이름 — 보조 기술에만("날짜" · 짝이 여럿이면 "시작 날짜").
+  final String dateName;
+
+  /// 시각 칸의 이름 — 보조 기술에만("시각" · 짝이 여럿이면 "시작 시각"). "시간" 이 아니다.
   final String timeName;
   final String dateText;
   final String timeText;
@@ -75,6 +82,16 @@ class DateTimeFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final invalid = errorMessage != null;
+    // 묶음 — 이름은 보이는 라벨(웹 role="group" + aria-labelledby). Field 의 라벨 글은 보조 기술에서 빠져 있다
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: label,
+      child: _pair(context, invalid),
+    );
+  }
+
+  Widget _pair(BuildContext context, bool invalid) {
     return PField(
       label: label,
       invalid: invalid,
@@ -88,9 +105,10 @@ class DateTimeFields extends StatelessWidget {
             key: const ValueKey('date-time-fields-date'),
             value: dateText,
             suffixIcon: LucideIcons.calendarDays,
+            semanticLabel: dateName,
             onPressed: onDate,
           );
-          // 시각 칸은 라벨 없는 Field 안 — 짝 Field 의 라벨을 누르면 날짜 칸에 초점이 가고, 시각 칸 이름은 [timeName] 이다
+          // 시각 칸은 라벨 없는 Field 안 — 짝 Field 의 라벨을 누르면 날짜 칸에 초점이 간다
           final time = PField(
             invalid: invalid,
             child: PInputButton(

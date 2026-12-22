@@ -10,6 +10,7 @@
 //   ⑤ 결제 계좌 · 받을 곳은 ds Select — 웹 Select 와 같은 묶음 · 순서 · 첫 항목, 고르면 같은 값 · 안내 글
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -274,20 +275,30 @@ void main() {
       expect(tester.takeException(), isNull, reason: '넘침 없음');
     });
 
-    testWidgets('읽는 이름 — 날짜 칸은 짝 라벨, 시각 칸은 "거래 일시 시간"(스펙 DateTimeRow)', (
+    testWidgets('읽는 이름 — 묶음은 "거래 일시", 칸은 "날짜" · "시각" + 값(#336 짝 하나)', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await _open(tester, _Repo());
-      expect(
-        find.bySemanticsLabel(RegExp('^${l.tradeDateTime}')),
-        findsWidgets,
-      );
-      expect(
-        find.bySemanticsLabel(RegExp('^${l.tradeTimeName}')),
-        findsOneWidget,
-      );
-      expect(l.tradeTimeName, '거래 일시 시간');
+      SemanticsData button(Finder of) => tester
+          .getSemantics(
+            find
+                .descendant(
+                  of: of,
+                  matching: find.byWidgetPredicate(
+                    (w) => w is Semantics && w.properties.button == true,
+                  ),
+                )
+                .first,
+          )
+          .getSemanticsData();
+      final date = button(_date);
+      final time = button(_time);
+      expect((date.label, date.value), ('날짜', '12월 3일 (목)'));
+      expect((time.label, time.value), ('시각', '오전 10:00'));
+      // 보이는 라벨은 두 칸을 감싼 묶음의 이름 — 칸의 이름이 아니다
+      expect(find.bySemanticsLabel(l.tradeDateTime), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('시간')), findsNothing);
       handle.dispose();
     });
   });
