@@ -45,44 +45,84 @@ Map<String, bool> _ellipsized(WidgetTester tester, Finder group) {
   };
 }
 
+/// 항목 글 칸.
+Rect _rectOf(WidgetTester tester, Finder group, String label) => tester.getRect(
+  find.descendant(
+    of: group,
+    matching: find.byWidgetPredicate(
+      (w) => w is RichText && w.text.toPlainText() == label,
+    ),
+  ),
+);
+
+Future<void> _pump(
+  WidgetTester tester,
+  String locale,
+  double width,
+  double scale,
+) async {
+  Intl.defaultLocale = locale;
+  await pumpApp(
+    tester,
+    Scaffold(
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CardRow(card: _long, onTap: () {}),
+          CardRow(card: _noIssuer, onTap: () {}),
+        ],
+      ),
+    ),
+    textScale: scale,
+    locale: locale,
+    size: Size(width, 1600),
+  );
+  expect(tester.takeException(), isNull);
+}
+
 void main() {
   setUpAll(loadRealFonts);
   tearDown(() => Intl.defaultLocale = null);
 
   for (final locale in ['ko', 'en']) {
-    testWidgets('$locale 320 · 200% — 카드사만 줄고 카드 종류 · 혜택 유형은 그대로', (
-      tester,
-    ) async {
-      Intl.defaultLocale = locale;
-      await pumpApp(
-        tester,
-        Scaffold(
-          body: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CardRow(card: _long, onTap: () {}),
-              CardRow(card: _noIssuer, onTap: () {}),
-            ],
-          ),
-        ),
-        textScale: 2,
-        locale: locale,
-        size: const Size(320, 1600),
-      );
-      expect(tester.takeException(), isNull);
-      final groups = find.byType(PTagGroup);
-
-      final meta = groups.at(0);
+    testWidgets('$locale 390 · 100% — 한 줄(넘기지 않는다)', (tester) async {
+      await _pump(tester, locale, 390, 1);
+      final meta = find.byType(PTagGroup).at(0);
       final items = tester.widget<PTagGroup>(meta).items;
       expect(items.map((t) => t.shrink), [1, 0, 0]);
+      final tops = {for (final t in items) _rectOf(tester, meta, t.label).top};
+      expect(tops, hasLength(1), reason: '세 항목이 한 줄');
+    });
+
+    testWidgets('$locale 320 · 200% — 카드사만 줄고, 분류 값은 잘리지 않고 항목째 다음 줄로', (
+      tester,
+    ) async {
+      await _pump(tester, locale, 320, 2);
+      final meta = find.byType(PTagGroup).at(0);
+      final items = tester.widget<PTagGroup>(meta).items;
+      final box = tester.getRect(meta);
       final cut = _ellipsized(tester, meta);
       expect(cut[items[0].label], isTrue, reason: '카드사는 줄어 "…"');
-      expect(cut[items[1].label], isFalse, reason: '카드 종류는 그대로');
-      expect(cut[items[2].label], isFalse, reason: '혜택 유형은 그대로');
+      final first = _rectOf(tester, meta, items[0].label);
+      var wrapped = false;
+      for (final kind in items.skip(1)) {
+        expect(cut[kind.label], isFalse, reason: '${kind.label} 에 … 가 없다');
+        final r = _rectOf(tester, meta, kind.label);
+        // 칸 밖으로 잘리지 않는다 — 글 전체가 묶음 안
+        expect(r.right, lessThanOrEqualTo(box.right + 0.5), reason: kind.label);
+        if (r.top > first.top + 0.5) {
+          wrapped = true;
+          expect(r.left, closeTo(box.left, 0.5), reason: '다음 줄 첫머리');
+        }
+      }
+      expect(wrapped, isTrue, reason: '분류 값이 항목째 다음 줄로');
 
       // 카드사가 없으면 앞 항목도 분류 값이라 줄지 않는다
-      final bare = tester.widget<PTagGroup>(groups.at(2)).items;
+      final bareGroup = find.byType(PTagGroup).at(2);
+      final bare = tester.widget<PTagGroup>(bareGroup).items;
       expect(bare.map((t) => t.shrink), [0, 0]);
+      final bareCut = _ellipsized(tester, bareGroup);
+      expect(bareCut.values, everyElement(isFalse));
     });
   }
 }

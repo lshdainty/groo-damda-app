@@ -172,9 +172,52 @@ const double kTagGroupLabelMinEm = 2.1;
 /// 글자(자소 군집) 수 — 두 글자 이하 항목은 최소 폭을 두지 않는다(글 폭 그대로).
 int _graphemeCount(String text) => text.trim().characters.length;
 
+/// truncate 의 줄 나눔 — 항목 범위 (처음, 끝 빼고) 들. 줄어드는 항목은 최소 폭([min])으로 재서, 한 줄에 들어가는 데까지 가장
+/// 많이 담는다. 넘기는 자리는 줄지 않는 항목(shrink 0)의 앞뿐이다 — 줄어드는 항목은 줄여서 남기고, 잘리면 뜻이 없는 항목만
+/// 항목째 다음 줄로 넘긴다. 뒤에 항목이 남는 줄은 끝에 구분 하나를 더 잰다(구분은 앞 항목에 붙어 줄 끝에 남는다). 들어가는
+/// 자리가 없으면 첫 넘김 자리에서 끊는다(그 줄은 잘린다). 다 들어가면 한 줄이다(넘기지 않던 때와 같다).
+@visibleForTesting
+List<(int, int)> tagGroupTruncateLines({
+  required List<int> shrinks,
+  required List<double> min,
+  required double separator,
+  required double maxWidth,
+}) {
+  final n = shrinks.length;
+  if (n == 0) return const [(0, 0)];
+  final lines = <(int, int)>[];
+  var start = 0;
+  while (start < n) {
+    bool fits(int end) {
+      var used = separator * (end - start - 1 + (end < n ? 1 : 0));
+      for (var i = start; i < end; i++) {
+        used += min[i];
+      }
+      return used <= maxWidth + 0.001;
+    }
+
+    int? best;
+    int? first;
+    for (var end = start + 1; end <= n; end++) {
+      if (end < n && shrinks[end] > 0) continue;
+      first ??= end;
+      if (fits(end)) best = end;
+    }
+    final end = best ?? first!;
+    lines.add((start, end));
+    start = end;
+  }
+  return lines;
+}
+
 /// truncate — 한 줄. 넘친 폭을 줄어드는 항목에 '글 폭 × shrink' 비율로 나눠 함께 줄인다(차례대로가 아니다). 줄어드는 항목도
-/// 첫 글자 + "…" 까지만 준다(최소 폭 = 2.1em + 아이콘 + 사이 2, 두 글자 이하는 글 폭 그대로). 모든 항목이 최소 폭까지 줄어도
-/// 넘치면 줄 끝이 말줄임 없이 잘린다. 구분은 줄지 않는다. 폭이 모자라지 않으면 글만큼이다.
+/// 첫 글자 + "…" 까지만 준다(최소 폭 = 2.1em + 아이콘 + 사이 2, 두 글자 이하는 글 폭 그대로). 구분은 줄지 않는다. 폭이 모자라지
+/// 않으면 글만큼이다.
+///
+/// 줄어드는 항목이 모두 최소 폭이어도 넘치면 줄지 않는 항목(shrink 0 — 잘리면 뜻이 없는 금액 · 시각 · 분류 값)을 **항목째 다음
+/// 줄로 넘긴다**(tag-group.md "줄이 모자라면 항목째 다음 줄로 넘깁니다"). 넘기는 자리는 줄지 않는 항목의 앞뿐이고, 한 줄에 최소
+/// 폭으로 들어가는 데까지 가장 많이 담는다. 구분은 앞 항목에 붙어 줄 끝에 남는다. 줄마다 다시 넘친 폭을 나눠 줄인다. 넘길 자리가
+/// 없는데도 넘치면(줄지 않는 항목이 없거나 첫 항목 하나로도 넘침) 그 줄 끝이 말줄임 없이 잘린다(마지막 안전판).
 class _TruncateRow extends StatelessWidget {
   const _TruncateRow({
     required this.items,
@@ -227,46 +270,90 @@ class _TruncateRow extends StatelessWidget {
               scaler.scale(style.fontSize!) * kTagGroupLabelMinEm + icon;
           min.add(shrinkable ? math.min(natural, floor) : natural);
         }
-        final separators = separator * (items.length - 1);
-        final natural = base.fold<double>(0, (a, b) => a + b) + separators;
-        var widths = [...base];
-        var clipped = false;
-        if (box.maxWidth.isFinite && natural > box.maxWidth + 0.001) {
-          widths = _shrink(base, min, box.maxWidth - separators);
-          final total = widths.fold<double>(0, (a, b) => a + b) + separators;
-          clipped = total > box.maxWidth + 0.001;
-        }
-        final row = Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              _item(items[i], widths[i]),
-              if (i < items.length - 1)
-                Text(tagGroupSeparator, softWrap: false, style: separatorStyle),
-            ],
-          ],
+        final lines = tagGroupTruncateLines(
+          shrinks: [for (final item in items) item.shrink],
+          min: min,
+          separator: separator,
+          maxWidth: box.maxWidth,
         );
-        if (!clipped) return row;
-        return ClipRect(
-          child: OverflowBox(
-            alignment: AlignmentDirectional.centerStart,
-            minWidth: 0,
-            maxWidth: widths.fold<double>(0, (a, b) => a + b) + separators,
-            fit: OverflowBoxFit.deferToChild,
-            child: row,
-          ),
+        Widget line((int, int) range) => _line(
+          range.$1,
+          range.$2,
+          base: base,
+          min: min,
+          separator: separator,
+          maxWidth: box.maxWidth,
+        );
+        if (lines.length == 1) return line(lines.single);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (final range in lines) line(range)],
         );
       },
     );
   }
 
+  /// 한 줄 — 항목 [from] ~ [to](끝 빼고). 뒤에 항목이 더 있으면 구분을 줄 끝에 붙인다.
+  Widget _line(
+    int from,
+    int to, {
+    required List<double> base,
+    required List<double> min,
+    required double separator,
+    required double maxWidth,
+  }) {
+    final trailing = to < items.length;
+    final count = to - from;
+    final separators = separator * (count - 1 + (trailing ? 1 : 0));
+    final lineBase = base.sublist(from, to);
+    final natural = lineBase.fold<double>(0, (a, b) => a + b) + separators;
+    var widths = [...lineBase];
+    var clipped = false;
+    if (maxWidth.isFinite && natural > maxWidth + 0.001) {
+      widths = _shrink(
+        [for (var i = from; i < to; i++) items[i].shrink],
+        lineBase,
+        min.sublist(from, to),
+        maxWidth - separators,
+      );
+      final total = widths.fold<double>(0, (a, b) => a + b) + separators;
+      clipped = total > maxWidth + 0.001;
+    }
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < count; i++) ...[
+          _item(items[from + i], widths[i]),
+          if (i < count - 1 || trailing)
+            Text(tagGroupSeparator, softWrap: false, style: separatorStyle),
+        ],
+      ],
+    );
+    if (!clipped) return row;
+    return ClipRect(
+      child: OverflowBox(
+        alignment: AlignmentDirectional.centerStart,
+        minWidth: 0,
+        maxWidth: widths.fold<double>(0, (a, b) => a + b) + separators,
+        fit: OverflowBoxFit.deferToChild,
+        child: row,
+      ),
+    );
+  }
+
   /// CSS flex-shrink — 넘친 폭을 줄어드는 항목에 (글 폭 × shrink) 비율로 나눈다. 최소 폭에 닿은 항목은 거기서 멈추고 나머지가
   /// 다시 나눈다.
-  List<double> _shrink(List<double> base, List<double> min, double available) {
+  List<double> _shrink(
+    List<int> shrinks,
+    List<double> base,
+    List<double> min,
+    double available,
+  ) {
     final result = [...base];
     final frozen = List<bool>.generate(
       base.length,
-      (i) => items[i].shrink <= 0 || min[i] >= base[i],
+      (i) => shrinks[i] <= 0 || min[i] >= base[i],
     );
     while (true) {
       final used = result.fold<double>(0, (a, b) => a + b);
@@ -274,13 +361,13 @@ class _TruncateRow extends StatelessWidget {
       if (over <= 0.001) break;
       var weight = 0.0;
       for (var i = 0; i < base.length; i++) {
-        if (!frozen[i]) weight += items[i].shrink * base[i];
+        if (!frozen[i]) weight += shrinks[i] * base[i];
       }
       if (weight == 0) break;
       var hit = false;
       for (var i = 0; i < base.length; i++) {
         if (frozen[i]) continue;
-        final target = result[i] - over * items[i].shrink * base[i] / weight;
+        final target = result[i] - over * shrinks[i] * base[i] / weight;
         if (target < min[i]) {
           result[i] = min[i];
           frozen[i] = true;
