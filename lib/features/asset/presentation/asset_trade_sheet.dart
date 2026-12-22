@@ -611,7 +611,6 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
               invalid: qtyError != null,
               errorMessage: qtyError,
               child: PInput(
-                variant: PInputVariant.underline,
                 controller: _qtyCtrl,
                 focusNode: _qtyFocus,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -662,7 +661,6 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
                 errorMessage: amountError,
                 child: PInput(
                   key: const ValueKey('trade-fx-amount'),
-                  variant: PInputVariant.underline,
                   controller: _fxAmountCtrl,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -686,7 +684,6 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
                 indicator: PFieldIndicator.optional,
                 child: PInput(
                   key: const ValueKey('trade-fx-fee'),
-                  variant: PInputVariant.underline,
                   controller: _fxFeeCtrl,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -712,7 +709,6 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
                 errorMessage: fxRateError,
                 child: PInput(
                   key: const ValueKey('trade-fx-rate'),
-                  variant: PInputVariant.underline,
                   controller: _fxRateCtrl,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -737,7 +733,6 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
                     ? l.amountTooLarge
                     : amountError,
                 child: PInput(
-                  variant: PInputVariant.underline,
                   controller: _amountCtrl,
                   keyboardType: TextInputType.number,
                   inputFormatters: _amountLimit.formatters,
@@ -757,7 +752,6 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
                 invalid: _feeLimit.over,
                 errorMessage: _feeLimit.over ? l.amountTooLarge : null,
                 child: PInput(
-                  variant: PInputVariant.underline,
                   controller: _feeCtrl,
                   keyboardType: TextInputType.number,
                   inputFormatters: _feeLimit.formatters,
@@ -776,7 +770,6 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
               label: l.tradeMemo,
               indicator: PFieldIndicator.optional,
               child: PInput(
-                variant: PInputVariant.underline,
                 controller: _memoCtrl,
                 placeholder: l.tradeMemoPlaceholder,
               ),

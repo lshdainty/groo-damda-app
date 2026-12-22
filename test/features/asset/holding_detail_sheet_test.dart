@@ -26,6 +26,7 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
+import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -226,6 +227,15 @@ void main() {
         findsOneWidget,
       );
       expect(findText('Save'), findsNothing);
+      // 칸이 여럿인 폼은 상자(outline) — 밑줄은 한 화면에 칸이 하나일 때만(input.md 33, 웹과 같다)
+      final inputs = tester.widgetList<PInput>(
+        find.descendant(
+          of: find.byType(AssetTradeForm),
+          matching: find.byType(PInput),
+        ),
+      );
+      expect(inputs.length, greaterThan(1));
+      expect(inputs.map((i) => i.variant).toSet(), {PInputVariant.outline});
       expect(_kv('Valuation'), findsNothing, reason: '상세를 갈아 끼웠다(시트를 겹치지 않는다)');
       expect(
         find.byType(PBottomSheetContent).evaluate().length,
