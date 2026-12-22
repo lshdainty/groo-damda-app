@@ -1,7 +1,7 @@
 // 차트 실패 — 제목 "차트를 불러오지 못했어요"(상태 한 줄이라 마침표 없음) + 설명 "잠시 뒤 다시 시도해주세요." + [다시 시도].
-// 웹 ChartBlock(BandFailure · common:loadFailedDesc)과 같은 글이다(result-section.md "글"). 오프라인이어도 다른 구역 실패처럼
-// 같은 설명이다 — 오프라인 갈래(networkErrOffline)는 스낵바 · Callout 몫이다. 오류 코드 · 서버 글 · 예외 글은 사용자에게 내지
-// 않는다(디버그 로그로만).
+// 웹 ChartBlock(BandFailure · common:loadFailedDesc)과 같은 글이다(result-section.md "글"). 오프라인이면 다른 구역 실패처럼
+// 제목은 그대로 두고 설명만 "인터넷 연결을 확인하고 다시 시도해주세요." 다(groo-design #340 — Result Section 이 가른다). 망 오류
+// 글 두 갈래(networkErrOffline)는 스낵바 · Callout 몫이다. 오류 코드 · 서버 글 · 예외 글은 사용자에게 내지 않는다(디버그 로그로만).
 //
 // 그림: `OFFLINE_SHOT_OUT=<폴더> OFFLINE_SHOT_TAG=<before|after>` — 서버 실패 · 오프라인 두 장면.
 import 'package:dio/dio.dart';
@@ -120,23 +120,25 @@ void main() {
     expect(findText('잠시 뒤 다시 시도해주세요.'), findsOneWidget);
   });
 
-  testWidgets('오프라인 — 다른 구역 실패처럼 같은 제목 · 설명 + [다시 시도](오프라인 갈래 글을 따로 두지 않는다)', (
-    tester,
-  ) async {
-    DeviceConnectivity.debugOffline = true;
-    final a = await _pump(tester, _noConnection);
-    await offlineShot(tester, 'app_chart_fail_offline');
-    expect(findText('차트를 불러오지 못했어요'), findsOneWidget);
-    expect(findText('잠시 뒤 다시 시도해주세요.'), findsOneWidget);
-    expect(findText('다시 시도'), findsOneWidget);
-    expect(findTextContaining('인터넷에 연결돼 있지 않아요'), findsNothing);
-    expect(findTextContaining('서버에 연결하지 못했어요'), findsNothing);
+  testWidgets(
+    '오프라인 — 다른 구역 실패처럼 제목 그대로 · 설명만 연결 글 + [다시 시도](망 오류 글 두 갈래는 쓰지 않는다)',
+    (tester) async {
+      DeviceConnectivity.debugOffline = true;
+      final a = await _pump(tester, _noConnection);
+      await offlineShot(tester, 'app_chart_fail_offline');
+      expect(findText('차트를 불러오지 못했어요'), findsOneWidget);
+      expect(findText('인터넷 연결을 확인하고 다시 시도해주세요.'), findsOneWidget);
+      expect(findText('잠시 뒤 다시 시도해주세요.'), findsNothing);
+      expect(findText('다시 시도'), findsOneWidget);
+      expect(findTextContaining('인터넷에 연결돼 있지 않아요'), findsNothing);
+      expect(findTextContaining('서버에 연결하지 못했어요'), findsNothing);
 
-    await tester.tap(findText('다시 시도'));
-    await tester.pumpAndSettle();
-    expect(a.calls, 2);
-    expect(findText('잠시 뒤 다시 시도해주세요.'), findsOneWidget);
-  });
+      await tester.tap(findText('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(a.calls, 2);
+      expect(findText('인터넷 연결을 확인하고 다시 시도해주세요.'), findsOneWidget);
+    },
+  );
 
   testWidgets('영어 — 웹과 같은 글(제목 마침표 없음 + "Please try again in a moment.")', (
     tester,

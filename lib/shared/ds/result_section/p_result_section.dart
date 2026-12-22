@@ -121,8 +121,10 @@ double resultSectionPaddingX(PResultPlacement placement) => switch (placement) {
 /// 채운다) 글은 가운데 정렬이다. 결과로 바뀌면 150ms 로 투명도가 올라온다(모션 줄이기면 바로). 묶음은 라이브 영역이라
 /// 불러오는 중에서 결과로 바뀌면 보조 기술이 읽는다. 아이콘은 읽지 않는다 — 상태는 제목이 말한다.
 ///
-/// 실패가 연결 없음 꼴(기기 오프라인일 때 자리 잡은 실패)이면 망이 돌아오는 순간 [primaryAction] 을 저절로 한 번 부른다
-/// — 다시 받는 중([PResultAction.loading])이면 건너뛴다. 망이 있을 때 난 실패는 [다시 시도] 로만([RetryOnReconnect]).
+/// 실패가 연결 없음 꼴(기기 오프라인일 때 자리 잡은 실패)이면 제목은 그대로 두고 [description] 만 "인터넷 연결을 확인하고
+/// 다시 시도해주세요." 로 쓰고([moreDescriptions] 는 두지 않는다), 망이 돌아오는 순간 글을 [description] 으로 돌리며
+/// [primaryAction] 을 저절로 한 번 부른다 — 다시 받는 중([PResultAction.loading])이면 부르지 않는다. 망이 있을 때 난 실패는
+/// [description] 그대로, [다시 시도] 로만. 글과 동작은 같은 꼴 하나를 본다([RetryOnReconnect]).
 ///
 /// 둘째 버튼의 아래 블리드 8 은 누르는 자리가 부모 상자 밖으로 못 나가는 Flutter 의 제약으로 레이아웃에서만 줄이고
 /// (그리는 것은 36 그대로), 그 아래 8 은 누르지 못한다(웹은 블리드 안도 누른다).
@@ -168,12 +170,34 @@ class PResultSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = primaryAction;
+    // 실패는 연결 없음 꼴이면 설명을 연결 글로 바꾸고, 망이 돌아올 때 첫 버튼([다시 시도])을 저절로 한 번 부른다
+    // (result-section.md "연결 없음" 줄 · "연결이 없어 실패했으면 설명만 바꿉니다") — 글과 동작이 같은 꼴을 본다
+    if (kind != PResultKind.failure) return _section(context, offline: false);
+    return _FailureShown(
+      child: RetryOnReconnect(
+        onRetry: primary?.onPressed,
+        busy: primary?.loading ?? false,
+        builder: (context, offline) => _section(context, offline: offline),
+      ),
+    );
+  }
+
+  /// [offline] — 연결 없음 꼴의 실패: 제목은 그대로, 설명만 연결 글([offlineFailureDescription]). 설명이 없는 실패는 그대로다.
+  Widget _section(BuildContext context, {required bool offline}) {
     final c = context.colors;
     final s = _sizes[size]!;
     final colors = resolvePResultColors(c, kind);
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final primary = primaryAction;
     final secondary = secondaryAction;
+    final offlineDescription = offline && this.description != null;
+    final description = offlineDescription
+        ? offlineFailureDescription(context)
+        : this.description;
+    final moreDescriptions = offlineDescription
+        ? const <String>[]
+        : this.moreDescriptions;
 
     Widget content = Padding(
       key: const ValueKey('result-section-content'),
@@ -215,7 +239,7 @@ class PResultSection extends StatelessWidget {
             Padding(
               padding: EdgeInsets.only(top: s.descriptionGap),
               child: Text(
-                keepAll(description!),
+                keepAll(description),
                 key: const ValueKey('result-section-description'),
                 semanticsLabel: description,
                 textAlign: TextAlign.center,
@@ -260,21 +284,11 @@ class PResultSection extends StatelessWidget {
       );
     }
 
-    final section = Semantics(
+    return Semantics(
       container: true,
       liveRegion: true,
       child: Center(child: content),
     );
-    // 실패는 연결 없음 꼴이면 망이 돌아올 때 첫 버튼([다시 시도])을 저절로 한 번 부른다(result-section.md "연결 없음" 줄)
-    return kind == PResultKind.failure
-        ? _FailureShown(
-            child: RetryOnReconnect(
-              onRetry: primary?.onPressed,
-              busy: primary?.loading ?? false,
-              child: section,
-            ),
-          )
-        : section;
   }
 
   /// 버튼 묶음 — 위아래로, 사이 20. 둘째 버튼이 위아래로 8 블리드해 상자 사이는 12 다.
