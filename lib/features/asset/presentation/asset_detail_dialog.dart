@@ -1003,8 +1003,8 @@ class KvRow extends StatelessWidget {
     return PListItem(
       title: label,
       gutter: inset,
+      // 값은 키와 한 이름으로 읽힌다("평가액, 700,000원" — list.md 값 노드, 03-D 결정 4 A). 넓은 줄 · 좁은 줄이 같게 읽힌다
       suffix: PListValue(
-        mergeSemantics: false,
         child:
             vc ??
             (sub == null
