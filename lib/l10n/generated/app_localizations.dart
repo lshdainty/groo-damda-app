@@ -1753,6 +1753,12 @@ abstract class AppLocalizations {
   /// **'매수원가'**
   String get holdingTotalCost;
 
+  /// No description provided for @holdingTodayChange.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘'**
+  String get holdingTodayChange;
+
   /// No description provided for @tradeHeldSummary.
   ///
   /// In ko, this message translates to:

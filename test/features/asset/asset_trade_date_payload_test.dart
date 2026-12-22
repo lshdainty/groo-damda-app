@@ -23,10 +23,10 @@ import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/data/asset_repository.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
-import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import '../../support/plain_text.dart';
+import '../../support/trade_form_sheet.dart';
 
 const _invest = Asset(
   rowId: 12,
@@ -137,7 +137,7 @@ Future<_CapturingRepo> _openSheet(WidgetTester tester) async {
           body: Builder(
             builder: (ctx) => TextButton(
               onPressed: () =>
-                  showAssetTradeSheet(ctx, asset: _invest, holding: _holding),
+                  showTradeFormSheet(ctx, asset: _invest, holding: _holding),
               child: const Text('open'),
             ),
           ),

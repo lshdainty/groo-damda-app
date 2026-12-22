@@ -462,6 +462,7 @@
     }
   },
   "holdingTotalCost": "매수원가",
+  "holdingTodayChange": "오늘",
   "tradeHeldSummary": "보유 {qty} · 평단가 {avg}",
   "@tradeHeldSummary": {
     "placeholders": {

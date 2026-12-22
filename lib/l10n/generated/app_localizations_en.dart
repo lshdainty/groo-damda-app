@@ -939,6 +939,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get holdingTotalCost => 'Cost basis';
 
   @override
+  String get holdingTodayChange => 'Today';
+
+  @override
   String tradeHeldSummary(String qty, String qtyUnit, String avg) {
     return 'Holding $qtyUnit · Avg. $avg';
   }

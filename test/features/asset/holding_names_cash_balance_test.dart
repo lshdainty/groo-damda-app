@@ -23,7 +23,6 @@ import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_detail_dialog.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_form_sheet.dart';
-import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/live_prices.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
@@ -32,6 +31,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/trade_form_sheet.dart';
 
 const _samsung = AssetHolding(
   rowId: 3,
@@ -246,7 +246,7 @@ void main() {
         tester,
         asset: _invest,
         open: (ctx) =>
-            showAssetTradeSheet(ctx, asset: _invest, holding: _samsung),
+            showTradeFormSheet(ctx, asset: _invest, holding: _samsung),
       );
       expect(findText('삼성전자'), findsOneWidget);
       expect(findTextContaining('005930 · 보유 10'), findsOneWidget);
@@ -274,7 +274,7 @@ void main() {
           asset: _invest,
           locale: locale,
           open: (ctx) =>
-              showAssetTradeSheet(ctx, asset: _invest, holding: holding),
+              showTradeFormSheet(ctx, asset: _invest, holding: holding),
         );
         expect(findTextContaining(want), findsOneWidget);
       });
@@ -306,7 +306,7 @@ void main() {
           asset: _invest,
           locale: locale,
           open: (ctx) =>
-              showAssetTradeSheet(ctx, asset: _invest, holding: holding),
+              showTradeFormSheet(ctx, asset: _invest, holding: holding),
         );
         expect(findTextContaining(want), findsOneWidget);
       });
@@ -326,7 +326,7 @@ void main() {
         asset: _invest,
         locale: 'en',
         open: (ctx) =>
-            showAssetTradeSheet(ctx, asset: _invest, holding: holding),
+            showTradeFormSheet(ctx, asset: _invest, holding: holding),
       );
       // 금은 g 를 숫자와 띄운다(#713, U+00A0 — findTextContaining 은 보통 띄어쓰기로 견준다)
       expect(findTextContaining('Holding 3.75 g · Avg. '), findsOneWidget);
