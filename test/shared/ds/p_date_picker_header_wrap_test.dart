@@ -1,7 +1,9 @@
 // 달력 머리 제목은 자르지 않고 낱말 사이에서 줄을 바꾼다(date-picker.md "글자 크기 설정" · DESIGN.md "읽어야 하는 글은 자르지 않는다").
 //
-// 320 시트 · 글자 200% — "2026년" / "12월 ⌄"(en 300% "Dec" / "2026 ⌄"). 셰브론은 마지막 낱말에 붙어 다니고, 머리는 줄 수만큼
-// 늘어나며(groo-design #334), 이전 · 다음은 40 그대로 첫 줄 띠(위 48) 가운데에 남는다. 누르는 자리는 늘어난 제목 전체다. 100% · 넓은 폭은 한 줄 48.
+// 320 시트 · 글자 200% — "2026년" / "12월 ⌄" · en "December" / "2026 ⌄". 셰브론은 마지막 낱말에 붙어 다니고, 머리는 줄 수만큼
+// 늘어나며(groo-design #334), 이전 · 다음은 40 그대로 첫 줄 띠(위 48) 가운데에 남는다. 누르는 자리는 늘어난 제목 전체다. 100% 는 한 줄 48.
+//
+// en 머리 제목 · 달 알림은 달 이름을 다 쓴다 — "December 2026"(`MMMM yyyy`, 웹과 같다). 연 · 월 휠 항목만 짧은 이름("Dec")이다.
 import 'dart:math' as math;
 import 'dart:ui' show BoxHeightStyle;
 
@@ -24,6 +26,7 @@ Future<void> _pump(
   required double width,
   required double scale,
   Locale locale = const Locale('ko'),
+  bool continuous = false,
 }) async {
   tester.view.physicalSize = Size(width * 3, 900 * 3);
   tester.view.devicePixelRatio = 3;
@@ -40,11 +43,20 @@ Future<void> _pump(
       ),
       home: Scaffold(
         body: Builder(
-          builder: (ctx) => PDatePicker.single(
-            labels: PDatePickerLabels.of(ctx),
-            value: _today,
-            today: _today,
-          ),
+          builder: (ctx) => continuous
+              ? SizedBox(
+                  height: 600,
+                  child: PDatePicker.range(
+                    labels: PDatePickerLabels.of(ctx),
+                    today: _today,
+                    visibleRange: PDateVisibleRange.continuous,
+                  ),
+                )
+              : PDatePicker.single(
+                  labels: PDatePickerLabels.of(ctx),
+                  value: _today,
+                  today: _today,
+                ),
         ),
       ),
     ),
@@ -91,10 +103,10 @@ double _lineHeight(double scale) => 22 * scale;
 void main() {
   setUpAll(loadRealFonts);
 
-  // en 은 "Dec 2026" — 200% 에서는 한 줄에 들고(아래), 300% 에서 낱말 사이로 꺾인다
+  // en 은 "December 2026" — 320 · 200% 에서 ko 와 같이 낱말 사이로 꺾인다
   for (final (locale, scale, first, last) in [
     (const Locale('ko'), 2.0, '2026년', '12월'),
-    (const Locale('en'), 3.0, 'Dec', '2026'),
+    (const Locale('en'), 2.0, 'December', '2026'),
   ]) {
     final pct = '${(scale * 100).round()}%';
     group('320 시트 · 글자 $pct · ${locale.languageCode}', () {
@@ -163,25 +175,11 @@ void main() {
     });
   }
 
-  testWidgets('320 · 200% · en — "Dec 2026" 은 한 줄에 들어 머리 48 그대로, 말줄임 없음', (
-    tester,
-  ) async {
-    await _pump(tester, width: 320, scale: 2, locale: const Locale('en'));
-    expect(_para(tester).didExceedMaxLines, isFalse);
-    expect(
-      tester.getSize(find.byKey(const ValueKey('date-header'))).height,
-      48,
-    );
-    expect(
-      _wordRect(tester, '2026').top,
-      closeTo(_wordRect(tester, 'Dec').top, 0.5),
-    );
-  });
-
   for (final (locale, width) in [
     (const Locale('ko'), 390.0),
     (const Locale('en'), 390.0),
     (const Locale('ko'), 320.0),
+    (const Locale('en'), 320.0),
   ]) {
     testWidgets(
       '${width.toInt()} · 100% · ${locale.languageCode} — 한 줄 48, 이전 · 다음 위 4(지금과 같다)',
@@ -213,4 +211,82 @@ void main() {
       },
     );
   }
+
+  group('en 달 이름 — 머리 제목 · 달 알림은 "December 2026"(MMMM yyyy)', () {
+    testWidgets(
+      '머리 제목은 "December 2026" 으로 보이고 읽히며, 달을 넘기면 "January 2027" 을 알린다',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        await _pump(tester, width: 390, scale: 1, locale: const Locale('en'));
+        final plain = _para(
+          tester,
+        ).text.toPlainText(includePlaceholders: false).replaceAll('\u2060', '');
+        final last = tester
+            .widget<Text>(find.byKey(const ValueKey('date-title-last')))
+            .data!
+            .replaceAll('\u2060', '');
+        expect('${plain.trimRight()} $last', 'December 2026');
+        expect(
+          tester.getSemantics(find.byKey(const ValueKey('date-title'))),
+          isSemantics(
+            label: 'December 2026',
+            isButton: true,
+            isLiveRegion: true,
+            hasExpandedState: true,
+            isExpanded: false,
+            hasTapAction: true,
+          ),
+        );
+
+        await tester.tap(find.byType(PButton).at(1));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(find.byKey(const ValueKey('date-title'))),
+          isSemantics(
+            label: 'January 2027',
+            isButton: true,
+            isLiveRegion: true,
+            hasExpandedState: true,
+            isExpanded: false,
+            hasTapAction: true,
+          ),
+        );
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('연 · 월 휠 항목은 짧은 이름 그대로("Dec") — 휠 이름만 "December 2026"', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await _pump(tester, width: 390, scale: 1, locale: const Locale('en'));
+      await tester.tap(find.byKey(const ValueKey('date-title')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('date-wheel')), findsOneWidget);
+      expect(find.text('Dec'), findsWidgets);
+      expect(find.text('December'), findsNothing);
+      expect(find.bySemanticsLabel('December 2026'), findsWidgets);
+      semantics.dispose();
+    });
+
+    testWidgets('이어지는 달 — 보이는 달 알림(liveRegion) · 달 이름이 "December 2026"', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        width: 390,
+        scale: 1,
+        locale: const Locale('en'),
+        continuous: true,
+      );
+      final live = tester
+          .widgetList<Semantics>(find.byType(Semantics))
+          .where((w) => w.properties.liveRegion ?? false)
+          .map((w) => w.properties.label)
+          .toList();
+      expect(live, ['December 2026']);
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(find.text('Dec 2026'), findsNothing);
+    });
+  });
 }

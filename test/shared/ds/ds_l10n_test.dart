@@ -49,6 +49,9 @@ void main() {
     expect(date.weekdaysNarrow?.first, 'S');
     expect(date.weekdaysLong.first, 'Sunday');
     expect(date.day(DateTime(2026, 10, 15)), 'Thursday, Oct 15, 2026');
+    // 달 제목 · 알림은 달 이름을 다 쓴다(MMMM yyyy) — 휠 항목만 짧은 이름
+    expect(date.month(2026, 12), 'December 2026');
+    expect(date.monthOption(12), 'Dec');
     expect(date.presetNames[PDatePreset.thisWeek], 'This week');
     expect(
       deltaSentence(
