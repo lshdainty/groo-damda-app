@@ -6,6 +6,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
+import 'package:groo_damda_app/shared/ds/result_section/retry_on_reconnect.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
@@ -23,7 +24,8 @@ const double kPInfiniteListReach = 300;
 /// 목록 맨 아래에 둔다 — 위아래 24, 가운데. 상태 하나를 보인다.
 ///   loading  Progress Circle 24 · neutral. 1초가 지나야 보인다(그 전에 오면 깜빡이지 않게 높이만 지킨다).
 ///   error    "더 불러오지 못했어요."(t4 · 400 · fg-neutral-muted) + 12 아래 Button neutralWeak small "다시 시도".
-///            이미 받은 줄은 그대로 둔다.
+///            이미 받은 줄은 그대로 둔다. 연결 없음 꼴이면 망이 돌아올 때 [onRetry] 를 저절로 한 번 부른다
+///            (`RetryOnReconnect` — Result Section 실패와 같다).
 ///   end      [endText](기본 "모두 봤어요." — t4 · 400 · fg-neutral-subtle). 한 쪽으로 끝나는 짧은 목록에는 두지 않는다.
 ///
 /// [onReachEnd] — loading 일 때 이 자리가 가장 가까운 스크롤 상자 아래 끝에서 [kPInfiniteListReach] 안으로 오면 부른다.
@@ -187,31 +189,35 @@ class _PInfiniteListEndState extends State<PInfiniteListEnd> {
                     key: ValueKey('infinite-list-quiet'),
                     dimension: 24,
                   ),
-          PInfiniteListStatus.error => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  keepAll(l.dsInfiniteListError),
-                  key: const ValueKey('infinite-list-message'),
-                  semanticsLabel: l.dsInfiniteListError,
-                  textAlign: TextAlign.center,
-                  style: PTypography.t4.copyWith(
-                    color: c.fgNeutralMuted,
-                    fontWeight: FontWeight.w400,
+          // 연결 없음 꼴이면 망이 돌아올 때 [다시 시도] 를 저절로 한 번(Result Section 실패와 같다)
+          PInfiniteListStatus.error => RetryOnReconnect(
+            onRetry: widget.onRetry,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    keepAll(l.dsInfiniteListError),
+                    key: const ValueKey('infinite-list-message'),
+                    semanticsLabel: l.dsInfiniteListError,
+                    textAlign: TextAlign.center,
+                    style: PTypography.t4.copyWith(
+                      color: c.fgNeutralMuted,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: PSpacing.x3),
-              PButton(
-                key: const ValueKey('infinite-list-retry'),
-                label: l.dsCommonRetry,
-                variant: PButtonVariant.neutralWeak,
-                size: PButtonSize.small,
-                onPressed: widget.onRetry,
-              ),
-            ],
+                const SizedBox(height: PSpacing.x3),
+                PButton(
+                  key: const ValueKey('infinite-list-retry'),
+                  label: l.dsCommonRetry,
+                  variant: PButtonVariant.neutralWeak,
+                  size: PButtonSize.small,
+                  onPressed: widget.onRetry,
+                ),
+              ],
+            ),
           ),
           PInfiniteListStatus.end => Semantics(
             liveRegion: true,
