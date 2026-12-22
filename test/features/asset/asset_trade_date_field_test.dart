@@ -1,0 +1,466 @@
+// 매매 시트 — 거래 일시 날짜 칸 + 시각 칸 짝 · 결제 계좌 Select (groo-design #333 time-picker.md "날짜와 함께 — 고르는 칸이
+// 상자인 폼", 사용자 결정: 상자 폼은 짝, 목록 줄 폼은 그대로).
+//
+// 잠그는 것
+//   ① 짝 모양 — 넓으면 한 줄(아래 맞춤, 시각 칸 ≥ 144), 좁으면(320 · 글자 200%) 시각 칸이 날짜 칸 아래 다음 줄
+//   ② 오류 글 자리 — AST_046 서버 글은 짝 아래 한 줄. 시각 칸이 오류 글 때문에 내려오지 않는다 · 맨 위 Callout 은 없다
+//   ③ 하한 — 폼을 열면 하한만 묻는 미리보기(거래일시 · 금액 없이), 날짜 시트는 하한 날보다 이른 날을 막고, 하한 날의 이른 시각은
+//      하한 시각으로 오른다(날짜를 고를 때 · 시각을 고를 때)
+//   ④ 미리보기와 저장이 같은 거래 일시를 싣는다 — 날짜를 바꾸면 미리보기를 새 날짜로 다시 묻는다(낡은 답 판정 키)
+//   ⑤ 결제 계좌 · 받을 곳은 ds Select — 웹 Select 와 같은 묶음 · 순서 · 첫 항목, 고르면 같은 값 · 안내 글
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/core/network/api_exception.dart';
+import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
+import 'package:groo_damda_app/features/asset/data/asset_repository.dart';
+import 'package:groo_damda_app/features/asset/domain/asset.dart';
+import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
+import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
+import 'package:groo_damda_app/features/calendar/domain/calendar_clock.dart';
+import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker.dart';
+import 'package:groo_damda_app/shared/ds/select/p_select.dart';
+import 'package:groo_damda_app/shared/ds/time_picker/p_time_picker.dart';
+import 'package:groo_damda_app/shared/forms/date_time_fields.dart';
+import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
+
+import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
+
+import '../../support/plain_text.dart';
+import '../../support/real_fonts.dart';
+import '../../support/trade_form_sheet.dart';
+
+const _invest = Asset(
+  rowId: 12,
+  assetName: 'IBKR',
+  assetType: 'INVESTMENT',
+  balance: 5000000,
+  institution: '키움증권',
+  isIncludedInTotal: 'Y',
+);
+
+const _bank = Asset(
+  rowId: 8,
+  assetName: '주거래',
+  assetType: 'BANK_ACCOUNT',
+  balance: 1200000,
+  institution: '국민은행',
+  isIncludedInTotal: 'Y',
+);
+
+const _holding = AssetHolding(
+  rowId: 3,
+  holdingType: AssetHoldingType.crypto,
+  holdingName: '도지',
+  quantity: '10',
+);
+
+const _floorMsg =
+    '이 자산은 2026-12-02 19:13에 만들었어요. 그보다 이른 매매는 적을 수 없으니 거래일시를 2026-12-02 19:13 이후로 골라주세요';
+
+typedef _Call = ({String quantity, int amount, String? tradeDate});
+
+class _Repo extends AssetRepository {
+  _Repo() : super(Dio());
+
+  String? earliest = '2026-12-02T19:13:00';
+
+  /// 거래일시를 실은 미리보기를 AST_046 으로 거절한다
+  bool previewFloorError = false;
+  String? saveErrorCode;
+
+  final previews = <_Call>[];
+  String? createdTradeDate;
+  int? createdSettlement;
+  bool created = false;
+
+  @override
+  Future<AssetTrade> createTrade({
+    required int assetRowId,
+    required String tradeType,
+    required String holdingType,
+    required String holdingKey,
+    required bool linked,
+    required String quantity,
+    required int amount,
+    int? fee,
+    String? tradeDate,
+    String? description,
+    int? settlementAssetRowId,
+    TradeFxSettlement? fx,
+    bool silent = false,
+  }) async {
+    if (saveErrorCode != null) {
+      throw ApiException(
+        code: saveErrorCode!,
+        message: _floorMsg,
+        statusCode: 400,
+      );
+    }
+    created = true;
+    createdTradeDate = tradeDate;
+    createdSettlement = settlementAssetRowId;
+    return AssetTrade(
+      rowId: 1,
+      assetRowId: assetRowId,
+      tradeType: tradeType,
+      holdingType: holdingType,
+      holdingKey: holdingKey,
+      quantity: quantity,
+      amount: amount,
+    );
+  }
+
+  @override
+  Future<AssetTradePreview> previewTrade({
+    required int assetRowId,
+    required String tradeType,
+    required String holdingType,
+    required String holdingKey,
+    required bool linked,
+    required String quantity,
+    required int amount,
+    int? fee,
+    String? tradeDate,
+    int? settlementAssetRowId,
+    TradeFxSettlement? fx,
+  }) async {
+    previews.add((quantity: quantity, amount: amount, tradeDate: tradeDate));
+    if (previewFloorError && tradeDate != null) {
+      throw ApiException(
+        code: kTradeBeforeInitCode,
+        message: _floorMsg,
+        statusCode: 400,
+      );
+    }
+    return AssetTradePreview(
+      cashDelta: -amount,
+      cashAfter: 5000000 - amount,
+      earliestTradeAt: earliest,
+    );
+  }
+
+  @override
+  Future<List<AssetTrade>> getTrades(int assetRowId) async => const [];
+}
+
+Future<void> _open(
+  WidgetTester tester,
+  _Repo repo, {
+  double width = 390,
+  double textScale = 1,
+  String type = 'BUY',
+}) async {
+  tester.view.physicalSize = Size(width, 4000);
+  tester.view.devicePixelRatio = 1.0;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        assetsProvider.overrideWith((ref) async => [_invest, _bank]),
+        assetRepositoryProvider.overrideWith((ref) async => repo),
+      ],
+      child: MaterialApp(
+        theme: GrooTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('ko'),
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => showTradeFormSheet(
+                ctx,
+                asset: _invest,
+                holding: _holding,
+                defaultType: type,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(findText('open'));
+  await tester.pumpAndSettle();
+}
+
+final _date = find.byKey(const ValueKey('date-time-fields-date'));
+final _time = find.byKey(const ValueKey('date-time-fields-time'));
+
+Future<void> _fill(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField).at(0), '3');
+  await tester.enterText(find.byType(TextField).at(1), '150000');
+  await tester.pumpAndSettle(const Duration(milliseconds: 500));
+}
+
+/// 날짜 시트를 열어 [day] 를 고르고 "완료".
+Future<void> _pickDay(WidgetTester tester, DateTime day) async {
+  await tester.ensureVisible(_date);
+  await tester.tap(_date);
+  await tester.pumpAndSettle();
+  tester.widget<PDatePicker>(find.byType(PDatePicker)).onSingle!(day);
+  await tester.pumpAndSettle();
+  await tester.tap(_done().last);
+  await tester.pumpAndSettle(const Duration(milliseconds: 500));
+}
+
+/// 시각 시트를 열어 [t] 를 고르고 "완료".
+Future<void> _pickTime(WidgetTester tester, PTimeValue t) async {
+  await tester.ensureVisible(_time);
+  await tester.tap(_time);
+  await tester.pumpAndSettle();
+  tester.widget<PTimePicker>(find.byType(PTimePicker)).onChanged!(t);
+  await tester.pumpAndSettle();
+  await tester.tap(_done().last);
+  await tester.pumpAndSettle(const Duration(milliseconds: 500));
+}
+
+Finder _done() =>
+    find.ancestor(of: findText('완료'), matching: find.byType(PButton));
+
+String _timeValue(WidgetTester tester) => tester
+    .widget<Text>(find.descendant(of: _time, matching: find.byType(Text)).first)
+    .data!;
+
+String _dateValue(WidgetTester tester) => tester
+    .widget<Text>(find.descendant(of: _date, matching: find.byType(Text)).first)
+    .data!;
+
+void main() {
+  late AppLocalizations l;
+  setUpAll(() async {
+    // 짝이 한 줄에 드나는 실제 글 폭으로 잰다(시험 기본 글꼴은 글자마다 1em 네모라 넓다)
+    await loadRealFonts();
+    l = await AppLocalizations.delegate.load(const Locale('ko'));
+  });
+  setUp(() => calendarNow = () => DateTime(2026, 12, 3, 10, 0));
+  tearDown(() => calendarNow = DateTime.now);
+
+  group('① 짝 모양', () {
+    testWidgets('390 · 글자 100% — 날짜 칸 옆 시각 칸 한 줄, 아래 맞춤, 시각 칸 ≥ 144', (
+      tester,
+    ) async {
+      await _open(tester, _Repo());
+      expect(find.byType(DateTimeFields), findsOneWidget);
+      final d = tester.getRect(_date);
+      final t = tester.getRect(_time);
+      expect(t.bottom, d.bottom);
+      expect(t.left, greaterThan(d.right));
+      expect(t.width, greaterThanOrEqualTo(DateTimeFields.minTimeWidth));
+      // 라벨은 짝마다 하나 — 보이는 "거래 일시" 는 날짜 칸 위
+      expect(findText(l.tradeDateTime), findsOneWidget);
+      expect(tester.getRect(findText(l.tradeDateTime)).bottom, lessThan(d.top));
+      expect(_dateValue(tester), '12월 3일 (목)');
+      expect(_timeValue(tester), '오전 10:00');
+    });
+
+    testWidgets('320 · 글자 200% — 시각 칸이 날짜 칸 아래 다음 줄, 글은 자르지 않는다', (
+      tester,
+    ) async {
+      await _open(tester, _Repo(), width: 320, textScale: 2);
+      final d = tester.getRect(_date);
+      final t = tester.getRect(_time);
+      expect(t.top, greaterThanOrEqualTo(d.bottom));
+      expect(t.left, d.left);
+      expect(t.width, greaterThanOrEqualTo(DateTimeFields.minTimeWidth));
+      expect(tester.takeException(), isNull, reason: '넘침 없음');
+    });
+
+    testWidgets('읽는 이름 — 날짜 칸은 짝 라벨, 시각 칸은 "거래 일시 시간"(스펙 DateTimeRow)', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, _Repo());
+      expect(
+        find.bySemanticsLabel(RegExp('^${l.tradeDateTime}')),
+        findsWidgets,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('^${l.tradeTimeName}')),
+        findsOneWidget,
+      );
+      expect(l.tradeTimeName, '거래 일시 시간');
+      handle.dispose();
+    });
+  });
+
+  group('② 오류 글 자리', () {
+    testWidgets('미리보기 AST_046 — 서버 글은 짝 아래 한 줄, 시각 칸은 내려오지 않는다', (
+      tester,
+    ) async {
+      final repo = _Repo()..previewFloorError = true;
+      await _open(tester, repo);
+      final before = tester.getRect(_time);
+      await _fill(tester);
+      await _pickTime(
+        tester,
+        const PTimeValue(11, 0),
+      ); // 고르면 거래일시를 싣고 → AST_046
+      expect(findPlain(_floorMsg), findsOneWidget);
+      final err = tester.getRect(findPlain(_floorMsg));
+      final d = tester.getRect(_date);
+      final t = tester.getRect(_time);
+      expect(err.top, greaterThan(d.bottom));
+      expect(err.top, greaterThan(t.bottom));
+      expect(t.bottom, d.bottom, reason: '오류 글 때문에 시각 칸이 내려오지 않는다');
+      expect(t.height, before.height);
+      expect(find.byType(FormErrorCallout), findsNothing);
+    });
+
+    testWidgets('저장 AST_046 — 맨 위 Callout 이 아니라 짝 아래, 날짜를 바꾸면 걷힌다', (
+      tester,
+    ) async {
+      final repo = _Repo()..saveErrorCode = kTradeBeforeInitCode;
+      await _open(tester, repo);
+      await _fill(tester);
+      await tester.tap(
+        find
+            .ancestor(
+              of: findText(l.tradeRecordBuy),
+              matching: find.byType(PButton),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(findPlain(_floorMsg), findsOneWidget);
+      expect(find.byType(FormErrorCallout), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(DateTimeFields),
+          matching: findPlain(_floorMsg),
+        ),
+        findsOneWidget,
+      );
+      await _pickDay(tester, DateTime(2026, 12, 3));
+      expect(findPlain(_floorMsg), findsNothing);
+      expect(
+        find.byType(FormErrorCallout),
+        findsNothing,
+        reason: '걷은 뒤 우리 실패 글이 대신 서지 않는다',
+      );
+    });
+  });
+
+  group('③ 하한', () {
+    testWidgets('폼을 열면 하한만 묻는다 — 수량 0 · 금액 0 · 거래일시 없음', (tester) async {
+      final repo = _Repo();
+      await _open(tester, repo);
+      expect(repo.previews, isNotEmpty);
+      expect(repo.previews.first, (quantity: '0', amount: 0, tradeDate: null));
+    });
+
+    testWidgets('날짜 시트는 하한 날보다 이른 날을 막는다(그날은 된다)', (tester) async {
+      await _open(tester, _Repo());
+      await tester.tap(_date);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<PDatePicker>(find.byType(PDatePicker)).min,
+        DateTime(2026, 12, 2),
+      );
+    });
+
+    testWidgets('하한이 없으면 막지 않는다', (tester) async {
+      await _open(tester, _Repo()..earliest = null);
+      await tester.tap(_date);
+      await tester.pumpAndSettle();
+      expect(tester.widget<PDatePicker>(find.byType(PDatePicker)).min, isNull);
+    });
+
+    testWidgets('하한 날을 고르면 이른 시각은 하한 시각으로 · 그날 이른 시각을 골라도 하한으로, 뒤는 그대로', (
+      tester,
+    ) async {
+      await _open(tester, _Repo());
+      expect(_timeValue(tester), '오전 10:00');
+      await _pickDay(tester, DateTime(2026, 12, 2));
+      expect(_dateValue(tester), '12월 2일 (수)');
+      expect(_timeValue(tester), '오후 7:13');
+      await _pickTime(tester, const PTimeValue(8, 0));
+      expect(_timeValue(tester), '오후 7:13');
+      await _pickTime(tester, const PTimeValue(19, 14));
+      expect(_timeValue(tester), '오후 7:14');
+    });
+  });
+
+  group('④ 미리보기 · 저장 같은 거래 일시', () {
+    testWidgets('고르면 미리보기 · 저장 둘 다 같은 값, 날짜를 바꾸면 새 날짜로 다시 묻는다', (tester) async {
+      final repo = _Repo();
+      await _open(tester, repo);
+      await _fill(tester);
+      expect(repo.previews.last.tradeDate, isNull, reason: '안 건드리면 싣지 않는다');
+      await _pickDay(tester, DateTime(2026, 12, 2)); // 10:00 → 하한 19:13
+      expect(repo.previews.last.tradeDate, '2026-12-02T19:13:00');
+      await _pickDay(tester, DateTime(2026, 12, 3));
+      expect(repo.previews.last.tradeDate, '2026-12-03T19:13:00');
+      await tester.tap(
+        find
+            .ancestor(
+              of: findText(l.tradeRecordBuy),
+              matching: find.byType(PButton),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(repo.created, isTrue);
+      expect(repo.createdTradeDate, '2026-12-03T19:13:00');
+      expect(repo.createdTradeDate, repo.previews.last.tradeDate);
+    });
+  });
+
+  group('⑤ 결제 계좌 · 받을 곳 Select', () {
+    testWidgets('매수 — PSelect, 원화 예수금 · 달러 예수금 | 결제 계좌, 고르면 안내 글 · 저장 값', (
+      tester,
+    ) async {
+      final repo = _Repo();
+      await _open(tester, repo);
+      final select = tester.widget<PSelect<int>>(find.byType(PSelect<int>));
+      expect(select.groups.map((g) => g.items.map((i) => i.label).toList()), [
+        [l.tradeSettlementCash, '달러 예수금'],
+        ['국민은행$metaSeparator주거래'],
+      ]);
+      expect(
+        select.value,
+        select.groups.first.items.first.value,
+        reason: '첫 항목 = 원화 예수금',
+      );
+      expect(findText(l.tradeSettlement), findsOneWidget);
+      expect(findText(l.tradeSettlementCashHelp), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('trade-settlement')));
+      await tester.pumpAndSettle();
+      await tester.tap(findText('국민은행$metaSeparator주거래').last);
+      await tester.pumpAndSettle();
+      expect(findText(l.tradeSettlementAccountHelp), findsOneWidget);
+      expect(tester.widget<PSelect<int>>(find.byType(PSelect<int>)).value, 8);
+
+      await _fill(tester);
+      await tester.tap(
+        find
+            .ancestor(
+              of: findText(l.tradeRecordBuy),
+              matching: find.byType(PButton),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(repo.createdSettlement, 8);
+    });
+
+    testWidgets('매도 — 받을 곳 PSelect 는 원화 예수금 · 달러 예수금 한 묶음', (tester) async {
+      await _open(tester, _Repo(), type: 'SELL');
+      final select = tester.widget<PSelect<int>>(find.byType(PSelect<int>));
+      expect(select.groups.map((g) => g.items.map((i) => i.label).toList()), [
+        [l.tradeSettlementCash, '달러 예수금'],
+      ]);
+      expect(findText(l.tradeReceiveTo), findsOneWidget);
+      expect(findText(l.tradeReceiveCashHelp), findsOneWidget);
+    });
+  });
+}

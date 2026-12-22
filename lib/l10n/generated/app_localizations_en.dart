@@ -924,6 +924,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tradeDateTime => 'Trade date';
 
   @override
+  String get tradeTime => 'Trade time';
+
+  @override
+  String get tradeTimeName => 'Trade time';
+
+  @override
   String tradeDeleteConfirmTarget(
     String date,
     String name,

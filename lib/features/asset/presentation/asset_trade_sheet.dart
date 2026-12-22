@@ -8,6 +8,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
+import 'package:groo_damda_app/core/format/date.dart' show toIsoLocal;
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
@@ -18,6 +19,14 @@ import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
+import 'package:groo_damda_app/features/calendar/domain/calendar_clock.dart';
+import 'package:groo_damda_app/shared/ds/date_picker/date_picker_dates.dart'
+    show formatDateValue;
+import 'package:groo_damda_app/shared/ds/select/p_select.dart';
+import 'package:groo_damda_app/shared/ds/time_picker/p_time_picker.dart';
+import 'package:groo_damda_app/shared/forms/date_time_fields.dart';
+import 'package:groo_damda_app/shared/forms/day_sheet.dart';
+import 'package:groo_damda_app/shared/forms/time_sheet.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
@@ -26,8 +35,6 @@ import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
-import 'package:groo_damda_app/shared/forms/pick_list.dart';
-import 'package:groo_damda_app/shared/forms/picker_row.dart';
 import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
@@ -42,7 +49,10 @@ import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 ///
 /// 입력 단계라 바깥 · 끌기로 안 닫히고, 쓴 값이 있으면 닫기 · ← 전에 묻는다(시트가 [TradeFormProbe] 로 묻는다).
 /// 저장하면 시트를 통째로 닫는다.
-/// 거래일은 지금까지처럼 보내지 않는다(요청 본문은 그대로 — 서버가 사용자 시계의 지금을 쓴다).
+/// 거래 일시 — 날짜 칸 + 시각 칸 짝(groo-design #333 time-picker.md "날짜와 함께 — 고르는 칸이 상자인 폼", 웹 AssetTradeStep 과 같다).
+/// 칸을 건드리지 않았으면 보내지 않는다(서버가 사용자 시계의 지금을 쓴다 — 기기 시간대와 갈라지지 않는다). 고르면 고른 날짜 ·
+/// 시각을 미리보기 · 저장에 같이 싣는다. 자산을 만든 시각보다 이른 매매(AST_046)는 고르는 자리에서 막고, 서버가 거절하면 그 글을
+/// 짝 아래 오류로 보인다.
 class AssetTradeForm extends ConsumerStatefulWidget {
   const AssetTradeForm({
     super.key,
@@ -113,6 +123,9 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
   /// 요청 Locale 을 따른다(그 밖의 코드는 우리 글로 가른다).
   String? _failMessage;
   final _errorKey = GlobalKey();
+
+  /// 날짜 · 시각 짝 — AST_046 오류 글이 서면 그 자리로 보인다.
+  final _floorErrorKey = GlobalKey();
   bool _tried = false;
 
   /// 결제 계좌 — null 이면 증권계좌 예수금에서. 예수금을 따로 관리하지 않으면 통장을 고른다.
@@ -162,6 +175,115 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
 
   bool get _isSell => _type == 'SELL';
 
+  /// 거래 일시 — 처음은 기기 시계의 지금(분까지). [_tradeAtPicked] 가 거짓이면 요청에 싣지 않는다(서버가 사용자 시계의 지금).
+  late DateTime _tradeAt = _minute(calendarNow());
+  bool _tradeAtPicked = false;
+
+  static DateTime _minute(DateTime t) =>
+      DateTime(t.year, t.month, t.day, t.hour, t.minute);
+
+  /// 요청 · 미리보기에 싣는 거래 일시(`yyyy-MM-ddTHH:mm:ss`, 사용자 벽시계) — 고른 적이 없으면 null.
+  String? get _tradeDateText => _tradeAtPicked ? toIsoLocal(_tradeAt) : null;
+
+  /// 폼을 열 때 하한만 물은 첫 미리보기의 `earliestTradeAt` — 입력을 다 채운 미리보기의 값이 먼저다.
+  String? _probeEarliest;
+
+  /// 매매 하한(자산을 만든 시각, 사용자 벽시계 · 분까지) — 없으면 제한 없음(기초 보유 · 옛 자산).
+  DateTime? get _floor {
+    final f = DateTime.tryParse(
+      _preview?.earliestTradeAt ?? _probeEarliest ?? '',
+    );
+    return f == null ? null : _minute(f);
+  }
+
+  /// 하한보다 이른 거래 일시는 하한으로 올린다 — 같은 시각 · 이후는 그대로(같은 시각은 된다).
+  DateTime _liftToFloor(DateTime t) {
+    final floor = _floor;
+    return floor != null && t.isBefore(floor) ? floor : t;
+  }
+
+  /// 입력을 다 채운 미리보기가 AST_046 으로 거절된 서버 글 — 짝 아래 오류 글이다.
+  String? _previewFloorError;
+
+  /// 폼을 열 때 하한만 묻는다(웹 AssetTradeStep floorQ 와 같다) — 거래일시 없이(서버의 지금은 하한보다 이를 수 없어 400 이
+  /// 나지 않는다), 금액 없이. 매수 · 매도의 하한은 같아 종류를 바꿔도 다시 묻지 않는다. 실패하면 제한 없이 둔다.
+  Future<void> _probeFloor() async {
+    if (_holdingKey.isEmpty) return;
+    try {
+      final repo = await ref.read(assetRepositoryProvider.future);
+      final p = await repo.previewTrade(
+        assetRowId: widget.asset.rowId,
+        tradeType: 'BUY',
+        holdingType: _h.holdingType.wire,
+        holdingKey: _holdingKey,
+        linked: _h.linked,
+        quantity: '0',
+        amount: 0,
+      );
+      if (mounted) setState(() => _probeEarliest = p.earliestTradeAt);
+    } catch (_) {
+      // 하한을 못 물었다 — 막지 않고 둔다(저장 때 서버가 AST_046 으로 거절하면 짝 아래에 말한다)
+    }
+  }
+
+  /// 거래 일시를 바꾼다 — 하한으로 올리고, 저장 때 받은 AST_046 은 낡은 글이라 걷는다(미리보기가 새 값으로 다시 판단한다).
+  void _setTradeAt(DateTime next) {
+    setState(() {
+      _tradeAt = _liftToFloor(next);
+      _tradeAtPicked = true;
+      if (_failCode == kTradeBeforeInitCode) {
+        _failed = false;
+        _failCode = null;
+        _failMessage = null;
+      }
+    });
+    _sync();
+  }
+
+  Future<void> _pickTradeDay() async {
+    final l = AppLocalizations.of(context);
+    final floor = _floor;
+    releaseFocusForSheet(context);
+    final picked = await showDaySheet(
+      context,
+      title: l.tradeDateTime,
+      value: _tradeAt,
+      today: calendarNow(),
+      // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 그날 이른 시각은 하한 시각으로 올린다)
+      min: floor == null ? null : DateTime(floor.year, floor.month, floor.day),
+    );
+    if (picked == null || !mounted) return;
+    _setTradeAt(
+      DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _tradeAt.hour,
+        _tradeAt.minute,
+      ),
+    );
+  }
+
+  Future<void> _pickTradeTime() async {
+    final l = AppLocalizations.of(context);
+    releaseFocusForSheet(context);
+    final picked = await showTimeSheet(
+      context,
+      title: l.tradeTime,
+      value: PTimeValue(_tradeAt.hour, _tradeAt.minute),
+    );
+    if (picked == null || !mounted) return;
+    _setTradeAt(
+      DateTime(
+        _tradeAt.year,
+        _tradeAt.month,
+        _tradeAt.day,
+        picked.hour,
+        picked.minute,
+      ),
+    );
+  }
+
   AssetHolding get _h => widget.holding;
 
   /// 종목 식별자 — 연동은 토스 종목코드, 미연동은 항목명.
@@ -196,7 +318,12 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
   void _schedulePreview() {
     _previewDebounce?.cancel();
     if (!(_holdingKey.isNotEmpty && _qty > 0 && _amountFilled)) {
-      if (_preview != null) setState(() => _preview = null);
+      if (_preview != null || _previewFloorError != null) {
+        setState(() {
+          _preview = null;
+          _previewFloorError = null;
+        });
+      }
       return;
     }
     _previewDebounce = Timer(const Duration(milliseconds: 350), _fetchPreview);
@@ -215,17 +342,36 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
         quantity: _qtyText,
         amount: _amount,
         fee: _fee,
-        // 거래일은 안 보낸다 — 저장과 같은 규칙이라야 미리보기가 맞는다(_submit 참조).
+        // 거래 일시 — 저장과 같은 값(고른 적이 있을 때만)이라야 미리보기가 그 시각의 예수금으로 맞는다(_submit 참조)
+        tradeDate: _tradeDateText,
         settlementAssetRowId: _sendSettlementId,
         fx: _fx,
       );
       // 물어본 사이에 입력이 또 바뀌었으면 낡은 답이다 — 버린다.
       final now = _previewKey();
       if (!mounted || asked != now) return;
-      setState(() => _preview = p);
+      setState(() {
+        _preview = p;
+        _previewFloorError = null;
+      });
+    } on ApiException catch (e) {
+      // 하한보다 이른 시각(AST_046)은 미리보기 실패가 아니라 짝 아래 오류 글이다(서버 글에 만든 시각이 들어 있다)
+      if (!mounted || asked != _previewKey()) return;
+      setState(() {
+        _preview = null;
+        _previewFloorError =
+            e.code == kTradeBeforeInitCode && e.message.trim().isNotEmpty
+            ? e.message
+            : null;
+      });
     } catch (_) {
       // 미리보기가 실패해도 화면을 막지 않는다. 값을 안 보여 줄 뿐이다.
-      if (mounted) setState(() => _preview = null);
+      if (mounted) {
+        setState(() {
+          _preview = null;
+          _previewFloorError = null;
+        });
+      }
     }
   }
 
@@ -241,6 +387,7 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     _fxAmountText,
     _fxFeeText,
     _fxRateText,
+    _tradeDateText,
   ].join('|');
 
   bool get _canSubmit =>
@@ -269,6 +416,7 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     ]) {
       c.addListener(_sync);
     }
+    unawaited(_probeFloor());
     // 적용 환율 칸은 달러 예수금 줄의 환율로 채워 연다 — 그 칸이 비어 있지 않은 건 쓴 값이 아니다
     _fxRateCtrl.text = groupDecimal(_fxLine?.exchangeRate ?? '');
     final initialRate = _fxRateCtrl.text;
@@ -338,12 +486,10 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
         quantity: _qtyText,
         amount: _amount,
         fee: _fee,
-        // 거래일은 **안 보낸다.** 이 시트엔 날짜 칸이 없어 보낼 수 있는 값이
-        // 기기 시계의 지금뿐인데, 그 문자열엔 시간대가 없어 사용자 시계와 갈라진다
-        // (해외에서 켜면 하루 어긋난 날짜로 예수금·실현손익이 계산된다).
-        // 서버는 `tradeDate` 를 필수로 받지 않고, 없으면 사용자 시계의 지금을 쓴다
-        // (`AssetTradeServiceImpl` 의 `userClock.now`) — 그쪽이 정확하다.
-        // 며칠 전 매매를 그날로 적는 건 날짜 칸이 생겨야 되는 별건이다.
+        // 거래 일시는 칸을 고쳤을 때만 보낸다. 안 고쳤으면 보내지 않는다 — 칸의 처음 값은 기기 시계라 시간대가 없어
+        // 사용자 시계와 갈라질 수 있다(해외에서 켜면 하루 어긋난다). 서버는 `tradeDate` 가 없으면 사용자 시계의 지금을
+        // 쓴다(`AssetTradeServiceImpl` 의 `userClock.now`). 미리보기도 같은 값을 싣는다(_fetchPreview).
+        tradeDate: _tradeDateText,
         description: _memoCtrl.text.trim().isEmpty
             ? null
             : _memoCtrl.text.trim(),
@@ -370,7 +516,11 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
         _failMessage = e.message;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final ctx = _errorKey.currentContext;
+        final ctx =
+            (e.code == kTradeBeforeInitCode && e.message.trim().isNotEmpty
+                    ? _floorErrorKey
+                    : _errorKey)
+                .currentContext;
         if (ctx != null && ctx.mounted) revealBelowFog(ctx);
       });
     } finally {
@@ -379,38 +529,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     }
   }
 
-  /// 결제 · 받을 곳 고르기 — 원화 예수금(-1) · 달러 예수금(-2, 원화 투자 자산만) · 결제 계좌(매수만).
-  Future<void> _pickSettlement(List<Asset> options) async {
-    final l = AppLocalizations.of(context);
-    final title = _isSell ? l.tradeReceiveTo : l.tradeSettlement;
-    releaseFocusForSheet(context);
-    final picked = await PBottomSheet.show<int>(
-      context,
-      builder: (sheetContext) => PBottomSheetContent(
-        title: title,
-        closeLabel: l.actionClose,
-        flushBody: true,
-        scrollFog: true,
-        body: PickList<int>(
-          label: title,
-          selected: _viaFx
-              ? _kPickFx
-              : (_isSell ? null : _settlementAssetRowId) ?? _kPickCash,
-          items: [
-            PickItem<int>(value: _kPickCash, title: l.tradeSettlementCash),
-            if (_fxAvailable)
-              PickItem<int>(
-                value: _kPickFx,
-                title: fxCashLabel(l, _fxCurrency),
-              ),
-            if (!_isSell)
-              for (final a in options)
-                PickItem<int>(value: a.rowId, title: _accountLabel(a)),
-          ],
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
+  /// 결제 · 받을 곳을 고른다 — 원화 예수금(-1) · 달러 예수금(-2, 원화 투자 자산만) · 결제 계좌(매수만, rowId).
+  void _chooseSettlement(int picked) {
     setState(() {
       _viaFx = picked == _kPickFx;
       _settlementAssetRowId = picked == _kPickCash || picked == _kPickFx
@@ -420,6 +540,29 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     });
     _sync();
   }
+
+  /// 결제 · 받을 곳 Select 의 선택지 — 웹 AssetTradeStep 의 Select 와 같은 묶음 · 순서 · 첫 항목.
+  ///   첫 묶음: 원화 예수금 → 달러 예수금(원화 투자 자산만)
+  ///   둘째 묶음(매수만): 결제 계좌 — 매도 대금은 예수금에 남기고 사용자가 이체로 관리한다(자동 이체 없음)
+  List<PSelectGroup<int>> _settlementGroups(
+    AppLocalizations l,
+    List<Asset> options,
+  ) => [
+    PSelectGroup<int>(
+      items: [
+        PSelectItem<int>(value: _kPickCash, label: l.tradeSettlementCash),
+        if (_fxAvailable)
+          PSelectItem<int>(value: _kPickFx, label: fxCashLabel(l, _fxCurrency)),
+      ],
+    ),
+    if (!_isSell && options.isNotEmpty)
+      PSelectGroup<int>(
+        items: [
+          for (final a in options)
+            PSelectItem<int>(value: a.rowId, label: _accountLabel(a)),
+        ],
+      ),
+  ];
 
   String _accountLabel(Asset a) =>
       a.institution != null && a.institution!.isNotEmpty
@@ -448,12 +591,26 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
               .firstOrNull;
     final fxName = fxCashLabel(l, _fxCurrency);
     final fxUnit = currencySymbol(_fxCurrency);
-    // 결제(매수) · 받을 곳(매도) 줄의 값 — 달러 예수금 > 결제 계좌 > 원화 예수금
+    // 결제(매수) · 받을 곳(매도) Select 의 값 — 달러 예수금 > 결제 계좌 > 원화 예수금
     final settlementValue = _viaFx
-        ? fxName
+        ? _kPickFx
         : selected == null
-        ? l.tradeSettlementCash
-        : _accountLabel(selected);
+        ? _kPickCash
+        : selected.rowId;
+    final dayText = formatDateValue(_tradeAt, calendarNow());
+    final timeText = formatTimeValue(
+      PTimeValue(_tradeAt.hour, _tradeAt.minute),
+      labels: PTimePickerLabels.of(context),
+    );
+    // 자산을 만든 시각보다 이른 매매(AST_046) — 서버 글(만든 시각이 들어 있다)을 짝 아래 오류 글로. 미리보기(지금 입력)가
+    // 먼저, 없으면 저장(마지막 누름)
+    final floorError =
+        _previewFloorError ??
+        (_failed &&
+                _failCode == kTradeBeforeInitCode &&
+                (_failMessage?.trim().isNotEmpty ?? false)
+            ? _failMessage
+            : null);
     // 매도는 결제 계좌가 없다 — 받을 곳 줄은 달러 예수금을 고를 수 있을 때만 둔다
     final showSettlement = !_isSell || _fxAvailable;
     final qtyError = _tried && _qty <= 0
@@ -527,7 +684,11 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_failed)
+          // 자산을 만든 시각보다 이른 매매(AST_046)는 맨 위 Callout 이 아니라 날짜 · 시각 짝 아래 오류 글이 말한다(웹과 같다).
+          // 서버 글이 비어 오면 짝이 말할 글이 없어 종전대로 우리 실패 글
+          if (_failed &&
+              !(_failCode == kTradeBeforeInitCode &&
+                  (_failMessage?.trim().isNotEmpty ?? false)))
             Padding(
               padding: gutter,
               child: FormErrorCallout(
@@ -538,11 +699,6 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
                     // 달러 결제의 적용 환율이 0 이하 · 비었고 줄도 없다(2-C)
                     : _failCode == 'AST_040'
                     ? l.tradeSaveFxRate
-                    // 자산을 만든 시각보다 이른 매매 — 서버 글(만든 시각 · 고를 수 있는 시각이 들어 있다)을 그대로.
-                    // 이 시트엔 날짜 칸이 없어 칸 옆 대신 맨 위 Callout 이 말한다
-                    : _failCode == kTradeBeforeInitCode &&
-                          (_failMessage?.trim().isNotEmpty ?? false)
-                    ? _failMessage!
                     : _failCode == kApiParseErrorCode ||
                           _failCode == kApiNoResponseCode
                     ? l.saveUnconfirmed
@@ -628,23 +784,25 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
           // 결제 계좌(매수) · 받을 곳(매도) — 금액의 단위를 정하므로 금액 칸 앞에 둔다. 매도 대금은 결제 계좌로 자동 이체되지
           // 않는다(예수금에 남기고 사용자가 이체로 관리) — 매도는 원화 · 달러 예수금 중에서만 고른다(2-C).
           if (showSettlement) ...[
-            PickerRow(
-              title: _isSell ? l.tradeReceiveTo : l.tradeSettlement,
-              value: settlementValue,
-              semanticValue: settlementValue,
-              onTap: () => _pickSettlement(settlementOptions),
-            ),
+            // 상자 폼이라 고르는 칸도 상자(ds Select) — groo-design #333 "한 폼의 고르는 칸은 한 모양으로"
             Padding(
-              padding: gutter.copyWith(top: PSpacing.x1_5),
-              child: PText(
-                _viaFx
+              padding: gutter,
+              child: PField(
+                label: _isSell ? l.tradeReceiveTo : l.tradeSettlement,
+                description: _viaFx
                     ? (_isSell ? l.tradeReceiveFxHelp : l.tradeSettlementFxHelp)
                     : _isSell
                     ? l.tradeReceiveCashHelp
                     : _viaCash
                     ? l.tradeSettlementCashHelp
                     : l.tradeSettlementAccountHelp,
-                style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
+                child: PSelect<int>(
+                  key: const ValueKey('trade-settlement'),
+                  groups: _settlementGroups(l, settlementOptions),
+                  value: settlementValue,
+                  placeholder: l.tradeSettlementCash,
+                  onChanged: _chooseSettlement,
+                ),
               ),
             ),
             const SizedBox(height: PSpacing.x4),
@@ -770,6 +928,22 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
             ),
             const SizedBox(height: PSpacing.x4),
           ],
+
+          // 거래 일시 — 날짜 칸 + 시각 칸 짝(웹과 같은 자리: 금액 · 수수료 · 환율 뒤, 메모 앞). 한 줄에 안 들어가면 시각 칸이 다음 줄로
+          Padding(
+            padding: gutter,
+            child: DateTimeFields(
+              key: _floorErrorKey,
+              label: l.tradeDateTime,
+              timeName: l.tradeTimeName,
+              dateText: dayText,
+              timeText: timeText,
+              errorMessage: floorError,
+              onDate: _pickTradeDay,
+              onTime: _pickTradeTime,
+            ),
+          ),
+          const SizedBox(height: PSpacing.x4),
 
           Padding(
             padding: gutter,

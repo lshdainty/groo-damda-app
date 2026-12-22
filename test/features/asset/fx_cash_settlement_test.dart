@@ -598,8 +598,10 @@ void main() {
       ),
     );
 
+    // 결제 계좌 · 받을 곳은 ds Select(상자 폼) — 그 라벨의 칸을 눌러 목록을 연다
     Future<void> pickFx(WidgetTester tester, String row, String fx) async {
-      await tester.tap(findText(row));
+      expect(findText(row), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('trade-settlement')));
       await tester.pumpAndSettle();
       await tester.tap(findText(fx).last);
       await tester.pumpAndSettle();

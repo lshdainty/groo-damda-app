@@ -412,6 +412,8 @@
   "tradeAmountLabel": "Trade amount",
   "tradeFeeLabel": "Fees & tax",
   "tradeDateTime": "Trade date",
+  "tradeTime": "Trade time",
+  "tradeTimeName": "Trade time",
   "tradeDeleteConfirmTarget": "Cancel the {kind} of {qty} {name} on {date}? Cash and quantity return to their pre-trade state.",
   "tradeCancelFailed": "Couldn't cancel the trade.",
   "holdingAvgPriceInline": "Avg. {avg}",

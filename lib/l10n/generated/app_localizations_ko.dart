@@ -883,6 +883,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tradeDateTime => '거래 일시';
 
   @override
+  String get tradeTime => '거래 시각';
+
+  @override
+  String get tradeTimeName => '거래 일시 시간';
+
+  @override
   String tradeDeleteConfirmTarget(
     String date,
     String name,
