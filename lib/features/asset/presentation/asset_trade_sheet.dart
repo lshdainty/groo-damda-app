@@ -671,6 +671,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
                       signed: false,
                     ),
                   ],
+                  // 원 칸(wonUnit)과 같이 단위 꼬리 — 라벨의 단위와 같은 기호(웹과 같다)
+                  suffixText: fxUnit,
                   tabularFigures: true,
                   placeholder: '0',
                 ),
@@ -694,6 +696,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
                       signed: false,
                     ),
                   ],
+                  // 원 칸(wonUnit)과 같이 단위 꼬리 — 라벨의 단위와 같은 기호(웹과 같다)
+                  suffixText: fxUnit,
                   tabularFigures: true,
                   placeholder: '0',
                 ),

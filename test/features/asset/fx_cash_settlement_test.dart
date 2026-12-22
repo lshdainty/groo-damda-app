@@ -30,6 +30,7 @@ import 'package:groo_damda_app/features/subscription/application/subscription_pr
 import 'package:groo_damda_app/features/subscription/data/subscription_repository.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 
 import '../../support/plain_text.dart';
 import '../../support/trade_form_sheet.dart';
@@ -787,6 +788,108 @@ void main() {
         ),
       );
       expect(findText('받을 곳'), findsNothing);
+    });
+
+    testWidgets('달러 칸도 원 칸처럼 단위 꼬리 — 거래대금 · 수수료 칸 뒤에 "\$"(웹과 같다)', (
+      tester,
+    ) async {
+      await openTrade(tester);
+      // 원 칸은 "원" 꼬리
+      expect(
+        find.descendant(of: find.byType(PInput).at(1), matching: findText('원')),
+        findsOneWidget,
+      );
+      await pickFx(tester, '결제 계좌', '달러 예수금');
+      for (final key in const ['trade-fx-amount', 'trade-fx-fee']) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: findText(r'$'),
+          ),
+          findsOneWidget,
+          reason: '$key 칸 뒤 단위',
+        );
+      }
+    });
+
+    // groo-design #332 field.md 「칸 순서 — 뒤 칸을 바꾸는 칸이 먼저」 — 바뀌는 칸에 이미 적은 값은 지우지 않는다.
+    // 되돌리면 다시 보이고, 숨은 동안에는 요청(_tradeMoneyBody — 미리보기 · 저장)에 싣지 않는다.
+    testWidgets('숨은 칸의 값 — 원화 금액을 적고 달러로 바꿨다 되돌리면 다시 보이고, 숨은 쪽은 본문에 없다', (
+      tester,
+    ) async {
+      final adapter = await openTrade(tester);
+      final edits = find.byType(EditableText);
+      await tester.enterText(edits.at(0), '10');
+      await tester.enterText(edits.at(1), '120000');
+      await tester.enterText(edits.at(2), '300');
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(adapter.bodies['/asset-trade/preview']!['amount'], 120000);
+
+      await pickFx(tester, '결제 계좌', '달러 예수금');
+      await tester.enterText(
+        _inputIn(const ValueKey('trade-fx-amount')),
+        '82.76',
+      );
+      await tester.enterText(_inputIn(const ValueKey('trade-fx-fee')), '0.2');
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      final fxAsked = adapter.bodies['/asset-trade/preview']!;
+      expect(fxAsked['fxAmount'], '82.76');
+      expect(fxAsked['fxFee'], '0.2');
+      expect(fxAsked.containsKey('amount'), isFalse);
+      expect(fxAsked.containsKey('fee'), isFalse);
+
+      await pickFx(tester, '결제 계좌', '증권계좌 예수금');
+      // 원화 칸이 적어 둔 값 그대로 돌아온다
+      expect(findText('120,000'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      final krwAsked = adapter.bodies['/asset-trade/preview']!;
+      expect(krwAsked['amount'], 120000);
+      expect(krwAsked['fee'], 300);
+      for (final k in const [
+        'settlementCurrency',
+        'fxAmount',
+        'fxFee',
+        'fxRate',
+      ]) {
+        expect(krwAsked.containsKey(k), isFalse, reason: k);
+      }
+
+      await tester.tap(_button('매수 기록'));
+      await tester.pumpAndSettle();
+      final saved = adapter.bodies['/asset-trade']!;
+      expect(saved['amount'], 120000);
+      expect(saved['fee'], 300);
+      for (final k in const [
+        'settlementCurrency',
+        'fxAmount',
+        'fxFee',
+        'fxRate',
+      ]) {
+        expect(saved.containsKey(k), isFalse, reason: k);
+      }
+    });
+
+    testWidgets('숨은 칸의 값 — 달러로 저장하면 적어 둔 원화 amount · fee 를 싣지 않는다', (
+      tester,
+    ) async {
+      final adapter = await openTrade(tester);
+      final edits = find.byType(EditableText);
+      await tester.enterText(edits.at(0), '10');
+      await tester.enterText(edits.at(1), '120000');
+      await tester.enterText(edits.at(2), '300');
+      await pickFx(tester, '결제 계좌', '달러 예수금');
+      await tester.enterText(
+        _inputIn(const ValueKey('trade-fx-amount')),
+        '82.76',
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      await tester.tap(_button('매수 기록'));
+      await tester.pumpAndSettle();
+      final saved = adapter.bodies['/asset-trade']!;
+      expect(saved['settlementCurrency'], 'USD');
+      expect(saved['fxAmount'], '82.76');
+      expect(saved.containsKey('amount'), isFalse);
+      expect(saved.containsKey('fee'), isFalse);
     });
   });
 
