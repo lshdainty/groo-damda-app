@@ -15,7 +15,8 @@ ImageProvider? cardImageProvider(String? url) =>
     url != null && url.isNotEmpty ? NetworkImage(url) : null;
 
 /// 카드 줄(I-20 E 32) — ds List 누르는 줄 + 앞 카드 그림 56, 위 맞춤. 제목은 카드 이름(줄바꿈, 말줄임 없음), 설명 두 줄은
-/// Tag Group t3: "{카드사} · {신용|체크} · {혜택 유형}"(한 줄 말줄임) / "{연회비} · {실적}"(줄바꿈 — [_AmountLine]).
+/// Tag Group t3: "{카드사} · {신용|체크} · {혜택 유형}"(한 줄 말줄임 — 카드사만 줄고 분류 값은 그대로) / "{연회비} · {실적}"
+/// (줄바꿈 — [_AmountLine]).
 /// 단종은 흐리지 않고 뒤 Badge `weak` `neutral` "단종". 화살표 없음 — 줄은 시트를 연다.
 class CardRow extends StatelessWidget {
   const CardRow({super.key, required this.card, required this.onTap});
@@ -26,6 +27,7 @@ class CardRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final hasIssuer = decodeHtml(card.company?.name).trim().isNotEmpty;
     return PListButtonItem(
       align: PListAlign.top,
       onTap: onTap,
@@ -42,7 +44,12 @@ class CardRow extends StatelessWidget {
           PTagGroup(
             size: PTagGroupSize.t3,
             overflow: PTagGroupOverflow.truncate,
-            items: [for (final x in cardMetaParts(l, card)) PTag(x)],
+            items: [
+              // 카드사 이름만 줄인다 — 카드 종류(신용 · 체크) · 혜택 유형(마일리지 · 할인 · 적립)은 짧은 분류 값이라
+              // 줄지 않는다(tag-group.md "말줄임으로 줄이는 것은 이름 항목뿐"). 카드사가 없으면 앞이 분류 값이다
+              for (final (i, x) in cardMetaParts(l, card).indexed)
+                PTag(x, shrink: i == 0 && hasIssuer ? 1 : 0),
+            ],
           ),
           _AmountLine(
             fee: annualFeeRowText(l, card.annualFee),
