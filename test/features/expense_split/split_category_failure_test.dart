@@ -8,6 +8,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -214,5 +215,54 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  // 화면 낭독기의 두 번 탭(semantics 탭)은 입력 초점을 옮기지 않는다 — 줄은 누름 동작에서 누른 자리를 적는다
+  testWidgets('화면 낭독기로 항목 줄을 눌러도 ← 뒤에 그 줄에 초점', (tester) async {
+    final semantics = tester.ensureSemantics();
+    _cats = () async => const [_furniture, _food];
+    await _open(tester);
+    // 그 자리의 누를 수 있는 semantics 노드(줄 · ← 자리) — 안쪽에 있으면 안쪽, 아니면 위로
+    void semanticTap(Finder f) {
+      SemanticsNode? tappable(SemanticsNode n) {
+        if (n.getSemanticsData().hasAction(SemanticsAction.tap)) return n;
+        SemanticsNode? found;
+        n.visitChildren((c) {
+          found ??= tappable(c);
+          return found == null;
+        });
+        return found;
+      }
+
+      var node = tester.getSemantics(f);
+      var hit = tappable(node);
+      while (hit == null && node.parent != null) {
+        node = node.parent!;
+        if (node.getSemanticsData().hasAction(SemanticsAction.tap)) hit = node;
+      }
+      tester.binding.pipelineOwner.semanticsOwner!.performAction(
+        hit!.id,
+        SemanticsAction.tap,
+      );
+    }
+
+    semanticTap(find.byKey(const ValueKey('split-item-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('split-item-step-1')), findsOneWidget);
+    expect(focusedStepLabel(), 'title');
+
+    semanticTap(find.byKey(const ValueKey('p-bottom-sheet-back-slot')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('split-step')), findsOneWidget);
+    final focused = FocusManager.instance.primaryFocus!.context!;
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('split-item-1')),
+        matching: find.byElementPredicate((e) => identical(e, focused)),
+        matchRoot: true,
+      ),
+      findsOneWidget,
+    );
+    semantics.dispose();
   });
 }

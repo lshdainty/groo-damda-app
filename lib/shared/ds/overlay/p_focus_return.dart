@@ -99,6 +99,17 @@ abstract final class PFocusReturn {
         : (anchor: _anchorOf(node), at: now(), sig: _sigOf(node));
   }
 
+  /// ds 단추 · 줄이 눌렸다 — 누른 동작(포인터 · 키 · 화면 낭독기의 두 번 탭)마다 그 자리의 초점 노드를 알린다. 화면 낭독기의 누름은
+  /// semantics 동작이라 포인터도 키도 지나지 않고 입력 초점도 옮기지 않는다 — 그래서 누른 자리를 누름 동작에서 적는다(두 단계 시트의
+  /// ← 가 돌아올 자리 · 겹침 표면이 닫힌 뒤 돌아올 자리). 단추의 동작(onPressed)보다 먼저 불러야 다음 단계가 그리기 전 표지를 잡는다.
+  static void notePress(FocusNode node) {
+    ensureInstalled();
+    if (!_live(node)) return;
+    _watch = null;
+    _clearStepBack(node);
+    _lastPress = (anchor: _anchorOf(node), at: now(), sig: _sigOf(node));
+  }
+
   static bool _onKey(KeyEvent event) {
     // 확정을 누른 키를 떼는 것(KeyUp)은 새 동작이 아니다 — 누를 때만
     if (event is KeyDownEvent) {

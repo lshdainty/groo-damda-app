@@ -8,6 +8,7 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
@@ -645,7 +646,21 @@ class _PListRowFrameState extends State<PListRowFrame> {
   @override
   void dispose() {
     FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
+    _ownNode?.dispose();
     super.dispose();
+  }
+
+  /// 호출처가 노드를 주지 않으면 줄이 제 노드를 둔다 — 누른 자리로 알린다([PFocusReturn.notePress]).
+  FocusNode? _ownNode;
+  FocusNode get _node =>
+      widget.focusNode ?? (_ownNode ??= FocusNode(debugLabel: 'PListRow'));
+
+  /// 줄을 눌렀다 — 포인터 · Space/Enter · 화면 낭독기의 두 번 탭(semantics onTap) 모두 이 길로 온다. 누른 자리를 먼저 적고 동작한다.
+  void _activate() {
+    final onActivate = widget.onActivate;
+    if (onActivate == null) return;
+    if (widget.interactive) PFocusReturn.notePress(_node);
+    onActivate();
   }
 
   void _onHighlightMode(FocusHighlightMode _) {
@@ -664,7 +679,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
   late final Map<Type, Action<Intent>> _actions = {
     _ActivateRowIntent: CallbackAction<_ActivateRowIntent>(
       onInvoke: (_) {
-        widget.onActivate?.call();
+        _activate();
         return null;
       },
     ),
@@ -1087,7 +1102,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
         link: sem.link ? true : null,
         hint: sem.hint,
         enabled: widget.interactive ? !disabled : null,
-        onTap: widget.interactive && !disabled ? widget.onActivate : null,
+        onTap: widget.interactive && !disabled ? _activate : null,
         child: body,
       );
     }
@@ -1187,7 +1202,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
         selected: sem.selected,
         inMutuallyExclusiveGroup: sem.inMutuallyExclusiveGroup ? true : null,
         hint: sem.hint,
-        onTap: !disabled ? widget.onActivate : null,
+        onTap: !disabled && widget.onActivate != null ? _activate : null,
         child: row,
       );
     }
@@ -1292,7 +1307,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
           onTapDown: _tapDown,
           onTapUp: (_) => _setPressed(false),
           onTapCancel: () => _setPressed(false),
-          onTap: widget.onActivate,
+          onTap: _activate,
           child: result,
         );
       }
@@ -1304,7 +1319,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
         child: result,
       );
       Widget focus = Focus(
-        focusNode: widget.focusNode,
+        focusNode: _node,
         canRequestFocus: !disabled,
         child: result,
       );
