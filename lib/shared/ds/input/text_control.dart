@@ -74,6 +74,9 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
   FocusNode? _ownFocusNode;
   PFieldScope? _scope;
   bool _focused = false;
+
+  /// 한 줄 입력의 가로 스크롤 — 여러 줄 입력에는 달지 않는다([buildEditable]).
+  final ScrollController _lineScroll = ScrollController();
   String _text = '';
   bool _empty = true;
   int _count = 0;
@@ -162,6 +165,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
     _ownFocusNode?.dispose();
     _resyncTimer?.cancel();
     _correctionWindow?.cancel();
+    _lineScroll.dispose();
     super.dispose();
   }
 
@@ -240,7 +244,24 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
   void _handleFocus() {
     if (_focused == focusNode.hasFocus) return;
     _focused = focusNode.hasFocus;
+    if (!_focused) _scrollLineToStart();
     _markNeedsBuild();
+  }
+
+  /// 값이 칸보다 길 때 — 초점이 있는 동안은 캐럿을 따라 밀리고(EditableText), 초점이 빠지면 값의 처음으로 돌아가 앞자리가
+  /// 보이고 끝이 잘린다(input.md Behavior "값이 칸보다 길 때", groo-design #331 — 웹 input 의 blur 와 같다). 채워진 채 열린
+  /// 칸은 초점을 받기 전까지 처음(0)에 있다.
+  ///
+  /// 초점이 빠지기 직전에 잡힌 캐럿 드러내기(EditableText 가 다음 프레임 뒤에 부른다)가 다시 끝으로 밀 수 있어, 그 프레임 뒤에
+  /// 한 번 더 옮긴다. 자리가 아직 0 이어도 옮긴다 — 막 시작한 드러내기 움직임(0 에서 출발)을 멈춘다.
+  void _scrollLineToStart() {
+    void toStart() {
+      if (!mounted || focusNode.hasFocus || !_lineScroll.hasClients) return;
+      _lineScroll.jumpTo(0);
+    }
+
+    toStart();
+    SchedulerBinding.instance.addPostFrameCallback((_) => toStart());
   }
 
   /// 그리는 중(부모의 build 에서 값을 바꿨다)이면 그 프레임이 끝난 뒤에 다시 그린다.
@@ -482,6 +503,7 @@ abstract class PTextControlState<W extends PTextControl> extends State<W> {
           onTapOutside: _handleTapOutside,
           onTapUpOutside: _handleTapUpOutside,
           scrollPadding: _scrollPadding(context),
+          scrollController: multiline ? null : _lineScroll,
           autofillHints: autofillHints,
           mouseCursor: disabled
               ? SystemMouseCursors.forbidden
