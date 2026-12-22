@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/result_section/retry_on_reconnect.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 
@@ -119,6 +120,9 @@ double resultSectionPaddingX(PResultPlacement placement) => switch (placement) {
 /// 묶음 — 좌우 48(놓인 자리가 카드면 [placement]) · 위아래 16, 놓인 자리의 가운데에 서고(부모가 높이를 주면 남는 높이를
 /// 채운다) 글은 가운데 정렬이다. 결과로 바뀌면 150ms 로 투명도가 올라온다(모션 줄이기면 바로). 묶음은 라이브 영역이라
 /// 불러오는 중에서 결과로 바뀌면 보조 기술이 읽는다. 아이콘은 읽지 않는다 — 상태는 제목이 말한다.
+///
+/// 실패가 연결 없음 꼴(기기 오프라인일 때 자리 잡은 실패)이면 망이 돌아오는 순간 [primaryAction] 을 저절로 한 번 부른다
+/// — 다시 받는 중([PResultAction.loading])이면 건너뛴다. 망이 있을 때 난 실패는 [다시 시도] 로만([RetryOnReconnect]).
 ///
 /// 둘째 버튼의 아래 블리드 8 은 누르는 자리가 부모 상자 밖으로 못 나가는 Flutter 의 제약으로 레이아웃에서만 줄이고
 /// (그리는 것은 36 그대로), 그 아래 8 은 누르지 못한다(웹은 블리드 안도 누른다).
@@ -261,8 +265,15 @@ class PResultSection extends StatelessWidget {
       liveRegion: true,
       child: Center(child: content),
     );
+    // 실패는 연결 없음 꼴이면 망이 돌아올 때 첫 버튼([다시 시도])을 저절로 한 번 부른다(result-section.md "연결 없음" 줄)
     return kind == PResultKind.failure
-        ? _FailureShown(child: section)
+        ? _FailureShown(
+            child: RetryOnReconnect(
+              onRetry: primary?.onPressed,
+              busy: primary?.loading ?? false,
+              child: section,
+            ),
+          )
         : section;
   }
 
