@@ -38,6 +38,7 @@ import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/forms/list_bleed_target.dart';
+import 'package:groo_damda_app/shared/icons/google_mark.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
@@ -569,7 +570,6 @@ class _GoogleRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
     final l = AppLocalizations.of(context);
     final providers = ref.watch(oauthProvidersProvider);
     // 실패는 이전 값이 남아 있어도 실패다(해제 · 복귀 뒤 다시 받기가 실패하면 옛 "연결됨" 대신 [다시 시도]) — 웹과 같다
@@ -610,20 +610,7 @@ class _GoogleRow extends ConsumerWidget {
     // 임시 — ds List 차례에 PListRowFrame 스코프로 걷는다(spec-cleanup-pending). 블리드 버튼의 밖을 이어 준다.
     return PTouchTargetScope(
       child: PListItem(
-        prefix: ExcludeSemantics(
-          child: SizedBox.square(
-            dimension: 22,
-            child: Center(
-              child: Text(
-                'G',
-                style: PTypography.t5.copyWith(
-                  color: c.fgNeutral,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ),
+        prefix: const PGoogleMark(),
         title: 'Google',
         detail: detail,
         detailChild: loading
