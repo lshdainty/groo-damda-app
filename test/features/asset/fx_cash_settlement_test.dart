@@ -24,7 +24,6 @@ import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_detail_dialog.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_form_sheet.dart';
-import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/stocks/application/live_prices.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
@@ -33,6 +32,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/trade_form_sheet.dart';
 
 /// 서버가 실제로 내리는 꼴 — 따옴표 없는 숫자, 금액 8자리 · 환율 6자리(FxCashApiControllerTest).
 const _assetJson = '''
@@ -589,7 +589,7 @@ void main() {
       tester,
       asset: _invest,
       locale: locale,
-      open: (ctx) => showAssetTradeSheet(
+      open: (ctx) => showTradeFormSheet(
         ctx,
         asset: _invest,
         holding: _apple,
@@ -738,7 +738,7 @@ void main() {
       await _pump(
         tester,
         asset: usd,
-        open: (ctx) => showAssetTradeSheet(
+        open: (ctx) => showTradeFormSheet(
           ctx,
           asset: usd,
           holding: _apple,

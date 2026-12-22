@@ -79,7 +79,7 @@ import 'package:groo_damda_app/features/asset/presentation/asset_actions.dart';
 import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
 import 'package:groo_damda_app/core/format/stock_name.dart';
 import 'package:groo_damda_app/features/asset/presentation/widgets/asset_logo.dart';
-import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
+import 'package:groo_damda_app/features/asset/presentation/holding_detail_sheet.dart';
 import 'package:groo_damda_app/features/expense/presentation/transfer_detail_sheet.dart';
 import 'package:groo_damda_app/features/expense/presentation/widgets/expense_row.dart';
 import 'package:groo_damda_app/features/expense/presentation/widgets/transfer_row.dart';
@@ -743,14 +743,9 @@ class _HoldingsSection extends ConsumerWidget {
                 _HoldingRow(
                   holding: h,
                   masked: masked,
-                  // 매수·매도는 종목마다 연다 — 어떤 종목인지 정해진 채로 들어가야
+                  // 매수·매도는 종목마다 연다(보유 상세 바닥) — 어떤 종목인지 정해진 채로 들어가야
                   // 다시 고를 일이 없다(종목 추가는 편집에서 토스 검색으로).
-                  onTrade: (type) => showAssetTradeSheet(
-                    context,
-                    asset: asset,
-                    holding: h,
-                    defaultType: type,
-                  ),
+                  asset: asset,
                   unitKrw: h.linked && (h.tossSymbol?.isNotEmpty ?? false)
                       ? unitKrw(h.tossSymbol!)
                       : null,
@@ -966,9 +961,13 @@ class KvRow extends StatelessWidget {
     this.inset = PSpacing.x6,
     this.sub,
     this.valueLabel,
+    this.valueChild,
   });
   final String label;
   final String? value;
+
+  /// 글 대신 값 자리에 둘 것 — 보유 상세 "오늘"의 등락 Delta(웹 `KvRow` 의 value 가 ReactNode 인 자리). 주면 [value] · [sub] 는 쓰지 않는다.
+  final Widget? valueChild;
 
   /// 값의 읽는 이름 — 기본은 [value] 그대로. 보이는 글을 묶어 바꾼 값(날짜 구간 `dateRangeShown`)은 원래 글을 준다.
   final String? valueLabel;
@@ -982,7 +981,8 @@ class KvRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = value;
-    if (v == null || v.isEmpty) return const SizedBox.shrink();
+    final vc = valueChild;
+    if (vc == null && (v == null || v.isEmpty)) return const SizedBox.shrink();
     final c = context.colors;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: inset, vertical: PSpacing.x3),
@@ -1000,9 +1000,11 @@ class KvRow extends StatelessWidget {
             ),
             const SizedBox(width: PSpacing.x4),
             Expanded(
-              child: sub == null
+              child: vc != null
+                  ? Align(alignment: Alignment.topRight, child: vc)
+                  : sub == null
                   ? KeepAllFitText(
-                      v,
+                      v!,
                       semanticsLabel: valueLabel,
                       textAlign: TextAlign.end,
                       style: PTypography.t5.copyWith(
@@ -1014,7 +1016,7 @@ class KvRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         KeepAllFitText(
-                          v,
+                          v!,
                           semanticsLabel: valueLabel,
                           textAlign: TextAlign.end,
                           style: PTypography.t5.copyWith(
@@ -1202,7 +1204,7 @@ class _HoldingRow extends ConsumerWidget {
     required this.unitKrw,
     required this.rawPrice,
     required this.prevUnitKrw,
-    this.onTrade,
+    required this.asset,
   });
   final AssetHolding holding;
   final bool masked;
@@ -1212,8 +1214,8 @@ class _HoldingRow extends ConsumerWidget {
   /// 행에서 직접 캔들을 부르면 나무 사용자에게 종목 수만큼 403 이 나간다.
   final double? prevUnitKrw;
 
-  /// 이 종목에 대한 매수·매도. 종목이 정해진 자리라 시트에서 다시 고를 필요가 없다.
-  final ValueChanged<String>? onTrade;
+  /// 이 종목을 든 자산 — 보유 상세 안 매수·매도 단계가 쓴다. 종목이 정해진 자리라 시트에서 다시 고를 필요가 없다.
+  final Asset asset;
 
   /// 통화를 하나로 가정하지 않는다 — 나무를 붙이며 JPY·HKD·CNY 가 들어왔다.
   String _fmtRawPrice(SecuritiesQuote p) {
@@ -1281,77 +1283,66 @@ class _HoldingRow extends ConsumerWidget {
     }
 
     String won(int v) => masked ? kHideMask : krwSigned(v, false, unit: true);
-    // 보유 줄(50) — List 줄 위 맞춤. 줄 자체는 누르지 않는다(수정은 머리 하나, 4-3A).
-    // 뒤 기둥(오른쪽 맞춤): 평가액 R13 → 등락 Delta → [매수] [매도] ghost small(금액 아래 · 오른쪽 끝 −8).
-    return PListItem(
+    final detail = withStockCode(h.codeSub, sub);
+    // 뒤 기둥(오른쪽 맞춤): 평가액 R13 → 등락 Delta
+    final values = ConstrainedBox(
+      // 뒤 기둥은 줄 폭의 42% 까지 — 글자 200% 에서 평가액이 이름 자리를 다 먹지 않는다(금액은 쉼표 뒤에서 줄이 바뀐다)
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.42,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: PSpacing.x0_5,
+        children: [
+          Text(
+            value != null ? keepAllAmount(won(value)) : '—',
+            semanticsLabel: value != null ? won(value) : '—',
+            textAlign: TextAlign.end,
+            style: PTypography.t5.copyWith(
+              color: c.fgNeutral,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (pct != null)
+            PDelta(
+              direction: deltaDirection(pct),
+              value: masked ? kHideMask : formatChangeRateAbs(pct),
+            ),
+        ],
+      ),
+    );
+    // 줄을 누르면 보유 상세(시트)로 들어가고, [매도] · [매수] 는 그 바닥에 둔다(button.md 증권 매매 단추 ·
+    // list.md "줄의 동작은 들어간 화면에"). 줄 끝은 꺾쇠.
+    return PListButtonItem(
       align: PListAlign.top,
       title: name,
-      detail: withStockCode(h.codeSub, sub),
-      // 뒤 기둥은 줄 폭의 42% 까지 — 글자 200% 에서 평가액이 이름 자리를 다 먹지 않는다(금액은 쉼표 뒤에서 줄이 바뀐다)
-      suffix: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.42,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: PSpacing.x0_5,
-          children: [
-            Text(
-              value != null ? keepAllAmount(won(value)) : '—',
-              semanticsLabel: value != null ? won(value) : '—',
-              textAlign: TextAlign.end,
-              style: PTypography.t5.copyWith(
-                color: c.fgNeutral,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-            if (pct != null)
-              PDelta(
-                direction: deltaDirection(pct),
-                value: masked ? kHideMask : formatChangeRateAbs(pct),
-              ),
-            // 매수·매도는 상세를 어디서 열었든 가능해야 한다 — 편집 진입 여부에 묶으면 자산 화면에서 연 상세만 매매가 막힌다.
-            if (onTrade != null)
-              Align(
-                alignment: Alignment.centerRight,
-                // 웹 -mr-x2 -mb-x1 — 보이는 상자는 그대로, 자리만 줄이고 누르는 영역은 44 를 지킨다
-                child: _TrimmedLink(
-                  end: PSpacing.x2,
-                  child: PListAction(
-                    // 짝 버튼(button.md "긴 라벨") — 한 라벨이 제 몫을 넘으면(큰 글자 · 번역) 세로로 쌓는다(주 버튼이 위).
-                    // 한 줄일 때 지금처럼 [매수] [매도] — 보조 = 매수 · 주 = 매도. 짝 폭은 긴 라벨 둘 + 간격까지만(기둥을 다 채우지 않는다)
-                    child: Builder(
-                      builder: (context) {
-                        final buy = dsb.PButton(
-                          label: l.tradeBuy,
-                          variant: dsb.PButtonVariant.ghost,
-                          size: dsb.PButtonSize.small,
-                          onPressed: () => onTrade!('BUY'),
-                        );
-                        final sell = dsb.PButton(
-                          label: l.tradeSell,
-                          variant: dsb.PButtonVariant.ghost,
-                          size: dsb.PButtonSize.small,
-                          onPressed: () => onTrade!('SELL'),
-                        );
-                        final widest = math.max(
-                          buy.naturalWidth(context),
-                          sell.naturalWidth(context),
-                        );
-                        return ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: 2 * widest + kResponsivePairGap,
-                          ),
-                          child: PResponsivePair(primary: sell, secondary: buy),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-          ],
+      detail: detail,
+      suffix: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: PSpacing.x2,
+        children: [
+          Flexible(child: values),
+          const ExcludeSemantics(child: Icon(LucideIcons.chevronRight)),
+        ],
+      ),
+      onTap: () => showHoldingDetailSheet(
+        context,
+        asset: asset,
+        holding: h,
+        summary: HoldingDetailSummary(
+          name: name,
+          detail: detail,
+          valueText: value != null ? won(value) : '—',
+          pct: pct,
+          pctText: pct == null
+              ? null
+              : (masked ? kHideMask : formatChangeRateAbs(pct)),
+          // 수량이 0 인 종목은 수량 줄을 뺀다
+          qtyText: h.quantityValue > 0 ? qtyWithUnit : null,
+          costText: h.totalCost != null ? won(h.totalCost!) : null,
         ),
       ),
     );
@@ -3433,34 +3424,17 @@ String _currentYearMonth() {
   return '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}';
 }
 
-/// 글 버튼(ghost small 36)의 자리만 줄인다 — 웹 `-my-x1`(위아래 4) · `-mr-x2`([end]). 보이는 상자는 그대로 그리고
+/// 글 버튼(ghost small 36)의 자리만 위아래로 줄인다 — 웹 `-my-x1`(위아래 4). 보이는 상자는 그대로 그리고
 /// 누르는 영역은 줄지 않는다(list.md:529 — 작은 버튼의 누르는 영역은 44): 자리 밖으로 넘친 만큼도 받는다.
 class _TrimmedLink extends SingleChildRenderObjectWidget {
-  const _TrimmedLink({this.end = 0, required super.child});
-  final double end;
+  const _TrimmedLink({required super.child});
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderTrimmedLink(end);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    covariant _RenderTrimmedLink renderObject,
-  ) {
-    renderObject.end = end;
-  }
+  RenderObject createRenderObject(BuildContext context) => _RenderTrimmedLink();
 }
 
 class _RenderTrimmedLink extends RenderShiftedBox {
-  _RenderTrimmedLink(this._end) : super(null);
-
-  double _end;
-  set end(double v) {
-    if (v == _end) return;
-    _end = v;
-    markNeedsLayout();
-  }
+  _RenderTrimmedLink() : super(null);
 
   static const double _trimY = 4;
 
@@ -3474,7 +3448,7 @@ class _RenderTrimmedLink extends RenderShiftedBox {
     c.layout(constraints.loosen(), parentUsesSize: true);
     size = constraints.constrain(
       Size(
-        (c.size.width - _end).clamp(0.0, double.infinity),
+        c.size.width,
         (c.size.height - 2 * _trimY).clamp(0.0, double.infinity),
       ),
     );

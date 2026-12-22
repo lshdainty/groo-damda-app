@@ -18,8 +18,6 @@ import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/presentation/holding_format.dart';
-import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart'
-    show PLeaveConfirmCopy;
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
@@ -34,7 +32,7 @@ import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
-/// 매수·매도 입력(I-17 56) — 입력 폼 시트. web `AssetTradeDialog` 미러.
+/// 매수·매도 입력(I-17 56) — 보유 상세 시트 안의 다음 단계(머리 ← 로 상세에 돌아간다). web `AssetTradeDialog` 미러.
 ///
 /// 예수금이 줄고 느는 진짜 사건을 여기서 기록한다. 보유 목록을 손으로 고치는 것과 다르다 —
 /// 평가액 갱신을 보고 예수금을 추측하면 시세 변동·추가 매수·재등록이 구분되지 않는다.
@@ -42,38 +40,35 @@ import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 /// 거래대금은 수수료를 뺀 순수 금액이다. 수수료는 매수면 취득원가에 들어가고
 /// 매도면 대금에서 빠진다 — 어느 쪽이든 예수금에서 실제로 나간다.
 ///
-/// 바깥 · 끌기로 안 닫히고, 쓴 값이 있으면 닫기 전에 묻는다. 새 폼이라 첫 칸(수량)에 초점이 간다.
+/// 입력 단계라 바깥 · 끌기로 안 닫히고, 쓴 값이 있으면 닫기 · ← 전에 묻는다(시트가 [TradeFormProbe] 로 묻는다).
+/// 저장하면 시트를 통째로 닫는다.
 /// 거래일은 지금까지처럼 보내지 않는다(요청 본문은 그대로 — 서버가 사용자 시계의 지금을 쓴다).
-Future<void> showAssetTradeSheet(
-  BuildContext context, {
-  required Asset asset,
+class AssetTradeForm extends ConsumerStatefulWidget {
+  const AssetTradeForm({
+    super.key,
+    required this.asset,
+    required this.holding,
+    required this.defaultType,
+    required this.probe,
+    required this.onBack,
+  });
+  final Asset asset;
 
   /// 어떤 종목인지 정해진 채로 들어온다 — 여기서 다시 고르게 하면 편집과 역할이 겹친다.
-  required AssetHolding holding,
-  String defaultType = 'BUY',
-}) {
-  final l = AppLocalizations.of(context);
-  final probe = _TradeProbe();
-  final qtyFocus = FocusNode(debugLabel: 'Trade quantity');
-  return PBottomSheet.show<void>(
-    context,
-    form: true,
-    initialFocus: qtyFocus,
-    isDirty: () => probe.dirty(),
-    leaveCopy: PLeaveConfirmCopy(
-      title: l.sheetLeaveTitle,
-      description: l.sheetLeaveDescription,
-      stayLabel: l.sheetLeaveStay,
-      leaveLabel: l.sheetLeaveLeave,
-    ),
-    builder: (_) => _TradeBody(
-      asset: asset,
-      holding: holding,
-      defaultType: defaultType,
-      probe: probe,
-      qtyFocus: qtyFocus,
-    ),
-  );
+  final AssetHolding holding;
+  final String defaultType;
+  final TradeFormProbe probe;
+
+  /// 머리 ← — 보유 상세로 한 단계 뒤. 바뀐 값이 있으면 묻는 건 부르는 쪽(단계의 주인)이 한다.
+  final VoidCallback onBack;
+
+  @override
+  ConsumerState<AssetTradeForm> createState() => _TradeBodyState();
+}
+
+/// 매매 폼의 바뀐 값을 시트의 닫는 길에 알리는 자리 — 단계의 주인(보유 상세)이 시트 밖에서 이 줄로 묻는다.
+class TradeFormProbe {
+  bool Function() dirty = () => false;
 }
 
 /// 매매 시각이 자산을 만든 시각(INIT)보다 이르다 — 서버 400. 미리보기의 [AssetTradePreview.earliestTradeAt] 가 그 하한이다.
@@ -83,29 +78,8 @@ const String kTradeBeforeInitCode = 'AST_046';
 const int _kPickCash = -1;
 const int _kPickFx = -2;
 
-class _TradeProbe {
-  bool Function() dirty = () => false;
-}
-
-class _TradeBody extends ConsumerStatefulWidget {
-  const _TradeBody({
-    required this.asset,
-    required this.holding,
-    required this.defaultType,
-    required this.probe,
-    required this.qtyFocus,
-  });
-  final Asset asset;
-  final AssetHolding holding;
-  final String defaultType;
-  final _TradeProbe probe;
-  final FocusNode qtyFocus;
-
-  @override
-  ConsumerState<_TradeBody> createState() => _TradeBodyState();
-}
-
-class _TradeBodyState extends ConsumerState<_TradeBody> {
+class _TradeBodyState extends ConsumerState<AssetTradeForm> {
+  final _qtyFocus = FocusNode(debugLabel: 'Trade quantity');
   final _qtyCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
   final _feeCtrl = TextEditingController();
@@ -330,7 +304,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
     ]) {
       c.dispose();
     }
-    widget.qtyFocus.dispose();
+    _qtyFocus.dispose();
     super.dispose();
   }
 
@@ -341,7 +315,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
     _feeLimit.dismiss();
     setState(() => _tried = true);
     if (!_canSubmit) {
-      (_qty <= 0 || (_isSell && _qty > _heldQty) ? widget.qtyFocus : null)
+      (_qty <= 0 || (_isSell && _qty > _heldQty) ? _qtyFocus : null)
           ?.requestFocus();
       return;
     }
@@ -547,6 +521,8 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
     return PBottomSheetContent(
       title: l.tradeTitle,
       closeLabel: l.actionClose,
+      onBack: widget.onBack,
+      backLabel: l.actionBack,
       flushBody: true,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -637,7 +613,7 @@ class _TradeBodyState extends ConsumerState<_TradeBody> {
               child: PInput(
                 variant: PInputVariant.underline,
                 controller: _qtyCtrl,
-                focusNode: widget.qtyFocus,
+                focusNode: _qtyFocus,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),

@@ -421,6 +421,7 @@
     }
   },
   "holdingTotalCost": "Cost basis",
+  "holdingTodayChange": "Today",
   "tradeHeldSummary": "Holding {qtyUnit} · Avg. {avg}",
   "@tradeHeldSummary": {
     "placeholders": {

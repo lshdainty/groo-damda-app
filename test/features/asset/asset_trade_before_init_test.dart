@@ -22,6 +22,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/trade_form_sheet.dart';
 
 const _invest = Asset(
   rowId: 12,
@@ -111,7 +112,7 @@ Future<void> _open(WidgetTester tester, AssetRepository repo) async {
           body: Builder(
             builder: (ctx) => TextButton(
               onPressed: () =>
-                  showAssetTradeSheet(ctx, asset: _invest, holding: _holding),
+                  showTradeFormSheet(ctx, asset: _invest, holding: _holding),
               child: const Text('open'),
             ),
           ),

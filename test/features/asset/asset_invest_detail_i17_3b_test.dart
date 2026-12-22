@@ -11,6 +11,9 @@ import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_detail_dialog.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart' as dsb;
+import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
+import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import '../../support/plain_text.dart';
 
 const _holding = AssetHolding(
@@ -109,8 +112,9 @@ void main() {
     expect(findText('보유 종목 · 1'), findsOneWidget);
     expect(findText('가람전자'), findsOneWidget);
     expect(findText('10주 · 직접 입력'), findsOneWidget);
-    expect(findText('매수'), findsOneWidget);
-    expect(findText('매도'), findsOneWidget);
+    // 줄 끝에는 매매 단추가 없다(보유 상세 바닥으로 갔다)
+    expect(findText('매수'), findsNothing);
+    expect(findText('매도'), findsNothing);
 
     expect(findText('거래 기록 · 1'), findsOneWidget);
     expect(findText('매수 · 가람전자 10주'), findsOneWidget);
@@ -126,4 +130,41 @@ void main() {
     expect(trades, greaterThan(trend));
     expect(recent, greaterThan(trades));
   });
+
+  testWidgets(
+    '줄을 누르면 보유 상세, 바닥 [매도] brand · [매수] critical, 누르면 같은 시트 안 그 종류의 매매 폼',
+    (tester) async {
+      await _open(tester);
+      final row = findWidgetWithText(PListButtonItem, '가람전자');
+      expect(row, findsOneWidget, reason: '보유 줄은 누르는 줄');
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+
+      expect(findText('평가액'), findsWidgets);
+      expect(findText('수량'), findsOneWidget);
+      final sell = tester.widget<dsb.PButton>(
+        findWidgetWithText(dsb.PButton, '매도'),
+      );
+      final buy = tester.widget<dsb.PButton>(
+        findWidgetWithText(dsb.PButton, '매수'),
+      );
+      expect(sell.variant, dsb.PButtonVariant.brandSolid);
+      expect(buy.variant, dsb.PButtonVariant.criticalSolid);
+      expect(sell.size, dsb.PButtonSize.large);
+      // 한 줄에 반씩 — [매도] 왼쪽 · [매수] 오른쪽
+      final sellBox = tester.getRect(findWidgetWithText(dsb.PButton, '매도'));
+      final buyBox = tester.getRect(findWidgetWithText(dsb.PButton, '매수'));
+      expect(sellBox.top, buyBox.top);
+      expect(sellBox.right, lessThan(buyBox.left));
+      expect(sellBox.width, closeTo(buyBox.width, 0.5));
+
+      await tester.tap(findWidgetWithText(dsb.PButton, '매도'));
+      await tester.pumpAndSettle();
+      final group = tester.widget<PChipRadioGroup<String>>(
+        find.byType(PChipRadioGroup<String>),
+      );
+      expect(group.value, 'SELL', reason: '같은 시트 안 다음 단계로 매매 폼이 매도를 고른 채 열린다');
+      expect(findWidgetWithText(dsb.PButton, '매수'), findsNothing);
+    },
+  );
 }

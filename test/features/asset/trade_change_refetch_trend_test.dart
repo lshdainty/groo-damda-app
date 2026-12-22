@@ -23,13 +23,13 @@ import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_detail_dialog.dart';
-import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/trade_form_sheet.dart';
 
 const _invest = Asset(
   rowId: 313,
@@ -191,7 +191,7 @@ void main() {
         repo: _Repo(() => serverEnd = 0),
         serverEnd: () => serverEnd,
         open: (ctx) =>
-            showAssetTradeSheet(ctx, asset: _invest, holding: _holding),
+            showTradeFormSheet(ctx, asset: _invest, holding: _holding),
       ),
     );
     await tester.pumpAndSettle();
@@ -321,7 +321,7 @@ void main() {
         serverEnd: () => 0,
         serverMonth: () => month,
         open: (ctx) =>
-            showAssetTradeSheet(ctx, asset: _invest, holding: _holding),
+            showTradeFormSheet(ctx, asset: _invest, holding: _holding),
       ),
     );
     await tester.pumpAndSettle();

@@ -503,7 +503,7 @@ void main() {
     });
   });
 
-  testWidgets('상세의 연동 금 줄 — g 수량 · g 당 시세 · 평가액(시세 × g), 줄은 누르는 줄이 아니다', (
+  testWidgets('상세의 연동 금 줄 — g 수량 · g 당 시세 · 평가액(시세 × g), 누르면 종목 상세가 아니라 보유 상세', (
     tester,
   ) async {
     const asset = Asset(
@@ -570,19 +570,19 @@ void main() {
     expect(findTextContaining('3.75g · 현재가 g당 152,340원 연동'), findsOneWidget);
     expect(findTextContaining('3.75주'), findsNothing);
     expect(findText('571,275원'), findsWidgets);
-    // 금은 시세만 지원한다(상세 · 호가 · 캔들 409) — 줄이 종목 상세로 가는 누르는 줄 · 링크 줄이 아니다
+    // 금은 시세만 지원한다(상세 · 호가 · 캔들 409) — 줄은 종목 상세로 가는 링크 줄이 아니다. 누르면 보유 상세 시트(#328)가
+    // 뜨고, 그 머리는 종목 이름 · 줄의 메타 줄이다
     final name = findText('금 99.99_1Kg');
-    expect(
-      find.ancestor(of: name, matching: find.byType(PListButtonItem)),
-      findsNothing,
-    );
     expect(
       find.ancestor(of: name, matching: find.byType(PListLinkItem)),
       findsNothing,
     );
-    await tester.tap(name);
+    await tester.tap(
+      find.ancestor(of: name, matching: find.byType(PListButtonItem)),
+    );
     await tester.pumpAndSettle();
-    expect(findText('금 99.99_1Kg'), findsOneWidget);
+    expect(findText('금 99.99_1Kg'), findsNWidgets(2));
+    expect(findTextContaining('3.75g · 현재가 g당 152,340원 연동'), findsNWidgets(2));
   });
 }
 

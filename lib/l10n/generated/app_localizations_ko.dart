@@ -898,6 +898,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get holdingTotalCost => '매수원가';
 
   @override
+  String get holdingTodayChange => '오늘';
+
+  @override
   String tradeHeldSummary(String qty, String qtyUnit, String avg) {
     return '보유 $qty · 평단가 $avg';
   }
