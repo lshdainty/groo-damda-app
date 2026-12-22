@@ -5013,7 +5013,6 @@
   "assistantHistoryEmpty": "No chats yet",
   "assistantHistoryRetention": "Chats are deleted 90 days after your last question",
   "assistantHistoryLoadError": "Couldn't load your chats",
-  "assistantHistoryMore": "Show more",
   "assistantHistoryDelete": "Delete",
   "assistantHistoryCancel": "Cancel",
   "assistantHistoryDeleteTitle": "Delete this chat?",

@@ -265,12 +265,18 @@ class AssistantHistory {
     required this.page,
     required this.hasNext,
     this.loadingMore = false,
+    this.moreFailed = false,
   });
 
   final List<AssistantConversationSummary> items;
   final int page;
   final bool hasNext;
+
+  /// 다음 쪽을 받는 중 — 못 받은 뒤 다시 받는 중이면 [moreFailed] 와 함께 참(목록 끝 retrying).
   final bool loadingMore;
+
+  /// 다음 쪽을 못 받았다 — 목록 끝이 실패 꼴(글 + 다시 시도). 다시 받아 붙으면 풀린다.
+  final bool moreFailed;
 }
 
 final assistantHistoryProvider =
@@ -289,7 +295,9 @@ class AssistantHistoryController extends AsyncNotifier<AssistantHistory> {
     return AssistantHistory(items: p.items, page: p.page, hasNext: p.hasNext);
   }
 
-  /// 다음 쪽. 실패하면 지금 목록을 그대로 둔다(던진다 — 부른 쪽이 알린다).
+  /// 다음 쪽 — 목록 끝이 300 안으로 오거나 [다시 시도](누름 · 망 복귀로 저절로)일 때. 실패하면 받은 줄은 그대로 두고
+  /// [AssistantHistory.moreFailed] 로 목록 끝이 알린다(스낵바 없음 — pagination.md "다음 쪽을 못 불러온 것은 목록 끝 자리에서만").
+  /// 다시 받는 동안은 실패 꼴을 그대로 두고 단추에 로딩이다.
   Future<void> loadMore() async {
     final now = state.value;
     if (now == null || !now.hasNext || now.loadingMore) return;
@@ -299,6 +307,7 @@ class AssistantHistoryController extends AsyncNotifier<AssistantHistory> {
         page: now.page,
         hasNext: now.hasNext,
         loadingMore: true,
+        moreFailed: now.moreFailed,
       ),
     );
     try {
@@ -317,8 +326,15 @@ class AssistantHistoryController extends AsyncNotifier<AssistantHistory> {
         ),
       );
     } catch (_) {
-      if (ref.mounted) state = AsyncData(now);
-      rethrow;
+      if (!ref.mounted) return;
+      state = AsyncData(
+        AssistantHistory(
+          items: now.items,
+          page: now.page,
+          hasNext: now.hasNext,
+          moreFailed: true,
+        ),
+      );
     }
   }
 

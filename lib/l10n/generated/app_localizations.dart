@@ -16447,12 +16447,6 @@ abstract class AppLocalizations {
   /// **'대화 목록을 불러오지 못했어요'**
   String get assistantHistoryLoadError;
 
-  /// No description provided for @assistantHistoryMore.
-  ///
-  /// In ko, this message translates to:
-  /// **'더 보기'**
-  String get assistantHistoryMore;
-
   /// No description provided for @assistantHistoryDelete.
   ///
   /// In ko, this message translates to:
