@@ -1742,11 +1742,17 @@ abstract class AppLocalizations {
   /// **'거래 시각'**
   String get tradeTime;
 
-  /// No description provided for @tradeTimeName.
+  /// No description provided for @tradeDateFieldName.
   ///
   /// In ko, this message translates to:
-  /// **'거래 일시 시간'**
-  String get tradeTimeName;
+  /// **'날짜'**
+  String get tradeDateFieldName;
+
+  /// No description provided for @tradeTimeFieldName.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각'**
+  String get tradeTimeFieldName;
 
   /// No description provided for @tradeDeleteConfirmTarget.
   ///

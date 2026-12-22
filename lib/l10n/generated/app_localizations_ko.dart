@@ -886,7 +886,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tradeTime => '거래 시각';
 
   @override
-  String get tradeTimeName => '거래 일시 시간';
+  String get tradeDateFieldName => '날짜';
+
+  @override
+  String get tradeTimeFieldName => '시각';
 
   @override
   String tradeDeleteConfirmTarget(

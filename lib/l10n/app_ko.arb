@@ -438,7 +438,8 @@
   "tradeFeeLabel": "수수료 · 세금",
   "tradeDateTime": "거래 일시",
   "tradeTime": "거래 시각",
-  "tradeTimeName": "거래 일시 시간",
+  "tradeDateFieldName": "날짜",
+  "tradeTimeFieldName": "시각",
   "tradeDeleteConfirmTarget": "{date} {name} {qty} {kind} 거래를 취소할까요? 예수금과 보유 수량이 거래 전으로 돌아가요.",
   "@tradeDeleteConfirmTarget": {
     "placeholders": {

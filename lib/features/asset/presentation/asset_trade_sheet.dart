@@ -935,7 +935,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
             child: DateTimeFields(
               key: _floorErrorKey,
               label: l.tradeDateTime,
-              timeName: l.tradeTimeName,
+              dateName: l.tradeDateFieldName,
+              timeName: l.tradeTimeFieldName,
               dateText: dayText,
               timeText: timeText,
               errorMessage: floorError,
