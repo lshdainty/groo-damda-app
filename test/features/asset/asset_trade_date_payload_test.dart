@@ -170,7 +170,7 @@ void main() {
       reason: '미리보기만 날짜를 보내면 저장과 다른 시점의 예수금을 보여 준다',
     );
 
-    await tester.tap(_submitButton(l.actionSave));
+    await tester.tap(_submitButton(l.tradeRecordBuy));
     await tester.pumpAndSettle();
 
     expect(repo.createCalled, isTrue, reason: '저장이 안 불렸다');
@@ -184,7 +184,7 @@ void main() {
   // I-17 56 — 주 버튼을 막지 않고, 누르면 칸 아래 오류가 뜬다(저장 요청은 안 나간다).
   testWidgets('비운 채 저장을 누르면 수량 · 거래대금 오류가 뜨고 요청은 없다', (tester) async {
     final repo = await _openSheet(tester);
-    await tester.tap(_submitButton(l.actionSave));
+    await tester.tap(_submitButton(l.tradeRecordBuy));
     await tester.pumpAndSettle();
 
     expect(findText('수량을 넣어주세요.'), findsOneWidget);

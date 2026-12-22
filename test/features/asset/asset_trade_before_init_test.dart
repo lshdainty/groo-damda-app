@@ -128,7 +128,7 @@ Future<void> _fillAndSave(WidgetTester tester, AppLocalizations l) async {
   await tester.enterText(find.byType(TextField).at(0), '3');
   await tester.enterText(find.byType(TextField).at(1), '150000');
   await tester.pumpAndSettle(const Duration(milliseconds: 500));
-  await tester.tap(_submitButton(l.actionSave));
+  await tester.tap(_submitButton(l.tradeRecordBuy));
   await tester.pumpAndSettle();
 }
 
@@ -165,7 +165,7 @@ void main() {
       expect(findPlain(_beforeInit), findsOneWidget);
       expect(findPlain(l.tradeSaveFailed), findsNothing);
       // 시트는 열린 채 쓴 값이 남는다
-      expect(_submitButton(l.actionSave), findsOneWidget);
+      expect(_submitButton(l.tradeRecordBuy), findsOneWidget);
     });
 
     testWidgets('글이 비어 오면 우리 실패 글', (tester) async {

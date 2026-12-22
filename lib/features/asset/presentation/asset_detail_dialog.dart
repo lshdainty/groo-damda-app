@@ -953,6 +953,10 @@ String tradeSignedKrw(int v) =>
 
 /// 키-값 줄(I-17 45) — 키 t5 `fg-neutral`, 값 t5 `fg-neutral-muted` **줄 끝 오른쪽 맞춤**(몇 줄이든 end). 값이 없으면 그리지
 /// 않는다. 보이는 줄 높이 46(22 + 위아래 12), 조회 줄이라 눌림은 없다. 웹 21-1 `KvRow` 와 이름 · props 가 같다.
+///
+/// ds 줄([PListItem])에 키를 제목, 값을 값 자리([PListValue])로 넘긴다 — 웹 `KvRow` 가 `ListItem` 인 것과 같다. 그래서 줄 안 폭이
+/// 16em 보다 좁으면(큰 글자 · 좁은 폰) 값이 키 아래로 내려가 왼쪽 맞춤이 된다(list.md "큰 글자에서 값을 본문 아래로"). 키가
+/// "매수원/가" 처럼 한 글자 폭 기둥으로 눌리지 않는다.
 class KvRow extends StatelessWidget {
   const KvRow({
     super.key,
@@ -984,59 +988,42 @@ class KvRow extends StatelessWidget {
     final vc = valueChild;
     if (vc == null && (v == null || v.isEmpty)) return const SizedBox.shrink();
     final c = context.colors;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: inset, vertical: PSpacing.x3),
-      child: LayoutBuilder(
-        builder: (context, box) => Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
-              child: Text(
-                keepAll(label),
-                semanticsLabel: label,
-                style: PTypography.t5.copyWith(color: c.fgNeutral),
-              ),
+    const tabular = [FontFeature.tabularFigures()];
+    final main = vc != null
+        ? null
+        : KeepAllFitText(
+            v!,
+            semanticsLabel: valueLabel,
+            textAlign: TextAlign.end,
+            style: PTypography.t5.copyWith(
+              color: c.fgNeutralMuted,
+              fontFeatures: tabular,
             ),
-            const SizedBox(width: PSpacing.x4),
-            Expanded(
-              child: vc != null
-                  ? Align(alignment: Alignment.topRight, child: vc)
-                  : sub == null
-                  ? KeepAllFitText(
-                      v!,
-                      semanticsLabel: valueLabel,
-                      textAlign: TextAlign.end,
-                      style: PTypography.t5.copyWith(
-                        color: c.fgNeutralMuted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+          );
+    return PListItem(
+      title: label,
+      gutter: inset,
+      suffix: PListValue(
+        mergeSemantics: false,
+        child:
+            vc ??
+            (sub == null
+                ? main!
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      main!,
+                      KeepAllFitText(
+                        sub!,
+                        textAlign: TextAlign.end,
+                        style: PTypography.t3.copyWith(
+                          color: c.fgNeutralSubtle,
+                          fontFeatures: tabular,
+                        ),
                       ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        KeepAllFitText(
-                          v!,
-                          semanticsLabel: valueLabel,
-                          textAlign: TextAlign.end,
-                          style: PTypography.t5.copyWith(
-                            color: c.fgNeutralMuted,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        KeepAllFitText(
-                          sub!,
-                          textAlign: TextAlign.end,
-                          style: PTypography.t3.copyWith(
-                            color: c.fgNeutralSubtle,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
+                    ],
+                  )),
       ),
     );
   }
@@ -1284,12 +1271,9 @@ class _HoldingRow extends ConsumerWidget {
 
     String won(int v) => masked ? kHideMask : krwSigned(v, false, unit: true);
     final detail = withStockCode(h.codeSub, sub);
-    // 뒤 기둥(오른쪽 맞춤): 평가액 R13 → 등락 Delta
-    final values = ConstrainedBox(
-      // 뒤 기둥은 줄 폭의 42% 까지 — 글자 200% 에서 평가액이 이름 자리를 다 먹지 않는다(금액은 쉼표 뒤에서 줄이 바뀐다)
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * 0.42,
-      ),
+    // 값(오른쪽 맞춤): 평가액 R13 → 등락 Delta. ds 값 자리(PListValue)에 둔다 — 줄 안 폭이 16em 보다 좁으면 값만 본문 아래로
+    // 내려가 왼쪽 맞춤이 되고, 꺾쇠는 줄 끝에 남는다(list.md 150 · 177)
+    final values = PListValue(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -1319,14 +1303,8 @@ class _HoldingRow extends ConsumerWidget {
       align: PListAlign.top,
       title: name,
       detail: detail,
-      suffix: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: PSpacing.x2,
-        children: [
-          Flexible(child: values),
-          const ExcludeSemantics(child: Icon(LucideIcons.chevronRight)),
-        ],
+      suffix: PListSuffix(
+        children: [values, const Icon(LucideIcons.chevronRight)],
       ),
       onTap: () => showHoldingDetailSheet(
         context,

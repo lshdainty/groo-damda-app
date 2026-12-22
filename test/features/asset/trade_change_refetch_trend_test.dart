@@ -204,7 +204,10 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     await tester.tap(
       find
-          .ancestor(of: findText(l.actionSave), matching: find.byType(PButton))
+          .ancestor(
+            of: findText(l.tradeRecordBuy),
+            matching: find.byType(PButton),
+          )
           .last,
     );
     await tester.pumpAndSettle();
@@ -334,7 +337,10 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     await tester.tap(
       find
-          .ancestor(of: findText(l.actionSave), matching: find.byType(PButton))
+          .ancestor(
+            of: findText(l.tradeRecordBuy),
+            matching: find.byType(PButton),
+          )
           .last,
     );
     await tester.pumpAndSettle();

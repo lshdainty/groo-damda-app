@@ -27,6 +27,8 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../support/plain_text.dart';
 
 /// 시세 저장소 대역 — 005930 을 70,000원(전일 69,000원)으로 준다.
@@ -89,6 +91,7 @@ Future<void> _openSheet(
   required AssetHolding holding,
   double width = 390,
   double scale = 1,
+  bool open = true,
 }) async {
   final saved = Intl.defaultLocale;
   addTearDown(() => Intl.defaultLocale = saved);
@@ -151,6 +154,7 @@ Future<void> _openSheet(
     matching: find.byType(PListButtonItem),
   );
   expect(row, findsOneWidget, reason: '보유 줄은 누르는 줄');
+  if (!open) return;
   await tester.tap(row);
   await tester.pumpAndSettle();
 }
@@ -216,6 +220,12 @@ void main() {
         find.byType(PChipRadioGroup<String>),
       );
       expect(group.value, type, reason: '누른 쪽을 고른 채');
+      // 바닥은 고른 쪽을 따라 [Record buy] / [Record sell](button.md 206 — 웹과 같은 말)
+      expect(
+        btn(type == 'SELL' ? 'Record sell' : 'Record buy'),
+        findsOneWidget,
+      );
+      expect(findText('Save'), findsNothing);
       expect(_kv('Valuation'), findsNothing, reason: '상세를 갈아 끼웠다(시트를 겹치지 않는다)');
       expect(
         find.byType(PBottomSheetContent).evaluate().length,
@@ -254,5 +264,71 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AssetTradeForm), findsNothing);
     expect(_kv('Valuation'), findsOneWidget);
+  });
+
+  // list.md 150 — 줄 안 폭이 16em 보다 좁으면(320 · 글자 200%) 값이 본문 아래로, 꺾쇠는 줄 끝(177)
+  testWidgets('320 · 200% — 보유 줄 값은 이름 · 메타 줄 아래로, 꺾쇠는 줄 끝', (tester) async {
+    await _openSheet(
+      tester,
+      holding: _linked,
+      width: 320,
+      scale: 2,
+      open: false,
+    );
+    final row = find.ancestor(
+      of: findText('Samsung'),
+      matching: find.byType(PListButtonItem),
+    );
+    final name = tester.getRect(findText('Samsung'));
+    final meta = tester.getRect(
+      find.descendant(of: row, matching: findTextContaining('005930')).first,
+    );
+    final amount = tester.getRect(
+      find.descendant(of: row, matching: findTextContaining('700,')).first,
+    );
+    final chevron = tester.getRect(
+      find.descendant(of: row, matching: find.byIcon(LucideIcons.chevronRight)),
+    );
+    expect(amount.top, greaterThanOrEqualTo(meta.bottom), reason: '값이 본문 아래');
+    expect(amount.left, closeTo(name.left, 1), reason: '내려간 값은 본문 칸 왼쪽 맞춤');
+    expect(chevron.left, greaterThan(name.right), reason: '꺾쇠는 줄 끝');
+    expect(name.width, greaterThan(100), reason: '이름이 한두 글자 폭으로 눌리지 않는다');
+  });
+
+  testWidgets('320 · 200% — 상세 시트 키-값 줄도 값이 키 아래로(KvRow 는 ds 줄)', (
+    tester,
+  ) async {
+    await _openSheet(tester, holding: _manual, width: 320, scale: 2);
+    for (final label in ['Valuation', 'Quantity', 'Cost basis']) {
+      final key = tester.getRect(
+        find.descendant(of: _kv(label), matching: findText(label)),
+      );
+      final valueText = find.descendant(
+        of: _kv(label),
+        matching: find.byType(KeepAllFitText),
+      );
+      final value = tester.getRect(valueText.first);
+      expect(
+        value.top,
+        greaterThanOrEqualTo(key.bottom),
+        reason: '$label 값이 키 아래',
+      );
+      expect(value.left, closeTo(key.left, 1), reason: '$label 값은 왼쪽 맞춤');
+    }
+  });
+
+  testWidgets('390 · 100% — 키-값 줄은 한 줄(값 줄 끝 오른쪽 맞춤)', (tester) async {
+    await _openSheet(tester, holding: _manual);
+    final key = tester.getRect(
+      find.descendant(of: _kv('Valuation'), matching: findText('Valuation')),
+    );
+    final value = tester.getRect(
+      find.descendant(
+        of: _kv('Valuation'),
+        matching: find.byType(KeepAllFitText),
+      ),
+    );
+    expect(value.top, lessThan(key.bottom), reason: '넓은 줄은 값이 키 옆');
+    expect(value.right, closeTo(390 - 24, 1));
   });
 }

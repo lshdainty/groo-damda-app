@@ -664,7 +664,7 @@ void main() {
       // 마이너스여도 막지 않는다 — 안내만
       expect(findText('달러 예수금이 마이너스가 돼요. 그대로 기록돼요.'), findsOneWidget);
 
-      await tester.tap(_button('저장'));
+      await tester.tap(_button('매수 기록'));
       await tester.pumpAndSettle();
       final saved = adapter.bodies['/asset-trade']!;
       expect(saved['quantity'], '1234.5');
@@ -727,7 +727,7 @@ void main() {
       await tester.enterText(_inputIn(const ValueKey('trade-fx-amount')), '10');
       await tester.enterText(_inputIn(const ValueKey('trade-fx-rate')), '');
       await tester.pumpAndSettle(const Duration(milliseconds: 500));
-      await tester.tap(_button('저장'));
+      await tester.tap(_button('매수 기록'));
       await tester.pumpAndSettle();
       expect(findText('환율을 입력해주세요.'), findsOneWidget);
       expect(adapter.bodies.containsKey('/asset-trade'), isFalse);

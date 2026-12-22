@@ -762,6 +762,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tradeSell => '매도';
 
   @override
+  String get tradeRecordBuy => '매수 기록';
+
+  @override
+  String get tradeRecordSell => '매도 기록';
+
+  @override
   String get tradeHolding => '종목';
 
   @override
