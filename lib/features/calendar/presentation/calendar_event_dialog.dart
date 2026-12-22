@@ -613,6 +613,9 @@ class _CalendarEventFormSheetState
         showCloseButton: false,
         onBack: _requestCancelStep,
         backLabel: l.actionBack,
+        // 폼보다 한 단계 안 — 상세 안의 수정 폼(← 가 있다)이면 깊이 2(초점 · 뒤로 가기)
+        step: widget.onBack == null ? 1 : 2,
+        stepKey: 'calendar-step-${_step.name}',
         headerAction: CalendarStepDone(
           label: l.actionDone,
           onPressed: _confirmStep,

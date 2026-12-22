@@ -43,6 +43,7 @@ import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import '../../support/plain_text.dart';
+import '../../support/step_focus.dart';
 
 const _card = Asset(
   rowId: 9,
@@ -575,10 +576,22 @@ void main() {
       await _openDetail(tester);
       await toRefund(tester);
 
+      expect(focusedStepLabel(), 'title', reason: '들어가면 환불 단계 제목');
+
       await tester.tap(find.bySemanticsLabel('뒤로'));
       await tester.pumpAndSettle();
       expect(findText('지출 상세'), findsOneWidget);
       expect(findText('작성한 내용이 사라져요'), findsNothing);
+      // ← 로 돌아오면 누른 [환불] 줄
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('more-refund')),
+          matching: find.byElementPredicate((e) => identical(e, focused)),
+          matchRoot: true,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('[환불 처리] → 정오로 보내고, 상세로 돌아와 "환불됨" Callout', (tester) async {
@@ -966,11 +979,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PBottomSheetContent), findsOneWidget);
       expect(findText('거래 수정'), findsOneWidget);
+      // 두 단계 시트의 초점(bottom-sheet.md "초점 · 뒤로 가기") — 들어가면 수정 단계 제목, ← 로 돌아오면 누른 [수정]
+      expect(focusedStepLabel(), 'title');
 
       await tester.tap(find.bySemanticsLabel('뒤로').first);
       await tester.pumpAndSettle();
       expect(find.byType(PBottomSheetContent), findsOneWidget);
       expect(findText('지출 상세'), findsOneWidget);
+      expect(focusedStepLabel(), '수정');
     });
   });
 }

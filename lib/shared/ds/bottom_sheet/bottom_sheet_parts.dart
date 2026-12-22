@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart' show PFieldBox;
@@ -740,6 +741,8 @@ class PBottomSheetContent extends StatelessWidget {
     this.headerAction,
     this.onBack,
     this.backLabel,
+    this.step,
+    this.stepKey,
   }) : assert(
          !showCloseButton || closeLabel != null,
          '닫기 버튼의 이름(closeLabel)이 필요하다',
@@ -809,6 +812,14 @@ class PBottomSheetContent extends StatelessWidget {
   /// 뒤로 가기 버튼의 이름("뒤로") — 앱이 지역화해 넘긴다. [onBack] 이 있으면 필요하다.
   final String? backLabel;
 
+  /// 두 단계 시트의 단계 깊이 — 비우면 ← 가 있으면 1, 없으면 0. 깊이가 커지면 초점은 새 단계 제목으로, 작아지면 앞 단계에서 누른
+  /// 자리(없으면 그 단계 제목)로 간다([PStepFocus] · bottom-sheet.md "초점 · 뒤로 가기"). 웹 `step` 과 같은 이름 · 같은 값이다.
+  final int? step;
+
+  /// 단계 열쇠 — ← 가 있는 단계끼리 오가는 흐름(나눈 내역 목록 → 한 줄 · 거래 추가 2단계 → 안 단계)은 단계마다 다른 열쇠를 준다.
+  /// 바뀌면 새 단계로 보고, ← 를 누르고 바뀌었으면 돌아오기로 본다(웹 `stepKey`). 비우면 이 내용의 [key] 를 쓴다.
+  final Object? stepKey;
+
   /// 제목의 가장 긴 낱말 폭(keepAll 낱말 · 실제 글자 배율) — 머리 동작을 제목 옆에 둘지 가르는 값([headerActionFitsInline]). 같은
   /// 글 · 모양으로 따로 잰다. 웹 min-content 와 같은 값이다 — 하이픈 뒤도 끊는 자리다([keepAllMinContent]).
   double _longestWord(
@@ -859,11 +870,17 @@ class PBottomSheetContent extends StatelessWidget {
       color: c.fgNeutral,
       fontWeight: FontWeight.w700,
     );
-    final titleText = ExcludeSemantics(
-      child: KeepAllFitText(
-        title,
-        textKey: const ValueKey('p-bottom-sheet-title'),
-        style: titleStyle,
+    // 두 단계 — 들어가면 새 단계 제목, ← 로 돌아오면 앞 단계에서 누른 자리(PFocusReturn.stepChanged)
+    final titleText = PStepFocus(
+      step: step ?? (onBack == null ? 0 : 1),
+      // 열쇠가 없으면 내용의 key(단계마다 다른 key — 'split-step' · 'split-item-step-0')로 단계를 가른다
+      stepKey: stepKey ?? key,
+      child: ExcludeSemantics(
+        child: KeepAllFitText(
+          title,
+          textKey: const ValueKey('p-bottom-sheet-title'),
+          style: titleStyle,
+        ),
       ),
     );
     final eyebrowText = eyebrow == null
@@ -987,6 +1004,8 @@ class PBottomSheetContent extends StatelessWidget {
                 label: backLabel!,
                 onTap: () {
                   if (controller?.busy ?? false) return;
+                  // 다음 단계 바뀜은 돌아오기다 — 초점을 이 단계로 들어갈 때 누른 자리로(PStepFocus)
+                  PFocusReturn.noteStepBack(context);
                   onBack!();
                 },
               ),

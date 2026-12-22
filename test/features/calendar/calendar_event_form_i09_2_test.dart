@@ -23,6 +23,7 @@ import 'package:groo_damda_app/shared/forms/picker_row.dart';
 
 import 'support/event_form_support.dart';
 import '../../support/plain_text.dart';
+import '../../support/step_focus.dart';
 import '../../support/real_fonts.dart';
 
 class _Repo extends CalendarRepository {
@@ -460,6 +461,8 @@ void main() {
         done: l.actionDone,
       );
       expect(valueText('치과 3층'), findsOneWidget);
+      // 두 단계 시트의 초점(bottom-sheet.md "초점 · 뒤로 가기") — [완료] 로 돌아오면 값만 바뀐 그 줄에 초점
+      expect(focusedStepLabel(), l.calLocation);
 
       await tapRow(tester, l.calLocation);
       await tester.enterText(find.byType(TextField).last, '버려질 글');

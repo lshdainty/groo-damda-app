@@ -111,6 +111,8 @@ class _HideAmountsUnlockStepState extends ConsumerState<HideAmountsUnlockStep> {
       closeLabel: l.actionClose,
       onBack: _pending ? null : widget.onBack,
       backLabel: l.actionBack,
+      // 확인하는 동안 ← 를 감춰도 단계는 그대로다 — 깊이를 박아 두어 초점이 오가지 않게(앞 폼보다 한 단계 안: 2)
+      step: widget.onBack == null ? null : 2,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: PSpacing.x4,

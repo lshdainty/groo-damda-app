@@ -15,6 +15,7 @@ import 'package:groo_damda_app/features/expense/presentation/add_tx_sheet.dart';
 import 'package:groo_damda_app/features/preset/application/preset_providers.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import '../../support/plain_text.dart';
+import '../../support/step_focus.dart';
 
 /// 망을 타지 않는 저장소 — 만들기 요청을 적어 두고, 저장 뒤 다시 받는 그 달 목록은 빈 목록.
 class _Repo extends ExpenseRepository {
@@ -138,5 +139,24 @@ void main() {
     await tester.tap(findText(l.expAddShort));
     await tester.pumpAndSettle();
     expect(repo.created, [null]);
+  });
+
+  // 두 단계 시트의 초점(bottom-sheet.md "초점 · 뒤로 가기") — 2단계는 제 첫 자리(거래처 칸)를 정하고, ← 는 누른 [다음] 으로
+  testWidgets('[다음] 으로 들어가면 거래처 칸 그대로, ← 로 돌아오면 [다음] 에 초점', (tester) async {
+    final repo = _Repo();
+    final l = await _open(tester, repo);
+    await tester.enterText(find.byType(EditableText).first, '12000');
+    await tester.tap(findText(l.actionNext));
+    await tester.pumpAndSettle();
+    final merchant = find.byType(EditableText).first;
+    expect(
+      tester.widget<EditableText>(merchant).focusNode.hasFocus,
+      isTrue,
+      reason: '2단계가 정한 첫 자리 — 시트가 제목으로 빼앗지 않는다',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('p-bottom-sheet-back-slot')));
+    await tester.pumpAndSettle();
+    expect(focusedStepLabel(), l.actionNext);
   });
 }
