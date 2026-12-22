@@ -49,6 +49,11 @@ abstract final class PLoadingTiming {
     Duration(milliseconds: 1000),
     Duration(milliseconds: 2000),
   ];
+
+  /// 연결이 없다고 확실히 알 때의 읽기 실패 — 다시 시도 간격([retryDelays])을 다 더한 끝(1초 + 2초). 오래 걸림 글
+  /// ([slowAfter]) 없이 실패로 바꾼다. 앱은 연결 오류를 [retryDelays] 대로 다시 보낸 끝에 실패하므로 이 값과 그 합이 같아야
+  /// 한다(read_retry_interceptor_test 가 고정한다). 그 사이 망이 돌아오면 다음 다시 시도 때 보낸다
+  static const Duration offlineTimeout = Duration(milliseconds: 3000);
 }
 
 /// Skeleton — 불러오는 동안 곧 나타날 내용 하나의 자리를 그리는 회색 면 + 그 위를 지나는 흰 띠. 구조는 SEED

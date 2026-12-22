@@ -129,6 +129,36 @@ void main() {
     },
   );
 
+  test(
+    '연결이 없으면 다시 시도 간격을 다 기다린 끝에 실패한다 — 그 합이 스펙 offlineTimeout(3초)이다',
+    () async {
+      // 앱 기본 그대로(dio_provider 처럼 간격을 넘기지 않는다) — 인터셉터가 PLoadingTiming 의 간격을 쓰는지까지 본다
+      final adapter = _Adapter(['net']);
+      final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
+        ..httpClientAdapter = ReadDeadlineAdapter(adapter);
+      final slept = <Duration>[];
+      dio.interceptors.add(
+        ReadRetryInterceptor(dio, sleep: (d) async => slept.add(d)),
+      );
+      await expectLater(
+        dio.get<dynamic>('/a'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.type,
+            'type',
+            DioExceptionType.connectionError,
+          ),
+        ),
+      );
+      expect(adapter.calls, PLoadingTiming.retryDelays.length + 1);
+      expect(slept, PLoadingTiming.retryDelays);
+      expect(
+        slept.fold(Duration.zero, (a, b) => a + b),
+        PLoadingTiming.offlineTimeout,
+      );
+    },
+  );
+
   test('네트워크가 안 닿아도 읽기는 다시 보낸다', () async {
     final m = _make(['net', 200]);
     final res = await m.dio.get<dynamic>('/a');
