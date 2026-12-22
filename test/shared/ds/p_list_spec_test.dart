@@ -277,6 +277,10 @@ const _behavior = {
   'suffixText.overflowWrap',
   // 줄 끝 오른쪽 맞춤(end) — p_list_value_end_test.dart 가 줄마다 오른쪽 끝으로 잰다
   'suffixText.textAlign',
+  // 줄 단추 내리기(groo-design #329) — p_list_controls_wrap_test.dart 가 단추뿐인 줄의 문턱 · 본문 아래 8 · 오른쪽 끝을 잰다
+  'suffix.controlsBelow',
+  'suffix.controlsBelowGap',
+  'suffix.controlsBelowAlign',
 };
 
 /// 앱에 없는 값 — 포커스 링은 웹 상태(키보드 포커스 링)다.

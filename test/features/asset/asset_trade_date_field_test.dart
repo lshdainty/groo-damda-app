@@ -3,7 +3,8 @@
 //
 // 잠그는 것
 //   ① 짝 모양 — 넓으면 한 줄(아래 맞춤, 시각 칸 ≥ 144), 좁으면(320 · 글자 200%) 시각 칸이 날짜 칸 아래 다음 줄
-//   ② 오류 글 자리 — AST_046 서버 글은 짝 아래 한 줄. 시각 칸이 오류 글 때문에 내려오지 않는다 · 맨 위 Callout 은 없다
+//   ② 오류 글 자리 — AST_046 은 화면이 쓴 글(하한 시각)이 짝 아래 한 줄 · 서버 글은 안 쓴다. 시각 칸이 오류 글 때문에 내려오지
+//      않는다 · 맨 위 Callout 은 없다
 //   ③ 하한 — 폼을 열면 하한만 묻는 미리보기(거래일시 · 금액 없이), 날짜 시트는 하한 날보다 이른 날을 막고, 하한 날의 이른 시각은
 //      하한 시각으로 오른다(날짜를 고를 때 · 시각을 고를 때)
 //   ④ 미리보기와 저장이 같은 거래 일시를 싣는다 — 날짜를 바꾸면 미리보기를 새 날짜로 다시 묻는다(낡은 답 판정 키)
@@ -61,8 +62,13 @@ const _holding = AssetHolding(
   quantity: '10',
 );
 
-const _floorMsg =
-    '이 자산은 2026-12-02 19:13에 만들었어요. 그보다 이른 매매는 적을 수 없으니 거래일시를 2026-12-02 19:13 이후로 골라주세요';
+/// 서버 글 — 시각이 "2026-12-02 19:13" 꼴이다. 화면에 나오면 안 된다
+const _serverMsg =
+    '이 자산은 2026-12-02 19:13에 만들었어요. 그보다 이른 매매는 적을 수 없으니 거래 일시를 2026-12-02 19:13 이후로 골라주세요';
+
+/// 화면이 쓰는 글 — 하한(2026-12-02 19:13)을 요일 · 시각 표기로
+String _floorText(AppLocalizations l) =>
+    tradeFloorErrorText(l, DateTime(2026, 12, 2, 19, 13));
 
 typedef _Call = ({String quantity, int amount, String? tradeDate});
 
@@ -99,7 +105,7 @@ class _Repo extends AssetRepository {
     if (saveErrorCode != null) {
       throw ApiException(
         code: saveErrorCode!,
-        message: _floorMsg,
+        message: _serverMsg,
         statusCode: 400,
       );
     }
@@ -135,7 +141,7 @@ class _Repo extends AssetRepository {
     if (previewFloorError && tradeDate != null) {
       throw ApiException(
         code: kTradeBeforeInitCode,
-        message: _floorMsg,
+        message: _serverMsg,
         statusCode: 400,
       );
     }
@@ -304,7 +310,7 @@ void main() {
   });
 
   group('② 오류 글 자리', () {
-    testWidgets('미리보기 AST_046 — 서버 글은 짝 아래 한 줄, 시각 칸은 내려오지 않는다', (
+    testWidgets('미리보기 AST_046 — 하한 시각을 실은 글이 짝 아래 한 줄, 시각 칸은 내려오지 않는다', (
       tester,
     ) async {
       final repo = _Repo()..previewFloorError = true;
@@ -315,8 +321,8 @@ void main() {
         tester,
         const PTimeValue(11, 0),
       ); // 고르면 거래일시를 싣고 → AST_046
-      expect(findPlain(_floorMsg), findsOneWidget);
-      final err = tester.getRect(findPlain(_floorMsg));
+      expect(findPlain(_floorText(l)), findsOneWidget);
+      final err = tester.getRect(findPlain(_floorText(l)));
       final d = tester.getRect(_date);
       final t = tester.getRect(_time);
       expect(err.top, greaterThan(d.bottom));
@@ -324,6 +330,7 @@ void main() {
       expect(t.bottom, d.bottom, reason: '오류 글 때문에 시각 칸이 내려오지 않는다');
       expect(t.height, before.height);
       expect(find.byType(FormErrorCallout), findsNothing);
+      expect(findTextContaining('2026-12-02 19:13'), findsNothing);
     });
 
     testWidgets('저장 AST_046 — 맨 위 Callout 이 아니라 짝 아래, 날짜를 바꾸면 걷힌다', (
@@ -341,17 +348,17 @@ void main() {
             .last,
       );
       await tester.pumpAndSettle();
-      expect(findPlain(_floorMsg), findsOneWidget);
+      expect(findPlain(_floorText(l)), findsOneWidget);
       expect(find.byType(FormErrorCallout), findsNothing);
       expect(
         find.descendant(
           of: find.byType(DateTimeFields),
-          matching: findPlain(_floorMsg),
+          matching: findPlain(_floorText(l)),
         ),
         findsOneWidget,
       );
       await _pickDay(tester, DateTime(2026, 12, 3));
-      expect(findPlain(_floorMsg), findsNothing);
+      expect(findPlain(_floorText(l)), findsNothing);
       expect(
         find.byType(FormErrorCallout),
         findsNothing,

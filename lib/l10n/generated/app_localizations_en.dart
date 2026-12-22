@@ -933,6 +933,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tradeTimeFieldName => 'Time';
 
   @override
+  String tradeFloorError(String when) {
+    return 'Pick a time on or after $when, when this asset was created.';
+  }
+
+  @override
+  String get tradeFloorErrorNoTime =>
+      'You can\'t record a trade before this asset was created. Check the trade date.';
+
+  @override
   String tradeDeleteConfirmTarget(
     String date,
     String name,

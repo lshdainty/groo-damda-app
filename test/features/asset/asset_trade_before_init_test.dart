@@ -2,13 +2,16 @@
 //
 // ① 미리보기 응답의 `earliestTradeAt`(사용자 시계 ISO, 그 시각 자체는 허용)을 문자열 그대로 읽는다. 제한이 없으면 칸이
 //    빠져 null 이다.
-// ② 저장이 AST_046 으로 거절되면 서버 글(만든 시각 · 고를 시각이 들어 있고 요청 Locale 을 따른다)을 보인다. 거래 일시 짝
-//    (날짜 칸 + 시각 칸) 아래 오류 글이 말하고 맨 위 Callout 은 없다(웹과 같다). 글이 비어 오면 · 다른 코드는 지금처럼 우리 글이다.
+// ② 저장이 AST_046 으로 거절되면 화면이 쓴 글(디자인시스템 판정 2026-12-22)을 거래 일시 짝(날짜 칸 + 시각 칸) 아래 오류 글로
+//    보인다 — 하한이 있으면 "자산을 만든 {요일 · 시각} 이후로 골라주세요.", 없으면 고정 문구. 서버 글(시각이 "2026-12-03 19:13"
+//    꼴)은 쓰지 않는다 · 맨 위 Callout 은 없다(웹과 같다). 다른 코드는 지금처럼 우리 글이다.
 // ③ 머리 "보유 1234.5" — 목록과 같이 "보유 1,234.5".
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
@@ -42,14 +45,17 @@ const _holding = AssetHolding(
   totalCost: 100000,
 );
 
+/// 서버 글 — 시각이 "2026-12-03 19:13" 꼴이다. 화면에 나오면 안 된다
 const _beforeInit =
-    '이 자산은 2026-12-03 19:13에 만들었어요. 그보다 이른 매매는 적을 수 없으니 거래일시를 2026-12-03 19:13 이후로 골라주세요';
+    '이 자산은 2026-12-03 19:13에 만들었어요. 그보다 이른 매매는 적을 수 없으니 거래 일시를 2026-12-03 19:13 이후로 골라주세요';
 
-/// 저장을 [code] 로 거절하는 가짜.
+/// 저장을 [code] 로 거절하는 가짜. [earliest] 는 미리보기가 주는 하한(null 이면 제한 없음 · 옛 서버).
 class _FailingRepo extends AssetRepository {
-  _FailingRepo(this.code, this.message) : super(Dio());
+  _FailingRepo(this.code, this.message, {this.earliest = '2026-12-03T19:13:00'})
+    : super(Dio());
   final String code;
   final String message;
+  final String? earliest;
 
   @override
   Future<AssetTrade> createTrade({
@@ -81,10 +87,10 @@ class _FailingRepo extends AssetRepository {
     String? tradeDate,
     int? settlementAssetRowId,
     TradeFxSettlement? fx,
-  }) async => const AssetTradePreview(
+  }) async => AssetTradePreview(
     cashDelta: -150000,
     cashAfter: 4850000,
-    earliestTradeAt: '2026-12-03T19:13:00',
+    earliestTradeAt: earliest,
   );
 
   @override
@@ -158,29 +164,107 @@ void main() {
     });
   });
 
-  group('② AST_046', () {
-    testWidgets('서버 글을 거래 일시 짝 아래 오류 글로 그대로 — 맨 위 Callout · 우리 실패 글은 없다', (
-      tester,
-    ) async {
-      await _open(tester, _FailingRepo(kTradeBeforeInitCode, _beforeInit));
+  group('② AST_046 — 글은 화면이 쓴다', () {
+    final y = DateTime.now().year;
+    const dowKo = ['월', '화', '수', '목', '금', '토', '일'];
+    const dowEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final nb = String.fromCharCode(0x00A0);
+    // 올해 하한 — 12월 22일 오후 2:00(요일은 올해 달력으로)
+    final thisYear = DateTime(y, 12, 22, 14, 0);
+    // 다른 해 하한 — 2025-11-03(월) 오전 9:05
+    final otherYear = DateTime(2025, 11, 3, 9, 5);
+
+    setUpAll(() async => initializeDateFormatting());
+    tearDown(() => Intl.defaultLocale = null);
+
+    test('하한이 올해 — ko 요일 · 시각, 연도 없음', () {
+      expect(
+        tradeFloorErrorText(l, thisYear),
+        '자산을 만든 12월 22일 (${dowKo[thisYear.weekday - 1]}) 오후 2:00 이후로 골라주세요.',
+      );
+    });
+
+    test('하한이 다른 해 — ko 연도를 붙인다', () {
+      expect(
+        tradeFloorErrorText(l, otherYear),
+        '자산을 만든 2025년 11월 3일 (월) 오전 9:05 이후로 골라주세요.',
+      );
+    });
+
+    test('하한이 올해 · 다른 해 — en `E, MMM d \'at\' h:mm a`', () async {
+      Intl.defaultLocale = 'en';
+      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(
+        tradeFloorErrorText(en, thisYear),
+        'Pick a time on or after ${dowEn[thisYear.weekday - 1]}, Dec 22 at 2:00${nb}PM, '
+        'when this asset was created.',
+      );
+      expect(
+        tradeFloorErrorText(en, otherYear),
+        'Pick a time on or after Mon, Nov 3, 2025 at 9:05${nb}AM, '
+        'when this asset was created.',
+      );
+    });
+
+    test('하한이 없으면 고정 문구 — ko · en', () async {
+      expect(
+        tradeFloorErrorText(l, null),
+        '자산을 만든 때보다 이른 매매는 적을 수 없어요. 거래 일시를 확인해주세요.',
+      );
+      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(
+        tradeFloorErrorText(en, null),
+        "You can't record a trade before this asset was created. Check the trade date.",
+      );
+    });
+
+    testWidgets(
+      '저장 AST_046 — 하한 시각을 실은 글을 짝 아래에, 서버 글 · 맨 위 Callout · 우리 실패 글은 없다',
+      (tester) async {
+        await _open(tester, _FailingRepo(kTradeBeforeInitCode, _beforeInit));
+        await _fillAndSave(tester, l);
+        expect(find.byType(FormErrorCallout), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(DateTimeFields),
+            matching: findPlain(
+              tradeFloorErrorText(l, DateTime(2026, 12, 3, 19, 13)),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(findTextContaining('2026-12-03 19:13'), findsNothing);
+        expect(findPlain(l.tradeSaveFailed), findsNothing);
+        // 시트는 열린 채 쓴 값이 남는다
+        expect(_submitButton(l.tradeRecordBuy), findsOneWidget);
+      },
+    );
+
+    testWidgets('하한이 없으면 고정 문구를 짝 아래에 — 서버 글로 되돌아가지 않는다', (tester) async {
+      await _open(
+        tester,
+        _FailingRepo(kTradeBeforeInitCode, _beforeInit, earliest: null),
+      );
       await _fillAndSave(tester, l);
-      expect(find.byType(FormErrorCallout), findsNothing);
       expect(
         find.descendant(
           of: find.byType(DateTimeFields),
-          matching: findPlain(_beforeInit),
+          matching: findPlain(l.tradeFloorErrorNoTime),
         ),
         findsOneWidget,
       );
-      expect(findPlain(l.tradeSaveFailed), findsNothing);
-      // 시트는 열린 채 쓴 값이 남는다
-      expect(_submitButton(l.tradeRecordBuy), findsOneWidget);
+      expect(findTextContaining('2026-12-03 19:13'), findsNothing);
+      expect(find.byType(FormErrorCallout), findsNothing);
     });
 
-    testWidgets('글이 비어 오면 우리 실패 글', (tester) async {
+    testWidgets('서버 글이 비어 와도 같은 글 — 서버 글을 읽지 않는다', (tester) async {
       await _open(tester, _FailingRepo(kTradeBeforeInitCode, ' '));
       await _fillAndSave(tester, l);
-      expect(findPlain(l.tradeSaveFailed), findsOneWidget);
+      expect(
+        findPlain(tradeFloorErrorText(l, DateTime(2026, 12, 3, 19, 13))),
+        findsOneWidget,
+      );
+      expect(findPlain(l.tradeSaveFailed), findsNothing);
     });
 
     testWidgets('다른 코드는 지금처럼 서버 글을 띄우지 않는다', (tester) async {
