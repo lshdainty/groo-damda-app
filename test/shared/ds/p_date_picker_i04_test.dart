@@ -161,11 +161,22 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          // 머리는 제목(22 × 배율)을 따라 48 에서 늘어난다
-          final header = math.max(48.0, 22 * scale);
+          // 머리는 제목을 따라 48 에서 늘어난다 — max(48, 줄 수 × 22 × 배율)(시험 글꼴은 글자마다 1em 이라 360 폭에서도 줄을
+          // 바꾼다 — 자르지 않는다)
+          final band = math.max(48.0, 22 * scale);
+          final lines =
+              (tester
+                          .getSize(
+                            find.byKey(const ValueKey('date-title-text')),
+                          )
+                          .height /
+                      (22 * scale))
+                  .round();
+          expect(lines, greaterThanOrEqualTo(1));
+          final header = math.max(band, lines * 22 * scale);
           expect(
             tester.getSize(find.byKey(const ValueKey('date-header'))).height,
-            header,
+            closeTo(header, 0.5),
           );
           expect(
             tester.getSize(find.byKey(const ValueKey('date-weekdays'))).height,
@@ -174,7 +185,7 @@ void main() {
           expect(tester.getSize(_day(_today)).height, 48);
           expect(
             tester.getSize(find.byKey(const ValueKey('date-root'))).height,
-            header + 48 + 48 * 6,
+            closeTo(header + 48 + 48 * 6, 0.5),
           );
           // 날짜 숫자 · 요일 글은 글자 크기 설정을 따르지 않는다(date-picker.md "글자 크기 설정", groo-design #260)
           for (final of in [
@@ -214,14 +225,12 @@ void main() {
           // 이전 · 다음 40
           final prev = find.bySemanticsLabel('이전 달');
           expect(tester.getSize(prev).width, lessThanOrEqualTo(44));
-          // 제목은 한 줄 — 글 높이가 한 줄(22 × 배율) 이하
-          final title = tester.renderObject<RenderBox>(
-            find.descendant(
-              of: find.byKey(const ValueKey('date-title')),
-              matching: find.byType(Text),
-            ),
+          // 제목은 자르지 않는다 — 줄 수 제한 · 말줄임 없이 줄마다 22 × 배율
+          final title = tester.widget<Text>(
+            find.byKey(const ValueKey('date-title-text')),
           );
-          expect(title.size.height, lessThanOrEqualTo(22 * scale + 0.5));
+          expect(title.maxLines, isNull);
+          expect(title.overflow, isNot(TextOverflow.ellipsis));
         },
       );
     }
