@@ -440,6 +440,16 @@
   "tradeTime": "거래 시각",
   "tradeDateFieldName": "날짜",
   "tradeTimeFieldName": "시각",
+  "tradeFloorError": "자산을 만든 {when} 이후로 골라주세요.",
+  "@tradeFloorError": {
+    "description": "매수 · 매도 거래 일시 짝 아래 오류 글(AST_046) — when 은 자산을 만든 시각(요일 · 시각 표기)",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "tradeFloorErrorNoTime": "자산을 만든 때보다 이른 매매는 적을 수 없어요. 거래 일시를 확인해주세요.",
   "tradeDeleteConfirmTarget": "{date} {name} {qty} {kind} 거래를 취소할까요? 예수금과 보유 수량이 거래 전으로 돌아가요.",
   "@tradeDeleteConfirmTarget": {
     "placeholders": {
