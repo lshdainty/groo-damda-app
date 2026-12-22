@@ -218,7 +218,7 @@ class _CheckFailedState extends ConsumerState<_CheckFailed> {
                             : l.splashCheckFailedTitle,
                         description: server
                             ? l.splashServerFailedDesc
-                            : l.splashCheckFailedDesc,
+                            : l.dsResultSectionOfflineDescription,
                       ),
                     ),
                   ),

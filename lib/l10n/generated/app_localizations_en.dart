@@ -4496,10 +4496,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splashCheckFailedTitle => 'Can\'t connect';
 
   @override
-  String get splashCheckFailedDesc =>
-      'Check your internet connection and try again.';
-
-  @override
   String get splashServerFailedTitle => 'Can\'t connect to the server';
 
   @override
@@ -8290,6 +8286,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkErrServerShort => 'Couldn\'t connect to the server.';
+
+  @override
+  String get dsResultSectionOfflineDescription =>
+      'Check your internet connection and try again.';
 
   @override
   String get dsInfiniteListError => 'Couldn\'t load more.';

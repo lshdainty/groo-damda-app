@@ -82,6 +82,7 @@ class _RetryOnReconnectState extends State<RetryOnReconnect> {
 }
 
 /// 연결 없음 실패의 설명 — "인터넷 연결을 확인하고 다시 시도해주세요."(result-section.md "연결이 없어 실패했으면 설명만
-/// 바꿉니다", groo-design #340). 제목은 그 자리 제목 그대로다. 스플래시 연결 없음 설명과 같은 글(ko · en)이라 그 키를 같이 쓴다.
+/// 바꿉니다", groo-design #340). 제목은 그 자리 제목 그대로다. 스플래시 연결 없음 설명도 이 키를 쓴다.
 String offlineFailureDescription(BuildContext context) =>
-    dsL(context)?.splashCheckFailedDesc ?? '인터넷 연결을 확인하고 다시 시도해주세요.';
+    dsL(context)?.dsResultSectionOfflineDescription ??
+    '인터넷 연결을 확인하고 다시 시도해주세요.';

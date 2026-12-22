@@ -7693,12 +7693,6 @@ abstract class AppLocalizations {
   /// **'연결할 수 없어요'**
   String get splashCheckFailedTitle;
 
-  /// splashCheckFailedTitle 아래 설명 한 문장. 화면 안 실패(PResultSection failure)가 연결 없음 꼴일 때의 설명도 같은 글이라 함께 쓴다(offlineFailureDescription — 제목은 그 자리 제목 그대로)
-  ///
-  /// In ko, this message translates to:
-  /// **'인터넷 연결을 확인하고 다시 시도해주세요.'**
-  String get splashCheckFailedDesc;
-
   /// 앱을 켤 때 세션 확인이 서버 쪽 실패(5xx · 형식 오류 등 — 응답은 왔는데 실패)일 때 스플래시 자리 Result Section 제목. 연결 오류 · 오프라인은 splashCheckFailedTitle. 읽기 다시 시도(1초 · 2초)를 마친 뒤 보인다(groo-design #295)
   ///
   /// In ko, this message translates to:
@@ -13284,6 +13278,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'서버에 연결하지 못했어요.'**
   String get networkErrServerShort;
+
+  /// Result Section(failure)이 연결 없음 실패일 때의 설명 한 문장 — 제목은 그 자리 제목 그대로(result-section.md "연결이 없어 실패했으면 설명만 바꿉니다", groo-design #340). 스플래시 연결 없음(splashCheckFailedTitle) 설명도 이 글. 웹 ds.resultSection.offlineDescription 과 짝
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷 연결을 확인하고 다시 시도해주세요.'**
+  String get dsResultSectionOfflineDescription;
 
   /// 목록 끝(Infinite List)에서 다음 쪽을 못 받았을 때 글 — 이미 받은 줄은 그대로 두고 다시 시도 버튼이 붙는다
   ///
