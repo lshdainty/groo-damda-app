@@ -7693,7 +7693,7 @@ abstract class AppLocalizations {
   /// **'연결할 수 없어요'**
   String get splashCheckFailedTitle;
 
-  /// splashCheckFailedTitle 아래 설명 한 문장
+  /// splashCheckFailedTitle 아래 설명 한 문장. 화면 안 실패(PResultSection failure)가 연결 없음 꼴일 때의 설명도 같은 글이라 함께 쓴다(offlineFailureDescription — 제목은 그 자리 제목 그대로)
   ///
   /// In ko, this message translates to:
   /// **'인터넷 연결을 확인하고 다시 시도해주세요.'**

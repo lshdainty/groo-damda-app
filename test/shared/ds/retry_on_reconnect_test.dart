@@ -1,6 +1,7 @@
-// 연결 없음 실패의 저절로 다시 시도 — result-section.md "연결 없음" 줄 "[다시 시도] · 망이 돌아오면 저절로". 실패를 그리는 ds
-// 부품(Result Section failure · Infinite List error)이 망이 돌아오는 순간 [다시 시도] 를 한 번 부르는지, 망이 있을 때 난 실패 ·
-// 떼어진 뒤 · 다시 받는 중에는 부르지 않는지 잰다. 복구 신호는 가짜 Connectivity 로 넣는다(DeviceConnectivity.start 주입).
+// 연결 없음 실패의 꼴 — result-section.md "연결 없음" 줄 "[다시 시도] · 망이 돌아오면 저절로" 와 "연결이 없어 실패했으면 설명만
+// 바꿉니다"(groo-design #340). 실패를 그리는 ds 부품(Result Section failure · Infinite List error)이 망이 돌아오는 순간
+// [다시 시도] 를 한 번 부르는지, 망이 있을 때 난 실패 · 떼어진 뒤 · 다시 받는 중에는 부르지 않는지, Result Section 은 연결 없음
+// 꼴에서 제목은 그대로 두고 설명만 연결 글로 쓰는지 잰다. 복구 신호는 가짜 Connectivity 로 넣는다(DeviceConnectivity.start 주입).
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -10,7 +11,9 @@ import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/infinite_list/p_infinite_list.dart';
+import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// 플러그인 대신 — [emit] 으로 연결 상태를 흘린다.
 class _FakeConnectivity implements Connectivity {
@@ -31,11 +34,19 @@ class _FakeConnectivity implements Connectivity {
 const _none = ConnectivityResult.none;
 const _wifi = ConnectivityResult.wifi;
 
-Widget _host(Widget child) => MaterialApp(
+const _title = '예산을 불러오지 못했어요';
+const _serverDesc = '잠시 뒤 다시 시도해주세요.';
+const _offlineDesc = '인터넷 연결을 확인하고 다시 시도해주세요.';
+
+/// 보이는 글 — 그릴 때는 낱말 사이에 끊지 않는 표시(keepAll)가 끼므로 읽는 글(semanticsLabel)로 잰다.
+String _text(WidgetTester tester, String key) =>
+    tester.widget<Text>(find.byKey(ValueKey(key))).semanticsLabel!;
+
+Widget _host(Widget child, {Locale locale = const Locale('ko')}) => MaterialApp(
   theme: GrooTheme.light(),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
-  locale: const Locale('ko'),
+  locale: locale,
   home: Scaffold(body: child),
 );
 
@@ -46,12 +57,14 @@ class _Failure extends StatefulWidget {
     this.loading = false,
     this.loadingOnRetry = false,
     this.withRetry = true,
+    this.description = _serverDesc,
   });
 
   final List<int> calls;
   final bool loading;
   final bool loadingOnRetry;
   final bool withRetry;
+  final String? description;
 
   @override
   State<_Failure> createState() => _FailureState();
@@ -66,8 +79,8 @@ class _FailureState extends State<_Failure> {
   @override
   Widget build(BuildContext context) => PResultSection(
     kind: PResultKind.failure,
-    title: '거래를 불러오지 못했어요',
-    description: '잠시 뒤 다시 시도해주세요.',
+    title: _title,
+    description: widget.description,
     primaryAction: widget.withRetry
         ? PResultAction(
             label: '다시 시도',
@@ -223,6 +236,115 @@ void main() {
     });
   });
 
+  group('Result Section 실패 — 글', () {
+    testWidgets('연결 없음 실패 → 제목 그대로, 설명만 연결 글', (tester) async {
+      await _watch(tester, _none);
+      await tester.pumpWidget(_host(_Failure(calls: [])));
+
+      expect(_text(tester, 'result-section-title'), _title);
+      expect(_text(tester, 'result-section-description'), _offlineDesc);
+    });
+
+    testWidgets('망이 있을 때 난 실패(서버 오류) → 지금 글 그대로', (tester) async {
+      await _watch(tester, _wifi);
+      await tester.pumpWidget(_host(_Failure(calls: [])));
+
+      expect(_text(tester, 'result-section-title'), _title);
+      expect(_text(tester, 'result-section-description'), _serverDesc);
+    });
+
+    testWidgets('망이 있을 때 난 실패 → 그 뒤 끊겨도 연결 글로 바꾸지 않는다', (tester) async {
+      final fake = await _watch(tester, _wifi);
+      await tester.pumpWidget(_host(_Failure(calls: [])));
+
+      fake.emit(_none);
+      await tester.pump();
+      expect(_text(tester, 'result-section-description'), _serverDesc);
+    });
+
+    testWidgets('망이 돌아오면 → 다시 시도 로딩 + 지금 글로 돌아간다', (tester) async {
+      final fake = await _watch(tester, _none);
+      await tester.pumpWidget(_host(_Failure(calls: [], loadingOnRetry: true)));
+      expect(_text(tester, 'result-section-description'), _offlineDesc);
+
+      fake.emit(_wifi);
+      await tester.pump();
+      expect(_text(tester, 'result-section-title'), _title);
+      expect(_text(tester, 'result-section-description'), _serverDesc);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('result-section-primary')),
+          matching: find.byType(PProgressCircle),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('다시 받기가 오프라인에서 실패로 끝나면 → 다시 연결 글', (tester) async {
+      final fake = await _watch(tester, _none);
+      await tester.pumpWidget(_host(_Failure(calls: [], loadingOnRetry: true)));
+      fake.emit(_wifi);
+      await tester.pump();
+      fake.emit(_none);
+      await tester.pump();
+      tester.state<_FailureState>(find.byType(_Failure)).settle();
+      await tester.pump();
+      expect(_text(tester, 'result-section-description'), _offlineDesc);
+    });
+
+    testWidgets('[다시 시도] 가 없는 실패도 → 연결 글, 망이 돌아오면 지금 글', (tester) async {
+      final fake = await _watch(tester, _none);
+      await tester.pumpWidget(_host(_Failure(calls: [], withRetry: false)));
+      expect(_text(tester, 'result-section-description'), _offlineDesc);
+
+      fake.emit(_wifi);
+      await tester.pump();
+      expect(_text(tester, 'result-section-description'), _serverDesc);
+    });
+
+    testWidgets('설명이 없는 실패 → 연결 없음이어도 설명을 붙이지 않는다', (tester) async {
+      await _watch(tester, _none);
+      await tester.pumpWidget(_host(_Failure(calls: [], description: null)));
+
+      expect(_text(tester, 'result-section-title'), _title);
+      expect(
+        find.byKey(const ValueKey('result-section-description')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('비어 있음 · 완료 → 연결 없음이어도 글을 바꾸지 않는다', (tester) async {
+      await _watch(tester, _none);
+      for (final kind in [PResultKind.empty, PResultKind.done]) {
+        await tester.pumpWidget(
+          _host(
+            PResultSection(
+              kind: kind,
+              icon: LucideIcons.receiptText300,
+              title: '거래가 없어요',
+              description: '거래를 기록하면 여기에 모여요.',
+            ),
+          ),
+        );
+        expect(
+          _text(tester, 'result-section-description'),
+          '거래를 기록하면 여기에 모여요.',
+        );
+      }
+    });
+
+    testWidgets('en — 연결 글도 en(#340 확정 글)', (tester) async {
+      await _watch(tester, _none);
+      await tester.pumpWidget(
+        _host(_Failure(calls: []), locale: const Locale('en')),
+      );
+      expect(
+        _text(tester, 'result-section-description'),
+        'Check your internet connection and try again.',
+      );
+    });
+  });
+
   group('Infinite List 끝 자리 — 못 불러옴', () {
     testWidgets('연결 없음 → 망이 돌아오면 [다시 시도] 를 한 번 부른다', (tester) async {
       final fake = await _watch(tester, _none);
@@ -280,6 +402,16 @@ void main() {
       }
       await tester.pump(const Duration(seconds: 2));
       expect(calls, 0);
+    });
+
+    testWidgets('연결 없음이어도 글은 한 줄 그대로(설명 자리 없음 — 판정 대기)', (tester) async {
+      await _watch(tester, _none);
+      await tester.pumpWidget(
+        _host(
+          PInfiniteListEnd(status: PInfiniteListStatus.error, onRetry: () {}),
+        ),
+      );
+      expect(_text(tester, 'infinite-list-message'), '더 불러오지 못했어요.');
     });
   });
 }

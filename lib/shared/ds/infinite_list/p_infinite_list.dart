@@ -25,7 +25,7 @@ const double kPInfiniteListReach = 300;
 ///   loading  Progress Circle 24 · neutral. 1초가 지나야 보인다(그 전에 오면 깜빡이지 않게 높이만 지킨다).
 ///   error    "더 불러오지 못했어요."(t4 · 400 · fg-neutral-muted) + 12 아래 Button neutralWeak small "다시 시도".
 ///            이미 받은 줄은 그대로 둔다. 연결 없음 꼴이면 망이 돌아올 때 [onRetry] 를 저절로 한 번 부른다
-///            (`RetryOnReconnect` — Result Section 실패와 같다).
+///            (`RetryOnReconnect` — Result Section 실패와 같다). 글은 연결 없음이어도 한 줄 그대로다(설명 자리가 없다).
 ///   end      [endText](기본 "모두 봤어요." — t4 · 400 · fg-neutral-subtle). 한 쪽으로 끝나는 짧은 목록에는 두지 않는다.
 ///
 /// [onReachEnd] — loading 일 때 이 자리가 가장 가까운 스크롤 상자 아래 끝에서 [kPInfiniteListReach] 안으로 오면 부른다.
@@ -189,10 +189,11 @@ class _PInfiniteListEndState extends State<PInfiniteListEnd> {
                     key: ValueKey('infinite-list-quiet'),
                     dimension: 24,
                   ),
-          // 연결 없음 꼴이면 망이 돌아올 때 [다시 시도] 를 저절로 한 번(Result Section 실패와 같다)
+          // 연결 없음 꼴이면 망이 돌아올 때 [다시 시도] 를 저절로 한 번(Result Section 실패와 같다). 글은 한 줄 그대로 —
+          // 설명 자리가 없어 연결 글을 어떻게 둘지는 판정 대기(groo-design #340 뒤)
           PInfiniteListStatus.error => RetryOnReconnect(
             onRetry: widget.onRetry,
-            child: Column(
+            builder: (context, _) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Semantics(
