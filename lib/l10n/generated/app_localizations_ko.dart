@@ -1056,10 +1056,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '달러 예수금에서 결제해요. 원화 예수금은 그대로예요. 모자라면 달러 예수금이 마이너스로 남아요.';
 
   @override
-  String get tradeReceiveCashHelp => '판 대금이 증권계좌 예수금으로 들어와요.';
+  String get tradeReceiveCashHelp => '매도 대금이 증권계좌 예수금으로 들어가요.';
 
   @override
-  String get tradeReceiveFxHelp => '판 대금이 달러 예수금으로 들어와요. 원화 예수금은 그대로예요.';
+  String get tradeReceiveFxHelp => '매도 대금이 달러 예수금으로 들어가요. 원화 예수금은 그대로예요.';
 
   @override
   String tradeFxAmount(String unit) {
@@ -1072,10 +1072,17 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get tradeFxRate => '적용 환율';
+  String get tradeFxRate => '환율';
 
   @override
-  String get tradeFxRateHelp => '원화 금액은 이 환율로 서버가 계산해요.';
+  String tradeFxRateHelpFromLine(String code) {
+    return '$code 1당 원화예요. 처음 값은 달러 예수금의 환율이에요.';
+  }
+
+  @override
+  String tradeFxRateHelpNoLine(String code) {
+    return '$code 1당 원화예요. 이 거래에 적용한 환율을 넣어주세요.';
+  }
 
   @override
   String tradeFxAfter(String name) {

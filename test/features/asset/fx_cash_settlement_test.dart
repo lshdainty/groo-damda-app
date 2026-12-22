@@ -2,7 +2,7 @@
 //
 // - 증권 계좌의 달러는 보유와 따로 "달러 예수금" 한 줄이다(통화 + 금액 + 환율, 원화 평가 = 금액 × 환율). API 도 `holdings`
 //   와 따로 `fxCash` 키로 오간다. 투자 편집이 그 칸의 주인이라 수정 때 늘 싣는다(`[]` = 전부 지움).
-// - 매수 · 매도 시트에 결제 · 받을 곳 "달러 예수금" — 달러 금액 · 수수료 · 적용 환율을 보내고 원화는 서버가 정해 미리보기로 준다.
+// - 매수 · 매도 시트에 결제 · 받을 곳 "달러 예수금" — 달러 금액 · 수수료 · 환율을 보내고 원화는 서버가 정해 미리보기로 준다.
 // - 숫자 칸은 JSON 숫자로 온다(금액 8자리 · 환율 6자리). 요청은 문자열로 보낸다 — double 을 거치지 않는다.
 import 'dart:convert';
 import 'dart:typed_data';
@@ -611,7 +611,9 @@ void main() {
       await pickFx(tester, '결제 계좌', '달러 예수금');
       expect(findText('거래대금 (\$)'), findsOneWidget);
       expect(findText('수수료 · 세금 (\$)'), findsOneWidget);
-      expect(findText('적용 환율'), findsOneWidget);
+      expect(findText('환율'), findsOneWidget);
+      // 처음 값이 줄의 환율이라 그렇게 알린다(웹 trade.fxRateHelp 와 같은 글)
+      expect(findText('USD 1당 원화예요. 처음 값은 달러 예수금의 환율이에요.'), findsOneWidget);
       // 원화 칸은 사라진다
       expect(findText('거래대금 (원)'), findsNothing);
       expect(
@@ -680,7 +682,11 @@ void main() {
       await openTrade(tester, locale: 'en');
       await pickFx(tester, 'Settlement account', 'USD cash');
       expect(findText(r'Trade amount ($)'), findsOneWidget);
-      expect(findText('Exchange rate applied'), findsOneWidget);
+      expect(findText('Exchange rate'), findsOneWidget);
+      expect(
+        findText('KRW per 1 USD. Starts from the USD cash rate.'),
+        findsOneWidget,
+      );
       await tester.enterText(find.byType(EditableText).first, '10');
       await tester.enterText(
         _inputIn(const ValueKey('trade-fx-amount')),
@@ -707,7 +713,7 @@ void main() {
       };
       expect(findText('결제 계좌'), findsNothing);
       await pickFx(tester, '받을 곳', '달러 예수금');
-      expect(findText('판 대금이 달러 예수금으로 들어와요. 원화 예수금은 그대로예요.'), findsOneWidget);
+      expect(findText('매도 대금이 달러 예수금으로 들어가요. 원화 예수금은 그대로예요.'), findsOneWidget);
       await tester.enterText(find.byType(EditableText).first, '1');
       await tester.enterText(
         _inputIn(const ValueKey('trade-fx-amount')),
@@ -720,7 +726,42 @@ void main() {
       expect(findTextContaining('뺌'), findsNothing);
     });
 
-    testWidgets('적용 환율을 지우고 저장하면 칸 오류 — 요청이 안 나간다', (tester) async {
+    for (final (locale, row, fx, help) in [
+      ('ko', '결제 계좌', '달러 예수금', 'USD 1당 원화예요. 이 거래에 적용한 환율을 넣어주세요.'),
+      (
+        'en',
+        'Settlement account',
+        'USD cash',
+        'KRW per 1 USD. Enter the rate applied to this trade.',
+      ),
+    ]) {
+      testWidgets('$locale — 달러 예수금 줄이 없으면 환율 칸이 비어 열리고 직접 넣으라고 알린다', (
+        tester,
+      ) async {
+        final noLine = _invest.copyWith(fxCash: const []);
+        await _pump(
+          tester,
+          asset: noLine,
+          locale: locale,
+          open: (ctx) =>
+              showTradeFormSheet(ctx, asset: noLine, holding: _apple),
+        );
+        await pickFx(tester, row, fx);
+        expect(
+          tester
+              .widget<EditableText>(_inputIn(const ValueKey('trade-fx-rate')))
+              .controller
+              .text,
+          isEmpty,
+        );
+        expect(findText(help), findsOneWidget);
+        // 줄 있음 문장(처음 값은 줄의 환율)은 동작과 맞지 않아 보이지 않는다
+        expect(findTextContaining('USD cash rate'), findsNothing);
+        expect(findTextContaining('달러 예수금의 환율'), findsNothing);
+      });
+    }
+
+    testWidgets('환율을 지우고 저장하면 칸 오류 — 요청이 안 나간다', (tester) async {
       final adapter = await openTrade(tester);
       await pickFx(tester, '결제 계좌', '달러 예수금');
       await tester.enterText(find.byType(EditableText).first, '1');
