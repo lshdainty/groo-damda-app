@@ -215,6 +215,18 @@ jobs:
       - name: Release notes script tests
         run: bash scripts/release_notes_test.sh
 
+  # ── 스펙 동기 스크립트가 만들다 실패하면 사본을 그대로 두는가.
+  #
+  #    `sync_design.sh` 가 토큰 파일을 먼저 비우고 spec 폴더를 먼저 지운 뒤 만들러 가서,
+  #    node · groo-design node_modules 가 없으면 사본이 빈 채 남았다(2026-12-22).
+  #    러너의 node 로 몇 초면 끝난다 — Flutter 가 필요 없다.
+  design-sync-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Design sync script tests
+        run: bash scripts/sync_design_test.sh
+
   ios-affected:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
