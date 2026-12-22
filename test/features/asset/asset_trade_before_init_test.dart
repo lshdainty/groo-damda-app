@@ -2,8 +2,8 @@
 //
 // ① 미리보기 응답의 `earliestTradeAt`(사용자 시계 ISO, 그 시각 자체는 허용)을 문자열 그대로 읽는다. 제한이 없으면 칸이
 //    빠져 null 이다.
-// ② 저장이 AST_046 으로 거절되면 서버 글(만든 시각 · 고를 시각이 들어 있고 요청 Locale 을 따른다)을 보인다. 이 시트엔
-//    날짜 칸이 없어 맨 위 Callout 이 말한다. 다른 코드는 지금처럼 우리 글이다.
+// ② 저장이 AST_046 으로 거절되면 서버 글(만든 시각 · 고를 시각이 들어 있고 요청 Locale 을 따른다)을 보인다. 거래 일시 짝
+//    (날짜 칸 + 시각 칸) 아래 오류 글이 말하고 맨 위 Callout 은 없다(웹과 같다). 글이 비어 오면 · 다른 코드는 지금처럼 우리 글이다.
 // ③ 머리 "보유 1234.5" — 목록과 같이 "보유 1,234.5".
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +19,7 @@ import 'package:groo_damda_app/features/asset/domain/asset_trade.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_trade_sheet.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/forms/date_time_fields.dart';
 import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
 
 import '../../support/plain_text.dart';
@@ -158,11 +159,19 @@ void main() {
   });
 
   group('② AST_046', () {
-    testWidgets('서버 글을 맨 위 Callout 에 그대로 — 우리 실패 글은 없다', (tester) async {
+    testWidgets('서버 글을 거래 일시 짝 아래 오류 글로 그대로 — 맨 위 Callout · 우리 실패 글은 없다', (
+      tester,
+    ) async {
       await _open(tester, _FailingRepo(kTradeBeforeInitCode, _beforeInit));
       await _fillAndSave(tester, l);
-      expect(find.byType(FormErrorCallout), findsOneWidget);
-      expect(findPlain(_beforeInit), findsOneWidget);
+      expect(find.byType(FormErrorCallout), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(DateTimeFields),
+          matching: findPlain(_beforeInit),
+        ),
+        findsOneWidget,
+      );
       expect(findPlain(l.tradeSaveFailed), findsNothing);
       // 시트는 열린 채 쓴 값이 남는다
       expect(_submitButton(l.tradeRecordBuy), findsOneWidget);

@@ -1,18 +1,15 @@
-// 매매 거래일에 **기기 시계를 보내지 않는다** (감사 2026-09-08 A1-②).
+// 매매 거래일 — **칸을 건드리지 않으면 기기 시계를 보내지 않는다** (감사 2026-09-08 A1-②).
 //
-// 매매 시트엔 거래일 칸이 없다. 그런데 `DateTime.now()` 를 잘라 실어 보냈다. 그 문자열엔
-// 시간대가 없어(`2026-09-08T13:22:41`) 사용자 시계와 갈라진다 — 해외에서 앱을 켜면
-// 하루 어긋난 날짜로 예수금·실현손익이 계산된다.
+// 거래 일시 칸(날짜 칸 + 시각 칸)의 처음 값은 기기 시계의 지금이다. 그 문자열엔 시간대가 없어(`2026-09-08T13:22:41`)
+// 사용자 시계와 갈라진다 — 해외에서 앱을 켜면 하루 어긋난 날짜로 예수금·실현손익이 계산된다.
 //
 // 서버는 `tradeDate` 를 필수로 받지 않고(`CreateTradeRequest` 에 `@NotNull` 이 없다),
-// 없으면 사용자 시계의 지금을 쓴다(`AssetTradeServiceImpl` 의 `userClock.now`).
-// 화면에 칸이 없으면 그쪽에 맡기는 게 맞다.
+// 없으면 사용자 시계의 지금을 쓴다(`AssetTradeServiceImpl` 의 `userClock.now`). 칸을 안 건드렸으면 그쪽에 맡긴다.
 //
-// 여기서 고정하는 것은 둘이다.
-//   ① 저장이 거래일을 안 싣는다
+// 여기서 고정하는 것
+//   ① 칸을 안 건드리면 저장이 거래일을 안 싣는다
 //   ② 미리보기도 안 싣는다 — 한쪽만 보내면 미리보기와 저장이 **다른 시점**의 예수금을 본다
-//
-// (며칠 전 매매를 그날로 적는 건 날짜 칸이 생겨야 되는 별건이다.)
+//   (칸을 고르면 둘 다 같은 값을 싣는다 — asset_trade_date_field_test ④)
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,6 +102,10 @@ class _CapturingRepo extends AssetRepository {
     int? settlementAssetRowId,
     TradeFxSettlement? fx,
   }) async {
+    // 폼을 열 때 하한만 묻는 미리보기(수량 0)는 빼고 — 입력을 채운 미리보기만 본다
+    if (quantity == '0') {
+      return const AssetTradePreview(cashDelta: 0, cashAfter: 5000000);
+    }
     previewCalled = true;
     previewedTradeDate = tradeDate;
     return const AssetTradePreview(cashDelta: -150000, cashAfter: 4850000);
@@ -156,7 +157,7 @@ void main() {
     l = await AppLocalizations.delegate.load(const Locale('ko'));
   });
 
-  testWidgets('저장·미리보기 둘 다 거래일을 안 넘긴다', (tester) async {
+  testWidgets('칸을 안 건드리면 저장·미리보기 둘 다 거래일을 안 넘긴다', (tester) async {
     final repo = await _openSheet(tester);
     await tester.enterText(find.byType(TextField).at(0), '3');
     await tester.enterText(find.byType(TextField).at(1), '150000');
