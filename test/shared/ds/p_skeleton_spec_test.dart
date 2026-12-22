@@ -186,6 +186,10 @@ void main() {
       expect(PLoadingTiming.showAfter, specMs(region['region.showAfter']));
       expect(PLoadingTiming.slowAfter, specMs(region['region.slowAfter']));
       expect(PLoadingTiming.timeout, specMs(region['region.timeout']));
+      expect(
+        PLoadingTiming.offlineTimeout,
+        specMs(region['region.offlineTimeout']),
+      );
       // "2번" — 1초 · 2초 뒤
       expect(
         PLoadingTiming.retryDelays.length,
