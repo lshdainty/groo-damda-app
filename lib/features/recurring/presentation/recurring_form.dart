@@ -1126,21 +1126,24 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
   }
 
   /// 단계 틀 — 끝 흐림은 본문이 시트 90% 에 닿는 단계(반복의 매주 — 라디오 일곱 + 휠)만 켠다. 나머지 단계는 내용 높이라 끈다(넘치지 않는 곳에 위 20 · 아래 80 을 더하지 않는다).
-  Widget _stepShell(AppLocalizations l, Widget body, {bool fog = false}) =>
-      PBottomSheetContent(
-        title: _stepTitle(l, _step),
-        closeLabel: l.actionClose,
-        showCloseButton: false,
-        onBack: _requestLeaveStep,
-        backLabel: l.actionBack,
-        headerAction: StepDoneButton(
-          label: l.actionDone,
-          onPressed: _confirmStep,
-        ),
-        flushBody: true,
-        scrollFog: fog,
-        body: body,
-      );
+  Widget _stepShell(
+    AppLocalizations l,
+    Widget body, {
+    bool fog = false,
+  }) => PBottomSheetContent(
+    title: _stepTitle(l, _step),
+    closeLabel: l.actionClose,
+    showCloseButton: false,
+    onBack: _requestLeaveStep,
+    backLabel: l.actionBack,
+    // 폼보다 한 단계 안 — 상세 안에 든 폼(← 가 있다)이면 깊이 2. 단계마다 열쇠가 달라 단계끼리도 가른다(초점 · 뒤로 가기)
+    step: _embedded ? 2 : 1,
+    stepKey: 'recurring-step-${_step.name}',
+    headerAction: StepDoneButton(label: l.actionDone, onPressed: _confirmStep),
+    flushBody: true,
+    scrollFog: fog,
+    body: body,
+  );
 
   Widget _buildStep(AppLocalizations l) {
     const gutter = EdgeInsets.fromLTRB(

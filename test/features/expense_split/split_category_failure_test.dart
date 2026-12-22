@@ -25,6 +25,7 @@ import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/forms/step_probe.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/step_focus.dart';
 
 const _furniture = ExpenseCategory(
   rowId: 11,
@@ -190,5 +191,28 @@ void main() {
     expect(findPlain('가전·가구'), findsOneWidget, reason: '카테고리 값');
     expect(findText('거실 커튼'), findsOneWidget, reason: '입력한 이름 그대로');
     expect(findTextContaining('65,000'), findsOneWidget, reason: '입력한 금액 그대로');
+  });
+
+  // 두 단계 시트의 초점(bottom-sheet.md "초점 · 뒤로 가기") — 목록과 항목은 깊이가 같고 내용 key 로 단계를 가른다
+  testWidgets('항목 줄 → 항목 단계 제목에 초점, ← 로 목록의 그 줄에 초점', (tester) async {
+    _cats = () async => const [_furniture, _food];
+    await _open(tester);
+    await tester.tap(find.byKey(const ValueKey('split-item-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('split-item-step-1')), findsOneWidget);
+    expect(focusedStepLabel(), 'title');
+
+    await tester.tap(find.byKey(const ValueKey('p-bottom-sheet-back-slot')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('split-step')), findsOneWidget);
+    final focused = FocusManager.instance.primaryFocus!.context!;
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('split-item-1')),
+        matching: find.byElementPredicate((e) => identical(e, focused)),
+        matchRoot: true,
+      ),
+      findsOneWidget,
+    );
   });
 }

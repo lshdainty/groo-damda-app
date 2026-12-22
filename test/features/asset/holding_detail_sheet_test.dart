@@ -31,6 +31,7 @@ import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../support/plain_text.dart';
+import '../../support/step_focus.dart';
 
 /// 시세 저장소 대역 — 005930 을 70,000원(전일 69,000원)으로 준다.
 class _Prices extends SecuritiesRepository {
@@ -217,6 +218,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AssetTradeForm), findsOneWidget);
+      // 두 단계 시트의 초점(bottom-sheet.md "초점 · 뒤로 가기") — 들어가면 매매 단계 제목
+      expect(focusedStepLabel(), 'title');
       final group = tester.widget<PChipRadioGroup<String>>(
         find.byType(PChipRadioGroup<String>),
       );
@@ -248,6 +251,7 @@ void main() {
       expect(find.byType(AssetTradeForm), findsNothing);
       expect(_kv('Valuation'), findsOneWidget, reason: '← 는 보유 상세로 한 단계 뒤');
       expect(findText('10 shares · Manual entry'), findsNWidgets(2));
+      expect(focusedStepLabel(), label, reason: '← 로 돌아오면 누른 [$label] 에 초점');
     });
   }
 

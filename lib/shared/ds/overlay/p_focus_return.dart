@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -53,8 +55,11 @@ abstract final class PFocusReturn {
     if (!_installed) {
       _installed = true;
       GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
-      HardwareKeyboard.instance.addHandler(_onKey);
     }
+    // 키 기록은 다시 건다 — 키보드 상태를 비우면(시험 사이) 처리기가 빠질 수 있다. 빼고 다시 걸어 늘 하나만 걸린다
+    HardwareKeyboard.instance
+      ..removeHandler(_onKey)
+      ..addHandler(_onKey);
     // 초점 관리자는 바뀔 수 있다(시험마다 새로 만든다) — 지금 것에 건다
     final manager = FocusManager.instance;
     if (!identical(_manager, manager)) {
@@ -80,21 +85,56 @@ abstract final class PFocusReturn {
 
   /// 누른 지 오래면 쓰지 않는다 — 그 사이 다른 일로 연 표면에 엉뚱한 자리를 물려주지 않게.
   static const Duration pressFresh = Duration(seconds: 1);
-  static ({PFocusAnchor anchor, DateTime at})? _lastPress;
+  static ({PFocusAnchor anchor, DateTime at, _StepSig sig})? _lastPress;
 
   static void _onPointer(PointerEvent event) {
     if (event is! PointerDownEvent) return;
     // 사용자가 다른 곳을 눌렀다 — 둔 자리를 더 지켜보지 않는다
     _watch = null;
     final node = _pressedNode(event);
-    _lastPress = node == null ? null : (anchor: _anchorOf(node), at: now());
+    _clearStepBack(node);
+    // 누른 순간의 표지도 잡는다 — 단계가 바뀌면 같은 자리의 단추가 다른 글로 고쳐 쓰일 수 있다(두 단계 시트)
+    _lastPress = node == null
+        ? null
+        : (anchor: _anchorOf(node), at: now(), sig: _sigOf(node));
   }
 
   static bool _onKey(KeyEvent event) {
     // 확정을 누른 키를 떼는 것(KeyUp)은 새 동작이 아니다 — 누를 때만
-    if (event is KeyDownEvent) _watch = null;
+    if (event is KeyDownEvent) {
+      _watch = null;
+      // 키보드로 누른 단추(Enter · Space) — 누르는 순간 그 자리의 표지를 잡는다. 단계가 바뀌며 다음 단계가 같은 자리를 다른
+      // 단추로 고쳐 쓰기 전이다(두 단계 시트)
+      final primary = FocusManager.instance.primaryFocus;
+      if (_activates(event.logicalKey)) _clearStepBack(primary);
+      if (_activates(event.logicalKey) &&
+          primary != null &&
+          _isPlace(primary) &&
+          !primary.skipTraversal &&
+          !_typesText(primary)) {
+        _lastPress = (
+          anchor: _anchorOf(primary),
+          at: now(),
+          sig: _sigOf(primary),
+        );
+      }
+    }
     return false;
   }
+
+  /// 시트 안을 다시 눌렀다 — 앞서 누른 ← 는 지난 일이다(← 자체를 누르면 [noteStepBack] 이 곧 다시 건다).
+  static void _clearStepBack(FocusNode? node) {
+    final ctx = node?.context;
+    if (ctx == null || !ctx.mounted) return;
+    final route = ModalRoute.of(ctx);
+    if (route != null) _stepBack[route] = null;
+  }
+
+  static bool _activates(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.numpadEnter ||
+      key == LogicalKeyboardKey.space ||
+      key == LogicalKeyboardKey.select;
 
   /// 누른 자리의 맨 안쪽 초점 노드 — 누름이 닿은 렌더 객체(맨 위 라우트의 것)를 품은 노드 가운데 가장 깊은 것.
   static FocusNode? _pressedNode(PointerDownEvent event) {
@@ -280,6 +320,197 @@ abstract final class PFocusReturn {
     return null;
   }
 
+  // ── 두 단계 시트 ──────────────────────────────────────────────
+
+  static final Expando<_StepTrail> _stepTrails = Expando('PSheetSteps');
+  static final Expando<bool> _stepBack = Expando('PSheetStepBack');
+
+  /// 라우트마다 그 시트 내용의 초점 범위 — 노드가 이 시트 안인지 범위로 본다(같은 그림에서 떨어져 나가는 노드의 요소에 라우트를
+  /// 묻지 않는다).
+  static final Expando<FocusScopeNode> _stepScopes = Expando('PSheetStepScope');
+
+  static bool _inRoute(FocusNode node, ModalRoute<dynamic> route) {
+    final scope = _stepScopes[route];
+    return scope != null && node.ancestors.contains(scope);
+  }
+
+  /// 시트 머리 ← 를 눌렀다 — 다음 단계 바뀜은 "돌아오기" 다. 같은 깊이의 단계끼리(나눈 내역 목록 → 한 줄) 오가는 흐름은 깊이로
+  /// 방향을 알 수 없어 ← 를 누른 것으로 가른다. 묻는 창([나가기])을 거쳐 늦게 바뀌어도 그대로 남고, 그 시트 안을 다시 누르면 지운다.
+  static void noteStepBack(BuildContext context) {
+    final route = ModalRoute.of(context);
+    if (route != null) _stepBack[route] = true;
+  }
+
+  /// 시트 안 단계가 바뀌었다 — [PStepFocus](시트 머리 제목 자리)가 단계 깊이 · 열쇠를 알린다(bottom-sheet.md "초점 · 뒤로 가기").
+  ///
+  /// - 다음 단계로 들어가면 앞 단계에서 누른 자리를 그 단계에 맡겨 두고, 초점을 새 단계의 제목([title])으로 옮긴다. 새 단계가 제 첫
+  ///   자리를 정했으면(본인 확인의 비밀번호 칸 · 거래 추가 2단계의 거래처 칸) 그대로 둔다.
+  /// - 지나온 단계로 돌아오면(← · [완료] · 저장 뒤 상세) 그 단계에서 누른 자리 — 다시 그려져 노드가 바뀌었으면 같은 글 · 열쇠를 단
+  ///   자리 — 로, 없으면 돌아온 단계의 제목으로. 지나온 적 없는 단계라도 깊이가 작아졌거나 ← 를 누르고 바뀌었으면 돌아오기다.
+  ///
+  /// 시트가 처음 열릴 때는 건드리지 않는다 — 여는 초점은 시트의 몫이다. 제목 자리는 초점을 받으면 화면 낭독에 focus 이벤트를
+  /// 보낸다([PFocusPlace] 와 같은 길).
+  static void stepChanged(
+    ModalRoute<dynamic> route,
+    FocusScopeNode scope,
+    int step,
+    Object? key,
+    FocusNode title,
+  ) {
+    ensureInstalled();
+    _stepScopes[route] = scope;
+    final id = (step, key);
+    final trail = _stepTrails[route];
+    if (trail == null) {
+      _stepTrails[route] = _StepTrail(id);
+      return;
+    }
+    final top = trail.stack.last;
+    if (top.id == id) return;
+    final backPressed = _stepBack[route] == true;
+    _stepBack[route] = null;
+    final pressed = _pressedIn(route);
+    // 지나온 단계로 돌아왔다(← · [완료] · 저장 뒤 상세) — 그 단계에서 누른 자리로. 쌓인 적 없는 단계인데 깊이가 작아졌거나 ← 를
+    // 눌렀으면 바로 앞 단계로 본다
+    final earlier = trail.stack.lastIndexWhere((e) => e.id == id);
+    final back =
+        earlier >= 0 && earlier < trail.stack.length - 1 ||
+        step < top.id.$1 ||
+        (step == top.id.$1 && backPressed);
+    _StepMark? mark;
+    if (back) {
+      final at = earlier >= 0
+          ? earlier
+          : (trail.stack.length >= 2 ? trail.stack.length - 2 : -1);
+      if (at >= 0) {
+        mark = trail.stack[at].mark;
+        trail.stack.removeRange(at + 1, trail.stack.length);
+        trail.stack[at] = _StepEntry(id);
+      } else {
+        trail.stack
+          ..clear()
+          ..add(_StepEntry(id));
+      }
+    } else {
+      top.mark = pressed;
+      trail.stack.add(_StepEntry(id));
+    }
+    // 새 단계가 다 그려지고, 그 단계가 첫 프레임 뒤에 옮긴 초점까지 본 뒤에 정한다 — 내용의 프레임 뒤 콜백(requestFocus)은 이
+    // 제목 자리보다 늦게 걸릴 수 있고, 옮긴 초점은 microtask 에서 반영된다. 그래서 microtask 를 한 번 더 미룬다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      scheduleMicrotask(
+        () => scheduleMicrotask(() {
+          if (!route.isActive) return;
+          if (back) {
+            final target = mark == null ? null : _markTarget(route, mark);
+            final to = target ?? title;
+            if (to.context != null) to.requestFocus();
+            return;
+          }
+          if (_placedByContent(route, pressed?.node, title)) return;
+          if (title.context != null) title.requestFocus();
+        }),
+      );
+    });
+  }
+
+  /// 이 라우트에서 방금 누른 자리 — 손가락 · 키보드(Enter · Space)로 누른 지 1초 안이면 그 자리와 누른 순간의 표지, 아니면 지금
+  /// 초점(그 밖의 길로 누른 단추).
+  static _StepMark? _pressedIn(ModalRoute<dynamic> route) {
+    final press = _lastPress;
+    if (press != null &&
+        now().difference(press.at) <= pressFresh &&
+        identical(press.anchor.surface, route) &&
+        press.anchor.opener != null) {
+      return _StepMark(press.anchor.opener!, press.sig);
+    }
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary != null &&
+        _isPlace(primary) &&
+        !primary.skipTraversal &&
+        _inRoute(primary, route)) {
+      return _StepMark(primary, _sigOf(primary));
+    }
+    return null;
+  }
+
+  /// 돌아온 단계에서 맡겨 둔 자리 — 그 노드가 그대로 같은 표지면 그 노드, 아니면 같은 표지의 첫 자리(건너뛰지 않는 노드, 위에서
+  /// 아래).
+  static FocusNode? _markTarget(ModalRoute<dynamic> route, _StepMark mark) {
+    bool inRoute(FocusNode n) => _inRoute(n, route);
+    // 누른 노드가 그대로 남아 같은 자리(값만 바뀐 줄도 — 첫 글이 같다)면 그 노드
+    if (_usable(mark.node) &&
+        inRoute(mark.node) &&
+        mark.sig.sameHead(_sigOf(mark.node))) {
+      return mark.node;
+    }
+    // 다시 그려졌으면 표지가 같은 자리, 없으면 첫 글이 같은 자리가 하나뿐일 때 그 자리
+    final places = [
+      for (final n in FocusManager.instance.rootScope.descendants)
+        if (_usable(n) && !n.skipTraversal && inRoute(n)) (n, _sigOf(n)),
+    ];
+    var found = [
+      for (final (n, sig) in places)
+        if (mark.sig.same(sig)) n,
+    ];
+    if (found.isEmpty && mark.sig.head.isNotEmpty) {
+      final heads = [
+        for (final (n, sig) in places)
+          if (mark.sig.sameHead(sig)) n,
+      ];
+      if (heads.length == 1) found = heads;
+    }
+    if (found.isEmpty) return null;
+    found.sort((a, b) {
+      final dy = a.rect.top.compareTo(b.rect.top);
+      return dy != 0 ? dy : a.rect.left.compareTo(b.rect.left);
+    });
+    return found.first;
+  }
+
+  /// 새 단계의 내용이 초점을 이미 제 자리에 두었다 — 이 라우트 안의 쓸 수 있는 자리이고, 누른 단추 · 제목 자리가 아니다.
+  static bool _placedByContent(
+    ModalRoute<dynamic> route,
+    FocusNode? pressed,
+    FocusNode title,
+  ) {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null ||
+        identical(primary, pressed) ||
+        identical(primary, title)) {
+      return false;
+    }
+    return _usable(primary) &&
+        !primary.skipTraversal &&
+        _inRoute(primary, route);
+  }
+
+  /// 누른 자리의 표지 — 자리 안의 글 · 읽는 이름(`text`)과 자리 안의 가장 바깥 열쇠(ValueKey, `key`). 다시 그려진 단계에서 같은
+  /// 자리를 찾는다. 값만 바뀐 줄(안 단계의 [완료])은 첫 글(줄 제목)이 같아 같은 자리로 본다.
+  static _StepSig _sigOf(FocusNode node) {
+    final ctx = node.context;
+    if (ctx is! Element) return const _StepSig('', '');
+    final texts = <String>[];
+    var key = '';
+    void visit(Element e) {
+      final w = e.widget;
+      // 자리 안의 가장 바깥 열쇠(단추 · 줄 안쪽에 단 ValueKey) — 위로는 오르지 않는다(같은 그림에서 떨어져 나가는 요소일 수 있다)
+      final k = w.key;
+      if (key.isEmpty && k is ValueKey) key = '${k.value}';
+      if (w is Text) {
+        texts.add(w.data ?? w.textSpan?.toPlainText() ?? '');
+      } else if (w is Semantics && w.properties.label != null) {
+        texts.add(w.properties.label!);
+      } else if (w is Icon && w.semanticLabel != null) {
+        texts.add(w.semanticLabel!);
+      }
+      e.visitChildren(visit);
+    }
+
+    visit(ctx);
+    return _StepSig(key, texts.join('|'));
+  }
+
   static bool _typesText(FocusNode node) {
     final ctx = node.context;
     if (ctx == null || !ctx.mounted) return false;
@@ -385,6 +616,117 @@ class _PFocusPlaceState extends State<PFocusPlace> {
   // 읽기 트리에는 포커스 자리로 드러내지 않는다 — 머리는 누르거나 포커스를 받는 컨트롤이 아니다(받는 동안 본문에 포커스 받을 것이
   // 없어야 하고, 화면 낭독이 목록 머리마다 포커스 자리로 멈추지 않게). 키보드 초점은 여기 두고(웹 `tabindex="-1"` 과 같다), 초점이
   // 오면 화면 낭독에 그 머리 노드로 초점 알림(focus 이벤트 — 안드로이드 TYPE_VIEW_FOCUSED)을 보낸다.
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: _node,
+    includeSemantics: false,
+    onFocusChange: (focused) {
+      if (focused) {
+        context.findRenderObject()?.sendSemanticsEvent(
+          const FocusSemanticEvent(),
+        );
+      }
+    },
+    child: widget.child,
+  );
+}
+
+class _StepSig {
+  const _StepSig(this.key, this.text);
+
+  final String key;
+  final String text;
+
+  /// 같은 자리 — 열쇠 · 글이 모두 같다(줄 제목 열쇠처럼 여러 자리에 같은 열쇠가 있어 열쇠만으로는 가르지 않는다).
+  bool same(_StepSig other) => key == other.key && text == other.text;
+
+  /// 첫 글(줄 제목 · 단추 글) — 안 단계에서 [완료] 로 값만 바뀐 줄은 첫 글이 그대로다.
+  String get head => text.split('|').first;
+
+  /// 같은 이름의 자리 — 열쇠와 첫 글이 같다(값만 바뀐 줄).
+  bool sameHead(_StepSig other) => key == other.key && head == other.head;
+}
+
+class _StepMark {
+  _StepMark(this.node, this.sig);
+
+  final FocusNode node;
+  final _StepSig sig;
+}
+
+/// 시트 안 단계의 길 — 들어간 차례대로 쌓는다. 단계마다 그 단계를 떠날 때 누른 자리를 맡는다.
+class _StepTrail {
+  _StepTrail((int, Object?) first) : stack = [_StepEntry(first)];
+
+  final List<_StepEntry> stack;
+}
+
+class _StepEntry {
+  _StepEntry(this.id);
+
+  /// 단계 깊이 · 열쇠
+  final (int, Object?) id;
+
+  /// 이 단계를 떠날 때(다음 단계로 들어갈 때) 누른 자리
+  _StepMark? mark;
+}
+
+/// 두 단계 시트의 제목 자리 — [PBottomSheetContent] 가 머리 제목을 감싼다. 단계 깊이([step]) · 열쇠([stepKey])를
+/// [PFocusReturn.stepChanged] 에 알리고, 단계가 바뀌면 초점을 받는다(탭 차례에는 들지 않는다 — 웹 제목의 `tabindex="-1"`).
+/// 초점이 오면 화면 낭독에 focus 이벤트를 보낸다 — 제목은 시트 이름이 읽으므로 그 이름 노드로 간다.
+class PStepFocus extends StatefulWidget {
+  const PStepFocus({
+    super.key,
+    required this.step,
+    this.stepKey,
+    required this.child,
+  });
+
+  final int step;
+  final Object? stepKey;
+  final Widget child;
+
+  @override
+  State<PStepFocus> createState() => _PStepFocusState();
+}
+
+class _PStepFocusState extends State<PStepFocus> {
+  final FocusNode _node = FocusNode(
+    debugLabel: 'PStepTitle',
+    skipTraversal: true,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _report();
+  }
+
+  @override
+  void didUpdateWidget(PStepFocus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _report();
+  }
+
+  void _report() {
+    final route = ModalRoute.of(context);
+    if (route != null) {
+      PFocusReturn.stepChanged(
+        route,
+        FocusScope.of(context),
+        widget.step,
+        widget.stepKey,
+        _node,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Focus(
     focusNode: _node,
