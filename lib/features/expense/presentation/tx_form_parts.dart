@@ -103,8 +103,10 @@ class TxUnderlineAmount extends StatelessWidget {
       semanticLabel: semanticLabel,
       placeholder: '0',
       invalid: invalid,
-      // 칩이 있으면 칩 자리만큼 뒤 글자를 비워 둔다 — 밑줄 · 초점 · 오류 선이 칩 아래까지 같은 폭으로 간다(결정 그림 .ul2 가 칩을 품음)
-      suffixText: chip == null ? suffixText : _chipSlot,
+      // 칩은 칸 안 끝에 실제 폭으로 선다(뒤 붙이개 자리 — 밑줄 · 초점 · 오류 선이 칩 아래까지 같은 폭으로 간다). 큰 글자에서
+      // 값이 남은 폭보다 길면 칸 안에서 가로로 스크롤하고 캐럿이 따라간다(input.md "통화를 고르는 금액" · "값이 칸보다 길 때", QA 5차 10 판정 C)
+      suffixText: chip == null ? suffixText : null,
+      trailing: chip,
       keyboardType: TextInputType.numberWithOptions(decimal: decimal),
       textInputAction: TextInputAction.done,
       inputFormatters: formatters,
@@ -122,22 +124,10 @@ class TxUnderlineAmount extends StatelessWidget {
         invalid: invalid,
         errorMessage: errorMessage,
         description: invalid ? null : hintMessage,
-        child: chip == null
-            ? input
-            // 칩은 칸 끝(값 뒤)에 얹는다 — 값이 칩 밑으로 들어가지 않게 칸 오른쪽을 칩 폭만큼 비운다
-            : Stack(
-                alignment: Alignment.centerRight,
-                children: [
-                  input,
-                  Positioned(right: 0, top: 4, child: chip!),
-                ],
-              ),
+        child: input,
       ),
     );
   }
-
-  /// 칩 자리 — 글자 크기에 따라 자라는 em 공백(칩도 같은 배율로 자란다).
-  static final String _chipSlot = '\u2003' * 5;
 }
 
 /// 목록 제목(프리셋) + 오른쪽 글 버튼 "현재 입력값 저장" + 칩 줄 + 끝 "모두 보기".
