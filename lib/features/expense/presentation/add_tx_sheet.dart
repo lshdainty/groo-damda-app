@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
+import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
 import 'package:groo_damda_app/core/format/amount_limits.dart';
@@ -26,7 +27,6 @@ import 'package:groo_damda_app/features/asset/presentation/pickers/picker_sheet.
 import 'package:groo_damda_app/features/asset/presentation/widgets/asset_logo.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_clock.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_event_form_rows.dart';
-import 'package:groo_damda_app/features/calendar/presentation/calendar_event_pickers.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/domain/card_cycle.dart';
@@ -941,7 +941,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
   Future<void> _pickDay() async {
     final l = AppLocalizations.of(context);
     releaseFocusForSheet(context);
-    final picked = await showCalendarDaySheet(
+    final picked = await showDaySheet(
       context,
       title: l.expDate,
       value: _input.date,

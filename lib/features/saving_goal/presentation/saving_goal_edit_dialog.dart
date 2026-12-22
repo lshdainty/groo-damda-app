@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
+import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
@@ -18,7 +19,6 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
-import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/icon_picker/category_icons.dart';
 import 'package:groo_damda_app/shared/ds/icon_picker/p_icon_picker.dart';
@@ -264,37 +264,10 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
 
   Future<void> _pickDate() async {
     releaseFocusForSheet(context);
-    final picked = await PBottomSheet.show<DateTime>(
+    final picked = await showDaySheet(
       context,
-      dismissible: false,
-      builder: (sheetContext) {
-        DateTime? draft = _deadline;
-        return StatefulBuilder(
-          builder: (ctx, setSheet) {
-            final l = AppLocalizations.of(ctx);
-            return PBottomSheetContent(
-              title: l.savingGoalDeadlineLabel,
-              closeLabel: l.actionClose,
-              flushBody: true,
-              body: PDatePicker.single(
-                labels: PDatePickerLabels.of(ctx),
-                semanticLabel: l.savingGoalDeadlineLabel,
-                value: draft,
-                onChanged: (v) => setSheet(() => draft = v),
-              ),
-              footer: [
-                PButton(
-                  label: l.actionDone,
-                  size: PButtonSize.large,
-                  onPressed: draft == null
-                      ? null
-                      : () => PBottomSheet.of(ctx).close(draft),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      title: AppLocalizations.of(context).savingGoalDeadlineLabel,
+      value: _deadline,
     );
     if (picked == null || !mounted) return;
     setState(() => _deadline = DateTime(picked.year, picked.month, picked.day));

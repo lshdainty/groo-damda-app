@@ -4,7 +4,6 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
-import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/forms/pick_list.dart';
 import 'package:groo_damda_app/shared/forms/picker_row.dart';
@@ -119,50 +118,6 @@ Future<List<int>?> showCalendarMultiChoiceSheet(
               label: l.actionDone,
               size: PButtonSize.large,
               onPressed: () => PBottomSheet.of(ctx).close(draft),
-            ),
-          ],
-        );
-      },
-    );
-  },
-);
-
-/// 날짜 — 달이 이어지는 달력 시트 + "완료". 닫으면 null.
-Future<DateTime?> showCalendarDaySheet(
-  BuildContext context, {
-  required String title,
-  required DateTime value,
-  required DateTime today,
-}) => PBottomSheet.show<DateTime>(
-  context,
-  dismissible: false,
-  builder: (ctx) {
-    DateTime? draft = value;
-    return StatefulBuilder(
-      builder: (ctx, setSheet) {
-        final l = AppLocalizations.of(ctx);
-        return PBottomSheetContent(
-          title: title,
-          closeLabel: l.actionClose,
-          flushBody: true,
-          body: SizedBox(
-            height: PDatePicker.sheetBodyHeight(ctx),
-            child: PDatePicker.single(
-              labels: PDatePickerLabels.of(ctx),
-              semanticLabel: title,
-              value: draft,
-              today: today,
-              visibleRange: PDateVisibleRange.continuous,
-              onChanged: (v) => setSheet(() => draft = v),
-            ),
-          ),
-          footer: [
-            PButton(
-              label: l.actionDone,
-              size: PButtonSize.large,
-              onPressed: draft == null
-                  ? null
-                  : () => PBottomSheet.of(ctx).close(draft),
             ),
           ],
         );

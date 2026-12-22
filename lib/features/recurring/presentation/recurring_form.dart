@@ -5,6 +5,7 @@ import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
+import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
@@ -37,8 +38,6 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
-import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker.dart'
-    hide dayKey;
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
@@ -869,50 +868,19 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
     });
   }
 
-  /// 날짜 시트 — 달이 이어지는 달력 + "완료". [min] 앞 날은 흐리고 누르지 못한다. 닫으면 null.
+  /// 날짜 시트 — 일정 · 거래와 같은 한 달 달력 + "완료"([showDaySheet]). [min] 앞 날은 흐리고 누르지 못한다. 닫으면 null.
   Future<DateTime?> _pickDate({
     required String title,
     required DateTime value,
     DateTime? min,
   }) {
     FocusScope.of(context).unfocus();
-    return PBottomSheet.show<DateTime>(
+    return showDaySheet(
       context,
-      dismissible: false,
-      builder: (ctx) {
-        DateTime? draft = value;
-        return StatefulBuilder(
-          builder: (ctx, setSheet) {
-            final l = AppLocalizations.of(ctx);
-            return PBottomSheetContent(
-              title: title,
-              closeLabel: l.actionClose,
-              flushBody: true,
-              body: SizedBox(
-                height: PDatePicker.sheetBodyHeight(ctx),
-                child: PDatePicker.single(
-                  labels: PDatePickerLabels.of(ctx),
-                  semanticLabel: title,
-                  value: draft,
-                  today: _today(),
-                  min: min,
-                  visibleRange: PDateVisibleRange.continuous,
-                  onChanged: (v) => setSheet(() => draft = v),
-                ),
-              ),
-              footer: [
-                PButton(
-                  label: l.actionDone,
-                  size: PButtonSize.large,
-                  onPressed: draft == null
-                      ? null
-                      : () => PBottomSheet.of(ctx).close(draft),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      title: title,
+      value: value,
+      today: _today(),
+      min: min,
     );
   }
 

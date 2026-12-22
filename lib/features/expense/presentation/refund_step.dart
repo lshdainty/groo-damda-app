@@ -11,10 +11,8 @@ import 'package:groo_damda_app/features/expense/presentation/closed_cycle_notice
 import 'package:groo_damda_app/features/expense/presentation/tx_detail_body.dart';
 import 'package:groo_damda_app/features/expense/presentation/tx_detail_rules.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
-import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
-import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
-import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker.dart';
+import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
@@ -192,61 +190,21 @@ class RefundStepBody extends StatelessWidget {
     );
   }
 
-  /// 환불일 고르기 시트 — 달이 이어지는 달력, 거래한 날 ~ 오늘만(그 밖은 흐리고 누르지 못한다). 고르는 동안 줄 값은 그대로이고
+  /// 환불일 고르기 시트 — 한 달 달력(‹ › 로 넘긴다), 거래한 날 ~ 오늘만(그 밖은 흐리고 누르지 못한다). 고르는 동안 줄 값은 그대로이고
   /// "완료" 에 들어간다. 닫으면 버린다.
   Future<void> _pick(
     BuildContext context,
     ({DateTime first, DateTime last}) range,
   ) async {
-    final picked = await showRefundDateSheet(
+    // 거래한 날 ~ 오늘만 고른다 — 오늘은 고를 수 있는 마지막 날
+    final picked = await showDaySheet(
       context,
+      title: AppLocalizations.of(context).expRefundDate,
       value: value,
+      today: range.last,
       min: range.first,
       max: range.last,
     );
     if (picked != null) onChanged(picked);
   }
 }
-
-/// 환불일 고르기 시트(고르기 시트 — 바깥 · 끌기로 닫힘, 닫으면 null).
-Future<DateTime?> showRefundDateSheet(
-  BuildContext context, {
-  required DateTime value,
-  required DateTime min,
-  required DateTime max,
-}) => PBottomSheet.show<DateTime>(
-  context,
-  dismissible: false,
-  builder: (ctx) {
-    DateTime? draft = value;
-    return StatefulBuilder(
-      builder: (ctx, setSheet) {
-        final l = AppLocalizations.of(ctx);
-        return PBottomSheetContent(
-          title: l.expRefundDate,
-          closeLabel: l.actionClose,
-          flushBody: true,
-          // 환불일은 폼의 날짜 칸이라 한 달씩 넘기는 달력이다(date-picker.md "어디에 놓나") — 거래한 날 ~ 오늘만 고른다
-          body: PDatePicker.single(
-            labels: PDatePickerLabels.of(ctx),
-            semanticLabel: l.expRefundDate,
-            value: draft,
-            today: max,
-            min: min,
-            max: max,
-            onChanged: (v) => setSheet(() => draft = v),
-          ),
-          footer: [
-            PButton(
-              label: l.actionDone,
-              size: PButtonSize.large,
-              onPressed: draft == null
-                  ? null
-                  : () => PBottomSheet.of(ctx).close(draft),
-            ),
-          ],
-        );
-      },
-    );
-  },
-);

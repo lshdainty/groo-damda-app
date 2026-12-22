@@ -322,7 +322,8 @@ void main() {
       await enterTitle(tester, '출장');
       await tester.tap(findText('10월 29일 (목)').first);
       await tester.pumpAndSettle();
-      await tester.tap(findText('30').first);
+      // 한 달 달력 — 첫 줄의 앞 달(9월) 날짜는 누르지 못하므로 그 달의 날을 키로 고른다
+      await tester.tap(find.byKey(const ValueKey('date-2026-10-30')));
       await tester.pumpAndSettle();
       // 완료 전에는 줄 값 그대로
       expect(findText('10월 29일 (목)'), findsNWidgets(2));
@@ -353,7 +354,7 @@ void main() {
       await enterTitle(tester, '출장');
       await tester.tap(findText('10월 29일 (목)').last);
       await tester.pumpAndSettle();
-      await tester.tap(findText('28').first);
+      await tester.tap(find.byKey(const ValueKey('date-2026-10-28')));
       await tester.pumpAndSettle();
       await tapButton(tester, l.actionDone);
       expect(
