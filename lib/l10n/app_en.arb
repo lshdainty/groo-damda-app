@@ -366,6 +366,8 @@
   "tradeTitle": "Buy / Sell",
   "tradeBuy": "Buy",
   "tradeSell": "Sell",
+  "tradeRecordBuy": "Record buy",
+  "tradeRecordSell": "Record sell",
   "tradeHolding": "Holding",
   "tradeQuantity": "Quantity",
   "tradeAmount": "Trade amount (KRW)",

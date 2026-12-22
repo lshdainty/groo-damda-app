@@ -180,7 +180,16 @@ void main() {
           );
           // 읽는 이름은 원래 글
           expect(find.bySemanticsLabel(label), findsOneWidget);
-          expect(find.bySemanticsLabel(sameLabel), findsOneWidget);
+          // 키-값 줄은 키와 값이 한 이름으로 읽힌다(ds 값 노드) — 그 안에 원래 글이 든다
+          expect(
+            find.bySemanticsLabel(
+              RegExp(
+                '^${locale == 'ko' ? '이용 기간' : 'Usage period'}\\s+'
+                '${RegExp.escape(sameLabel)}\$',
+              ),
+            ),
+            findsOneWidget,
+          );
           await offlineShot(tester, 'date_range_sites_$tag');
         });
       }

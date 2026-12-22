@@ -129,7 +129,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     expect(find.byType(FormErrorCallout), findsNothing);
 
-    await tester.tap(_submitButton(l.actionSave));
+    await tester.tap(_submitButton(l.tradeRecordBuy));
     await tester.pumpAndSettle();
 
     expect(repo.silentFlags, [true]);
@@ -138,7 +138,7 @@ void main() {
     expect(find.byType(FormErrorCallout), findsOneWidget);
     expect(findTextContaining('서버 원문'), findsNothing);
     // 시트는 닫히지 않았고 쓴 값이 남는다.
-    expect(_submitButton(l.actionSave), findsOneWidget);
+    expect(_submitButton(l.tradeRecordBuy), findsOneWidget);
     expect(findText('3'), findsWidgets);
   });
 
@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     expect(find.byType(FormErrorCallout), findsNothing);
 
-    await tester.tap(_submitButton(l.actionSave));
+    await tester.tap(_submitButton(l.tradeRecordBuy));
     await tester.pumpAndSettle();
 
     expect(repo.silentFlags, [true]);
@@ -188,7 +188,7 @@ void main() {
     expect(find.byType(FormErrorCallout), findsOneWidget);
     expect(findTextContaining('서버 원문'), findsNothing);
     // 시트는 닫히지 않았고 쓴 값이 남는다.
-    expect(_submitButton(l.actionSave), findsOneWidget);
+    expect(_submitButton(l.tradeRecordBuy), findsOneWidget);
     expect(findText('3'), findsWidgets);
   });
 }

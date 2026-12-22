@@ -384,6 +384,8 @@
   "tradeTitle": "매수 · 매도",
   "tradeBuy": "매수",
   "tradeSell": "매도",
+  "tradeRecordBuy": "매수 기록",
+  "tradeRecordSell": "매도 기록",
   "tradeHolding": "종목",
   "tradeQuantity": "수량",
   "tradeAmount": "거래대금 (원)",

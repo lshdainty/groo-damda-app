@@ -907,8 +907,9 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
         ],
       ),
       footer: [
+        // 고른 쪽을 따라 [매수 기록] / [매도 기록] — 무엇을 하는지 알게(button.md 206, 웹 trade.actionBuy · actionSell 과 같은 말)
         PButton(
-          label: l.actionSave,
+          label: _isSell ? l.tradeRecordSell : l.tradeRecordBuy,
           size: PButtonSize.large,
           loading: _submitting,
           onPressed: _submitting ? null : _submit,

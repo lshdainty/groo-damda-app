@@ -1502,6 +1502,18 @@ abstract class AppLocalizations {
   /// **'매도'**
   String get tradeSell;
 
+  /// No description provided for @tradeRecordBuy.
+  ///
+  /// In ko, this message translates to:
+  /// **'매수 기록'**
+  String get tradeRecordBuy;
+
+  /// No description provided for @tradeRecordSell.
+  ///
+  /// In ko, this message translates to:
+  /// **'매도 기록'**
+  String get tradeRecordSell;
+
   /// No description provided for @tradeHolding.
   ///
   /// In ko, this message translates to:

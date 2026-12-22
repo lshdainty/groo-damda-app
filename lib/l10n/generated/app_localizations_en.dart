@@ -800,6 +800,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tradeSell => 'Sell';
 
   @override
+  String get tradeRecordBuy => 'Record buy';
+
+  @override
+  String get tradeRecordSell => 'Record sell';
+
+  @override
   String get tradeHolding => 'Holding';
 
   @override
