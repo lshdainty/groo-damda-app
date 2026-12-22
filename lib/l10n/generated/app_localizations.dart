@@ -1754,6 +1754,18 @@ abstract class AppLocalizations {
   /// **'시각'**
   String get tradeTimeFieldName;
 
+  /// 매수 · 매도 거래 일시 짝 아래 오류 글(AST_046) — when 은 자산을 만든 시각(요일 · 시각 표기)
+  ///
+  /// In ko, this message translates to:
+  /// **'자산을 만든 {when} 이후로 골라주세요.'**
+  String tradeFloorError(String when);
+
+  /// No description provided for @tradeFloorErrorNoTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'자산을 만든 때보다 이른 매매는 적을 수 없어요. 거래 일시를 확인해주세요.'**
+  String get tradeFloorErrorNoTime;
+
   /// No description provided for @tradeDeleteConfirmTarget.
   ///
   /// In ko, this message translates to:

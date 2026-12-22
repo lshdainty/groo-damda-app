@@ -892,6 +892,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tradeTimeFieldName => '시각';
 
   @override
+  String tradeFloorError(String when) {
+    return '자산을 만든 $when 이후로 골라주세요.';
+  }
+
+  @override
+  String get tradeFloorErrorNoTime =>
+      '자산을 만든 때보다 이른 매매는 적을 수 없어요. 거래 일시를 확인해주세요.';
+
+  @override
   String tradeDeleteConfirmTarget(
     String date,
     String name,
