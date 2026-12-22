@@ -135,7 +135,7 @@
       "state": "enabled",
       "slot": "retryButton",
       "prop": "buttonSize",
-      "note": "Button neutralWeak small \"다시 시도\" — 누르면 그 쪽을 다시 받는다(로딩을 건다)"
+      "note": "Button neutralWeak small \"다시 시도\" — 누르면 그 쪽을 다시 받는다(로딩을 건다). 다시 받는 동안(눌렀거나 망이 돌아와 저절로 다시 받음)에도 status 는 error 그대로 — 글 · 버튼을 두고 버튼에만 loading(retrying). 받으면 줄이 붙고, 또 못 받으면 다시 이 상태"
     },
     {
       "rule": 3,

@@ -246,6 +246,7 @@ void main() {
       required PInfiniteListStatus status,
       VoidCallback? onReachEnd,
       VoidCallback? onRetry,
+      bool retrying = false,
       double rowHeight = 100,
       ScrollController? controller,
     }) => _host(
@@ -262,6 +263,7 @@ void main() {
               SizedBox(height: rowHeight, child: Text('줄 $i')),
             PInfiniteListEnd(
               status: status,
+              retrying: retrying,
               onReachEnd: onReachEnd,
               onRetry: onRetry,
             ),
@@ -372,37 +374,42 @@ void main() {
       expect(calls, 0);
     });
 
-    testWidgets('못 불러온 뒤 다시 시도로 돌아온 loading 은 기다린다 — 다시 시도가 받고 있다', (
-      tester,
-    ) async {
-      var calls = 0;
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      Widget at(PInfiniteListStatus s) => list(
-        rows: 20,
-        status: s,
-        onReachEnd: () => calls++,
-        onRetry: _noop,
-        controller: controller,
-      );
-      await tester.pumpWidget(at(PInfiniteListStatus.loading));
-      controller.jumpTo(1200);
-      await tester.pump();
-      await tester.pump();
-      expect(calls, 1);
-      await tester.pumpWidget(at(PInfiniteListStatus.error));
-      await tester.pumpWidget(at(PInfiniteListStatus.loading));
-      await tester.pump();
-      await tester.pump();
-      expect(calls, 1, reason: '다시 시도가 받고 있다');
-      // 300 밖으로 나갔다 오면 다시 부른다
-      controller.jumpTo(0);
-      await tester.pump();
-      await tester.pump();
-      controller.jumpTo(1200);
-      await tester.pump();
-      await tester.pump();
-      expect(calls, 2);
-    });
+    testWidgets(
+      'error 에서 돌아온 loading 은 바로 무장한다 — 다시 받기가 끝나 줄이 붙은 것(groo-design#343)',
+      (tester) async {
+        var calls = 0;
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        Widget at(PInfiniteListStatus s, {bool retrying = false}) => list(
+          rows: 20,
+          status: s,
+          retrying: retrying,
+          onReachEnd: () => calls++,
+          onRetry: _noop,
+          controller: controller,
+        );
+        await tester.pumpWidget(at(PInfiniteListStatus.loading));
+        controller.jumpTo(1200);
+        await tester.pump();
+        await tester.pump();
+        expect(calls, 1);
+        // 못 불러옴 · 다시 받는 동안(error · retrying)에는 부르지 않는다
+        await tester.pumpWidget(at(PInfiniteListStatus.error));
+        await tester.pump();
+        await tester.pumpWidget(at(PInfiniteListStatus.error, retrying: true));
+        await tester.pump();
+        expect(calls, 1);
+        // 받기가 끝나 loading 으로 돌아왔다 — 아직 300 안이면 다음 쪽을 바로 부른다(retrying 을 쓰지 않는 쪽도 같다)
+        await tester.pumpWidget(at(PInfiniteListStatus.loading));
+        await tester.pump();
+        await tester.pump();
+        expect(calls, 2);
+        await tester.pumpWidget(at(PInfiniteListStatus.error));
+        await tester.pumpWidget(at(PInfiniteListStatus.loading));
+        await tester.pump();
+        await tester.pump();
+        expect(calls, 3);
+      },
+    );
   });
 }
