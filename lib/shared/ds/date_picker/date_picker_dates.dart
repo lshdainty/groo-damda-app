@@ -182,7 +182,8 @@ class PDatePickerLabels {
   /// 칸에 [weekdays] 가 들지 않는 폭 · 글자 크기에서 쓰는 한 글자 요일(영어 "S"). 없으면 [weekdays] 그대로.
   final List<String>? weekdaysNarrow;
 
-  /// 달 제목 · 알림 — month 는 1 ~ 12.
+  /// 달 제목 · 알림 — month 는 1 ~ 12. ko "2026년 12월" · en "December 2026"(`MMMM yyyy`, 달 이름을 다 쓴다 — 웹 Intl
+  /// `month: "long"` 과 같다). 머리 제목 · 달 알림 · 이어지는 달 이름 · 달 표 이름 · 휠 이름이 이 글을 쓴다.
   final String Function(int year, int month) month;
 
   /// 날짜 버튼 이름("2026년 10월 15일 목요일").
@@ -206,6 +207,7 @@ class PDatePickerLabels {
 
   /// 지금 로케일의 한 벌(arb `dsDate…` + 로케일 포맷터) — 로케일이 없는 호스트에서는 한국어([ko]).
   /// 요일 · 달 · 날짜 표기는 International v106 표를 따른다(ko "2026년 10월 15일 목요일" · en "Thursday, Oct 15, 2026").
+  /// 달 제목은 달 이름을 다 쓰고(en "December 2026"), 연 · 월 휠 항목만 짧은 이름("Dec")이다.
   factory PDatePickerLabels.of(BuildContext context) {
     final l = dsL(context);
     if (l == null) return ko;
@@ -245,7 +247,7 @@ class PDatePickerLabels {
       weekdaysNarrow: narrow,
       weekdaysLong: long,
       month: (year, month) => en
-          ? DateFormat.yMMM('en').format(DateTime(year, month))
+          ? DateFormat.yMMMM('en').format(DateTime(year, month))
           : '$year년 $month월',
       day: (d) => en
           ? DateFormat('EEEE, MMM d, y', 'en').format(d)
