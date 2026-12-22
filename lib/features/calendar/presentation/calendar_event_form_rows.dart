@@ -1,6 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show RenderProxyBox, BoxHitTestResult;
+import 'package:flutter/rendering.dart'
+    show
+        BoxHitTestEntry,
+        BoxHitTestResult,
+        BoxParentData,
+        RenderProxyBox,
+        RenderShiftedBox;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -15,6 +21,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
@@ -420,26 +427,58 @@ class _DateRow extends StatelessWidget {
 
 /// 줄의 값 자리에 서는 조각 묶음 — 조각이 한 줄에 안 들어가면 다음 줄로 간다(글은 자르지 않는다). 일정 폼의 시작 · 종료 줄과 거래 폼의
 /// 날짜 줄이 같은 부품을 쓴다(I-21 21-2 · 웹 `PieceGroup`). 조각 묶음도 값이다 — 좁은 줄에서 제목 아래로 내려가고 폭 제한은 ds 가 한다.
+///
+/// 조각끼리는 붙어 있다(묶음 간격 0) — 조각마다 좌우 안쪽 여백 4 라 글 사이는 8 이고 누르는 자리가 맞닿는다(웹 `px-x1`). 값 글자 끝이
+/// 다른 줄과 같은 선에 서도록 묶음이 조각의 안쪽 여백만큼 줄 끝 쪽으로 블리드하고(웹 `-mr-x1`), 좁은 줄에서 제목 아래로 내려가면
+/// 줄 앞쪽으로 블리드한다(웹 `-ml-x1`). 두 줄로 내려가면 줄 사이는 조각 번짐의 두 배 max(0, 44 − 값 줄 높이) — 위아래 조각의 누르는
+/// 자리가 겹치지 않고 맞닿는다(글자 100% 에서 22, 200% 에서 0).
 class FormPieceGroup extends PListValue {
   // PListValue 를 이어받아야 줄이 이 묶음을 "값" 으로 읽는다(StatelessWidget 으로 감싸면 조작 요소로 읽혀 200% 에서 넘친다)
   // 조각은 각자 누르는 노드다 — 줄 이름("시작")과 합치지 않는다(낭독기가 날짜 · 시각을 따로 누른다)
   FormPieceGroup({super.key, required List<Widget> children})
-    : super(
-        mergeSemantics: false,
-        child: Wrap(
-          alignment: WrapAlignment.end,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: PSpacing.x2,
-          // 줄 사이 22 — 조각의 누르는 자리 44 가 위아래로 11 씩 줄 밖에 있어 두 줄의 누르는 자리가 맞닿는다(웹 gap-y 22)
-          runSpacing: 22,
-          children: children,
-        ),
-      );
+    : super(mergeSemantics: false, child: _FormPieceWrap(children));
 }
 
-/// 날짜 · 시각 줄의 조각 — 누르는 자리는 44 이지만 줄 높이는 글 줄 하나(22)다(웹 Piece `-my-[11px] min-h-[44px]`). 위아래 11 은
-/// 줄 밖으로 나가 있고 [_BleedHit] 이 그 자리의 누름도 받는다(줄의 위아래 여백 12 안이라 다른 줄과 겹치지 않는다).
-class FormPiece extends StatelessWidget {
+/// 조각의 위아래 번짐 — 누르는 자리 44 에서 값 줄 높이를 뺀 절반, 줄 높이가 44 이상이면 0(웹 Piece 의 바깥 여백과 같은 식).
+double formPieceBleed(BuildContext context) =>
+    math.max(0.0, (PTouch.min - formPieceLineHeight(context)) / 2);
+
+/// 조각 글(값 글자 t5)의 한 줄 높이 — 글자 크기 설정을 따른다.
+double formPieceLineHeight(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(PTypography.t5.fontSize!) *
+    (PTypography.t5.height ?? 1);
+
+class _FormPieceWrap extends StatelessWidget {
+  const _FormPieceWrap(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    // 줄 끝 값은 끝 맞춤(textAlign end), 좁은 줄에서 제목 아래로 내려간 값은 앞 맞춤(start)으로 입혀 온다 — 블리드 쪽도 따라간다
+    final below = DefaultTextStyle.of(context).textAlign == TextAlign.start;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final bleedLeft = below != rtl;
+    return _SideBleed(
+      left: bleedLeft ? PSpacing.x1 : 0,
+      right: bleedLeft ? 0 : PSpacing.x1,
+      child: Wrap(
+        // 제목 아래로 내려가면 다음 줄로 간 시각 조각도 앞에 맞춘다(time-picker.md "고르는 칸이 List 줄인 폼" — 왼쪽에 맞추고)
+        alignment: below ? WrapAlignment.start : WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runSpacing: formPieceBleed(context) * 2,
+        children: children,
+      ),
+    );
+  }
+}
+
+/// 날짜 · 시각 줄의 조각 — 누르는 자리는 44 이지만 줄 높이는 글 줄 하나(100% 에서 22)다(웹 Piece). 위아래 번짐은 줄 밖으로 나가
+/// 있고 [_BleedHit] 이 그 자리의 누름도 받는다(줄의 위아래 여백 12 안이라 다른 줄과 겹치지 않는다). 좌우 안쪽 여백 4.
+///
+/// 누르면 누르는 자리 전체(번짐 포함)에 바탕 `bg-neutral-weak-pressed` · 모서리 r2 가 깔린다(웹 Piece 의 누름 바탕). 키보드로 초점이
+/// 오면 같은 상자 안쪽에 초점 링을 그린다(웹 `outline-offset -2` — 조각끼리 맞닿아 바깥 링은 이웃을 덮는다). Space · Enter 로 누른다.
+class FormPiece extends StatefulWidget {
   const FormPiece({
     super.key,
     required this.label,
@@ -452,28 +491,117 @@ class FormPiece extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<FormPiece> createState() => _FormPieceState();
+}
+
+class _FormPieceState extends State<FormPiece> {
+  bool _pressed = false;
+  bool _focused = false;
+  bool _ringVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Tab 으로 초점이 온 뒤 손가락으로 바꾸면(또는 반대) 링도 입력 방식을 따라간다
+    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
+    super.dispose();
+  }
+
+  void _onHighlightMode(FocusHighlightMode mode) {
+    final next = _focused && mode == FocusHighlightMode.traditional;
+    if (mounted && next != _ringVisible) setState(() => _ringVisible = next);
+  }
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final lineHeight =
-        MediaQuery.textScalerOf(context).scale(PTypography.t5.fontSize!) *
-        (PTypography.t5.height ?? 1);
-    final bleed = math.max(0.0, (PTouch.min - lineHeight) / 2);
+    final c = context.colors;
+    final lineHeight = formPieceLineHeight(context);
+    final bleed = formPieceBleed(context);
+    // 누르는 자리 전체(번짐 포함)를 덮는 바탕 · 초점 링 — 자리를 차지하지 않는다
+    final surface = Positioned(
+      left: 0,
+      right: 0,
+      top: -bleed,
+      bottom: -bleed,
+      child: IgnorePointer(
+        child: PFocusRing(
+          visible: _ringVisible,
+          style: const PFocusRingStyle(radius: PRounded.r2, inset: true),
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(
+              end: _pressed
+                  ? c.bgNeutralWeakPressed
+                  : c.bgNeutralWeakPressed.withValues(alpha: 0),
+            ),
+            duration: PDuration.colorTransition,
+            curve: PEasing.easing,
+            builder: (context, color, _) => DecoratedBox(
+              key: const ValueKey('form-piece-surface'),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(PRounded.r2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final content = Padding(
+      key: const ValueKey('form-piece-box'),
+      padding: const EdgeInsets.symmetric(horizontal: PSpacing.x1),
+      child: SizedBox(
+        height: lineHeight,
+        child: Align(
+          widthFactor: 1,
+          alignment: Alignment.center,
+          child: Text(widget.text),
+        ),
+      ),
+    );
     return PListAction(
       child: Semantics(
         button: true,
-        label: label,
+        label: widget.label,
         excludeSemantics: true,
-        onTap: onTap,
+        onTap: widget.onTap,
         child: _BleedHit(
           bleed: bleed,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: SizedBox(
-              height: lineHeight,
-              child: Align(
-                widthFactor: 1,
-                alignment: Alignment.center,
-                child: Text(text),
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.space): widget.onTap,
+              const SingleActivator(LogicalKeyboardKey.enter): widget.onTap,
+              const SingleActivator(LogicalKeyboardKey.numpadEnter):
+                  widget.onTap,
+            },
+            child: Focus(
+              onFocusChange: (focused) {
+                _focused = focused;
+                final next = focused && keyboardHighlight();
+                if (next != _ringVisible) setState(() => _ringVisible = next);
+              },
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTapDown: (_) => _setPressed(true),
+                  onTapUp: (_) => _setPressed(false),
+                  onTapCancel: () => _setPressed(false),
+                  onTap: widget.onTap,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [surface, content],
+                  ),
+                ),
               ),
             ),
           ),
@@ -515,6 +643,105 @@ class _RenderBleedHit extends RenderProxyBox {
       position.dy.clamp(0.0, size.height - 0.01),
     );
     return c.hitTest(result, position: clamped);
+  }
+}
+
+/// 자식을 왼쪽 [left] · 오른쪽 [right] 만큼 제 자리 밖으로 내어 놓는다 — 웹의 음수 바깥 여백(`-mr-x1` · `-ml-x1`)처럼 자식이 그만큼
+/// 넓은 폭을 받고, 제 크기는 그만큼 좁다. 밖으로 나간 자리도 누른 것을 받는다.
+class _SideBleed extends SingleChildRenderObjectWidget {
+  const _SideBleed({
+    required this.left,
+    required this.right,
+    required super.child,
+  });
+
+  final double left;
+  final double right;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSideBleed(left, right);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSideBleed renderObject) {
+    renderObject
+      ..left = left
+      ..right = right;
+  }
+}
+
+class _RenderSideBleed extends RenderShiftedBox {
+  _RenderSideBleed(this._left, this._right) : super(null);
+
+  double _left;
+  double _right;
+  set left(double v) {
+    if (v == _left) return;
+    _left = v;
+    markNeedsLayout();
+  }
+
+  set right(double v) {
+    if (v == _right) return;
+    _right = v;
+    markNeedsLayout();
+  }
+
+  double get _extra => _left + _right;
+
+  BoxConstraints _inner(BoxConstraints c) => BoxConstraints(
+    minWidth: c.minWidth + _extra,
+    maxWidth: c.maxWidth + _extra,
+    minHeight: c.minHeight,
+    maxHeight: c.maxHeight,
+  );
+
+  Size _outer(BoxConstraints c, Size inner) =>
+      c.constrain(Size(math.max(0.0, inner.width - _extra), inner.height));
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(0.0, (child?.getMinIntrinsicWidth(height) ?? 0) - _extra);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(0.0, (child?.getMaxIntrinsicWidth(height) ?? 0) - _extra);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child?.getMinIntrinsicHeight(width + _extra) ?? 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child?.getMaxIntrinsicHeight(width + _extra) ?? 0;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return constraints.smallest;
+    return _outer(constraints, c.getDryLayout(_inner(constraints)));
+  }
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      size = constraints.smallest;
+      return;
+    }
+    c.layout(_inner(constraints), parentUsesSize: true);
+    size = _outer(constraints, c.size);
+    (c.parentData! as BoxParentData).offset = Offset(-_left, 0);
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    // 제 크기 밖(블리드 자리)도 자식에게 묻는다
+    if (hitTestChildren(result, position: position)) {
+      result.add(BoxHitTestEntry(this, position));
+      return true;
+    }
+    return false;
   }
 }
 
