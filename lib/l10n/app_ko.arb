@@ -4466,6 +4466,8 @@
   "@dsResultSectionOfflineDescription": {"description": "Result Section(failure)이 연결 없음 실패일 때의 설명 한 문장 — 제목은 그 자리 제목 그대로(result-section.md \"연결이 없어 실패했으면 설명만 바꿉니다\", groo-design #340). 스플래시 연결 없음(splashCheckFailedTitle) 설명도 이 글. 웹 ds.resultSection.offlineDescription 과 짝"},
   "dsInfiniteListError": "더 불러오지 못했어요.",
   "@dsInfiniteListError": {"description": "목록 끝(Infinite List)에서 다음 쪽을 못 받았을 때 글 — 이미 받은 줄은 그대로 두고 다시 시도 버튼이 붙는다"},
+  "dsInfiniteListErrorOffline": "더 불러오지 못했어요. 인터넷 연결을 확인해주세요.",
+  "@dsInfiniteListErrorOffline": {"description": "목록 끝(Infinite List)에서 다음 쪽이 연결 없음으로 실패했을 때 글 — dsInfiniteListError 에 한 문장을 잇는다(pagination.md \"연결이 없어 못 불러왔으면 한 문장을 잇습니다\", groo-design #342). 판정은 Result Section 과 같다(RetryOnReconnect 의 offline). 망이 있을 때 난 실패는 dsInfiniteListError"},
   "dsInfiniteListEnd": "모두 봤어요.",
   "@dsInfiniteListEnd": {"description": "목록 끝(Infinite List)에서 더 받을 쪽이 없을 때 기본 글 — 목록마다 \"카드를 모두 봤어요.\" 처럼 바꿀 수 있다"},
   "dsPullToRefreshLabel": "새로 고치는 중",

@@ -57,6 +57,10 @@ class _CardBenefitsScreenState extends ConsumerState<CardBenefitsScreen> {
 
   /// 첫 쪽 실패에서 [다시 시도] 를 눌러 다시 받는 중 — 실패를 그대로 두고 단추에 진행 원(skeleton.md:139).
   bool _retryingFirst = false;
+
+  /// 둘째 쪽부터 못 불러온 뒤 [다시 시도](누름 · 망 복귀로 저절로)로 그 쪽을 다시 받는 중 — 목록 끝의 글 · 단추를 그대로 두고
+  /// 단추에 로딩(infinite-list.yaml retryButton).
+  bool _retryingMore = false;
   Object? _error;
   int _totalElements = 0;
 
@@ -100,6 +104,7 @@ class _CardBenefitsScreenState extends ConsumerState<CardBenefitsScreen> {
       _hasMore = true;
       _initialLoading = true;
       _error = null;
+      _retryingMore = false;
       _totalElements = 0;
       // 받던 요청이 있어도 새 조건의 요청은 막지 않는다 — 옛 응답은 세대가 달라 버려진다
       _gen++;
@@ -124,6 +129,7 @@ class _CardBenefitsScreenState extends ConsumerState<CardBenefitsScreen> {
         _hasMore = !p.last;
         _page += 1;
         _initialLoading = false;
+        _error = null;
       });
     } catch (e) {
       if (!mounted || gen != _gen) return;
@@ -132,13 +138,19 @@ class _CardBenefitsScreenState extends ConsumerState<CardBenefitsScreen> {
         _initialLoading = false;
       });
     } finally {
-      if (mounted && gen == _gen) setState(() => _loadingMore = false);
+      if (mounted && gen == _gen) {
+        setState(() {
+          _loadingMore = false;
+          _retryingMore = false;
+        });
+      }
     }
   }
 
   /// 목록 끝 자리의 "다시 시도" — 못 받은 그 쪽을 다시 받는다(이미 받은 줄은 그대로).
   void _retryMore() {
-    setState(() => _error = null);
+    if (_retryingMore || _loadingMore) return;
+    setState(() => _retryingMore = true);
     _loadMore();
   }
 
@@ -327,7 +339,11 @@ class _CardBenefitsScreenState extends ConsumerState<CardBenefitsScreen> {
       ),
       // 목록 끝 자리 — 받는 중(곧 받는다) · 못 불러옴 · 끝. 한 쪽으로 끝나는 짧은 목록에는 끝 글을 두지 않는다
       if (_error != null)
-        PInfiniteListEnd(status: PInfiniteListStatus.error, onRetry: _retryMore)
+        PInfiniteListEnd(
+          status: PInfiniteListStatus.error,
+          onRetry: _retryMore,
+          retrying: _retryingMore,
+        )
       else if (_hasMore)
         PInfiniteListEnd(
           status: PInfiniteListStatus.loading,

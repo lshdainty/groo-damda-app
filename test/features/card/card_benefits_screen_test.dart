@@ -1,6 +1,8 @@
 // 카드 혜택 목록(CardBenefitsScreen)의 끝없이 불러오기 — 03-D 03D-003. 첫 쪽을 못 불러오면 목록 자리가 Result Section 실패 +
 // 다시 시도(예외 글을 보이지 않는다), 둘째 쪽부터 못 불러오면 목록 끝 자리가 "더 불러오지 못했어요." + 다시 시도(받은 줄은 그대로),
 // 끝에 닿으면 "카드를 모두 봤어요."(한 쪽으로 끝나는 짧은 목록에는 두지 않는다).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,7 @@ import 'package:groo_damda_app/features/card/domain/card_catalog.dart';
 import 'package:groo_damda_app/features/card/domain/card_catalog_page.dart';
 import 'package:groo_damda_app/features/card/presentation/card_benefits_screen.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import '../../support/plain_text.dart';
 
@@ -38,7 +41,8 @@ Widget _app(Map<int, Object Function()> responses, {List<int>? asked}) =>
       overrides: [
         cardCatalogPageProvider.overrideWith((ref, key) async {
           asked?.add(key.page);
-          final r = responses[key.page]!();
+          var r = responses[key.page]!();
+          if (r is Future<Object>) r = await r;
           if (r is CardCatalogPage) return r;
           throw r;
         }),
@@ -133,6 +137,82 @@ void main() {
     await tester.tap(_text('다시 시도'));
     await _settle(tester);
     expect(asked, [0, 1, 1]);
+    expect(_text('더 불러오지 못했어요.'), findsNothing);
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -4000),
+    );
+    await _settle(tester);
+    expect(_text('지어낸 카드 24'), findsOneWidget);
+    expect(_text('카드를 모두 봤어요.'), findsOneWidget);
+  });
+
+  testWidgets('둘째 쪽 다시 시도 — 받는 동안 글 · 단추는 그대로, 단추에 로딩. 또 못 받으면 실패 꼴로', (
+    tester,
+  ) async {
+    Completer<Object>? pending;
+    final asked = <int>[];
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app({
+        0: () => _page(0, 20, last: false),
+        1: () => pending?.future ?? Exception('boom'),
+      }, asked: asked),
+    );
+    await _settle(tester);
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -4000),
+    );
+    await _settle(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -4000),
+    );
+    await _settle(tester);
+    expect(_text('더 불러오지 못했어요.'), findsOneWidget);
+    final retry = find.byKey(const ValueKey('infinite-list-retry'));
+    expect(tester.widget<PButton>(retry).loading, isFalse);
+
+    // 누른다 — 받는 동안: 글 · 단추 그대로, 단추에 로딩. 원 · 빈 자리로 바꾸지 않는다
+    pending = Completer<Object>();
+    final before = tester.getSize(
+      find.byKey(const ValueKey('infinite-list-end')),
+    );
+    await tester.tap(_text('다시 시도'));
+    await _settle(tester);
+    await tester.pump(const Duration(seconds: 2));
+    expect(asked, [0, 1, 1]);
+    expect(_text('더 불러오지 못했어요.'), findsOneWidget);
+    expect(tester.widget<PButton>(retry).loading, isTrue);
+    expect(find.byKey(const ValueKey('infinite-list-progress')), findsNothing);
+    expect(find.byKey(const ValueKey('infinite-list-quiet')), findsNothing);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('infinite-list-end'))),
+      before,
+      reason: '자리 크기가 그대로다',
+    );
+    // 받는 동안 또 눌러도 거듭 부르지 않는다
+    await tester.tap(retry, warnIfMissed: false);
+    await _settle(tester);
+    expect(asked, [0, 1, 1]);
+
+    // 또 못 받는다 — 실패 꼴로(단추 로딩을 내린다)
+    pending!.complete(Exception('boom'));
+    await _settle(tester);
+    expect(_text('더 불러오지 못했어요.'), findsOneWidget);
+    expect(tester.widget<PButton>(retry).loading, isFalse);
+
+    // 다시 누르고 받는다 — 줄이 붙고 끝 글
+    pending = Completer<Object>();
+    await tester.tap(_text('다시 시도'));
+    await _settle(tester);
+    expect(tester.widget<PButton>(retry).loading, isTrue);
+    pending!.complete(_page(1, 5, last: true));
+    await _settle(tester);
     expect(_text('더 불러오지 못했어요.'), findsNothing);
     await tester.drag(
       find.byType(CustomScrollView).first,

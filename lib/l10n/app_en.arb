@@ -4152,6 +4152,7 @@
   "networkErrServerShort": "Couldn't connect to the server.",
   "dsResultSectionOfflineDescription": "Check your internet connection and try again.",
   "dsInfiniteListError": "Couldn't load more.",
+  "dsInfiniteListErrorOffline": "Couldn't load more. Check your internet connection.",
   "dsInfiniteListEnd": "You've reached the end.",
   "dsPullToRefreshLabel": "Refreshing",
   "dsPullToRefreshFailed": "Couldn't refresh.",

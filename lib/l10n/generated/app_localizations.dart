@@ -13291,6 +13291,12 @@ abstract class AppLocalizations {
   /// **'더 불러오지 못했어요.'**
   String get dsInfiniteListError;
 
+  /// 목록 끝(Infinite List)에서 다음 쪽이 연결 없음으로 실패했을 때 글 — dsInfiniteListError 에 한 문장을 잇는다(pagination.md "연결이 없어 못 불러왔으면 한 문장을 잇습니다", groo-design #342). 판정은 Result Section 과 같다(RetryOnReconnect 의 offline). 망이 있을 때 난 실패는 dsInfiniteListError
+  ///
+  /// In ko, this message translates to:
+  /// **'더 불러오지 못했어요. 인터넷 연결을 확인해주세요.'**
+  String get dsInfiniteListErrorOffline;
+
   /// 목록 끝(Infinite List)에서 더 받을 쪽이 없을 때 기본 글 — 목록마다 "카드를 모두 봤어요." 처럼 바꿀 수 있다
   ///
   /// In ko, this message translates to:

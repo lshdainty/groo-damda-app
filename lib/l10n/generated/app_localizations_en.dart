@@ -8295,6 +8295,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dsInfiniteListError => 'Couldn\'t load more.';
 
   @override
+  String get dsInfiniteListErrorOffline =>
+      'Couldn\'t load more. Check your internet connection.';
+
+  @override
   String get dsInfiniteListEnd => 'You\'ve reached the end.';
 
   @override

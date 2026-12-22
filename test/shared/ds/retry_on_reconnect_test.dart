@@ -404,14 +404,113 @@ void main() {
       expect(calls, 0);
     });
 
-    testWidgets('연결 없음이어도 글은 한 줄 그대로(설명 자리 없음 — 판정 대기)', (tester) async {
+    testWidgets('다시 받는 중(retrying) → 망이 돌아와도 거듭 부르지 않는다', (tester) async {
+      final fake = await _watch(tester, _none);
+      var calls = 0;
+      await tester.pumpWidget(
+        _host(
+          PInfiniteListEnd(
+            status: PInfiniteListStatus.error,
+            retrying: true,
+            onRetry: () => calls++,
+          ),
+        ),
+      );
+      fake.emit(_wifi);
+      await tester.pump();
+      expect(calls, 0);
+    });
+
+    testWidgets('연결 없음 → 같은 글에 연결 문장을 잇는다(ko)', (tester) async {
       await _watch(tester, _none);
       await tester.pumpWidget(
         _host(
           PInfiniteListEnd(status: PInfiniteListStatus.error, onRetry: () {}),
         ),
       );
+      expect(
+        _text(tester, 'infinite-list-message'),
+        '더 불러오지 못했어요. 인터넷 연결을 확인해주세요.',
+      );
+    });
+
+    testWidgets('연결 없음 → 같은 글에 연결 문장을 잇는다(en)', (tester) async {
+      await _watch(tester, _none);
+      await tester.pumpWidget(
+        _host(
+          PInfiniteListEnd(status: PInfiniteListStatus.error, onRetry: () {}),
+          locale: const Locale('en'),
+        ),
+      );
+      expect(
+        _text(tester, 'infinite-list-message'),
+        "Couldn't load more. Check your internet connection.",
+      );
+    });
+
+    testWidgets('망이 있을 때 못 불러옴(서버 오류) → 지금 글 그대로(ko · en)', (tester) async {
+      final fake = await _watch(tester, _wifi);
+      await tester.pumpWidget(
+        _host(
+          PInfiniteListEnd(status: PInfiniteListStatus.error, onRetry: () {}),
+        ),
+      );
       expect(_text(tester, 'infinite-list-message'), '더 불러오지 못했어요.');
+      // 그 뒤 끊겨도 연결 글로 바꾸지 않는다 — 꼴은 실패가 자리 잡은 때 가른다
+      fake.emit(_none);
+      await tester.pump();
+      expect(_text(tester, 'infinite-list-message'), '더 불러오지 못했어요.');
+      await tester.pumpWidget(
+        _host(
+          PInfiniteListEnd(status: PInfiniteListStatus.error, onRetry: () {}),
+          locale: const Locale('en'),
+        ),
+      );
+      expect(_text(tester, 'infinite-list-message'), "Couldn't load more.");
+    });
+
+    testWidgets('망이 돌아오면 → 지금 글로 돌아간다', (tester) async {
+      final fake = await _watch(tester, _none);
+      await tester.pumpWidget(
+        _host(
+          PInfiniteListEnd(status: PInfiniteListStatus.error, onRetry: () {}),
+        ),
+      );
+      fake.emit(_wifi);
+      await tester.pump();
+      expect(_text(tester, 'infinite-list-message'), '더 불러오지 못했어요.');
+    });
+
+    testWidgets('연결 글 — 폭 320 · 글자 200% 에서 양옆 여백 안에서 가운데 맞춰 줄을 바꾸고 넘치지 않는다', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await _watch(tester, _none);
+      await tester.pumpWidget(
+        _host(
+          ListView(
+            children: [
+              PInfiniteListEnd(
+                status: PInfiniteListStatus.error,
+                onRetry: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final message = tester.getRect(
+        find.byKey(const ValueKey('infinite-list-message')),
+      );
+      expect(message.left, greaterThanOrEqualTo(24));
+      expect(message.right, lessThanOrEqualTo(320 - 24));
+      expect(message.center.dx, closeTo(160, 0.5));
+      // 한 줄에 들지 않는다 — 줄을 바꿨다
+      expect(message.height, greaterThan(19 * 2 * 1.5));
     });
   });
 }
