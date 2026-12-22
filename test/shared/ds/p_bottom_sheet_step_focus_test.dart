@@ -183,6 +183,22 @@ void main() {
     expect(focusedStepLabel(), '삼성');
   });
 
+  // 화면 낭독기의 두 번 탭은 semantics 동작이다 — 포인터도 키도 지나지 않고 입력 초점도 옮기지 않는다. 누른 자리는 단추의 누름
+  // 동작에서 적는다(PFocusReturn.notePress)
+  testWidgets('화면 낭독기(semantics 탭)로 눌러도 같다 — ← 뒤에 누른 단추', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _open(tester);
+    tester.semantics.tap(find.semantics.byLabel('삼성'));
+    await tester.pumpAndSettle();
+    expect(_titleNow(), '매수');
+    expect(focusedStepLabel(), 'title');
+    tester.semantics.tap(find.semantics.byLabel('뒤로'));
+    await tester.pumpAndSettle();
+    expect(_titleNow(), '종목');
+    expect(focusedStepLabel(), '삼성');
+    semantics.dispose();
+  });
+
   testWidgets('키보드(Enter)로 눌러도 같다', (tester) async {
     await _open(tester);
     // 손가락 누름 기록이 낡을 만큼 시각을 옮긴다 — 키보드 초점만으로 누른 자리를 잡는지 본다

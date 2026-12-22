@@ -9,6 +9,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart'
     show PTouchTarget;
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 
 /// 변형 — 한 화면의 강조 버튼(Solid)은 하나.
@@ -369,6 +370,17 @@ PButtonColors resolvePButtonColors(
 class _PButtonState extends State<PButton> {
   bool _pressed = false;
 
+  /// 호출처가 노드를 주지 않으면 단추가 제 노드를 둔다 — 누른 자리로 알린다([PFocusReturn.notePress]).
+  FocusNode? _ownNode;
+  FocusNode get _node =>
+      widget.focusNode ?? (_ownNode ??= FocusNode(debugLabel: 'PButton'));
+
+  @override
+  void dispose() {
+    _ownNode?.dispose();
+    super.dispose();
+  }
+
   /// 키보드로 초점이 와 링을 그리는 중.
   bool _ringVisible = false;
 
@@ -394,6 +406,8 @@ class _PButtonState extends State<PButton> {
   void _activate() {
     // 로딩 중 · 누른 동작이 끝나기 전엔 누르기를 삼킨다 — 두 번 제출 방지
     if (!_enabled || widget.loading || _inFlight) return;
+    // 누른 자리를 적는다 — 화면 낭독기의 두 번 탭(semantics onTap)도 같은 길이다. 동작이 다음 단계를 그리기 전에
+    PFocusReturn.notePress(_node);
     final result = widget.onPressed!();
     if (result is! Future<void>) return;
     _inFlight = true;
@@ -554,7 +568,7 @@ class _PButtonState extends State<PButton> {
                 }
               : const {},
           child: Focus(
-            focusNode: widget.focusNode,
+            focusNode: _node,
             canRequestFocus: _enabled && !widget.loading,
             onFocusChange: (focused) {
               final next = focused && keyboardHighlight();
