@@ -35,7 +35,8 @@ const double kPInfiniteListReach = 300;
 ///
 /// [onReachEnd] — loading 일 때 이 자리가 가장 가까운 스크롤 상자 아래 끝에서 [kPInfiniteListReach] 안으로 오면 부른다.
 /// 한 번 부르면 목록이 자라거나(이 자리가 다시 그려질 때 안 가깝다) 300 밖으로 나갔다 올 때까지 다시 부르지 않는다 —
-/// 받는 동안 거듭 부르지 않게. 못 불러온 뒤 "다시 시도" 로 돌아온 loading 은 다시 시도가 받고 있으니 부르지 않는다.
+/// 받는 동안 거듭 부르지 않게. error(다시 받는 동안 포함) · end 이면 부르지 않고, error 에서 돌아온 loading 은 다시 받기가
+/// 끝나 줄이 붙은 것이라 바로 무장한다(groo-design#343).
 /// "더 보기" 버튼은 두지 않는다. 첫 쪽을 못 불러오면 이 자리가 아니라 목록 자리가 Result Section 실패다.
 ///
 /// 읽기 — 못 불러옴 · 끝 글은 상태 글(live region)로 한 번 읽힌다. 받는 동안 목록에 바쁨을 거는 것은 쓰는 쪽의 몫이다.
@@ -97,9 +98,9 @@ class _PInfiniteListEndState extends State<PInfiniteListEnd> {
     super.didUpdateWidget(old);
     if (old.status != widget.status) {
       _restartWait();
-      // 다시 시도로 돌아온 loading 은 그 요청이 받고 있다 — 300 밖으로 나갔다 오거나 목록이 자랄 때까지 기다린다.
-      // [retrying] 으로 받는 동안을 error 에 두었으면 loading 은 그 쪽을 받은 뒤라 바로 부를 수 있다
-      _armed = old.status != PInfiniteListStatus.error || old.retrying;
+      // 다시 받는 동안은 error(retrying)다 — error 에서 돌아온 loading 은 받기가 끝나 줄이 붙은 것이라 바로 무장한다
+      // (groo-design#343, 앞 상태를 기억하지 않는다)
+      _armed = true;
     }
   }
 
