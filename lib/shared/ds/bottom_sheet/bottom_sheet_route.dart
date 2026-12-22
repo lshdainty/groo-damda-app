@@ -75,11 +75,15 @@ class PBottomSheetRoute<T> extends PopupRoute<T> {
   /// 시트 위 두 모서리 — 기본 24, Menu Sheet 는 20.
   final double topRadius;
 
-  // 연 자리의 둘레를 맡겨 둔다 — 이 시트 안에서 연 확인창이 확정 뒤 시트까지 닫히면 시트를 연 줄 → 목록 머리로 잇는다
+  // 연 자리의 둘레를 맡겨 둔다 — 이 시트 안에서 연 확인창이 확정 뒤 시트까지 닫히면 시트를 연 줄 → 목록 머리로 잇는다.
+  // 시트가 닫힌 뒤에도 초점은 연 자리로 돌아간다(bottom-sheet.md "닫힌 뒤") — 연 자리가 사라졌으면(⋮ 메뉴의 항목 · 함께 닫힌
+  // 시트의 단추) 그 줄 → 목록 머리. 확인창과 같은 한 길(PFocusReturn)이다.
   @override
   void install() {
-    PFocusReturn.register(this, PFocusReturn.capture());
+    final anchor = PFocusReturn.capture();
+    PFocusReturn.register(this, anchor);
     super.install();
+    unawaited(completed.then((_) => PFocusReturn.restore(anchor)));
   }
 
   /// 첫 초점 노드 — 내용이 첫 자리를 정할 때(검색 시트의 검색칸). 있으면 열린 첫 프레임 뒤에 시트(컨테이너) 대신 이리로 초점이

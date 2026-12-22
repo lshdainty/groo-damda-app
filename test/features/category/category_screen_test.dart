@@ -22,6 +22,8 @@ import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.d
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_parent_item.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
@@ -213,10 +215,30 @@ Finder get _sheetField => find.descendant(
   matching: find.byType(TextField),
 );
 
-String? _focusLabel() => FocusManager.instance.primaryFocus?.debugLabel;
+/// 초점이 [of] 안에 있나 — 줄 · 목록 머리.
+bool _focusedIn(Finder of) {
+  final ctx = FocusManager.instance.primaryFocus?.context;
+  if (ctx == null) return false;
+  final target = of.evaluate().single;
+  if (identical(ctx, target)) return true;
+  var within = false;
+  ctx.visitAncestorElements((a) {
+    within = identical(a, target);
+    return !within;
+  });
+  return within;
+}
+
+Finder _rowOf(int rowId) => find.byKey(ValueKey('p-$rowId'));
+Finder get _head => find.byType(PListHeader);
 
 void main() {
   setUpAll(loadOfflineShotFonts);
+  // 초점 돌려주기는 ds 한 길(PFocusReturn, alert-dialog.md 175 · bottom-sheet.md 닫힌 뒤) — 화면이 따로 돌려주지 않는다
+  setUp(() {
+    PFocusReturn.ensureInstalled();
+    PFocusReturn.debugReset();
+  });
 
   testWidgets('목록 — 탭 개수 · 목록 제목 · 줄 어디에도 ⋮ 가 없고 꺾쇠 단추 이름은 고정', (tester) async {
     await _open(tester);
@@ -323,7 +345,8 @@ void main() {
     );
     await tester.tap(find.bySemanticsLabel('닫기').last);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
-    expect(_focusLabel(), 'cat-4');
+    // 연 자리(수정 시트의 ⋮ 메뉴 항목)가 사라졌다 — 그 줄로
+    expect(_focusedIn(_rowOf(4)), isTrue);
   });
 
   testWidgets('K1 — 고친 값이 있으면 ⋮ 동작 전에 "작성한 내용이 사라져요" 를 먼저 묻는다', (tester) async {
@@ -395,20 +418,29 @@ void main() {
     await tester.tap(_t('취소'));
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     expect(repo.calls, isEmpty);
-    expect(_focusLabel(), 'cat-4');
+    // 취소하면 그 줄(alert-dialog.md 175)
+    expect(_focusedIn(_rowOf(4)), isTrue);
   });
 
-  testWidgets('삭제 뒤 초점은 이웃 줄(다음, 없으면 앞 줄)', (tester) async {
-    final repo = await _open(tester);
-    await _openEditOf(tester, '카페·간식·디저트 모임');
-    await _openMenu(tester, '카페·간식·디저트 모임');
+  testWidgets('삭제 뒤 초점은 목록 머리 — 이웃 줄로 가지 않는다(alert-dialog.md 175)', (
+    tester,
+  ) async {
+    final cats = [..._all];
+    final repo = await _open(tester, loader: () async => List.of(cats));
+    await _openEditOf(tester, '교통');
+    await _openMenu(tester, '교통');
     await tester.tap(_t('삭제'));
     await tester.pumpAndSettle();
+    // 서버에서 지워진 뒤 다시 받은 목록에는 그 줄이 없다
+    cats.removeWhere((c) => c.rowId == 4);
     await _tapButton(tester, '삭제');
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
-    expect(repo.calls, ['delete:5']);
-    // 마지막 줄이었다 — 앞 줄(교통)
-    expect(_focusLabel(), 'cat-4');
+    expect(repo.calls, ['delete:4']);
+    expect(_rowOf(4), findsNothing);
+    expect(_focusedIn(_head), isTrue);
+    // 이웃 줄(카페 · 앞 줄 식비)로 가지 않는다
+    expect(_focusedIn(_rowOf(5)), isFalse);
+    expect(_focusedIn(_rowOf(1)), isFalse);
   });
 
   testWidgets('삭제 — 하위가 있으면 막는 확인 하나', (tester) async {
