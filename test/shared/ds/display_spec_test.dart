@@ -448,6 +448,43 @@ void main() {
         },
       );
 
+      testWidgets('이름만 길 때 통째로 넘어가지 않고 먼저 줄어든다(groo-design#344)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          group(400, const [PTag(amount, shrink: 0), PTag(long)]),
+        );
+        final natural = (a: w(tester, amount), long: w(tester, long));
+        final sep = tester.getSize(findText(tagGroupSeparator).first).width;
+        final oneLine = tester.getSize(find.byType(PTagGroup)).height;
+        // 이름이 글 폭으로는 안 들지만 줄이면 든다 — 한 줄에 남고 이름만 준다
+        final width = natural.a + sep + natural.long - 40;
+        await tester.pumpWidget(
+          group(width, const [PTag(amount, shrink: 0), PTag(long)]),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(PTagGroup)).height, oneLine);
+        expect(w(tester, long), closeTo(natural.long - 40, 1));
+        expect(w(tester, amount), natural.a);
+        expect(
+          tester.getRect(findText(long)).top,
+          tester.getRect(findText(amount)).top,
+        );
+        // 최소 폭으로도 안 들면 그때 이름이 항목째 다음 줄로 — 금액은 잘리지 않는다
+        await tester.pumpWidget(
+          group(natural.a + sep + 20, const [
+            PTag(amount, shrink: 0),
+            PTag(long),
+          ]),
+        );
+        expect(tester.takeException(), isNull);
+        expect(w(tester, amount), natural.a);
+        expect(
+          tester.getRect(findText(long)).top,
+          greaterThan(tester.getRect(findText(amount)).bottom - 0.5),
+        );
+      });
+
       testWidgets('모두 최소 폭이어도 넘치면 줄지 않는 항목(shrink 0)을 항목째 다음 줄로 — 구분은 앞 줄 끝', (
         tester,
       ) async {
@@ -551,10 +588,17 @@ void main() {
         expect(lines([1, 0, 0], [30, 40, 50], 75), [(0, 1), (1, 2), (2, 3)]);
       });
 
-      test('줄어드는 항목 앞에서는 끊지 않는다 — 넘길 자리가 없으면 한 줄(잘림)', () {
+      test('이어진 이름 항목은 한 묶음 — 그 안에서는 끊지 않는다(넘치면 그 줄 끝이 잘림)', () {
         expect(lines([1, 1, 1], [30, 40, 50], 60), [(0, 3)]);
-        // 줄어드는 항목은 앞 줄어들지 않는 항목에 묶여 함께 넘어간다
-        expect(lines([1, 0, 1], [30, 40, 50], 60), [(0, 1), (1, 3)]);
+        expect(lines([0, 1, 1], [30, 40, 50], 60), [(0, 1), (1, 3)]);
+      });
+
+      test('줄지 않는 항목 뒤의 이름 묶음도 칸이다 — 들어가지 못하면 항목째 다음 줄로', () {
+        // 30 + 10 + 40(줄어든 폭) = 80 ≤ 80 — 한 줄
+        expect(lines([0, 1], [30, 40], 80), [(0, 2)]);
+        // 79 < 80 — 이름이 다음 줄로
+        expect(lines([0, 1], [30, 40], 79), [(0, 1), (1, 2)]);
+        expect(lines([1, 0, 1], [30, 40, 50], 95), [(0, 2), (2, 3)]);
       });
 
       test('첫 넘김 자리로도 넘치면 그 자리에서 끊는다(그 줄은 잘린다)', () {
