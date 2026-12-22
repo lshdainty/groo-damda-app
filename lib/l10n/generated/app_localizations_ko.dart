@@ -4220,9 +4220,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get splashCheckFailedTitle => '연결할 수 없어요';
 
   @override
-  String get splashCheckFailedDesc => '인터넷 연결을 확인하고 다시 시도해주세요.';
-
-  @override
   String get splashServerFailedTitle => '서버에 연결할 수 없어요';
 
   @override
@@ -7770,6 +7767,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get networkErrServerShort => '서버에 연결하지 못했어요.';
+
+  @override
+  String get dsResultSectionOfflineDescription => '인터넷 연결을 확인하고 다시 시도해주세요.';
 
   @override
   String get dsInfiniteListError => '더 불러오지 못했어요.';
