@@ -56,9 +56,6 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
   // 낙관적 재정렬 오버레이: 드롭 즉시 로컬 순서를 반영하고 refetch가 끝나면 비운다.
   final Map<int, ({int sortOrder, int? parentRowId})> _optimistic = {};
 
-  // 표면이 닫힌 뒤 초점을 돌려 줄 줄 · 목록 머리(K2)
-  final Map<int, FocusNode> _rowFocus = {};
-  final FocusNode _headerFocus = FocusNode(debugLabel: 'category list header');
   final TextEditingController _searchCtrl = TextEditingController();
 
   @override
@@ -73,25 +70,8 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
 
   @override
   void dispose() {
-    for (final n in _rowFocus.values) {
-      n.dispose();
-    }
-    _headerFocus.dispose();
     _searchCtrl.dispose();
     super.dispose();
-  }
-
-  FocusNode _focusFor(int rowId) =>
-      _rowFocus.putIfAbsent(rowId, () => FocusNode(debugLabel: 'cat-$rowId'));
-
-  /// 표면이 닫힌 뒤 초점을 그 카테고리 줄로 돌린다 — 수정 시트와 함께 ⋮ 가 사라지므로 줄로(삭제 뒤에는 이웃 줄, 줄이 없으면
-  /// 목록 머리). 닫는 모션이 끝난 뒤에 건다(웹과 같은 200ms).
-  void _focusRow(int? rowId) {
-    Future<void>.delayed(const Duration(milliseconds: 200), () {
-      if (!mounted) return;
-      final node = rowId == null ? null : _rowFocus[rowId];
-      (node ?? _headerFocus).requestFocus();
-    });
   }
 
   List<ExpenseCategory> get _all =>
@@ -175,12 +155,11 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     if (!mounted) return;
     switch (action) {
       case null:
-        _focusRow(cat?.rowId ?? parentRowId);
+        break;
       case CategoryEditAction.addChild:
         await _openEdit(parentRowId: cat!.rowId);
       case CategoryEditAction.moveTx:
         await showCategoryMoveTxSheet(context, source: cat!, categories: _all);
-        _focusRow(cat.rowId);
       case CategoryEditAction.delete:
         await _delete(cat!);
     }
@@ -200,7 +179,6 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         description: l.categoryDeleteHasChildren(cat.categoryName),
         actionLabel: l.actionConfirm,
       );
-      _focusRow(cat.rowId);
       return;
     }
     // 이 카테고리를 쓰는 반복 거래 — 못 받았으면 개수 문장만 뺀다(확인창을 막지 않는다)
@@ -211,7 +189,6 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     final description = using > 0
         ? '${l.categoryDeleteMessage} ${l.categoryDeleteRecurring(using)}'
         : l.categoryDeleteMessage;
-    final next = _neighborOf(cat.rowId);
     final container = ProviderScope.containerOf(context);
     void refresh() {
       container.invalidate(categoriesProvider);
@@ -233,37 +210,11 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
       retryLabel: l.actionRetry,
       onRetried: refresh,
       kind: WriteKind.delete,
-      // 응답을 못 받았다 — 지워졌을 수 있다. 목록만 다시 받는다(포커스 이동 같은 성공 뒷정리는 하지 않는다)
+      // 응답을 못 받았다 — 지워졌을 수 있다. 목록만 다시 받는다
       onUnconfirmed: refresh,
     );
     if (!mounted) return;
-    if (deleted) {
-      refresh();
-      _focusRow(next);
-    } else {
-      _focusRow(cat.rowId);
-    }
-  }
-
-  /// 지금 탭의 보이는 줄 차례에서 [rowId] 의 이웃 — 다음 줄, 없으면 앞 줄, 줄이 없으면 null(목록 머리).
-  int? _neighborOf(int rowId) {
-    final ordered = <int>[];
-    for (final e in _buildTree(
-      _withOptimistic(_all),
-      _kindValues[_tabIndex],
-      _query,
-    )) {
-      ordered.add(e.parent.rowId);
-      // 하위는 부모 바로 뒤에 선다 — 접힌 부모의 하위는 보이지 않는다
-      if (_editMode || !_collapsed.contains(e.parent.rowId)) {
-        ordered.addAll(e.children.map((c) => c.rowId));
-      }
-    }
-    final i = ordered.indexOf(rowId);
-    if (i < 0) return null;
-    if (i + 1 < ordered.length) return ordered[i + 1];
-    if (i > 0) return ordered[i - 1];
-    return null;
+    if (deleted) refresh();
   }
 
   // ───────── 화면 ─────────
@@ -305,7 +256,6 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
               onToggleCollapse: _toggleCollapse,
               onEdit: (cat) => _openEdit(cat: cat),
               onReorderSiblings: _handleReorder,
-              focusFor: _focusFor,
               listLabel: k == 'EXPENSE'
                   ? l.categoryListTitleExpense(countOf(0))
                   : l.categoryListTitleIncome(countOf(1)),
@@ -404,17 +354,13 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
               ),
             // 목록 제목 — 불러오는 중 · 실패에서는 개수를 모른다(두지 않는다)
             if (allCats != null)
-              Focus(
-                focusNode: _headerFocus,
-                skipTraversal: true,
-                child: PListHeader(
-                  title: _tabIndex == 0
-                      ? l.categoryListTitleExpense(countOf(0))
-                      : l.categoryListTitleIncome(countOf(1)),
-                  action: PTextButton(
-                    label: _editMode ? l.actionDone : l.categoryReorderEdit,
-                    onPressed: () => _startReorder(!_editMode),
-                  ),
+              PListHeader(
+                title: _tabIndex == 0
+                    ? l.categoryListTitleExpense(countOf(0))
+                    : l.categoryListTitleIncome(countOf(1)),
+                action: PTextButton(
+                  label: _editMode ? l.actionDone : l.categoryReorderEdit,
+                  onPressed: () => _startReorder(!_editMode),
                 ),
               ),
             Expanded(child: body),
@@ -481,7 +427,6 @@ class _CategoryList extends StatelessWidget {
     required this.onToggleCollapse,
     required this.onEdit,
     required this.onReorderSiblings,
-    required this.focusFor,
     required this.listLabel,
   });
   final String kind;
@@ -495,7 +440,6 @@ class _CategoryList extends StatelessWidget {
     List<({int categoryRowId, int sortOrder, int? parentRowId})> items,
   )
   onReorderSiblings;
-  final FocusNode Function(int rowId) focusFor;
   final String listLabel;
 
   /// 같은 형제끼리만 옮긴다 — 형제 차례를 서버에 보낼 값으로 바꾼다.
@@ -543,7 +487,6 @@ class _CategoryList extends StatelessWidget {
             expandLabel: l.categoryExpandOf(e.parent.categoryName),
             open: !collapsed.contains(e.parent.rowId),
             onOpenChange: (_) => onToggleCollapse(e.parent.rowId),
-            focusNode: focusFor(e.parent.rowId),
             onTap: () => onEdit(e.parent),
             children: [
               for (final c in e.children)
@@ -551,7 +494,6 @@ class _CategoryList extends StatelessWidget {
                   key: ValueKey('c-${c.rowId}'),
                   title: c.categoryName,
                   prefix: categoryTile(context, c),
-                  focusNode: focusFor(c.rowId),
                   onTap: () => onEdit(c),
                 ),
             ],

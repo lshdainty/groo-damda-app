@@ -40,11 +40,11 @@ class PFocusAnchor {
 }
 
 /// 겹침 표면이 닫힌 뒤 초점을 연 자리로 돌려주는 길. 확인창([PAlertDialog]) · 시트(PBottomSheet · PMenuSheet) 라우트가 열 때
-/// [capture] · [register] 하고, 확인창은 닫힌 뒤 [restore] 한다.
+/// [capture] · [register] 하고, 닫힌 뒤 [restore] 한다.
 ///
 /// 손가락 누름은 초점을 옮기지 않는다 — 줄 · 단추를 눌러 연 표면은 열 때 초점이 라우트 범위에 있다. 그래서 누르는 순간 누른 곳의
-/// 둘레를 잡아 두었다가(1초 안), 열 때 초점이 연 자리가 아니면 그 둘레를 쓴다. 자리는 입력 초점(FocusNode)으로 옮긴다 — 카테고리
-/// 화면(K2)이 줄 · 머리로 초점을 돌려주는 것과 같은 길이다.
+/// 둘레를 잡아 두었다가(1초 안), 열 때 초점이 연 자리가 아니면 그 둘레를 쓴다. 자리는 입력 초점(FocusNode)으로 옮긴다 — 화면마다
+/// 따로 초점을 돌려주는 길을 두지 않는다(카테고리 관리도 이 길 하나).
 abstract final class PFocusReturn {
   static bool _installed = false;
 
@@ -139,13 +139,20 @@ abstract final class PFocusReturn {
   static PFocusAnchor capture() {
     ensureInstalled();
     final primary = FocusManager.instance.primaryFocus;
+    final press = _lastPress;
+    final pressed = press != null && now().difference(press.at) <= pressFresh;
+    // 입력 칸에 초점이 남은 채 다른 줄을 손가락으로 눌러 열었다 — 누름은 초점을 옮기지 않으니 입력 칸은 연 자리가 아니다(닫힌 뒤
+    // 입력 칸으로 돌아가면 키보드가 다시 오른다). 입력 칸 자신을 누른 것이면 그 칸이 연 자리다.
+    if (pressed &&
+        primary != null &&
+        _typesText(primary) &&
+        !identical(press.anchor.opener, primary)) {
+      return press.anchor;
+    }
     if (primary != null && _isPlace(primary) && !primary.skipTraversal) {
       return _anchorOf(primary);
     }
-    final press = _lastPress;
-    if (press != null && now().difference(press.at) <= pressFresh) {
-      return press.anchor;
-    }
+    if (pressed) return press.anchor;
     if (primary != null && _isPlace(primary)) return _anchorOf(primary);
     return PFocusAnchor.empty;
   }
@@ -273,6 +280,13 @@ abstract final class PFocusReturn {
     return null;
   }
 
+  static bool _typesText(FocusNode node) {
+    final ctx = node.context;
+    if (ctx == null || !ctx.mounted) return false;
+    final editable = ctx.findAncestorStateOfType<EditableTextState>();
+    return editable != null && !editable.widget.readOnly;
+  }
+
   static bool _live(FocusNode node) {
     final ctx = node.context;
     return ctx is Element && ctx.mounted;
@@ -283,11 +297,14 @@ abstract final class PFocusReturn {
 
   static bool _fallen(FocusNode node) => !_isPlace(node) || !_usable(node);
 
-  /// 초점을 받을 수 있는 자리 — 붙어 있고, 막히지 않았고(닫힌 트레이 단추는 ExcludeFocus), 닫히는 라우트 안이 아니다.
+  /// 초점을 받을 수 있는 자리 — 붙어 있고, 막히지 않았고(닫힌 트레이 단추는 ExcludeFocus), 닫히는 라우트 안이 아니고, 맨 위
+  /// 라우트 안이다(닫힌 뒤 새 화면이 올라왔으면 가려진 화면의 줄로 초점을 끌어오지 않는다).
   static bool _usable(FocusNode? node) {
     if (node == null || !_isPlace(node) || !node.canRequestFocus) {
       return false;
     }
+    final route = ModalRoute.of(node.context!);
+    if (route != null && !route.isCurrent) return false;
     // 닫히는 라우트는 범위가 초점을 받지 않는다(Flutter 가 내려가는 동안 canRequestFocus 를 끈다)
     return node.ancestors.whereType<FocusScopeNode>().every(
       (s) => s.canRequestFocus,
@@ -299,7 +316,8 @@ abstract final class PFocusReturn {
     if (row == null || !row.mounted) return null;
     final inside = <FocusNode>[];
     for (final node in FocusManager.instance.rootScope.descendants) {
-      if (!_usable(node)) continue;
+      // 줄 안인지 먼저 — 받을 수 있는지(라우트 조회)는 줄 안의 몇 개만 본다
+      if (!_isPlace(node)) continue;
       var within = false;
       final ctx = node.context! as Element;
       if (identical(ctx, row)) {
@@ -310,7 +328,7 @@ abstract final class PFocusReturn {
           return !within;
         });
       }
-      if (within) inside.add(node);
+      if (within && _usable(node)) inside.add(node);
     }
     if (inside.isEmpty) return null;
     int order(FocusNode a, FocusNode b) {
