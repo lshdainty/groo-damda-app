@@ -230,6 +230,10 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 Rect _rect(WidgetTester tester, Finder f) => tester.getRect(f);
 
+/// 머리 제목의 마지막 글자 오른쪽 끝(전역) — 마지막 낱말은 셰브론과 한 자리에 묶여 있다.
+double _titleGlyphRight(WidgetTester tester) =>
+    tester.getRect(find.byKey(const ValueKey('date-title-last'))).right;
+
 void main() {
   // ── 달력 전체 — 고르기 × 보이는 범위 × 라이트 · 다크 ────────────────────
   for (final mode in Brightness.values) {
@@ -278,10 +282,7 @@ void main() {
             find.byKey(const ValueKey('date-header')),
           );
           c.px('header.height', header.height);
-          final titleText = find.descendant(
-            of: find.byKey(const ValueKey('date-title')),
-            matching: find.byType(Text),
-          );
+          final titleText = find.byKey(const ValueKey('date-title-text'));
           final style = tester.widget<Text>(titleText).style!;
           c.typo('title.typography', style);
           c.weight('title.fontWeight', style);
@@ -289,7 +290,11 @@ void main() {
           final textRect = _rect(tester, titleText);
           final iconFinder = find.byKey(const ValueKey('date-title-icon'));
           c.px('title.paddingX', textRect.left - header.left);
-          c.px('title.gap', _rect(tester, iconFinder).left - textRect.right);
+          // 셰브론은 제목 글 안(마지막 낱말에 붙은 자리)에 있다 — 간격은 마지막 글자 끝에서 잰다
+          c.px(
+            'title.gap',
+            _rect(tester, iconFinder).left - _titleGlyphRight(tester),
+          );
           final icon = tester.widget<Icon>(
             find.descendant(of: iconFinder, matching: find.byType(Icon)),
           );
