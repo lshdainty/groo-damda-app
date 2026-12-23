@@ -417,8 +417,13 @@ class AssetRow extends StatelessWidget {
       if (manage) ...[
         if (asset.assetType == 'INVESTMENT' && asset.holdings.isNotEmpty)
           PTag(l.assetHoldingsCount(asset.holdings.length), shrink: 0),
-      ] else if (asset.assetType == 'INVESTMENT' && asset.holdings.isNotEmpty)
-        PTag(holdingsRep(l, asset.holdings))
+      ] else if (asset.assetType == 'INVESTMENT')
+        // 투자는 보유 칸을 늘 둔다(메모는 넣지 않는다 — 웹 AssetRow 와 같다). 비면 "보유 종목 없음" 은 이름이 아니라 상태 글이라
+        // 줄지 않고, 자리가 모자라면 항목째 다음 줄로 넘어간다(tag-group.md · groo-design#344). "{첫 보유} 외 N종목" 은 이름이라 준다
+        PTag(
+          holdingsRep(l, asset.holdings),
+          shrink: asset.holdings.isEmpty ? 0 : 1,
+        )
       else if (!isCard && asset.memo != null && asset.memo!.isNotEmpty)
         PTag(asset.memo!),
       if (asset.assetType == 'CREDIT_CARD' && asset.paymentDay != null)
