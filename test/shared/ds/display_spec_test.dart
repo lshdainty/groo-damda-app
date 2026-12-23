@@ -429,21 +429,100 @@ void main() {
       });
 
       testWidgets(
-        '줄어드는 항목도 첫 글자 + … (2.1em = t3 27.3)까지만 주고, 그래도 넘치면 줄 끝이 잘린다',
+        '줄어드는 항목도 첫 글자 + … (2.1em = t3 27.3)까지만 주고, 넘길 자리가 없으면 줄 끝이 잘린다',
         (tester) async {
           await tester.pumpWidget(
-            group(320, const [PTag(long), PTag('식비'), PTag(amount, shrink: 0)]),
+            group(320, const [PTag(long), PTag('식비'), PTag(other)]),
           );
-          final natural = (b: w(tester, '식비'), c: w(tester, amount));
+          final natural = w(tester, '식비');
+          final oneLine = tester.getSize(find.byType(PTagGroup)).height;
           await tester.pumpWidget(
-            group(120, const [PTag(long), PTag('식비'), PTag(amount, shrink: 0)]),
+            group(60, const [PTag(long), PTag('식비'), PTag(other)]),
           );
           expect(tester.takeException(), isNull, reason: '넘침 줄무늬 없이 잘린다');
           expect(w(tester, long), closeTo(27.3, 0.01));
-          expect(w(tester, '식비'), natural.b);
-          expect(w(tester, amount), natural.c);
+          expect(w(tester, other), closeTo(27.3, 0.01));
+          expect(w(tester, '식비'), natural);
+          // 줄지 않는 항목이 없으니 한 줄 그대로
+          expect(tester.getSize(find.byType(PTagGroup)).height, oneLine);
         },
       );
+
+      testWidgets('이름만 길 때 통째로 넘어가지 않고 먼저 줄어든다(groo-design#344)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          group(400, const [PTag(amount, shrink: 0), PTag(long)]),
+        );
+        final natural = (a: w(tester, amount), long: w(tester, long));
+        final sep = tester.getSize(findText(tagGroupSeparator).first).width;
+        final oneLine = tester.getSize(find.byType(PTagGroup)).height;
+        // 이름이 글 폭으로는 안 들지만 줄이면 든다 — 한 줄에 남고 이름만 준다
+        final width = natural.a + sep + natural.long - 40;
+        await tester.pumpWidget(
+          group(width, const [PTag(amount, shrink: 0), PTag(long)]),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(PTagGroup)).height, oneLine);
+        expect(w(tester, long), closeTo(natural.long - 40, 1));
+        expect(w(tester, amount), natural.a);
+        expect(
+          tester.getRect(findText(long)).top,
+          tester.getRect(findText(amount)).top,
+        );
+        // 최소 폭으로도 안 들면 그때 이름이 항목째 다음 줄로 — 금액은 잘리지 않는다
+        await tester.pumpWidget(
+          group(natural.a + sep + 20, const [
+            PTag(amount, shrink: 0),
+            PTag(long),
+          ]),
+        );
+        expect(tester.takeException(), isNull);
+        expect(w(tester, amount), natural.a);
+        expect(
+          tester.getRect(findText(long)).top,
+          greaterThan(tester.getRect(findText(amount)).bottom - 0.5),
+        );
+      });
+
+      testWidgets('모두 최소 폭이어도 넘치면 줄지 않는 항목(shrink 0)을 항목째 다음 줄로 — 구분은 앞 줄 끝', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          group(320, const [PTag(long), PTag('식비'), PTag(amount, shrink: 0)]),
+        );
+        final natural = (
+          long: w(tester, long),
+          b: w(tester, '식비'),
+          c: w(tester, amount),
+        );
+        final sep = tester.getSize(findText(tagGroupSeparator).first).width;
+        await tester.pumpWidget(
+          group(160, const [PTag(long), PTag('식비'), PTag(amount, shrink: 0)]),
+        );
+        expect(tester.takeException(), isNull);
+        // 금액은 잘리지 않고(… 도 없이) 다음 줄 첫머리
+        expect(w(tester, amount), natural.c);
+        final first = tester.getRect(findText(long));
+        final amountAt = tester.getRect(findText(amount));
+        expect(amountAt.top, greaterThan(first.bottom - 0.5));
+        expect(amountAt.left, first.left);
+        // 앞 줄은 다시 넓어진 폭 안에서 줄인다 — 구분 둘(사이 · 줄 끝)
+        expect(w(tester, '식비'), natural.b);
+        expect(w(tester, long), closeTo(160 - natural.b - 2 * sep, 1));
+        expect(findText(tagGroupSeparator), findsNWidgets(2));
+        final seps = tester.getRect(findText(tagGroupSeparator).last);
+        expect(seps.top, first.top, reason: '구분은 앞 줄 끝에 남는다');
+        // 줄어드는 항목은 넘기지 않는다 — 넉넉하면 한 줄 그대로
+        await tester.pumpWidget(
+          group(400, const [PTag(long), PTag('식비'), PTag(amount, shrink: 0)]),
+        );
+        expect(
+          tester.getRect(findText(amount)).top,
+          tester.getRect(findText(long)).top,
+        );
+        expect(natural.long, greaterThan(27.3));
+      });
 
       testWidgets('아이콘이 있으면 최소 폭은 2.1em + 아이콘 + 사이 2 이고 아이콘은 늘 보인다', (
         tester,
@@ -451,7 +530,7 @@ void main() {
         await tester.pumpWidget(
           group(100, const [
             PTag(long, icon: LucideIcons.utensils),
-            PTag(amount, shrink: 0),
+            PTag(other),
           ]),
         );
         expect(tester.takeException(), isNull);
@@ -463,7 +542,7 @@ void main() {
         await tester.pumpWidget(
           MediaQuery(
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-            child: group(200, const [PTag(long), PTag(amount, shrink: 0)]),
+            child: group(150, const [PTag(long), PTag(other)]),
           ),
         );
         expect(w(tester, long), closeTo(54.6, 0.01));
@@ -485,6 +564,45 @@ void main() {
         final weight = a * 1 + b * 3;
         expect(w(tester, long), closeTo(a - over * a / weight, 1));
         expect(w(tester, other), closeTo(b - over * b * 3 / weight, 1));
+      });
+    });
+
+    group('truncate 줄 나눔(tagGroupTruncateLines)', () {
+      List<(int, int)> lines(List<int> shrinks, List<double> min, double max) =>
+          tagGroupTruncateLines(
+            shrinks: shrinks,
+            min: min,
+            separator: 10,
+            maxWidth: max,
+          );
+
+      test('최소 폭으로 다 들면 한 줄', () {
+        expect(lines([1, 0, 0], [30, 40, 50], 150), [(0, 3)]);
+        expect(lines([1, 0], [30, 40], double.infinity), [(0, 2)]);
+      });
+
+      test('넘치면 줄지 않는 항목 앞에서 끊고, 한 줄에 가장 많이 담는다 — 줄 끝 구분도 잰다', () {
+        // 30 + 10 + 40 + 10(줄 끝 구분) = 90 ≤ 100, 셋 다면 30 + 10 + 40 + 10 + 50 = 140
+        expect(lines([1, 0, 0], [30, 40, 50], 100), [(0, 2), (2, 3)]);
+        // 30 + 10(줄 끝) = 40 ≤ 75 < 90
+        expect(lines([1, 0, 0], [30, 40, 50], 75), [(0, 1), (1, 2), (2, 3)]);
+      });
+
+      test('이어진 이름 항목은 한 묶음 — 그 안에서는 끊지 않는다(넘치면 그 줄 끝이 잘림)', () {
+        expect(lines([1, 1, 1], [30, 40, 50], 60), [(0, 3)]);
+        expect(lines([0, 1, 1], [30, 40, 50], 60), [(0, 1), (1, 3)]);
+      });
+
+      test('줄지 않는 항목 뒤의 이름 묶음도 칸이다 — 들어가지 못하면 항목째 다음 줄로', () {
+        // 30 + 10 + 40(줄어든 폭) = 80 ≤ 80 — 한 줄
+        expect(lines([0, 1], [30, 40], 80), [(0, 2)]);
+        // 79 < 80 — 이름이 다음 줄로
+        expect(lines([0, 1], [30, 40], 79), [(0, 1), (1, 2)]);
+        expect(lines([1, 0, 1], [30, 40, 50], 95), [(0, 2), (2, 3)]);
+      });
+
+      test('첫 넘김 자리로도 넘치면 그 자리에서 끊는다(그 줄은 잘린다)', () {
+        expect(lines([1, 0], [80, 40], 50), [(0, 1), (1, 2)]);
       });
     });
 
