@@ -9,6 +9,7 @@ import 'package:groo_damda_app/features/assistant/domain/assistant_chat.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
+import 'package:groo_damda_app/shared/ds/infinite_list/p_infinite_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
@@ -126,33 +127,22 @@ class AssistantHistoryView extends ConsumerWidget {
                 ),
             ],
           ),
+        // 다음 쪽 — 시트 안 긴 목록은 폭과 상관없이 끝없이 불러온다(pagination.md "끝없이 불러오기" · "더 보기" 버튼을 두지 않는다,
+        // groo-design#343 · #346).
+        // 300 안으로 오면 받고, 못 받으면 목록 끝이 글 + 다시 시도(연결 없음이면 연결 문장을 잇고 망이 돌아오면 그 쪽만 저절로)
         if (h.hasNext)
-          Padding(
-            padding: _gutter,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: PButton(
-                key: const ValueKey('assistant-history-more'),
-                label: l.assistantHistoryMore,
-                variant: PButtonVariant.neutralWeak,
-                size: PButtonSize.small,
-                loading: h.loadingMore,
-                onPressed: () async {
-                  final snack = PSnackbar.maybeOf(context);
-                  try {
-                    await ref
-                        .read(assistantHistoryProvider.notifier)
-                        .loadMore();
-                  } catch (_) {
-                    snack?.show(
-                      message: l.assistantHistoryLoadError,
-                      tone: PSnackbarTone.critical,
-                    );
-                  }
-                },
-              ),
-            ),
-          ),
+          h.moreFailed
+              ? PInfiniteListEnd(
+                  status: PInfiniteListStatus.error,
+                  retrying: h.loadingMore,
+                  onRetry: ref.read(assistantHistoryProvider.notifier).loadMore,
+                )
+              : PInfiniteListEnd(
+                  status: PInfiniteListStatus.loading,
+                  onReachEnd: ref
+                      .read(assistantHistoryProvider.notifier)
+                      .loadMore,
+                ),
         Padding(
           padding: _gutter,
           child: PText(

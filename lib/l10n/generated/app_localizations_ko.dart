@@ -9568,9 +9568,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantHistoryLoadError => '대화 목록을 불러오지 못했어요';
 
   @override
-  String get assistantHistoryMore => '더 보기';
-
-  @override
   String get assistantHistoryDelete => '지우기';
 
   @override

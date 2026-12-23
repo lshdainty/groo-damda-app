@@ -10174,9 +10174,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantHistoryLoadError => 'Couldn\'t load your chats';
 
   @override
-  String get assistantHistoryMore => 'Show more';
-
-  @override
   String get assistantHistoryDelete => 'Delete';
 
   @override
