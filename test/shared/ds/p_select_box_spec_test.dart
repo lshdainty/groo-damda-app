@@ -896,6 +896,70 @@ void main() {
     });
   });
 
+  // QA 12-25 F2 · A1 — 격자는 상자를 두 번 잰다(제 높이 · 줄 높이). 그 사이 나무 모양이 바뀌면 누르는 도중 누르는 자리가
+  // 버려져 사람 길이의 누름이 취소됐다.
+  group('사람 길이 누름', () {
+    for (final columns in const [1, 2, 3]) {
+      testWidgets('$columns열 — 150ms 누르고 떼도 하나 고르기 · 여럿 고르기가 된다', (
+        tester,
+      ) async {
+        final picked = <int>[];
+        final checked = <bool>[];
+        await tester.pumpWidget(
+          _host(
+            Brightness.light,
+            Column(
+              children: [
+                PRadioSelectBoxGroup<int>(
+                  value: null,
+                  columns: columns,
+                  onChanged: picked.add,
+                  semanticLabel: '하나',
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      PRadioSelectBox<int>(
+                        value: i,
+                        prefix: const Icon(LucideIcons.fileText),
+                        label: '하나 $i',
+                      ),
+                  ],
+                ),
+                PCheckSelectBoxGroup(
+                  columns: columns,
+                  semanticLabel: '여럿',
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      PCheckSelectBox(
+                        prefix: const Icon(LucideIcons.fileText),
+                        label: '여럿 $i',
+                        checked: false,
+                        onChanged: checked.add,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            width: 360,
+          ),
+        );
+        Future<void> hold(String label) async {
+          final g = await tester.startGesture(
+            tester.getCenter(find.text(keepAll(label))),
+          );
+          await tester.pump(const Duration(milliseconds: 150));
+          await g.up();
+          await _settle(tester);
+          expect(tester.takeException(), isNull);
+        }
+
+        await hold('하나 1');
+        expect(picked, [1]);
+        await hold('여럿 2');
+        expect(checked, [true]);
+      });
+    }
+  });
+
   group('제목 옆 배지 · 가장 나쁜 값', () {
     testWidgets('배지는 제목 옆 4', (tester) async {
       await tester.pumpWidget(

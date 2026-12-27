@@ -195,6 +195,29 @@ void main() {
       expect(findRichPlain(l.assetFormPickKindError), findsNothing);
     });
 
+    // QA 12-25 iOS F2 · 안드 A1 — 사람 길이(50 ~ 300ms)로 누르면 누르는 도중 2열 격자가 상자를 다시 재며 누르는 자리를
+    // 버려 고르지 못했다(0ms 탭만 골라졌다).
+    for (final hold in const [50, 150, 300]) {
+      testWidgets('상자를 $hold ms 누르고 떼도 골라진다 — 누르는 도중 누르는 자리가 버려지지 않는다', (
+        tester,
+      ) async {
+        await _host(tester, showAssetAddFlow);
+        final box = findPlain(l.assetTypeCreditCard).first;
+        final gesture = await tester.startGesture(tester.getCenter(box));
+        await tester.pump(Duration(milliseconds: hold));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final groups = tester.widgetList<PRadioSelectBoxGroup<AssetKind>>(
+          find.byType(PRadioSelectBoxGroup<AssetKind>),
+        );
+        expect(groups.every((g) => g.value == AssetKind.credit), isTrue);
+        await tester.tap(buttonLabeled(l.actionNext));
+        await tester.pumpAndSettle();
+        expect(_title(tester), l.assetFormTitleAdd(l.assetTypeCreditCard));
+      });
+    }
+
     testWidgets('[다음] → 같은 시트의 2단계(시트는 하나), 제목은 "{종류} 추가"', (tester) async {
       await _host(tester, showAssetAddFlow);
       await tester.tap(findPlain(l.assetTypeCreditCard).first);

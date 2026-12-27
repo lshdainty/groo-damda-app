@@ -800,16 +800,16 @@ class _SelectBoxFrameState extends State<_SelectBoxFrame> {
 
     Widget box = LayoutBuilder(
       builder: (context, constraints) {
-        // 같은 높이로 늘어난 자리(2열 이상)면 누르는 자리가 남는 자리를 채운다
+        // 같은 높이로 늘어난 자리(2열 이상)면 누르는 자리가 남는 자리를 채운다. 격자는 한 번의 배치에서 상자를 제 높이(높이
+        // 제한 없음)로 한 번, 줄 높이로 한 번 더 잰다 — 두 번 모두 나무의 모양이 같아야 한다. 모양이 바뀌면 누르는 도중
+        // 다시 잴 때(누름 색으로 다시 그릴 때) 누르는 자리가 버려져 누름이 취소되고 고르지 못한다(QA 12-25 F2 · A1).
+        // 그래서 감싸개는 늘 Flexible 하나이고 늘릴지는 flex 값만 바꾼다(0 이면 제 높이).
         final stretch = constraints.hasBoundedHeight;
         return Column(
           mainAxisSize: stretch ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (stretch)
-              Expanded(child: SizedBox.expand(child: action))
-            else
-              action,
+            Flexible(flex: stretch ? 1 : 0, fit: FlexFit.tight, child: action),
             ?footer,
           ],
         );
