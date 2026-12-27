@@ -2126,7 +2126,7 @@
   "appearanceThemeSystem": "System",
   "appearanceThemeSystemDesc": "Follow OS setting",
   "hideAmountsTitle": "Amount hiding",
-  "hideAmountsSectionDesc": "Pick the cards to hide. You'll verify once when you save.",
+  "hideAmountsSectionDesc": "Pick the cards to hide. You'll verify only when you view amounts again.",
   "hideAmountsTabAll": "All",
   "hideAmountsSelectAll": "Select all",
   "hideAmountsClearAll": "Clear all",
