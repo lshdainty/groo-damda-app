@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
+import 'package:groo_damda_app/features/calendar/domain/month_grid.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_grid.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_month_model.dart';
 
@@ -198,5 +199,41 @@ void main() {
     )); // 4*18+3*2=78 > 73
     expect(planSlots(1, _metricsTight), (shown: 1, more: false));
     expect(planSlots(2, _metricsTight), (shown: 0, more: true));
+  });
+
+  group('앞뒤 이웃 달 칸 — 12월 격자의 1월 1일(QA 12-25 안드 A8)', () {
+    final dec = DateTime(2026, 12);
+
+    test('2026년 12월 격자는 11/29(일) ~ 1/2(토)', () {
+      final r = monthGridRange(2026, 12);
+      expect(r.first, DateTime(2026, 11, 29));
+      expect(r.last, DateTime(2027, 1, 2));
+      final days = calendarGridDays(dec);
+      expect(days.first, r.first);
+      expect(days.last, r.last);
+      expect(days.length, 35);
+    });
+
+    test('1월 1일 신정이 줄을 받고 그 칸에 칩이 선다', () {
+      final items = [CalendarGridItem.ofHoliday('2027-01-01', '신정')];
+      final positions = calculateMonthPositions(items, dec);
+      expect(positions['holiday-2027-01-01'], 0);
+      final model = buildMonthModel(
+        calendarGridDays(dec),
+        dec,
+        items,
+        positions,
+        _metrics100,
+      );
+      final jan1 = model.firstWhere((c) => c.day == DateTime(2027, 1, 1));
+      expect(jan1.isOutside, isTrue);
+      expect(jan1.total, 1);
+      expect(jan1.slots.single?.item.title, '신정');
+    });
+
+    test('격자 밖 일정은 줄을 받지 않는다', () {
+      final items = [CalendarGridItem.ofHoliday('2027-01-10', '먼 날')];
+      expect(calculateMonthPositions(items, dec), isEmpty);
+    });
   });
 }

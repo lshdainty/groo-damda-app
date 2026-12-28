@@ -1,4 +1,5 @@
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
+import 'package:groo_damda_app/features/calendar/domain/month_grid.dart';
 
 /// 월 격자 모델(I-09 10) — 웹 `widgets/calendar/lib/helpers.ts` `calculateMonthEventPositions` ·
 /// `ui/month-view/month-model.ts` 와 같은 규칙이다. 일정 하나에 줄 번호 하나를 **달 전체에서 먼저** 정하고, 그 일정이
@@ -59,17 +60,19 @@ class CalendarGridItem {
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// 일정마다 줄 번호(0부터) — 웹 `calculateMonthEventPositions`. 이어지는 일정(길이 → 시작 순)을 먼저, 그 뒤 하루 일정(시작
-/// 순)을 앉히고, 모든 날에 빈 같은 줄을 찾는다. 달 밖 날은 잘라 내고 줄 수에는 위쪽 한도가 없다. 이 달에 걸치지 않는 건 빠진다.
+/// 순)을 앉히고, 모든 날에 빈 같은 줄을 찾는다. 격자 밖 날은 잘라 내고 줄 수에는 위쪽 한도가 없다. 격자(앞뒤 이웃 달 칸 포함 —
+/// [monthGridRange])에 걸치지 않는 건 빠진다.
 Map<String, int> calculateMonthPositions(
   List<CalendarGridItem> items,
   DateTime month,
 ) {
-  final monthStart = DateTime(month.year, month.month);
-  final monthEnd = DateTime(month.year, month.month + 1, 0);
+  final grid = monthGridRange(month.year, month.month);
+  final gridStart = grid.first;
+  final gridEnd = grid.last;
   final occupied = <DateTime, Set<int>>{};
   for (
-    var d = monthStart;
-    !d.isAfter(monthEnd);
+    var d = gridStart;
+    !d.isAfter(gridEnd);
     d = DateTime(d.year, d.month, d.day + 1)
   ) {
     occupied[d] = <int>{};
@@ -101,20 +104,12 @@ Map<String, int> calculateMonthPositions(
 
   final positions = <String, int>{};
   for (final e in [...multi, ...single]) {
-    final from = e.startAt.isBefore(monthStart) ? monthStart : e.startDay;
+    final from = e.startAt.isBefore(gridStart) ? gridStart : e.startDay;
     final to =
         e.endAt.isAfter(
-          DateTime(
-            monthEnd.year,
-            monthEnd.month,
-            monthEnd.day,
-            23,
-            59,
-            59,
-            999,
-          ),
+          DateTime(gridEnd.year, gridEnd.month, gridEnd.day, 23, 59, 59, 999),
         )
-        ? monthEnd
+        ? gridEnd
         : e.endDay;
     if (from.isAfter(to)) continue;
     final days = <DateTime>[

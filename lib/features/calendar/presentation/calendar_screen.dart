@@ -9,6 +9,7 @@ import 'package:groo_damda_app/features/calendar/application/calendar_providers.
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_visibility.dart';
 import 'package:groo_damda_app/features/calendar/domain/holiday.dart';
+import 'package:groo_damda_app/features/calendar/domain/month_grid.dart';
 import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_day_sheet.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_event_dialog.dart';
@@ -66,13 +67,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         .map((c) => chartToneOf(context, c.color).solid)
         .toList();
 
-    final lastDay = DateTime(_key.year, _key.month + 1, 0).day;
-    final hStart =
-        '${_key.year.toString().padLeft(4, '0')}-${_key.month.toString().padLeft(2, '0')}-01';
-    final hEnd =
-        '${_key.year.toString().padLeft(4, '0')}-${_key.month.toString().padLeft(2, '0')}-${lastDay.toString().padLeft(2, '0')}';
+    // 공휴일도 일정과 같은 범위 — 격자에 보이는 첫 칸 ~ 마지막 칸(앞뒤 이웃 달 칸 포함)
+    final grid = monthGridRange(_key.year, _key.month);
     final holidaysAsync = ref.watch(
-      holidayListProvider((startDate: hStart, endDate: hEnd)),
+      holidayListProvider((
+        startDate: calendarDateKey(grid.first),
+        endDate: calendarDateKey(grid.last),
+      )),
     );
     // 기타 소스 > 공휴일 토글 off 면 빈 맵 → 달력에 공휴일 라벨/색 미표시.
     final holidayMap = holidayVisible

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
+import 'package:groo_damda_app/features/calendar/domain/month_grid.dart';
 import 'package:groo_damda_app/features/calendar/application/calendar_providers.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_clock.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
@@ -198,7 +199,7 @@ class _CalendarDayFlowState extends ConsumerState<_CalendarDayFlow> {
     if (leave && mounted) _goDetail();
   }
 
-  /// 저장 · 삭제 뒤 — 쓰는 쪽이 일정이 걸친 모든 달(반복이면 받아 둔 모든 달)을 비웠으므로 이 달을 새로 받은 다음에 단계를 옮긴다
+  /// 저장 · 삭제 뒤 — 쓰는 쪽이 일정이 보이는 모든 달(반복이면 받아 둔 모든 달)을 비웠으므로 이 달을 새로 받은 다음에 단계를 옮긴다
   /// (받기 전에 옮기면 옛 값이 잠깐 비친다).
   Future<void> _refreshMonth() async {
     try {

@@ -10,6 +10,7 @@ import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
 import 'package:groo_damda_app/features/calendar/domain/event_comment.dart';
 import 'package:groo_damda_app/features/calendar/domain/event_label.dart';
 import 'package:groo_damda_app/features/calendar/domain/holiday.dart';
+import 'package:groo_damda_app/features/calendar/domain/month_grid.dart';
 import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
 
 final calendarRepositoryProvider = FutureProvider<CalendarRepository>((
@@ -21,21 +22,19 @@ final calendarRepositoryProvider = FutureProvider<CalendarRepository>((
 
 typedef MonthYM = ({int year, int month});
 
-/// 월 단위 이벤트 목록.
-final monthEventsProvider = FutureProvider.family<List<CalendarEvent>, MonthYM>((
-  ref,
-  key,
-) async {
-  final repo = await ref.watch(calendarRepositoryProvider.future);
-  final start =
-      '${key.year.toString().padLeft(4, '0')}-${key.month.toString().padLeft(2, '0')}-01T00:00:00';
-  final lastDay = DateTime(key.year, key.month + 1, 0).day;
-  final end =
-      '${key.year.toString().padLeft(4, '0')}-${key.month.toString().padLeft(2, '0')}-${lastDay.toString().padLeft(2, '0')}T23:59:59';
-  final events = await repo.events(startDate: start, endDate: end);
-  ref.markQueryFetched(ServerQuery.monthEvents);
-  return events;
-});
+/// 달 격자에 보이는 날(앞뒤 이웃 달 칸 포함 — [monthGridRange])의 일정 목록. 열쇠는 그 달.
+final monthEventsProvider = FutureProvider.family<List<CalendarEvent>, MonthYM>(
+  (ref, key) async {
+    final repo = await ref.watch(calendarRepositoryProvider.future);
+    final range = monthGridRange(key.year, key.month);
+    final events = await repo.events(
+      startDate: '${calendarDateKey(range.first)}T00:00:00',
+      endDate: '${calendarDateKey(range.last)}T23:59:59',
+    );
+    ref.markQueryFetched(ServerQuery.monthEvents);
+    return events;
+  },
+);
 
 final eventLabelsProvider = FutureProvider<List<EventLabel>>((ref) async {
   ref.keepAlive();

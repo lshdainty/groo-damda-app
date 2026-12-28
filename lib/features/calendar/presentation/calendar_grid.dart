@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:groo_damda_app/features/calendar/domain/month_grid.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_clock.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
@@ -50,19 +51,13 @@ List<CalendarEvent> eventsOnDay(List<CalendarEvent> all, DateTime day) {
   }).toList()..sort((a, b) => a.start.compareTo(b.start));
 }
 
-/// 'YYYY-MM-DD'.
-String calendarDateKey(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
 /// 달 격자에 그릴 날 — 일요일 시작, 앞뒤 이웃 달 칸 포함, 5주 달은 5줄.
 List<DateTime> calendarGridDays(DateTime month) {
-  final first = DateTime(month.year, month.month);
-  final lead = first.weekday % 7;
-  final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
-  final weeks = ((lead + daysInMonth) / 7).ceil();
+  final r = monthGridRange(month.year, month.month);
+  final count = r.last.difference(r.first).inDays + 1;
   return [
-    for (var i = 0; i < weeks * 7; i++)
-      DateTime(first.year, first.month, 1 - lead + i),
+    for (var i = 0; i < count; i++)
+      DateTime(r.first.year, r.first.month, r.first.day + i),
   ];
 }
 
