@@ -6287,6 +6287,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tdmTodayDone => '오늘 할 일 끝!';
 
   @override
+  String get tdmTodayNone => '오늘 할 일이 없어요';
+
+  @override
   String get tdmNightSkyBtn => '밤하늘';
 
   @override

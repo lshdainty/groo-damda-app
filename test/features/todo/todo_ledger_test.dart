@@ -101,15 +101,25 @@ void main() {
     });
   });
 
-  test('todayLeft 는 오늘 안 끝낸 것만 센다', () {
+  test('todayStateOf — 오늘 안 끝낸 것만 남은 수로 센다', () {
+    final s = todayStateOf([
+      _t(1),
+      _t(2, done: true),
+      _t(3, due: '2026-10-23'),
+    ], '2026-10-22');
+    expect(s, isA<TodayLeft>().having((x) => x.count, 'count', 1));
+  });
+
+  test('todayStateOf — 오늘 마감을 다 끝냈으면 끝, 하나도 없으면 없음', () {
     expect(
-      todayLeft([
-        _t(1),
-        _t(2, done: true),
-        _t(3, due: '2026-10-23'),
-      ], '2026-10-22'),
-      1,
+      todayStateOf([_t(1, done: true), _t(2, due: '2026-10-23')], '2026-10-22'),
+      isA<TodayDone>(),
     );
+    expect(
+      todayStateOf([_t(3, due: '2026-10-23')], '2026-10-22'),
+      isA<TodayNone>(),
+    );
+    expect(todayStateOf(const [], '2026-10-22'), isA<TodayNone>());
   });
 
   group('todoCellMarkOf', () {

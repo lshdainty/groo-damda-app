@@ -255,7 +255,24 @@ void main() {
         ),
       );
       expect(findPlain('오늘 할 일 끝!'), findsOneWidget);
+      expect(findPlain('오늘 할 일이 없어요'), findsNothing);
     });
+
+    // 할 일이 하나도 없는 날(별빛 0/n)은 끝낸 게 아니다 — QA 12-25 안드 판단 필요 2, 사용자 결정
+    for (final (tag, todos) in [
+      ('할 일 없음', <Todo>[]),
+      ('다른 날 마감만', [todo(1, '내일 일', due: '2999-01-01')]),
+    ]) {
+      testWidgets('오늘 마감 할 일이 하나도 없으면 "오늘 할 일이 없어요" ($tag)', (tester) async {
+        await pumpApp(
+          tester,
+          const TodoScreen(),
+          overrides: todoOverrides(todos: todos),
+        );
+        expect(findPlain('오늘 할 일이 없어요'), findsOneWidget);
+        expect(findPlain('오늘 할 일 끝!'), findsNothing);
+      });
+    }
 
     testWidgets('별빛 한 줄은 낱말 단위(U+2060)로 줄을 바꾼다 · t4 400', (tester) async {
       await pumpApp(
