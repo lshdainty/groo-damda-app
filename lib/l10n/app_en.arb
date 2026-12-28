@@ -3710,6 +3710,7 @@
   },
   "frpMissed": "Stars left unlit",
   "frpMissedAllDone": "You lit every star tonight. The rest waits for tomorrow!",
+  "frpMissedNoneLeft": "No to-dos left.",
   "frpMissedCount": "{count}",
   "@frpMissedCount": {
     "placeholders": {

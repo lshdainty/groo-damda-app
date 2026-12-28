@@ -6976,6 +6976,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'You lit every star tonight. The rest waits for tomorrow!';
 
   @override
+  String get frpMissedNoneLeft => 'No to-dos left.';
+
+  @override
   String frpMissedCount(int count) {
     return '$count';
   }

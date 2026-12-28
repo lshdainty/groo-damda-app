@@ -714,9 +714,14 @@ class _Body extends StatelessWidget {
           if (missed.isEmpty)
             Padding(
               padding: pad.copyWith(top: PSpacing.x2),
+              // 모은 날만 "별을 모두 켰어요" — 못 모은 오늘은 남은 할 일이 없다는 사실만(밤하늘 화면과 같은 출처)
               child: Text(
-                keepAll(l.frpMissedAllDone),
-                semanticsLabel: l.frpMissedAllDone,
+                keepAll(
+                  today.collected ? l.frpMissedAllDone : l.frpMissedNoneLeft,
+                ),
+                semanticsLabel: today.collected
+                    ? l.frpMissedAllDone
+                    : l.frpMissedNoneLeft,
                 style: PTypography.t4.copyWith(color: c.fgNeutralMuted),
               ),
             )

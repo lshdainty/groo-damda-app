@@ -6547,6 +6547,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get frpMissedAllDone => '오늘 하늘의 별을 모두 켰어요. 남은 별빛은 내일 밤으로!';
 
   @override
+  String get frpMissedNoneLeft => '남은 할 일이 없어요.';
+
+  @override
   String frpMissedCount(int count) {
     return '$count개';
   }
