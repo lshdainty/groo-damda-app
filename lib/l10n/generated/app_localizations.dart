@@ -4381,6 +4381,18 @@ abstract class AppLocalizations {
   /// **'예산을 삭제하지 못했어요.'**
   String get budgetDeleteFailed;
 
+  /// No description provided for @budgetDeleteTotalTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'{month}월 총 예산을 삭제할까요?'**
+  String budgetDeleteTotalTitle(int month, String monthName);
+
+  /// No description provided for @budgetDeleteTotalConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리별 예산은 그대로 남아요. 삭제한 예산은 되돌릴 수 없어요.'**
+  String get budgetDeleteTotalConfirm;
+
   /// No description provided for @budgetSaveFailed.
   ///
   /// In ko, this message translates to:

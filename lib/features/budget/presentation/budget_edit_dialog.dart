@@ -97,11 +97,15 @@ void showBudgetEditDialog(
 /// [삭제] 가 같은 길이다. 실패하면 확인창을 닫고 스낵바(critical + 다시 시도)로 알린다 — 다시 시도는 묻지 않고 바로 지운다.
 /// 이미 확인창에서 한 번 확정한 삭제이고, 띠는 앱 뿌리 호스트에 있어 화면을 나가도 남는다(미리 잡아 둔 컨테이너로 돈다).
 /// 확인창에서 지우기를 눌렀으면(성공이든 실패든) true.
+///
+/// 묻는 말과 설명은 부르는 쪽이 준다 — 카테고리 예산은 이름을 짚고(budgetDeleteTitle), 총 예산은 달을 짚는다
+/// (budgetDeleteTotalTitle — "예산" 이 겹쳐 카테고리 문구를 쓰지 않는다).
 Future<bool> confirmDeleteBudget(
   BuildContext context, {
   required BudgetMonthKey key,
   required Budget budget,
-  required String name,
+  required String title,
+  required String description,
 }) async {
   final l = AppLocalizations.of(context);
   final container = ProviderScope.containerOf(context);
@@ -109,8 +113,8 @@ Future<bool> confirmDeleteBudget(
   Object? failure;
   final ok = await PAlertDialog.show(
     context,
-    title: l.budgetDeleteTitle(name),
-    description: l.budgetDeleteConfirm,
+    title: title,
+    description: description,
     cancelLabel: l.actionCancel,
     actionLabel: l.actionDelete,
     destructive: true,
@@ -209,22 +213,31 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
 
   bool get _isEdit => widget.edit != null;
 
-  /// 카테고리 예산만 지운다(전체 예산은 밀기에도 없다).
-  bool get _canDelete => _isEdit && widget.edit!.categoryRowId != null;
+  /// 수정 시트면 지울 수 있다 — 카테고리 예산과 총 예산이 같은 자리([삭제] 바닥 왼쪽)다. 처음 정하는 시트에는 없다
+  /// (QA 12-25 결정 1 — 총 예산을 한번 정하면 지울 길이 없었다). 총 예산은 밀기 줄이 아니라 여기에만 있다.
+  bool get _canDelete => _isEdit;
 
   Future<void> _delete() async {
     final edit = widget.edit!;
     final l = AppLocalizations.of(context);
     final sheet = PBottomSheet.of(context);
-    final category = ref
-        .read(categoriesProvider)
-        .value
-        ?.byRowId(edit.categoryRowId!);
+    final catId = edit.categoryRowId;
+    final String title;
+    final String description;
+    if (catId == null) {
+      title = l.budgetDeleteTotalTitle(widget.month, monthNameOf(widget.month));
+      description = l.budgetDeleteTotalConfirm;
+    } else {
+      final category = ref.read(categoriesProvider).value?.byRowId(catId);
+      title = l.budgetDeleteTitle(budgetRowName(l, category, edit));
+      description = l.budgetDeleteConfirm;
+    }
     final ok = await confirmDeleteBudget(
       context,
       key: (year: widget.year, month: widget.month),
       budget: edit,
-      name: budgetRowName(l, category, edit),
+      title: title,
+      description: description,
     );
     if (ok && mounted) sheet.close();
   }
@@ -475,7 +488,7 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                 onPressed: _submitting ? null : _onSubmit,
               ),
             ],
-      // 카테고리 예산 수정 — 바닥 왼쪽 [삭제](밀기와 같은 동작 · 확인창 한 번). 밀기는 지름길이라 닫는 길은 여기에도 있다
+      // 예산 수정(카테고리 · 총 예산) — 바닥 왼쪽 [삭제](밀기와 같은 동작 · 확인창 한 번). 밀기는 지름길이라 닫는 길은 여기에도 있다
       footerRow: canDelete
           ? PFormDeleteFooter(
               deleteLabel: l.actionDelete,

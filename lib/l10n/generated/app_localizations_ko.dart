@@ -2395,6 +2395,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get budgetDeleteFailed => '예산을 삭제하지 못했어요.';
 
   @override
+  String budgetDeleteTotalTitle(int month, String monthName) {
+    return '$month월 총 예산을 삭제할까요?';
+  }
+
+  @override
+  String get budgetDeleteTotalConfirm =>
+      '카테고리별 예산은 그대로 남아요. 삭제한 예산은 되돌릴 수 없어요.';
+
+  @override
   String get budgetSaveFailed => '예산을 저장하지 못했어요.';
 
   @override

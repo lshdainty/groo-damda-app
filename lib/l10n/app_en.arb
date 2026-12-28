@@ -1381,6 +1381,18 @@
   },
   "budgetDeleteConfirm": "This can't be undone.",
   "budgetDeleteFailed": "Couldn't delete the budget.",
+  "budgetDeleteTotalTitle": "Delete the {monthName} total budget?",
+  "@budgetDeleteTotalTitle": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "monthName": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetDeleteTotalConfirm": "Your category budgets stay as they are. This can't be undone.",
   "budgetSaveFailed": "Couldn't save the budget.",
   "assetSaveFailed": "Couldn't save the asset.",
   "assetSaveCardForeign": "Cards can only be registered in KRW.",

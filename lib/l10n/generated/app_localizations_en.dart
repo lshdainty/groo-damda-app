@@ -2510,6 +2510,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetDeleteFailed => 'Couldn\'t delete the budget.';
 
   @override
+  String budgetDeleteTotalTitle(int month, String monthName) {
+    return 'Delete the $monthName total budget?';
+  }
+
+  @override
+  String get budgetDeleteTotalConfirm =>
+      'Your category budgets stay as they are. This can\'t be undone.';
+
+  @override
   String get budgetSaveFailed => 'Couldn\'t save the budget.';
 
   @override

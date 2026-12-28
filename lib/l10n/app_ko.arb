@@ -1442,6 +1442,18 @@
   },
   "budgetDeleteConfirm": "삭제한 예산은 되돌릴 수 없어요.",
   "budgetDeleteFailed": "예산을 삭제하지 못했어요.",
+  "budgetDeleteTotalTitle": "{month}월 총 예산을 삭제할까요?",
+  "@budgetDeleteTotalTitle": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "monthName": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetDeleteTotalConfirm": "카테고리별 예산은 그대로 남아요. 삭제한 예산은 되돌릴 수 없어요.",
   "budgetSaveFailed": "예산을 저장하지 못했어요.",
   "assetSaveFailed": "자산을 저장하지 못했어요.",
   "assetSaveCardForeign": "카드는 원화로만 등록할 수 있어요.",
