@@ -227,7 +227,10 @@ class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen> {
                         ),
                       ),
                       if (!loaded)
-                        loadingRegionWithText(const _CheckSkeleton(count: 3))
+                        loadingRegionWithText(
+                          const _CheckSkeleton(count: 3),
+                          bleed: true,
+                        )
                       else
                         _CheckGroup(
                           label: l.hideAmountsKindLabel,

@@ -791,6 +791,7 @@ class _MonthSection extends StatelessWidget {
                 _SkeletonRow(_SkeletonKind.plain),
               ],
             ),
+            bleed: true,
           ),
         ],
       );

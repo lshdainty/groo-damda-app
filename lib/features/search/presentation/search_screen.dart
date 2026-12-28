@@ -285,6 +285,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 LedgerDaySkeleton(rows: 2),
               ],
             ),
+            bleed: true,
           ),
         ),
       ];

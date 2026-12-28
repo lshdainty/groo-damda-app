@@ -98,6 +98,7 @@ class CategoryPickBody extends ConsumerWidget {
               ),
           ],
         ),
+        bleed: true,
       );
     }
 

@@ -140,7 +140,7 @@ class _PresetScreenState extends ConsumerState<PresetScreen> {
               }
             },
             child: loading
-                ? loadingRegionScroll(const _PresetSkeleton())
+                ? loadingRegionScroll(const _PresetSkeleton(), bleed: true)
                 : failed
                 ? _failure(l)
                 : items.isEmpty

@@ -70,7 +70,9 @@ class SavingGoalScreen extends ConsumerWidget {
             )
           : ListView(
               padding: EdgeInsets.zero,
-              children: [loadingRegionWithText(const _SavingGoalSkeleton())],
+              children: [
+                loadingRegionWithText(const _SavingGoalSkeleton(), bleed: true),
+              ],
             );
     } else if (items.isEmpty) {
       // 빈 화면 — 목록 제목 · "목표 추가" 글 버튼을 두지 않고 안내 한 줄 + 첫 동작(프리셋 관리와 같다)

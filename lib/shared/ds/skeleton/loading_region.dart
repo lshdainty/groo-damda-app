@@ -16,7 +16,10 @@ import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 ///
 /// 폭이 정해진 자리(Column · ListView 안)에서 쓴다 — 기다리는 영역은 폭을 채우고 스켈레톤은 왼쪽 맞춤으로 제 폭을 지킨다.
 ///
-/// [bleed] — 스켈레톤이 화면 끝까지 그려지는 자리(캘린더 달 격자)면 5초 글을 화면 여백 24 에 세운다([PLoadingRegion.bleed]).
+/// [bleed] — 영역이 화면 끝에서 끝까지 놓이는 자리면 5초 글을 화면 여백 24 에 세운다([PLoadingRegion.bleed]). 스켈레톤이
+/// 화면 끝까지 그려지는 자리(캘린더 달 격자)와, 목록 줄 스켈레톤이 줄마다 여백 24 를 스스로 갖는 자리(목록 카드 · 화면 목록) 둘 다다 —
+/// 글이 첫 스켈레톤과 같은 세로선에 서고 좌우 24 를 갖는다(skeleton.md "오래 걸림 글", 웹 `noteClassName="px-global-gutter"`).
+/// 영역이 이미 여백 안(내용 카드 · 여백을 준 칸)이면 주지 않는다.
 Widget loadingRegion(
   Widget skeleton, {
   bool slowText = false,
@@ -44,7 +47,9 @@ Widget loadingInline(Widget skeleton) =>
 /// 화면 한 장을 채우는 스켈레톤(스크롤 본문 자리) — 영역이 높이를 재야 해서 Column 으로 그린 스켈레톤이 화면 높이보다
 /// 길어도(큰 글자 · 작은 폰) 넘치지 않도록 스크롤 가능한 상자에 둔다. 당겨 새로고침도 그대로 받는다.
 /// 본문 전체를 대신하므로 화면의 첫 영역이다 — 5초 글을 더한다.
-Widget loadingRegionScroll(Widget skeleton) => SingleChildScrollView(
-  physics: const AlwaysScrollableScrollPhysics(),
-  child: loadingRegionWithText(skeleton),
-);
+/// [bleed] 는 [loadingRegion] 과 같다.
+Widget loadingRegionScroll(Widget skeleton, {bool bleed = false}) =>
+    SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: loadingRegionWithText(skeleton, bleed: bleed),
+    );

@@ -23,6 +23,22 @@ import 'package:groo_damda_app/features/budget/presentation/budget_screen.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/expense/presentation/widgets/ledger_day_group.dart';
+import 'package:groo_damda_app/features/calendar/application/calendar_providers.dart';
+import 'package:groo_damda_app/features/calendar/domain/event_label.dart';
+import 'package:groo_damda_app/features/calendar/presentation/calendar_labels_screen.dart';
+import 'package:groo_damda_app/features/dutch_pay/application/dutch_pay_providers.dart';
+import 'package:groo_damda_app/features/dutch_pay/domain/dutch_pay.dart';
+import 'package:groo_damda_app/features/dutch_pay/presentation/dutch_pay_screen.dart';
+import 'package:groo_damda_app/features/memo/application/memo_providers.dart';
+import 'package:groo_damda_app/features/memo/domain/memo.dart';
+import 'package:groo_damda_app/features/memo/domain/memo_tag.dart';
+import 'package:groo_damda_app/features/memo/presentation/memo_screen.dart';
+import 'package:groo_damda_app/features/recurring/application/recurring_providers.dart';
+import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
+import 'package:groo_damda_app/features/recurring/presentation/recurring_screen.dart';
+import 'package:groo_damda_app/features/settings/application/session_providers.dart';
+import 'package:groo_damda_app/features/settings/domain/device_session.dart';
+import 'package:groo_damda_app/features/settings/presentation/devices_screen.dart';
 import 'package:groo_damda_app/features/stats/application/stats_providers.dart';
 import 'package:groo_damda_app/features/stats/domain/stats_models.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -158,6 +174,91 @@ void main() {
         expect(slow, findsOneWidget);
         _expectAboveFirstSkeleton(tester, slow);
       });
+
+      // QA 12-25 F12 · 안드 A10 — 줄마다 여백 24 를 스스로 갖는 목록 스켈레톤 위의 글이 화면 왼쪽 끝(0)에 붙었다.
+      // 글은 화면 여백 24 에 서서 첫 스켈레톤과 같은 세로선이다(웹 noteClassName="px-global-gutter" 와 같다).
+      for (final (name, screen, overrides)
+          in <(String, Widget, List<Override>)>[
+            (
+              '메모',
+              const MemoScreen(),
+              [
+                memoListProvider.overrideWith(
+                  (ref) => Completer<List<Memo>>().future,
+                ),
+                memoTagListProvider.overrideWith(
+                  (ref) async => const <MemoTag>[],
+                ),
+              ],
+            ),
+            (
+              '반복',
+              const RecurringScreen(),
+              [
+                hideCardProvider.overrideWith((ref, card) => false),
+                recurringListProvider.overrideWith(
+                  (ref) => Completer<List<RecurringTransaction>>().future,
+                ),
+                categoriesProvider.overrideWith(
+                  (ref) async => const <ExpenseCategory>[],
+                ),
+              ],
+            ),
+            (
+              '로그인된 기기',
+              const DevicesScreen(),
+              [
+                deviceSessionListProvider.overrideWith(
+                  (ref) => Completer<List<DeviceSession>>().future,
+                ),
+              ],
+            ),
+            (
+              '더치페이',
+              const DutchPayScreen(),
+              [
+                hideCardProvider.overrideWith((ref, card) => false),
+                dutchPayListProvider.overrideWith(
+                  (ref) => Completer<List<DutchPay>>().future,
+                ),
+              ],
+            ),
+            (
+              '캘린더 라벨',
+              const CalendarLabelsScreen(),
+              [
+                eventLabelsProvider.overrideWith(
+                  (ref) => Completer<List<EventLabel>>().future,
+                ),
+              ],
+            ),
+          ]) {
+        testWidgets('$name 목록 자리', (tester) async {
+          await _pump(tester, screen, overrides: overrides, width: width);
+          final slow = findPlainContaining(_slow);
+          expect(slow, findsOneWidget);
+          // 왼쪽 — 화면 여백 24 = 첫 스켈레톤 왼쪽, 위 — 첫 스켈레톤 위(줄 스켈레톤은 줄 안 위아래 여백을 가져 틈은 16 + 그 여백)
+          final text = tester.getRect(slow);
+          final first = tester.getRect(
+            find
+                .descendant(
+                  of: find
+                      .ancestor(of: slow, matching: find.byType(PLoadingRegion))
+                      .first,
+                  matching: find.byType(PSkeleton),
+                )
+                .first,
+          );
+          expect(text.left, PSpacing.globalGutter, reason: '화면 여백 24 에 선다');
+          expect(text.left, first.left, reason: '첫 스켈레톤과 같은 왼쪽');
+          expect(first.top - text.bottom, greaterThanOrEqualTo(PSpacing.x4));
+          // 오른쪽도 여백 24 — 글이 화면 오른쪽 끝까지 가지 않는다
+          expect(
+            tester.getRect(slow).right,
+            lessThanOrEqualTo(width - PSpacing.globalGutter),
+          );
+        });
+      }
     });
   }
 }

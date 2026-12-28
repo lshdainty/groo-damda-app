@@ -94,7 +94,7 @@ class NightSkyScreen extends ConsumerWidget {
           PScreenSection(
             padding: EdgeInsets.zero,
             child: today == null
-                ? loadingRegionWithText(const _TodaySkeleton())
+                ? loadingRegionWithText(const _TodaySkeleton(), bleed: true)
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

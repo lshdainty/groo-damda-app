@@ -95,6 +95,7 @@ class _DutchPayScreenState extends ConsumerState<DutchPayScreen> {
     } else if (items == null) {
       content = loadingRegionWithText(
         Column(children: [for (var i = 0; i < 3; i++) const _RowSkeleton()]),
+        bleed: true,
       );
     } else {
       content = switch (_tab) {

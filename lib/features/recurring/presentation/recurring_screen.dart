@@ -101,7 +101,7 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
               }
             },
             child: loading
-                ? loadingRegionScroll(const _RecurringSkeleton())
+                ? loadingRegionScroll(const _RecurringSkeleton(), bleed: true)
                 : failed
                 ? _failure(l)
                 : items.isEmpty

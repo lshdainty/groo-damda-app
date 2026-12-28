@@ -280,7 +280,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         ],
       );
     } else {
-      body = loadingRegionScroll(const _CategorySkeleton());
+      body = loadingRegionScroll(const _CategorySkeleton(), bleed: true);
     }
 
     return Scaffold(

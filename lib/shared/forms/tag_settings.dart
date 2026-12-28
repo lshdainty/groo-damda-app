@@ -258,6 +258,7 @@ class _TagSettingsState extends State<TagSettings> {
           Column(
             children: [for (var i = 0; i < 4; i++) const _TagRowSkeleton()],
           ),
+          bleed: true,
         ),
       ];
     } else if (tags.isEmpty) {
