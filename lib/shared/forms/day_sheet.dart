@@ -21,35 +21,33 @@ Future<DateTime?> showDaySheet(
 }) => PBottomSheet.show<DateTime>(
   context,
   dismissible: false,
-  builder: (ctx) {
-    DateTime? draft = value;
-    return StatefulBuilder(
-      builder: (ctx, setSheet) {
-        final l = AppLocalizations.of(ctx);
-        return PBottomSheetContent(
-          title: title,
-          closeLabel: l.actionClose,
-          flushBody: true,
-          body: PDatePicker.single(
-            labels: PDatePickerLabels.of(ctx),
-            semanticLabel: title,
-            value: draft,
-            today: today,
-            min: min,
-            max: max,
-            onChanged: (v) => setSheet(() => draft = v),
+  builder: (ctx) => SheetDraft<DateTime?>(
+    initial: value,
+    builder: (ctx, draft, update) {
+      final l = AppLocalizations.of(ctx);
+      return PBottomSheetContent(
+        title: title,
+        closeLabel: l.actionClose,
+        flushBody: true,
+        body: PDatePicker.single(
+          labels: PDatePickerLabels.of(ctx),
+          semanticLabel: title,
+          value: draft,
+          today: today,
+          min: min,
+          max: max,
+          onChanged: update,
+        ),
+        footer: [
+          PButton(
+            label: l.actionDone,
+            size: PButtonSize.large,
+            onPressed: draft == null
+                ? null
+                : () => PBottomSheet.of(ctx).close(draft),
           ),
-          footer: [
-            PButton(
-              label: l.actionDone,
-              size: PButtonSize.large,
-              onPressed: draft == null
-                  ? null
-                  : () => PBottomSheet.of(ctx).close(draft),
-            ),
-          ],
-        );
-      },
-    );
-  },
+        ],
+      );
+    },
+  ),
 );

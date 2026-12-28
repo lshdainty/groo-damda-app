@@ -6,6 +6,7 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_route.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_overlay.dart';
 
 export 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_parts.dart';
+export 'package:groo_damda_app/shared/ds/bottom_sheet/sheet_draft.dart';
 export 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_route.dart'
     show
         kSheetCloseFraction,

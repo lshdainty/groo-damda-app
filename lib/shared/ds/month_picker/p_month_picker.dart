@@ -23,37 +23,35 @@ Future<DateTime?> showPMonthPicker(
   return PBottomSheet.show<DateTime>(
     context,
     dismissible: false,
-    builder: (sheetContext) {
-      var year = initial.year.clamp(range.start, range.end);
-      var month = initial.month;
-      return StatefulBuilder(
-        builder: (ctx, setSheet) {
-          final l = AppLocalizations.of(ctx);
-          return PBottomSheetContent(
-            title: title ?? l.budgetSelectMonth,
-            closeLabel: l.actionClose,
-            body: PMonthWheel(
-              year: year,
-              month: month,
-              yearRange: range,
-              labels: PDatePickerLabels.of(ctx),
-              onChanged: (y, m) => setSheet(() {
-                year = y;
-                month = m;
-              }),
+    builder: (sheetContext) => SheetDraft<({int year, int month})>(
+      initial: (
+        year: initial.year.clamp(range.start, range.end),
+        month: initial.month,
+      ),
+      builder: (ctx, draft, update) {
+        final l = AppLocalizations.of(ctx);
+        return PBottomSheetContent(
+          title: title ?? l.budgetSelectMonth,
+          closeLabel: l.actionClose,
+          body: PMonthWheel(
+            year: draft.year,
+            month: draft.month,
+            yearRange: range,
+            labels: PDatePickerLabels.of(ctx),
+            onChanged: (y, m) => update((year: y, month: m)),
+          ),
+          footer: [
+            PButton(
+              label: l.actionDone,
+              size: PButtonSize.large,
+              onPressed: () => PBottomSheet.of(
+                ctx,
+              ).close(DateTime(draft.year, draft.month, 1)),
             ),
-            footer: [
-              PButton(
-                label: l.actionDone,
-                size: PButtonSize.large,
-                onPressed: () =>
-                    PBottomSheet.of(ctx).close(DateTime(year, month, 1)),
-              ),
-            ],
-          );
-        },
-      );
-    },
+          ],
+        );
+      },
+    ),
   );
 }
 

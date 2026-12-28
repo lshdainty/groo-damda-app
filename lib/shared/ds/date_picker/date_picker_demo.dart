@@ -37,34 +37,32 @@ Future<DateTime?> showDatePickerSheet(
 }) {
   return PBottomSheet.show<DateTime>(
     context,
-    builder: (_) {
-      DateTime? draft = current;
-      return StatefulBuilder(
-        builder: (context, setState) => PBottomSheetContent(
-          title: title,
-          closeLabel: '닫기',
-          flushBody: true,
-          body: PDatePicker.single(
-            labels: _labels,
-            semanticLabel: title,
-            value: draft,
-            min: min,
-            max: max,
-            today: today ?? _today,
-            onChanged: (v) => setState(() => draft = v),
-          ),
-          footer: [
-            PButton(
-              label: '완료',
-              size: PButtonSize.large,
-              onPressed: draft == null
-                  ? null
-                  : () => PBottomSheet.of(context).close(draft),
-            ),
-          ],
+    builder: (_) => SheetDraft<DateTime?>(
+      initial: current,
+      builder: (context, draft, update) => PBottomSheetContent(
+        title: title,
+        closeLabel: '닫기',
+        flushBody: true,
+        body: PDatePicker.single(
+          labels: _labels,
+          semanticLabel: title,
+          value: draft,
+          min: min,
+          max: max,
+          today: today ?? _today,
+          onChanged: update,
         ),
-      );
-    },
+        footer: [
+          PButton(
+            label: '완료',
+            size: PButtonSize.large,
+            onPressed: draft == null
+                ? null
+                : () => PBottomSheet.of(context).close(draft),
+          ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -80,45 +78,43 @@ Future<PDateRange?> showRangePickerSheet(
 }) {
   return PBottomSheet.show<PDateRange>(
     context,
-    builder: (_) {
-      PDateRange? draft = current;
-      return StatefulBuilder(
-        builder: (context, setState) => PBottomSheetContent(
-          title: title,
-          closeLabel: '닫기',
-          flushBody: true,
-          body: SizedBox(
-            height: PDatePicker.sheetBodyHeight(context),
-            child: PDatePicker.range(
-              labels: _labels,
-              semanticLabel: title,
-              visibleRange: PDateVisibleRange.continuous,
-              presets: _presets,
-              value: draft,
-              min: min,
-              max: max,
-              today: today ?? _today,
-              onChanged: (v) => setState(() => draft = v),
-            ),
+    builder: (_) => SheetDraft<PDateRange?>(
+      initial: current,
+      builder: (context, draft, update) => PBottomSheetContent(
+        title: title,
+        closeLabel: '닫기',
+        flushBody: true,
+        body: SizedBox(
+          height: PDatePicker.sheetBodyHeight(context),
+          child: PDatePicker.range(
+            labels: _labels,
+            semanticLabel: title,
+            visibleRange: PDateVisibleRange.continuous,
+            presets: _presets,
+            value: draft,
+            min: min,
+            max: max,
+            today: today ?? _today,
+            onChanged: update,
           ),
-          footer: [
-            PButton(
-              label: '초기화',
-              size: PButtonSize.large,
-              variant: PButtonVariant.neutralWeak,
-              onPressed: () => setState(() => draft = null),
-            ),
-            PButton(
-              label: '완료',
-              size: PButtonSize.large,
-              onPressed: draft?.end == null
-                  ? null
-                  : () => PBottomSheet.of(context).close(draft),
-            ),
-          ],
         ),
-      );
-    },
+        footer: [
+          PButton(
+            label: '초기화',
+            size: PButtonSize.large,
+            variant: PButtonVariant.neutralWeak,
+            onPressed: () => update(null),
+          ),
+          PButton(
+            label: '완료',
+            size: PButtonSize.large,
+            onPressed: draft?.end == null
+                ? null
+                : () => PBottomSheet.of(context).close(draft),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

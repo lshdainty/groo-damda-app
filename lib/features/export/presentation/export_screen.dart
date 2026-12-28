@@ -372,54 +372,10 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   );
 
   Future<void> _pickRange() async {
-    final l = AppLocalizations.of(context);
-    final now = ref.read(clockProvider)();
-    final picked = await PBottomSheet.show<PDateRange>(
+    final picked = await showExportRangeSheet(
       context,
-      dismissible: false,
-      builder: (_) {
-        PDateRange? draft = PDateRange(start: _customFrom, end: _customTo);
-        return StatefulBuilder(
-          builder: (context, setSheet) => PBottomSheetContent(
-            title: l.exportPeriodTitle,
-            closeLabel: l.actionClose,
-            flushBody: true,
-            body: SizedBox(
-              height: PDatePicker.sheetBodyHeight(context),
-              child: PDatePicker.range(
-                labels: PDatePickerLabels.of(context),
-                semanticLabel: l.exportPeriodTitle,
-                visibleRange: PDateVisibleRange.continuous,
-                presets: const [
-                  PDatePreset.thisWeek,
-                  PDatePreset.thisMonth,
-                  PDatePreset.lastMonth,
-                  PDatePreset.last3Months,
-                  PDatePreset.thisYear,
-                ],
-                value: draft,
-                today: now,
-                onChanged: (v) => setSheet(() => draft = v),
-              ),
-            ),
-            footer: [
-              PButton(
-                label: l.actionReset,
-                size: PButtonSize.large,
-                variant: PButtonVariant.neutralWeak,
-                onPressed: () => setSheet(() => draft = null),
-              ),
-              PButton(
-                label: l.actionDone,
-                size: PButtonSize.large,
-                onPressed: draft?.end == null
-                    ? null
-                    : () => PBottomSheet.of(context).close(draft),
-              ),
-            ],
-          ),
-        );
-      },
+      current: PDateRange(start: _customFrom, end: _customTo),
+      today: ref.read(clockProvider)(),
     );
     if (picked?.start == null || picked?.end == null || !mounted) return;
     setState(() {
@@ -846,4 +802,59 @@ String? exportShareRange(String start, String end) {
   }
   final endText = a.year == b.year ? monthDay(b) : fullDate(b);
   return '${fullDate(a)}$sep$endText';
+}
+
+/// 내보내기 직접 고른 기간 시트 — ds Date Picker 기간(이어지는 달 · 빠른 기간 칩 · 바닥 "초기화" + "완료"). "완료" 는 끝까지
+/// 고르기 전에는 막힌다. 열 때는 [current] 에서 시작하고, ✕ · 뒤로 가기로 닫으면 null.
+Future<PDateRange?> showExportRangeSheet(
+  BuildContext context, {
+  required PDateRange current,
+  required DateTime today,
+}) {
+  final l = AppLocalizations.of(context);
+  return PBottomSheet.show<PDateRange>(
+    context,
+    dismissible: false,
+    builder: (_) => SheetDraft<PDateRange?>(
+      initial: current,
+      builder: (context, draft, update) => PBottomSheetContent(
+        title: l.exportPeriodTitle,
+        closeLabel: l.actionClose,
+        flushBody: true,
+        body: SizedBox(
+          height: PDatePicker.sheetBodyHeight(context),
+          child: PDatePicker.range(
+            labels: PDatePickerLabels.of(context),
+            semanticLabel: l.exportPeriodTitle,
+            visibleRange: PDateVisibleRange.continuous,
+            presets: const [
+              PDatePreset.thisWeek,
+              PDatePreset.thisMonth,
+              PDatePreset.lastMonth,
+              PDatePreset.last3Months,
+              PDatePreset.thisYear,
+            ],
+            value: draft,
+            today: today,
+            onChanged: update,
+          ),
+        ),
+        footer: [
+          PButton(
+            label: l.actionReset,
+            size: PButtonSize.large,
+            variant: PButtonVariant.neutralWeak,
+            onPressed: () => update(null),
+          ),
+          PButton(
+            label: l.actionDone,
+            size: PButtonSize.large,
+            onPressed: draft?.end == null
+                ? null
+                : () => PBottomSheet.of(context).close(draft),
+          ),
+        ],
+      ),
+    ),
+  );
 }

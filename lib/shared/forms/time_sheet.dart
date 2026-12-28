@@ -14,31 +14,29 @@ Future<PTimeValue?> showTimeSheet(
 }) => PBottomSheet.show<PTimeValue>(
   context,
   dismissible: false,
-  builder: (ctx) {
-    PTimeValue draft = value;
-    return StatefulBuilder(
-      builder: (ctx, setSheet) {
-        final l = AppLocalizations.of(ctx);
-        return PBottomSheetContent(
-          title: title,
-          closeLabel: l.actionClose,
-          body: Center(
-            child: PTimePicker(
-              semanticLabel: title,
-              value: draft,
-              minuteStep: minuteStep,
-              onChanged: (v) => setSheet(() => draft = v),
-            ),
+  builder: (ctx) => SheetDraft<PTimeValue>(
+    initial: value,
+    builder: (ctx, draft, update) {
+      final l = AppLocalizations.of(ctx);
+      return PBottomSheetContent(
+        title: title,
+        closeLabel: l.actionClose,
+        body: Center(
+          child: PTimePicker(
+            semanticLabel: title,
+            value: draft,
+            minuteStep: minuteStep,
+            onChanged: update,
           ),
-          footer: [
-            PButton(
-              label: l.actionDone,
-              size: PButtonSize.large,
-              onPressed: () => PBottomSheet.of(ctx).close(draft),
-            ),
-          ],
-        );
-      },
-    );
-  },
+        ),
+        footer: [
+          PButton(
+            label: l.actionDone,
+            size: PButtonSize.large,
+            onPressed: () => PBottomSheet.of(ctx).close(draft),
+          ),
+        ],
+      );
+    },
+  ),
 );
