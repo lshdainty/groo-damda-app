@@ -25,6 +25,7 @@ import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
 import '../todo/todo_test_support.dart';
 import '../../support/line_breaks.dart';
@@ -239,6 +240,64 @@ void main() {
     }
   }
 
+  // QA 12-25 F6 · A13 — 기본 글자 402 폭에서 "4/4 별|빛" 으로 낱말 가운데가 꺾였다. 개수 · 낱말은 한 덩어리로 넘어간다.
+  for (final w in [for (var i = 300; i <= 440; i += 4) i.toDouble()]) {
+    for (final loc in ['ko', 'en']) {
+      testWidgets('하늘 그림 — 별빛 개수 낱말 가운데 꺾임 0 ($loc · $w)', (tester) async {
+        await pumpApp(
+          tester,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: NightSkyHero(
+              today: ConstellationToday(
+                constellation: _info('scu', '방패자리'),
+                points: 4,
+                goal: 4,
+                collected: true,
+                todoPoints: 4,
+                memoPoints: 0,
+                streak: 3,
+                guardCount: 0,
+                totalCollected: 2,
+              ),
+              doneToday: 4,
+            ),
+          ),
+          locale: loc,
+          size: Size(w, 780),
+        );
+        expect(tester.takeException(), isNull);
+        final rich = find.byWidgetPredicate(
+          (x) =>
+              x is Text &&
+              x.textSpan != null &&
+              plainOf(x.textSpan!.toPlainText()).contains('4/4'),
+        );
+        expect(rich, findsOneWidget);
+        // 별빛 개수 글(마지막 조각)이 한 줄 안에 있다 — 낱말 가운데서 꺾이지 않고 자리가 모자라면 통째로 다음 줄
+        final box = tester.renderObject<RenderParagraph>(
+          find.descendant(of: rich, matching: find.byType(RichText)).first,
+        );
+        // 그리는 글 그대로(읽는 이름으로 바꾸지 않는다 — 자리 계산이 어긋난다)
+        final plain = box.text.toPlainText(includeSemanticsLabels: false);
+        // 개수 글 안 띄어쓰기는 U+00A0 — 마지막 보통 띄어쓰기 뒤가 개수 글이다
+        final start = plain.lastIndexOf(' ') + 1;
+        expect(plainOf(plain.substring(start)), startsWith('4/4'));
+        // 개수 글의 글자 상자가 모두 한 줄에 있다(이음 문자 · 줄 끝 띄어쓰기는 너비 0 이라 뺀다)
+        final rows = box
+            .getBoxesForSelection(
+              TextSelection(baseOffset: start, extentOffset: plain.length),
+            )
+            .where((b) => b.right - b.left > 0.5)
+            .map((b) => b.toRect().center.dy)
+            .toList();
+        expect(rows, isNotEmpty);
+        final spread = rows.reduce(math.max) - rows.reduce(math.min);
+        expect(spread, lessThan(4), reason: '$plain $rows');
+      });
+    }
+  }
+
   semTest('하늘 그림 — 200% 글 상자 겹침 0 · 늘어남 · 이름 의미', (tester) async {
     await pumpApp(
       tester,
@@ -281,9 +340,10 @@ void main() {
     // 이름과 별빛 수는 한 글 흐름이다 — 사이에 공백 한 칸뿐, 들임용 상자(WidgetSpan)가 없다.
     expect(span.children!.whereType<WidgetSpan>(), isEmpty);
     final box = tester.renderObject<RenderParagraph>(_richWith('켄타우루스자리'));
-    // 모든 줄의 왼쪽이 같다(첫 글자 x = 상자 왼쪽).
-    final plain = box.text.toPlainText();
-    final at = plain.indexOf('12/16');
+    // 모든 줄의 왼쪽이 같다(첫 글자 x = 상자 왼쪽). 그리는 글 그대로 잰다(읽는 이름으로 바꾸면 자리가 어긋난다).
+    final plain = box.text.toPlainText(includeSemanticsLabels: false);
+    // 별빛 수는 낱말 단위로 묶인다(U+2060) — 묶인 글로 찾는다
+    final at = plain.indexOf(keepAll('12/16'));
     expect(at, greaterThan(0));
     Offset caret(int i) =>
         box.getOffsetForCaret(TextPosition(offset: i), Rect.zero);

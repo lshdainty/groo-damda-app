@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 
 /// 릴리스 노트 — CI(`scripts/release_notes.sh`)가 만든 글을 그린다.
 ///
@@ -51,7 +52,7 @@ class PReleaseNotes extends StatelessWidget {
                 ),
                 // R11 보조(article-note 14 / 22)
                 Expanded(
-                  child: Text(
+                  child: PText(
                     line.substring(2),
                     style: PTypography.articleNote.copyWith(
                       color: c.fgNeutralMuted,
@@ -71,7 +72,7 @@ class PReleaseNotes extends StatelessWidget {
               bottom: PSpacing.x2,
             ),
             // R6 줄 제목 — t4. 굵기는 R6 에 700 이 없어 500
-            child: Text(
+            child: PText(
               line,
               style: PTypography.t4.copyWith(
                 color: c.fgNeutral,

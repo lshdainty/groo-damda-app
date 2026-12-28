@@ -16,6 +16,7 @@ import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
+import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 import 'package:groo_damda_app/shared/icons/lucide_icon_map.dart';
 import 'package:groo_damda_app/features/category/presentation/category_tile.dart';
@@ -218,7 +219,7 @@ class TxPresetBlock extends StatelessWidget {
 
   Widget _note(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: PSpacing.globalGutter),
-    child: Text(
+    child: PText(
       text,
       style: PTypography.t4.copyWith(color: context.colors.fgNeutralSubtle),
     ),
