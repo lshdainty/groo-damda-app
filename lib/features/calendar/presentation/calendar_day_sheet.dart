@@ -331,17 +331,18 @@ class _CalendarDayFlowState extends ConsumerState<_CalendarDayFlow> {
     );
   }
 
-  /// 그날의 공휴일 — 그리드와 같이 holidayVisible 게이트 + 월 범위에서 그날만.
+  /// 그날의 공휴일 — 그리드와 같이 holidayVisible 게이트 + 격자 범위(앞뒤 이웃 달 칸 포함)에서 그날만.
+  /// 격자와 같은 질의 키라 따로 받지 않는다.
   List<Holiday> _holidays() {
     if (!ref.watch(holidayVisibleProvider)) return const <Holiday>[];
-    final key = widget.monthKey;
-    final lastDay = DateTime(key.year, key.month + 1, 0).day;
-    String ym(int d) =>
-        '${key.year.toString().padLeft(4, '0')}-${key.month.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
+    final grid = monthGridRange(widget.monthKey.year, widget.monthKey.month);
     final dayKey = calendarDateKey(widget.day);
     return (ref
                 .watch(
-                  holidayListProvider((startDate: ym(1), endDate: ym(lastDay))),
+                  holidayListProvider((
+                    startDate: calendarDateKey(grid.first),
+                    endDate: calendarDateKey(grid.last),
+                  )),
                 )
                 .value ??
             const <Holiday>[])
