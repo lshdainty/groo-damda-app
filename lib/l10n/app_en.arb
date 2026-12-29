@@ -1839,7 +1839,7 @@
       }
     }
   },
-  "dutchFollowBodyMany": "The totals of {count} Dutch pays from this transaction change to {to}, and shares are split again in the same ratio.",
+  "dutchFollowBodyMany": "{count, plural, =1{The total of 1 Dutch pay from this transaction changes to {to}, and shares are split again in the same ratio.} other{The totals of {count} Dutch pays from this transaction change to {to}, and shares are split again in the same ratio.}}",
   "@dutchFollowBodyMany": {
     "placeholders": {
       "count": {
@@ -1850,7 +1850,7 @@
       }
     }
   },
-  "dutchFollowPaidNote": "{count, plural, =1{This also changes the share of 1 person who already paid.} other{This also changes the shares of {count} people who already paid.}}",
+  "dutchFollowPaidNote": "{count, plural, =1{This also changes the share of 1 person who already paid.} other{This also changes the shares of {count} people who already paid.}}",
   "@dutchFollowPaidNote": {
     "placeholders": {
       "count": {
@@ -1860,7 +1860,7 @@
   },
   "dutchFollowKeep": "Keep as is",
   "dutchFollowUpdate": "Update",
-  "dutchFollowFailed": "Couldn't update the Dutch pay. The transaction was saved.",
+  "dutchFollowFailed": "Couldn't update the Dutch pay.",
   "dutchToReceive": "To receive",
   "dutchToSend": "To send",
   "dutchFromPeople": "from {count, plural, =1{1 person} other{{count} people}}",

@@ -5512,7 +5512,7 @@ abstract class AppLocalizations {
   /// No description provided for @dutchFollowFailed.
   ///
   /// In ko, this message translates to:
-  /// **'더치페이를 바꾸지 못했어요. 거래는 저장됐어요.'**
+  /// **'더치페이를 바꾸지 못했어요.'**
   String get dutchFollowFailed;
 
   /// No description provided for @dutchToReceive.

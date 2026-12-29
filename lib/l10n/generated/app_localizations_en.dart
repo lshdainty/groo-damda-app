@@ -3220,7 +3220,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dutchFollowBodyMany(int count, String to) {
-    return 'The totals of $count Dutch pays from this transaction change to $to, and shares are split again in the same ratio.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The totals of $count Dutch pays from this transaction change to $to, and shares are split again in the same ratio.',
+      one:
+          'The total of 1 Dutch pay from this transaction changes to $to, and shares are split again in the same ratio.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3228,8 +3236,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This also changes the shares of $count people who already paid.',
-      one: 'This also changes the share of 1 person who already paid.',
+      other: 'This also changes the shares of $count people who already paid.',
+      one: 'This also changes the share of 1 person who already paid.',
     );
     return '$_temp0';
   }
@@ -3241,8 +3249,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dutchFollowUpdate => 'Update';
 
   @override
-  String get dutchFollowFailed =>
-      'Couldn\'t update the Dutch pay. The transaction was saved.';
+  String get dutchFollowFailed => 'Couldn\'t update the Dutch pay.';
 
   @override
   String get dutchToReceive => 'To receive';

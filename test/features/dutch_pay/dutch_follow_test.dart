@@ -84,7 +84,9 @@ void main() {
       expect(msg, contains('₩45,000'));
       expect(
         msg,
-        endsWith('This also changes the shares of 2 people who already paid.'),
+        endsWith(
+          'This also changes the shares of 2\u00a0people who already paid.',
+        ),
       );
       syncIntlLocale(const Locale('ko'));
     });

@@ -1921,7 +1921,7 @@
   },
   "dutchFollowKeep": "그대로 두기",
   "dutchFollowUpdate": "바꾸기",
-  "dutchFollowFailed": "더치페이를 바꾸지 못했어요. 거래는 저장됐어요.",
+  "dutchFollowFailed": "더치페이를 바꾸지 못했어요.",
   "dutchToReceive": "받을 돈",
   "dutchToSend": "보낼 돈",
   "dutchFromPeople": "{count}명에게서",

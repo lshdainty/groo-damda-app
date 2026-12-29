@@ -3057,7 +3057,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dutchFollowUpdate => '바꾸기';
 
   @override
-  String get dutchFollowFailed => '더치페이를 바꾸지 못했어요. 거래는 저장됐어요.';
+  String get dutchFollowFailed => '더치페이를 바꾸지 못했어요.';
 
   @override
   String get dutchToReceive => '받을 돈';
