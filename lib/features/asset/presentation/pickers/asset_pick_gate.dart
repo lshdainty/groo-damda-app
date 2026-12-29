@@ -44,7 +44,7 @@ class AssetPickGate extends ConsumerWidget {
       );
     }
     if (!async.hasValue) {
-      return loadingRegionWithText(const _AssetPickSkeleton());
+      return loadingRegionWithText(const _AssetPickSkeleton(), bleed: true);
     }
     return builder(context, async.requireValue);
   }

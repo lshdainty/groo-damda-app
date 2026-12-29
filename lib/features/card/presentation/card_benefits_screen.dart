@@ -324,7 +324,9 @@ class _CardBenefitsScreenState extends ConsumerState<CardBenefitsScreen> {
   /// 목록 영역 — 첫 쪽 Skeleton / 누적 목록 + 끝 줄.
   List<Widget> _buildResults(AppLocalizations l) {
     if (_initialLoading && !_retryingFirst) {
-      return [loadingRegionWithText(const _RowsSkeleton(count: 6))];
+      return [
+        loadingRegionWithText(const _RowsSkeleton(count: 6), bleed: true),
+      ];
     }
 
     return [

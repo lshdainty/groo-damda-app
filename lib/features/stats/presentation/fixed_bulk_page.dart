@@ -141,6 +141,7 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
             ],
           ),
         ),
+        bleed: true,
       );
     } else if (groups.isEmpty) {
       body = BudgetEmptyLine(l.statsFixedBulkEmpty);

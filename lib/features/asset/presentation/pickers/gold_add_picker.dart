@@ -150,6 +150,7 @@ class GoldAddBody extends ConsumerWidget {
                   ),
               ],
             ),
+            bleed: true,
           ),
           PList(children: [manualRow]),
         ],

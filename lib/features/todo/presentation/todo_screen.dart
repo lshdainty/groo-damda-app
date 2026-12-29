@@ -524,6 +524,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                 TodoDaySkeleton(rows: 2),
               ],
             ),
+            bleed: true,
           ),
         );
       } else if (groupKeys.isEmpty) {

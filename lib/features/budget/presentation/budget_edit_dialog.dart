@@ -549,6 +549,7 @@ class _CategoryPickSheet extends ConsumerWidget {
               ),
           ],
         ),
+        bleed: true,
       );
     } else {
       // 웹 기준 통일: 예산 가능 카테고리 = EXPENSE 최상위(부모)만. 자식 지출은 부모로 roll-up 집계된다.

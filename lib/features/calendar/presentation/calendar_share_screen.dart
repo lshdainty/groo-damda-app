@@ -78,6 +78,7 @@ class _CalendarShareScreenState extends ConsumerState<CalendarShareScreen> {
                   _ShareSkeleton(
                     onCreate: () => showCalendarCreateSheet(context),
                   ),
+                  bleed: true,
                 ),
                 error: (e, _) => CalendarSurfaceFailure(
                   title: l.calCalendarLoadError,

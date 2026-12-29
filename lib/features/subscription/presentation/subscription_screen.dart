@@ -263,6 +263,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                         key: ValueKey('subscription-loading-current'),
                         count: 1,
                       ),
+                      bleed: true,
                     )
                   else ...[
                     // ── 지금 플랜 줄

@@ -156,7 +156,12 @@ class _AccountCardManageScreenState
         child: PSwipeActionsProvider(
           child: Builder(
             builder: (context) {
-              if (loading) return loadingRegionScroll(const _ManageSkeleton());
+              if (loading) {
+                return loadingRegionScroll(
+                  const _ManageSkeleton(),
+                  bleed: true,
+                );
+              }
               if (failed) {
                 return _CenteredResult(
                   kind: PResultKind.failure,

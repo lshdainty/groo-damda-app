@@ -115,6 +115,7 @@ class _PresetPickBodyState extends ConsumerState<PresetPickBody> {
                 ),
             ],
           ),
+          bleed: true,
         );
       }
       if (!bounded) return state;

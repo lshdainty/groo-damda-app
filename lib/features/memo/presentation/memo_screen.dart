@@ -116,6 +116,7 @@ class _MemoScreenState extends ConsumerState<MemoScreen> {
         Column(
           children: [for (var i = 0; i < 4; i++) const _MemoRowSkeleton()],
         ),
+        bleed: true,
       );
     } else if (filtered.isEmpty) {
       // 메모 0 — 버튼 없음(떠 있는 + 가 맡는다)

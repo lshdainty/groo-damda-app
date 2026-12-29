@@ -193,7 +193,7 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
         onEdit: () => showAssetEditForm(context, asset),
       );
     } else if (loading) {
-      body = loadingRegionWithText(const _DetailSkeleton());
+      body = loadingRegionWithText(const _DetailSkeleton(), bleed: true);
     } else if (failed) {
       body = _DetailResult(
         kind: PResultKind.failure,

@@ -134,6 +134,7 @@ class _CalendarLabelsScreenState extends ConsumerState<CalendarLabelsScreen> {
                                 const CalendarSurfaceRowSkeleton(),
                             ],
                           ),
+                          bleed: true,
                         ),
                         error: (e, _) => CalendarSurfaceFailure(
                           title: l.calLabelLoadError,
