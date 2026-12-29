@@ -539,6 +539,39 @@ void main() {
       expect(findPlain(_longCat), findsOneWidget, reason: '긴 이름이 모든 글자 보인다');
     });
 
+    // QA 12-25 안드 A3 — 차트 상자를 지름 120 으로 좁혀 툴팁이 최소 폭 128 보다 좁았고 금액이 "44,/900/원" 으로 쪼개졌다
+    // (기본 글자 · en · 200%). 지금은 상자가 띠 폭이라 툴팁이 128 이상이고, 보통 글자에서는 금액이 한 줄이다.
+    for (final (locale, scale) in const [
+      ('ko', 1.0),
+      ('en', 1.0),
+      ('ko', 2.0),
+    ]) {
+      testWidgets(
+        '조각을 누르면 툴팁 최소 128 · 금액은 쉼표 사이에서 쪼개지지 않는다($locale · ${scale}x)',
+        (tester) async {
+          await _pump(tester, locale: locale, textScale: scale, categories: 3);
+          final donut = tester.getRect(
+            find.byKey(const ValueKey('chart-donut')),
+          );
+          // 6시 고리 — 둘째 조각("분류 1", 이름이 짧다)
+          await tester.tapAt(Offset(donut.center.dx, donut.bottom - 6));
+          await tester.pump();
+          final tip = find.byKey(const ValueKey('chart-tooltip'));
+          expect(tip, findsOneWidget);
+          expect(tester.getSize(tip).width, greaterThanOrEqualTo(128));
+          final value = tester.getSize(
+            find.byKey(const ValueKey('chart-tooltip-value')),
+          );
+          final line = tester
+              .getSize(find.byKey(const ValueKey('chart-tooltip-label')))
+              .height;
+          // 금액 "987,654,321원" — 보통 글자는 한 줄, 200% 도 쉼표 묶음(셋)보다 많이 쪼개지지 않는다
+          expect(value.height, lessThanOrEqualTo(line * (scale > 1 ? 3 : 1)));
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+
     testWidgets('가리면 합계 · 범례 금액 ••••', (tester) async {
       await _pump(tester, hidden: {'home.categoryDonut'});
       final legend = tester.widgetList<Text>(
