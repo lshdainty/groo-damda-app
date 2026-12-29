@@ -182,7 +182,9 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
         (s, b) => s + b.budgetAmount,
       );
       final overallLimit = overallBudget?.budgetAmount ?? 0;
-      final pct = overallLimit > 0 ? (totalExpense / overallLimit) * 100 : 0.0;
+      final pct = overallLimit > 0
+          ? budgetUsedPercent(totalExpense, overallLimit)
+          : 0.0;
       final allocable = overallLimit - categoryLimitSum;
       final overAllocated =
           overallBudget != null && categoryLimitSum > overallLimit;
@@ -667,15 +669,12 @@ class _ComplianceSection extends StatelessWidget {
               label: l.budgetVsLimit,
               color: PChartColor.blue,
               // 한도가 없는 달은 0% 막대 대신 빈 자리(Q3)
-              values: [
-                for (final r in list)
-                  r.totalLimit > 0 ? r.compliancePercent : null,
-              ],
+              values: [for (final r in list) r.usedPercent],
             ),
           ],
           barColor: (i, c) {
             final r = list[i];
-            if (r.compliancePercent > 100) return c.chartRed;
+            if ((r.usedPercent ?? 0) > 100) return c.chartRed;
             // 고른 달이 아닌 지난 달 막대는 회색(통계 비교의 지난 기간과 같은 색 — DA-10, 2026-11-11)
             return i == active ? c.chartBlue : previousPeriodGrayOf(c);
           },
@@ -701,7 +700,7 @@ class _ComplianceSection extends StatelessWidget {
             for (final r in list)
               [
                 monthOnly(DateTime(2000, r.month)),
-                r.totalLimit > 0 ? formatProgress(r.compliancePercent) : '-',
+                r.usedPercent != null ? formatProgress(r.usedPercent!) : '-',
                 won(r.totalSpent),
                 won(r.totalLimit),
               ],

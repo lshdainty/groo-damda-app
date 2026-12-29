@@ -213,7 +213,6 @@ Future<void> _pump(
                   month: 9,
                   totalLimit: 100,
                   totalSpent: 150,
-                  compliancePercent: 150,
                 ),
               ],
         ),
@@ -390,14 +389,12 @@ void main() {
             month: now.month - 1 == 0 ? 12 : now.month - 1,
             totalLimit: 100,
             totalSpent: 50,
-            compliancePercent: 50,
           ),
           BudgetComplianceMonth(
             year: now.year,
             month: now.month,
             totalLimit: 100,
             totalSpent: 60,
-            compliancePercent: 60,
           ),
         ],
       );
@@ -428,9 +425,8 @@ void main() {
           BudgetComplianceMonth(
             year: now.year,
             month: now.month,
-            totalLimit: 100,
-            totalSpent: 76,
-            compliancePercent: 76.43,
+            totalLimit: 10000,
+            totalSpent: 7643,
           ),
         ],
       );
@@ -464,7 +460,6 @@ void main() {
             month: now.month,
             totalLimit: 1000,
             totalSpent: 28550,
-            compliancePercent: 2855,
           ),
         ],
       );
@@ -519,7 +514,6 @@ void main() {
             month: 9,
             totalLimit: 0,
             totalSpent: 0,
-            compliancePercent: 0,
           ),
         ],
       );
