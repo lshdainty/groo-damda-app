@@ -20,6 +20,7 @@ import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
 import 'package:groo_damda_app/features/todo/domain/todo.dart';
 import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
 import 'package:groo_damda_app/features/todo/domain/todo.dart';
+import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
@@ -139,6 +140,15 @@ List<dynamic> _ov({
 String today_() => today();
 Finder _t(String t) => find.byWidgetPredicate(
   (w) => w is Text && (w.data ?? '').replaceAll('\u2060', '') == t,
+);
+
+/// 관측 리포트 머리의 기간 줄 — "11월 2일~11월 8일" · 해를 넘기면 "2026년 12월 28일~2027년 1월 3일"(0 채움 · 점 표기 없음).
+Finder _periodLine() => find.byWidgetPredicate(
+  (w) =>
+      w is Text &&
+      RegExp(
+        r'^(\d{4}년 )?\d{1,2}월 \d{1,2}일~(\d{4}년 )?\d{1,2}월 \d{1,2}일$',
+      ).hasMatch(plainOf(w.data ?? '')),
 );
 
 void semTest(String name, Future<void> Function(WidgetTester) body) =>
@@ -540,17 +550,53 @@ void main() {
       expect(dateRow, findsOneWidget);
       expect(findText('관측 결과'), findsOneWidget);
       expect(findText('관측 결과 :'), findsNothing);
-      // 기간 줄 — 날짜 규칙 "11월 2일 ~ 11월 8일"(0 채움 · 점 표기 없음)
+      // 기간 줄 — 날짜 규칙 "11월 2일~11월 8일"(0 채움 · 점 표기 없음). 이번 주가 해를 넘기면 두 끝 모두 표준형
+      // ("2026년 12월 28일~2027년 1월 3일" — 다른 해 날짜는 표준형, 웹 formatDateRange 와 같은 한 벌). 오늘에 따라 꼴이
+      // 갈리므로 기대 글은 화면과 같은 주(월요일 시작)로 낸다 — 해 넘김 주는 아래 시계를 고정한 시험이 따로 건다.
+      final n0 = DateTime.now();
+      final monday = DateTime(
+        n0.year,
+        n0.month,
+        n0.day,
+      ).subtract(Duration(days: n0.weekday - 1));
+      expect(_periodLine(), findsOneWidget);
       expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Text &&
-              RegExp(
-                r'^\d{1,2}월 \d{1,2}일~\d{1,2}월 \d{1,2}일$',
-              ).hasMatch(plainOf(w.data ?? '')),
-        ),
-        findsOneWidget,
+        plainOf(tester.widget<Text>(_periodLine()).data!),
+        dateRange(monday, monday.add(const Duration(days: 6))),
       );
+    });
+
+    // 2026-12-28 ~ 2027-01-03 주에 위 시험이 같은 해 꼴만 받아 CI 가 깨졌다(제품은 날짜 규칙대로 두 끝에 연도를 붙였다).
+    // 시계를 해 넘김 주에 고정해 그 꼴을 회귀 시험으로 남긴다 — 올해 판정은 벽시계 연도라, 그해 12-31(그 주가 1월로
+    // 넘어가는 해 — 1월 1일이 월요일이면 그 앞 해)로 고정한다.
+    semTest('해 넘김 주 — 기간 줄은 두 끝 모두 연도를 붙인 표준형, 낱말 · 숫자 꼴은 그대로', (tester) async {
+      final y = DateTime.now().year;
+      final jan1 = DateTime(y + 1).weekday == DateTime.monday
+          ? DateTime(y)
+          : DateTime(y + 1);
+      final pinned = jan1.subtract(const Duration(hours: 12)); // 12월 31일 정오
+      final monday = DateTime(
+        pinned.year,
+        pinned.month,
+        pinned.day,
+      ).subtract(Duration(days: pinned.weekday - 1));
+      final sunday = monday.add(const Duration(days: 6));
+      expect(sunday.year, monday.year + 1, reason: '고른 주가 해를 넘긴다');
+      await pumpApp(
+        tester,
+        const ForestReportScreen(),
+        overrides: [
+          ..._ov(),
+          clockProvider.overrideWithValue(() => pinned),
+        ].cast(),
+      );
+      expect(tester.takeException(), isNull);
+      final text = plainOf(tester.widget<Text>(_periodLine()).data!);
+      expect(
+        text,
+        '${monday.year}년 12월 ${monday.day}일~${sunday.year}년 1월 ${sunday.day}일',
+      );
+      expect(text, dateRange(monday, sunday));
     });
 
     semTest('날 줄 ↔ 날짜 줄 틈 — 칸 바닥 ↔ 날짜 글 위 12 ~ 14 (칸 아래 4 + 위 12)', (
