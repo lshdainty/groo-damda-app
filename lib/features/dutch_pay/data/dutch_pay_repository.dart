@@ -92,6 +92,27 @@ class DutchPayRepository {
     }
   }
 
+  /// 거래 금액을 고친 뒤 [바꾸기] — 그 거래로 만든 더치페이 전부의 총액을 [totalAmount] 로 바꾸고 몫을 지금 비율대로 다시
+  /// 나눈다(서버가 한 번에). 남는 원은 결제자에게 간다.
+  Future<void> retotalBySourceExpense({
+    required int sourceExpenseRowId,
+    required int totalAmount,
+    bool silent = false,
+  }) async {
+    try {
+      await _dio.patch<dynamic>(
+        '/dutch-pays/total',
+        options: _quiet(silent),
+        data: {
+          'sourceExpenseRowId': sourceExpenseRowId,
+          'totalAmount': totalAmount,
+        },
+      );
+    } catch (e, s) {
+      throwAsApiException(e, s);
+    }
+  }
+
   Future<void> delete(int id, {bool silent = false}) async {
     try {
       await _dio.delete<void>('/dutch-pay/$id', options: _quiet(silent));
