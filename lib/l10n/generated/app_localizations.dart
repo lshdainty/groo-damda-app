@@ -11707,6 +11707,12 @@ abstract class AppLocalizations {
   /// **'오늘 하늘의 별을 모두 켰어요. 남은 별빛은 내일 밤으로!'**
   String get frpMissedAllDone;
 
+  /// No description provided for @frpMissedNoneLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'남은 할 일이 없어요.'**
+  String get frpMissedNoneLeft;
+
   /// No description provided for @frpMissedCount.
   ///
   /// In ko, this message translates to:
