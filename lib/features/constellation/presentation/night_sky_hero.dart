@@ -171,8 +171,11 @@ class NightSkyHero extends StatelessWidget {
                                             child: _NameChevron(color: ink),
                                           ),
                                           TextSpan(
+                                            // 개수 · 낱말을 한 덩어리로 — 자리가 모자라면 통째로 다음 줄("별|빛" 으로 꺾지 않는다)
                                             text:
-                                                ' ${l.constHeroStarlightCount(lit, today.goal).replaceAll(' ', '\u00A0')}',
+                                                ' ${keepAll(l.constHeroStarlightCount(lit, today.goal).replaceAll(' ', '\u00A0'))}',
+                                            semanticsLabel:
+                                                ' ${l.constHeroStarlightCount(lit, today.goal)}',
                                             style: countStyle,
                                           ),
                                         ],
