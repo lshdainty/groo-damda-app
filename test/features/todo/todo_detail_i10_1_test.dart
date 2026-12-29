@@ -126,22 +126,29 @@ void main() {
     expect(value.style!.color, c.fgCritical);
   });
 
-  testWidgets('바닥 = [삭제] neutralWeak · [수정] neutralSolid, large 48 반씩', (
-    tester,
-  ) async {
-    await _open(tester, todo(1, '바닥', due: today()));
-    final del = tester.widget<PButton>(_button('삭제'));
-    final edit = tester.widget<PButton>(_button('수정'));
-    expect(del.variant, PButtonVariant.neutralWeak);
-    expect(edit.variant, PButtonVariant.neutralSolid);
-    expect(del.size, PButtonSize.large);
-    expect(tester.getSize(_button('삭제')).height, 48);
-    final dr = tester.getRect(_button('삭제'));
-    final er = tester.getRect(_button('수정'));
-    expect(dr.left, 24);
-    expect(er.right, 336);
-    expect((dr.width - er.width).abs(), lessThan(1));
-  });
+  // QA 12-25 F5 · 안드 A11 — 회색 반쪽 [삭제] 였다. button.md 바닥: 확인 창을 여는 [삭제] 는 왼쪽 ghost · critical(large ·
+  // 글자만큼의 폭), 주 버튼 [수정] 이 남은 폭 — 예산 · 일정 · 거래 · 더치페이 상세와 같다.
+  testWidgets(
+    '바닥 = 왼쪽 [삭제] ghost · critical 글자만큼 · [수정] neutralSolid 남은 폭, large 48',
+    (tester) async {
+      await _open(tester, todo(1, '바닥', due: today()));
+      final del = tester.widget<PButton>(_button('삭제'));
+      final edit = tester.widget<PButton>(_button('수정'));
+      expect(del.variant, PButtonVariant.ghost);
+      expect(del.ghostColor, PButtonGhostColor.critical);
+      expect(edit.variant, PButtonVariant.neutralSolid);
+      expect(del.size, PButtonSize.large);
+      expect(edit.size, PButtonSize.large);
+      expect(tester.getSize(_button('삭제')).height, 48);
+      expect(tester.getSize(_button('수정')).height, 48);
+      final dr = tester.getRect(_button('삭제'));
+      final er = tester.getRect(_button('수정'));
+      expect(dr.left, 24);
+      expect(er.right, 336);
+      expect(dr.width, lessThan(er.width), reason: '[삭제] 는 글자만큼, [수정] 이 남은 폭');
+      expect(er.left, greaterThan(dr.right));
+    },
+  );
 
   testWidgets('[수정] → 상세가 닫히고 수정 폼이 열린다', (tester) async {
     await _open(tester, todo(1, '고칠 일', due: today()));

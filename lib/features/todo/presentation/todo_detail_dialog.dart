@@ -15,6 +15,7 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
+import 'package:groo_damda_app/shared/forms/form_delete_footer.dart';
 import 'package:groo_damda_app/shared/widgets/markdown_preview.dart';
 
 enum _DetailAction { edit }
@@ -158,22 +159,19 @@ class _TodoDetailSheetState extends ConsumerState<_TodoDetailSheet> {
           const SizedBox(height: PSpacing.x2),
         ],
       ),
-      footer: [
-        PButton(
-          label: l.actionDelete,
-          size: PButtonSize.large,
-          variant: PButtonVariant.neutralWeak,
-          loading: _deleting,
-          onPressed: _deleting ? null : _delete,
-        ),
-        PButton(
+      // 왼쪽 [삭제] 는 ghost · critical 글자만큼, [수정] 이 남은 폭(button.md 바닥 · bottom-sheet.md) — 예산 · 일정 · 거래와 같다
+      footerRow: PFormDeleteFooter(
+        deleteLabel: l.actionDelete,
+        deleteLoading: _deleting,
+        onDelete: _deleting ? null : _delete,
+        save: PButton(
           label: l.actionEdit,
           size: PButtonSize.large,
           onPressed: _deleting
               ? null
               : () => PBottomSheet.of(context).close(_DetailAction.edit),
         ),
-      ],
+      ),
     );
   }
 }
