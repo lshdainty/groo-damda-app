@@ -9,6 +9,7 @@ import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/shared/ds/accordion/p_accordion.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
+import 'package:groo_damda_app/shared/ds/checkbox/p_checkbox.dart';
 import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
@@ -438,6 +439,69 @@ void main() {
             expect(box.top, greaterThanOrEqualTo(title.bottom), reason: '내려갔다');
             expect(title.width, lessThan(360), reason: '제목 글 폭만');
           }
+        },
+      );
+    }
+  });
+
+  // QA 12-25 F10 — 내려간 동작이 머리 폭보다 넓으면(큰 글자 en 카드 혜택 "Include discontinued cards" 체크박스) 머리 폭에
+  // 맞춰 줄을 바꾼다. 자연 폭 그대로 오른쪽 끝에 맞추면 왼쪽이 화면 밖으로 나갔다.
+  group('내려간 동작이 머리보다 넓으면', () {
+    testWidgets('PHeaderRow — 동작을 머리 폭에 맞춰 줄을 바꾼다 · 왼쪽 0 이상', (tester) async {
+      _viewport(tester);
+      await tester.pumpWidget(
+        _app(
+          PHeaderRow(
+            title: const SizedBox(key: ValueKey('t'), width: 40, height: 22),
+            action: const Text(
+              'Include discontinued cards',
+              key: ValueKey('a'),
+              style: TextStyle(fontSize: 40),
+            ),
+          ),
+          width: 300,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final a = tester.getRect(find.byKey(const ValueKey('a')));
+      expect(a.left, greaterThanOrEqualTo(0));
+      expect(a.right, lessThanOrEqualTo(300));
+      final t = tester.getRect(find.byKey(const ValueKey('t')));
+      expect(a.top, greaterThanOrEqualTo(t.bottom));
+      // 높이가 줄 바꾼 동작까지 담는다
+      expect(
+        tester.getSize(find.byType(PHeaderRow)).height,
+        closeTo(22 + 8 + a.height, 0.01),
+      );
+    });
+
+    for (final width in [320.0, 402.0]) {
+      testWidgets(
+        'PListHeader + PCheckbox · en · $width · 글자 312% — 체크박스가 화면 안',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 1200);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            _app(
+              PListHeader(
+                title: '6,811 cards',
+                trailing: PCheckbox(
+                  key: const ValueKey('cb'),
+                  size: PCheckboxSize.large,
+                  checked: false,
+                  onChanged: (_) {},
+                  label: 'Include discontinued cards',
+                ),
+              ),
+              scale: 3.12,
+              width: width,
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          final cb = tester.getRect(find.byKey(const ValueKey('cb')));
+          expect(cb.left, greaterThanOrEqualTo(0));
+          expect(cb.right, lessThanOrEqualTo(width));
         },
       );
     }

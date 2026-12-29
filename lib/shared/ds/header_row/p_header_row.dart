@@ -179,9 +179,13 @@ class _RenderHeaderRow extends RenderBox
       return constraints.constrain(t);
     }
 
-    final a = layoutChild(action, _unbounded);
+    var a = layoutChild(action, _unbounded);
     if (width.isFinite && !_fitsOneLine(width, a.width)) {
-      // 내려간다 — 제목은 머리 폭 전체, 그 아래 동작이 오른쪽 끝
+      // 내려간다 — 제목은 머리 폭 전체, 그 아래 동작이 오른쪽 끝. 동작이 머리 폭(+ 바깥으로 내미는 폭)보다 넓으면(큰 글자의
+      // 체크박스 글 "Include discontinued cards") 그 폭에 맞춰 다시 잰다 — 자연 폭 그대로 오른쪽 끝에 맞추면 왼쪽이 화면
+      // 밖으로 나갔다(QA 12-25 F10). 글은 줄을 바꿔 받는다(DESIGN.md 글자 크기 "커지면 줄을 바꿔 받고")
+      final cap = width + _actionBleed;
+      if (a.width > cap) a = layoutChild(action, BoxConstraints(maxWidth: cap));
       final t = layoutChild(
         title,
         _expandTitle ? BoxConstraints.tightFor(width: width) : loose,
@@ -249,7 +253,10 @@ class _RenderHeaderRow extends RenderBox
     final aw = action.getMaxIntrinsicWidth(double.infinity);
     final ah = action.getMaxIntrinsicHeight(aw);
     if (width.isFinite && !_fitsOneLine(width, aw)) {
-      return title.getMaxIntrinsicHeight(width) + _gap + ah;
+      // 내려가면 동작은 머리 폭(+ 내미는 폭)까지 — 넓으면 그 폭에서 줄을 바꾼 높이
+      final cap = width + _actionBleed;
+      final dropped = aw > cap ? action.getMaxIntrinsicHeight(cap) : ah;
+      return title.getMaxIntrinsicHeight(width) + _gap + dropped;
     }
     final room = width.isFinite
         ? math.max(0.0, width - (aw - _actionBleed) - _gap)
