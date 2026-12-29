@@ -1560,20 +1560,24 @@ class _HoldingEditRowState extends State<_HoldingEditRow> {
                       )
                     // 미연동은 이름도 고칠 수 있어야 한다 — 금·코인은 검색으로 이름을 받지 못한다.
                     // 코드가 있는 줄은 별칭을 고친다 — 비우면 자리 글로 기본 이름(별칭을 지우면 보일 이름)이 보인다.
-                    : PInput(
-                        controller: _nameCtrl,
-                        semanticLabel: l.assetHoldingItemName,
-                        placeholder: _aliasMode
-                            ? h.baseName
-                            : l.assetHoldingNamePlaceholder,
-                        inputFormatters: _aliasMode
-                            ? [
-                                LengthLimitingTextInputFormatter(
-                                  kHoldingAliasMax,
-                                ),
-                              ]
-                            : null,
-                        onChanged: _onNameChanged,
+                    // 이름 칸도 Field 한 벌로 감싼다 — 감싸지 않으면 초점 칸이 바깥 "보유 종목" Field 전체로 잡혀, 키보드가
+                    // 오르면 시트가 그 큰 묶음을 드러내려고 머리를 밀어냈다(QA 12-25 F4 — bottom-sheet.md 키보드 "초점 칸")
+                    : PField(
+                        child: PInput(
+                          controller: _nameCtrl,
+                          semanticLabel: l.assetHoldingItemName,
+                          placeholder: _aliasMode
+                              ? h.baseName
+                              : l.assetHoldingNamePlaceholder,
+                          inputFormatters: _aliasMode
+                              ? [
+                                  LengthLimitingTextInputFormatter(
+                                    kHoldingAliasMax,
+                                  ),
+                                ]
+                              : null,
+                          onChanged: _onNameChanged,
+                        ),
                       ),
               ),
               PButton.icon(
