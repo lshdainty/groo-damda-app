@@ -5,7 +5,7 @@
 //   ① 짝 모양 — 넓으면 한 줄(아래 맞춤, 시각 칸 ≥ 144), 좁으면(320 · 글자 200%) 시각 칸이 날짜 칸 아래 다음 줄
 //   ② 오류 글 자리 — AST_046 은 화면이 쓴 글(하한 시각)이 짝 아래 한 줄 · 서버 글은 안 쓴다. 시각 칸이 오류 글 때문에 내려오지
 //      않는다 · 맨 위 Callout 은 없다
-//   ③ 하한 — 폼을 열면 하한만 묻는 미리보기(거래일시 · 금액 없이), 날짜 시트는 하한 날보다 이른 날을 막고, 하한 날의 이른 시각은
+//   ③ 하한 · 상한 — 날짜 시트는 내일 이후를 막는다(QA 12-25 결정 6 — 오늘까지만). 폼을 열면 하한만 묻는 미리보기(거래일시 · 금액 없이), 날짜 시트는 하한 날보다 이른 날을 막고, 하한 날의 이른 시각은
 //      하한 시각으로 오른다(날짜를 고를 때 · 시각을 고를 때)
 //   ④ 미리보기와 저장이 같은 거래 일시를 싣는다 — 날짜를 바꾸면 미리보기를 새 날짜로 다시 묻는다(낡은 답 판정 키)
 //   ⑤ 결제 계좌 · 받을 곳은 ds Select — 웹 Select 와 같은 묶음 · 순서 · 첫 항목, 고르면 같은 값 · 안내 글
@@ -382,6 +382,18 @@ void main() {
       expect(
         tester.widget<PDatePicker>(find.byType(PDatePicker)).min,
         DateTime(2026, 12, 2),
+      );
+    });
+
+    testWidgets('날짜 시트는 내일 이후를 막는다(오늘은 된다) — 매매 일시는 오늘까지만(QA 12-25 결정 6)', (
+      tester,
+    ) async {
+      await _open(tester, _Repo()..earliest = null);
+      await tester.tap(_date);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<PDatePicker>(find.byType(PDatePicker)).max,
+        DateTime(2026, 12, 3),
       );
     });
 
