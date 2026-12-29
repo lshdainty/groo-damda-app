@@ -106,8 +106,9 @@ class MonthRow extends StatelessWidget {
                   ),
                 ],
               ),
-              // 글 버튼은 가운데 맞춤 상자라 폭을 다 채우려 한다 — 제 폭만 쓰게 푼다
-              UnconstrainedBox(child: trailing),
+              // 글 버튼은 가운데 맞춤 상자라 폭을 다 채우려 한다 — 제 폭만 쓰되 줄 폭을 넘지 않는다(큰 글자에서 한 줄 부품은
+              // 끝을 "…" 로 줄인다 — DESIGN.md 글자 크기 "한 줄 부품"). 제약을 풀면 줄 밖으로 넘쳤다(QA 12-25 F8 en 9px)
+              IntrinsicWidth(child: trailing),
             ],
           ),
         ),

@@ -37,6 +37,7 @@ import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
@@ -178,6 +179,8 @@ Future<void> _pump(
   Widget screen, {
   List<Override> overrides = const [],
   double textScale = 1.0,
+  double width = 360,
+  String locale = 'ko',
   bool masked = false,
   Brightness brightness = Brightness.light,
   Future<List<Budget>> Function(BudgetMonthKey key)? budgets,
@@ -185,7 +188,7 @@ Future<void> _pump(
   Future<RangeSummary> Function(({String startDate, String endDate}) range)?
   summaryOf,
 }) async {
-  tester.view.physicalSize = const Size(360, 3200);
+  tester.view.physicalSize = Size(width, 3200);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
@@ -224,7 +227,7 @@ Future<void> _pump(
             : GrooTheme.dark(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('ko'),
+        locale: Locale(locale),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,
@@ -552,6 +555,60 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    // QA 12-25 F8 · 안드 A5 — 글자 200% 이상에서 [지난달 복사] 가 총 예산 머리("12월 총 예산" · [수정])를 덮었다. 눈썹 줄 높이를
+    // 24 로 묶어 큰 글자의 눈썹 · 글 버튼이 위로 넘쳤기 때문이다. 줄은 글을 따라 늘어나고 복사 단추와 겹치지 않는다.
+    for (final loc in ['ko', 'en']) {
+      for (final width in [320.0, 402.0]) {
+        for (final scale in [2.0, 3.12]) {
+          testWidgets(
+            '$loc · $width · 글자 ${(scale * 100).round()}% — 총 예산 머리가 [지난달 복사] 아래 · 넘침 0',
+            (tester) async {
+              await _pump(
+                tester,
+                const BudgetSettingsScreen(),
+                textScale: scale,
+                width: width,
+                locale: loc,
+              );
+              expect(tester.takeException(), isNull);
+              final copy = tester.getRect(
+                find.ancestor(
+                  of: find.byIcon(LucideIcons.copy),
+                  matching: find.byType(PButton),
+                ),
+              );
+              final eyebrow = tester.getRect(find.byType(BudgetEyebrow));
+              final edit = tester.getRect(
+                find
+                    .descendant(
+                      of: find.byType(BudgetSettingsScreen),
+                      matching: find.byType(PTextButton),
+                    )
+                    .first,
+              );
+              expect(
+                eyebrow.top,
+                greaterThanOrEqualTo(copy.bottom),
+                reason: '눈썹이 복사 단추 아래',
+              );
+              // 글 버튼은 위로 6 내밀어도 복사 단추에 닿지 않는다
+              expect(
+                edit.top,
+                greaterThanOrEqualTo(copy.bottom),
+                reason: '[수정] 이 복사 단추 아래',
+              );
+              expect(
+                copy.right,
+                lessThanOrEqualTo(width),
+                reason: '복사 단추가 화면 안',
+              );
+              expect(copy.left, greaterThanOrEqualTo(0));
+            },
+          );
+        }
+      }
+    }
 
     testWidgets('흰 면 하나 — 카드 · 줄 사이 선 0, 총 예산 막대 넘침 위험 색, 원까지', (tester) async {
       await _pump(tester, const BudgetSettingsScreen());

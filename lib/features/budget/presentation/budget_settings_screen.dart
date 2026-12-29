@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -624,29 +627,30 @@ class _TotalSection extends StatelessWidget {
     return BudgetSection(
       topPadding: 9 /* 12 − 3: 줄이 24 로 커진 몫 */,
       children: [
-        // 첫 줄: 눈썹 + 오른쪽 글 버튼(수정 · 설정). 글 버튼(36)이 줄을 늘리지 않게 줄 높이는 눈썹(18)이고, 버튼은 위아래로 내민다
+        // 첫 줄: 눈썹 + 오른쪽 글 버튼(수정 · 설정). 글 버튼(36)이 줄을 늘리지 않게 버튼은 위아래로 6 씩 내민다(웹 -my). 줄 높이는
+        // 최소 24 — 부모 밖으로는 누르는 영역을 못 넓히므로 AA 24 를 줄이 지킨다(앞 위 여백이 6 을 가져간다). 글자가 커지면 눈썹 ·
+        // 버튼 글을 따라 줄이 늘어난다(DESIGN.md 글자 크기 — 담은 상자는 높이를 최소값으로). 높이를 24 로 묶으면 큰 글자에서
+        // 눈썹 · 버튼이 위로 넘쳐 [지난달 복사] 밑에 깔렸다(QA 12-25 F8)
         PTouchTargetScope(
           slack: 9,
-          child: SizedBox(
-            // 줄 높이는 눈썹 18 이 아니라 24 — 부모 밖으로는 누르는 영역을 못 넓히므로 AA 24 를 줄이 지킨다(앞 위 여백이 6 을 가져간다)
-            height: 24,
-            child: OverflowBox(
-              minHeight: kTextButtonHeight,
-              maxHeight: kTextButtonHeight,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: BudgetEyebrow(
-                      l.budgetMonthTotal(month, monthNameOf(month)),
-                    ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 24),
+            child: Row(
+              children: [
+                Expanded(
+                  child: BudgetEyebrow(
+                    l.budgetMonthTotal(month, monthNameOf(month)),
                   ),
-                  PTextButton(
+                ),
+                _VerticalBleed(
+                  bleed: (kTextButtonHeight - 24) / 2,
+                  child: PTextButton(
                     label: has ? l.actionEdit : l.budgetSetup,
                     onPressed: onEdit,
                     bleedEnd: true,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -755,4 +759,52 @@ class _ListSkeleton extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// 자식을 위아래로 [bleed] 만큼 내민다 — 자리는 자식 높이 − 2 × [bleed](웹 음수 세로 여백 `-my`). 글 버튼(36)이 눈썹 줄을 늘리지
+/// 않게 두되, 큰 글자로 버튼이 커지면 그만큼 줄이 늘어난다. 누르는 영역은 줄 밖으로 [PTouchTargetScope] 가 넓힌다.
+class _VerticalBleed extends SingleChildRenderObjectWidget {
+  const _VerticalBleed({required this.bleed, required super.child});
+
+  final double bleed;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderVerticalBleed(bleed);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderVerticalBleed renderObject,
+  ) {
+    renderObject.bleed = bleed;
+  }
+}
+
+class _RenderVerticalBleed extends RenderShiftedBox {
+  _RenderVerticalBleed(this._bleed) : super(null);
+
+  double _bleed;
+  set bleed(double v) {
+    if (v == _bleed) return;
+    _bleed = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final c = child!;
+    c.layout(
+      BoxConstraints(maxWidth: constraints.maxWidth),
+      parentUsesSize: true,
+    );
+    (c.parentData! as BoxParentData).offset = Offset(0, -_bleed);
+    size = constraints.constrain(
+      Size(c.size.width, math.max(0, c.size.height - 2 * _bleed)),
+    );
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      hitTestChildren(result, position: position);
 }
