@@ -63,6 +63,37 @@ class PText extends StatelessWidget {
   final String? semanticsLabel;
   final TextWidthBasis? textWidthBasis;
 
+  /// 줄 끝 맞춤을 시작 맞춤으로 바꾼 같은 글 — 목록 값이 본문 아래로 내려갈 때 쓴다([KeepAllFitText.alignedStart] 와 같다).
+  PText alignedStart() => _amount
+      ? PText.amount(
+          data,
+          key: key,
+          style: style,
+          strutStyle: strutStyle,
+          textAlign: TextAlign.start,
+          textDirection: textDirection,
+          softWrap: softWrap,
+          overflow: overflow,
+          textScaler: textScaler,
+          maxLines: maxLines,
+          semanticsLabel: semanticsLabel,
+          textWidthBasis: textWidthBasis,
+        )
+      : PText(
+          data,
+          key: key,
+          style: style,
+          strutStyle: strutStyle,
+          textAlign: TextAlign.start,
+          textDirection: textDirection,
+          softWrap: softWrap,
+          overflow: overflow,
+          textScaler: textScaler,
+          maxLines: maxLines,
+          semanticsLabel: semanticsLabel,
+          textWidthBasis: textWidthBasis,
+        );
+
   // 여러 줄 자리만 칸 폭에 맞춘다(groo-design #307 — 한 줄보다 긴 낱말은 새 줄 맨 앞에서 시작). 한 줄 자리(maxLines 1 ·
   // softWrap false — 직접 주었거나 DefaultTextStyle 에서 물려받았거나)는 맞추지 않는다: 긴 낱말을 새 줄로 보내면 첫 줄이
   // 짧아져 "Move transa…" 가 "Move…" 가 된다.

@@ -12,6 +12,7 @@ import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
+import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 
 // List 의 줄 틀 — 줄의 종류(보기만 · 누르는 · 링크 · 컨트롤 · 부모)가 함께 쓰는 짜임. 화면에서 직접 쓰지 않는다 —
@@ -226,7 +227,10 @@ class PListValue extends StatelessWidget {
 @visibleForTesting
 ({List<Widget> values, List<Widget> controls}) splitListSuffix(Widget? suffix) {
   // 배지는 누르지 않는 표시(값)라 좁은 줄에서 설명 아래로 내려간다(list.yaml stackBelow — 누르는 것만 줄 끝에 남는다)
-  bool isValue(Widget w) => w is Text || w is PListValue || w is PBadge;
+  // 글은 맨 Text 든 낱말 단위 글(PText)이든 값이다 — PText 를 조작 요소로 보면 줄 끝에 남아 큰 글자에서 한 글자씩 세로로 쌓인다
+  // (QA 12-25 F1 계정 "로그인된 기기" 줄)
+  bool isValue(Widget w) =>
+      w is Text || w is PText || w is PListValue || w is PBadge;
   if (suffix == null) return (values: const [], controls: const []);
   final parts = suffix is PListSuffix ? suffix.children : [suffix];
   return (
@@ -259,6 +263,7 @@ Widget alignListValueStart(Widget w) {
     );
   }
   if (w is KeepAllFitText && isEnd(w.textAlign)) return w.alignedStart();
+  if (w is PText && isEnd(w.textAlign)) return w.alignedStart();
   if (w is Text && isEnd(w.textAlign)) {
     final span = w.textSpan;
     return span != null
