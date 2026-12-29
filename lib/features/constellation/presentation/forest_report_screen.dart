@@ -773,8 +773,33 @@ class _ResultLine extends StatelessWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
+    // 모은 별자리 — 오늘은 밤하늘 화면과 같은 출처(오늘 하늘의 collected), 지난날은 그날 하늘 기록(GROWN)
+    final collected = isToday
+        ? (today.collected ? today.constellation : null)
+        : selEntry?.constellation;
     final Widget value;
-    if (isToday) {
+    if (collected != null) {
+      value = Row(
+        children: [
+          ExcludeSemantics(
+            child: ConstellationIcon(
+              info: collected,
+              color: constellationColor(context, collected.colorKey),
+              size: PSpacing.x5,
+              linesOnly: true,
+            ),
+          ),
+          const SizedBox(width: PSpacing.x1_5),
+          Expanded(
+            child: Text(
+              keepAll(l.frpObsCollected(constellationName(collected))),
+              semanticsLabel: l.frpObsCollected(constellationName(collected)),
+              style: valueStyle,
+            ),
+          ),
+        ],
+      );
+    } else if (isToday) {
       value = Text(
         keepAll(
           l.frpObsToday(
@@ -789,34 +814,6 @@ class _ResultLine extends StatelessWidget {
           today.goal,
         ),
         style: valueStyle,
-      );
-    } else if (selEntry != null) {
-      value = Row(
-        children: [
-          ExcludeSemantics(
-            child: ConstellationIcon(
-              info: selEntry!.constellation,
-              color: constellationColor(
-                context,
-                selEntry!.constellation.colorKey,
-              ),
-              size: PSpacing.x5,
-              linesOnly: true,
-            ),
-          ),
-          const SizedBox(width: PSpacing.x1_5),
-          Expanded(
-            child: Text(
-              keepAll(
-                l.frpObsCollected(constellationName(selEntry!.constellation)),
-              ),
-              semanticsLabel: l.frpObsCollected(
-                constellationName(selEntry!.constellation),
-              ),
-              style: valueStyle,
-            ),
-          ),
-        ],
       );
     } else {
       final withered = selSky?.isWithered == true;
