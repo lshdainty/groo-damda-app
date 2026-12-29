@@ -1,4 +1,6 @@
 // I-09 09-1 불러오기 · 실패 (12) — 일정 질의 실패는 빈 격자가 아니라 실패 상자 하나, "다시 시도" 는 그 질의만.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -232,6 +234,66 @@ void main() {
       expect(find.byType(CalendarMonthGrid), findsOneWidget);
       expect(find.byType(CalendarFilterChip), findsOneWidget);
       await offlineShotScreen(tester, 'app_calendar_retry_ok');
+    });
+  });
+
+  // QA 12-25 F11 — 캘린더 목록을 받는 중에 칩이 공휴일 하나만 센 "1개" 를 보였다. 받기 전에는 개수를 모른다 — 칩 자리에 칩
+  // 모양 스켈레톤(0 ~ 1초 빈 자리), 받으면 칩. 값 없이 실패하면 칩을 걷는다(content-placeholder.md 114 · 115).
+  group('캘린더 목록 받는 중 칩 개수', () {
+    Future<void> pump(
+      WidgetTester tester,
+      Future<List<UserCalendar>> Function() calendars,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        app([
+          userCalendarListProvider.overrideWith((ref) => calendars()),
+          monthEventsProvider.overrideWith(
+            (ref, key) async => const <CalendarEvent>[],
+          ),
+          holidayListProvider.overrideWith(
+            (ref, key) async => const <Holiday>[],
+          ),
+        ]),
+      );
+    }
+
+    testWidgets('받는 중 — "1개" 0 · 1초 뒤 칩 모양 스켈레톤, 받으면 칩 "3개"', (tester) async {
+      final c = Completer<List<UserCalendar>>();
+      await pump(tester, () => c.future);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(CalendarFilterChip), findsNothing);
+      expect(findTextContaining('1개'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1100));
+      final sk = find.byKey(const ValueKey('calendar-filter-skeleton'));
+      expect(sk, findsOneWidget);
+      final skSize = tester.getSize(sk);
+      c.complete(const [
+        cal,
+        UserCalendar(rowId: 2, calendarName: '가족', color: '#ef4444'),
+      ]);
+      await tester.pumpAndSettle();
+      expect(sk, findsNothing);
+      expect(find.byType(CalendarFilterChip), findsOneWidget);
+      expect(findPlain('3개'), findsOneWidget, reason: '캘린더 둘 + 공휴일');
+      // 스켈레톤은 칩과 같은 높이 — 바뀔 때 달 줄이 출렁이지 않는다
+      expect(
+        tester.getSize(find.byType(CalendarFilterChip)).height,
+        skSize.height,
+      );
+    });
+
+    testWidgets('캘린더 목록을 값 없이 못 받으면 칩을 걷는다 — 스켈레톤도 없다', (tester) async {
+      await pump(tester, () async => throw StateError('x'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarFilterChip), findsNothing);
+      expect(
+        find.byKey(const ValueKey('calendar-filter-skeleton')),
+        findsNothing,
+      );
+      expect(findTextContaining('1개'), findsNothing);
     });
   });
 }

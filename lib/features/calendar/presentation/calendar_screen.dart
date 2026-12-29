@@ -54,8 +54,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final holidayVisible = ref.watch(holidayVisibleProvider);
     // 표시 개수 = 활성 사용자 캘린더 + 활성 내장 소스(공휴일). 웹 CalendarSourceToggle
     // totalCount(visible 캘린더 + enabled builtin) 정합.
-    final visibleCount =
-        calendars.where((c) => c.isVisible).length + (holidayVisible ? 1 : 0);
+    // 캘린더 목록을 아직 못 받았으면 개수를 모른다 — null(칩 자리 스켈레톤). 공휴일 하나만 세어 "1개" 로 두지 않는다(QA 12-25 F11)
+    final int? visibleCount = calendarsAsync.hasValue
+        ? calendars.where((c) => c.isVisible).length + (holidayVisible ? 1 : 0)
+        : null;
     // 점도 표시 중인 캘린더만 — 웹 CalendarSourceToggle dotColors 정합
     // (`userCalendars.filter(c => c.isVisible).slice(0, 3)`).
     final dotColors = calendars
@@ -104,8 +106,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               calendarCount: visibleCount,
               dotColors: dotColors,
               onFilterTap: _showFilterSheet,
-              // 일정을 못 받았으면 칩을 걷는다 — 받는 중(스켈레톤)에는 둔다
-              showFilter: !eventsFailed,
+              // 일정을 못 받았으면 칩을 걷는다 — 받는 중(스켈레톤)에는 둔다. 캘린더 목록을 값 없이 못 받았으면 칩이 거를 캘린더도
+              // 개수도 없다 — 함께 걷는다(content-placeholder.md "실패하면 그 내용에만 딸린 버튼은 함께 걷습니다")
+              showFilter: !eventsFailed && !calendarsAsync.loadFailed,
             ),
             const CalendarWeekdayRow(),
             Expanded(

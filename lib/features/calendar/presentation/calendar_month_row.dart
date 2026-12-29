@@ -4,9 +4,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
+import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/forms/month_row.dart';
 
 /// 달 줄 — 흰 면 맨 위(I-09 6). 높이 52 · 왼쪽 달 글이 화면 여백 24 · 오른쪽 16, 달 글 + 꺾쇠(‹ › 없음)와 오른쪽 캘린더 고르기 칩.
+///
+/// 캘린더 목록을 받는 중이면 칩 자리에 칩 모양 스켈레톤([calendarCount] null — 0 ~ 1초 빈 자리, 1초부터 스켈레톤). 받기 전 개수를
+/// 공휴일 하나만 센 "1개" 로 두지 않는다(content-placeholder.md "숫자 자리를 대체값으로 채우지 않습니다", QA 12-25 F11).
 ///
 /// 일정을 못 받았으면 칩을 걷는다([showFilter] false) — 칩 안 토글(캘린더 표시 · 공휴일)은 받아 둔 일정을 화면에서 거르기만 해
 /// 실패한 그 질의를 피해 가지 못한다(content-placeholder.md "실패하면 그 내용에만 딸린 버튼은 함께 걷습니다").
@@ -23,7 +28,9 @@ class CalendarMonthRow extends StatelessWidget {
 
   final DateTime month;
   final VoidCallback onPick;
-  final int calendarCount;
+
+  /// 보이는 캘린더 + 켠 공휴일 수 — 캘린더 목록을 아직 못 받았으면 null(칩 자리 스켈레톤).
+  final int? calendarCount;
   final List<Color> dotColors;
   final VoidCallback onFilterTap;
 
@@ -32,6 +39,9 @@ class CalendarMonthRow extends StatelessWidget {
 
   /// 줄 높이.
   static const double height = 52;
+
+  // 칩 스켈레톤 폭 — 점 셋 + "{n}개" + 꺾쇠를 담은 칩(좌우 12)의 보통 폭
+  static const double _skeletonWidth = 72;
 
   @override
   Widget build(BuildContext context) {
@@ -45,13 +55,26 @@ class CalendarMonthRow extends StatelessWidget {
         right: PSpacing.x4,
       ),
       labelStyle: PTypography.t6,
-      trailing: showFilter
-          ? CalendarFilterChip(
-              count: calendarCount,
+      trailing: !showFilter
+          ? const SizedBox.shrink()
+          : calendarCount == null
+          // 칩 크기의 알약 — 높이는 칩과 같이 글자를 따라 늘어난다
+          ? loadingInline(
+              PSkeleton(
+                key: const ValueKey('calendar-filter-skeleton'),
+                width: _skeletonWidth,
+                height: chipHeight(
+                  PChipSize.medium,
+                  MediaQuery.textScalerOf(context),
+                ),
+                radius: PSkeletonRadius.full,
+              ),
+            )
+          : CalendarFilterChip(
+              count: calendarCount!,
               dotColors: dotColors,
               onPressed: onFilterTap,
-            )
-          : const SizedBox.shrink(),
+            ),
     );
   }
 }
