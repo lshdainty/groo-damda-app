@@ -1042,24 +1042,21 @@ class _CategorySection extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: SizedBox(
-              width: diameter,
-              child: PDonutChart(
-                label: label,
-                diameter: diameter,
-                slices: [
-                  for (var i = 0; i < colored.length; i++)
-                    PDonutSlice(
-                      key: '${colored[i].item.rowId ?? 'others'}-$i',
-                      label: colored[i].item.name,
-                      amount: colored[i].item.amount.toDouble(),
-                      color: colored[i].color,
-                    ),
-                ],
-                valueFormatter: masked ? (_) => kHideMask : null,
-              ),
-            ),
+          // 차트 상자는 띠 폭 그대로 — 도넛은 상자 가운데에 지름으로 그려지고, 툴팁은 상자 안(가장자리 8)에 뜬다. 상자를 지름으로
+          // 좁히면 툴팁이 최소 폭 128(chart.yaml tooltip)보다 좁아져 금액이 쉼표 뒤에서 쪼개졌다(QA 12-25 A3 — 통계 도넛과 같은 꼴)
+          PDonutChart(
+            label: label,
+            diameter: diameter,
+            slices: [
+              for (var i = 0; i < colored.length; i++)
+                PDonutSlice(
+                  key: '${colored[i].item.rowId ?? 'others'}-$i',
+                  label: colored[i].item.name,
+                  amount: colored[i].item.amount.toDouble(),
+                  color: colored[i].color,
+                ),
+            ],
+            valueFormatter: masked ? (_) => kHideMask : null,
           ),
           PChartDataTable(
             caption: label,
