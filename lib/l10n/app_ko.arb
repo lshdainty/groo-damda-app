@@ -3707,6 +3707,7 @@
     }
   },
   "tdmTodayDone": "오늘 할 일 끝!",
+  "tdmTodayNone": "오늘 할 일이 없어요",
   "tdmNightSkyBtn": "밤하늘",
   "tdmStarlightHint": "별빛 {lit}/{goal} · {left}개 더 모으면 {name} 수집",
   "@tdmStarlightHint": {

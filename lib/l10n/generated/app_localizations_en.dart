@@ -6708,6 +6708,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tdmTodayDone => 'All done for today!';
 
   @override
+  String get tdmTodayNone => 'No to-dos today';
+
+  @override
   String get tdmNightSkyBtn => 'Night sky';
 
   @override

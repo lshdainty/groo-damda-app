@@ -3502,6 +3502,7 @@
     }
   },
   "tdmTodayDone": "All done for today!",
+  "tdmTodayNone": "No to-dos today",
   "tdmNightSkyBtn": "Night sky",
   "tdmStarlightHint": "Starlight {lit}/{goal} · {left} more to collect {name}",
   "@tdmStarlightHint": {

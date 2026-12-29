@@ -11311,6 +11311,12 @@ abstract class AppLocalizations {
   /// **'오늘 할 일 끝!'**
   String get tdmTodayDone;
 
+  /// No description provided for @tdmTodayNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 할 일이 없어요'**
+  String get tdmTodayNone;
+
   /// No description provided for @tdmNightSkyBtn.
   ///
   /// In ko, this message translates to:

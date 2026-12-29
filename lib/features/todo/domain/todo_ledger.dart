@@ -110,9 +110,31 @@ Map<String, List<Todo>> groupByDay(
   return {for (final k in keys) k: sortDayItems(map[k]!, held: held)};
 }
 
-/// 오늘 남은(안 끝낸) 할 일 수.
-int todayLeft(List<Todo> todos, String today) =>
-    todos.where((x) => !x.done && todoDueYmd(x) == today).length;
+/// 오늘 상태 — 오늘 마감인 할 일이 없음 · 남은(안 끝낸) 수 · 다 끝냄.
+sealed class TodayState {
+  const TodayState();
+}
+
+class TodayNone extends TodayState {
+  const TodayNone();
+}
+
+class TodayLeft extends TodayState {
+  const TodayLeft(this.count);
+  final int count;
+}
+
+class TodayDone extends TodayState {
+  const TodayDone();
+}
+
+/// 거르기를 적용하지 않은 전체 할 일에서 마감이 오늘인 것을 끝낸 것까지 센다 — 0개면 없음, 남았으면 그 수, 아니면 다 끝냄.
+TodayState todayStateOf(List<Todo> todos, String today) {
+  final due = todos.where((x) => todoDueYmd(x) == today).toList();
+  if (due.isEmpty) return const TodayNone();
+  final left = due.where((x) => !x.done).length;
+  return left > 0 ? TodayLeft(left) : const TodayDone();
+}
 
 /// 달력 칸 아래 표시의 판정 — 오늘: 수집 ★ 또는 남은 수 · 지난 날: 키운 별자리 ★ · 놓친 날 구름 · 남은 수 · 다 끝냄 ✓ ·
 /// 오는 날: 남은 수.

@@ -378,7 +378,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
     for (final k in groupKeys) {
       _dayKeys.putIfAbsent(k, () => GlobalKey());
     }
-    final left = all == null ? 0 : todayLeft(all, todayYmd);
+    final todayState = todayStateOf(all ?? const [], todayYmd);
 
     // 머리 — 달 이동 줄 · 주 달력 · 펼침 꺾쇠는 남고, 오늘 할 일 · 별빛 한 줄 · [밤하늘](펼친 밤하늘 포함)만 숨는다(가계부와 같다).
     final pinnedTop = Column(
@@ -403,7 +403,11 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
           failed: failed,
           total: loading
               ? null
-              : (left > 0 ? l.tdmTodayLeft(left) : l.tdmTodayDone),
+              : switch (todayState) {
+                  TodayLeft(:final count) => l.tdmTodayLeft(count),
+                  TodayNone() => l.tdmTodayNone,
+                  TodayDone() => l.tdmTodayDone,
+                },
           insight: loading || failed || constToday == null
               ? null
               : _StarlightHint(today: constToday),
