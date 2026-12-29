@@ -36,8 +36,39 @@ class _MobileScaffoldState extends ConsumerState<MobileScaffold> {
   // branch 마다 마지막으로 스크롤한 세로 위치 — 탭을 다시 누르면 맨 위로 올린다.
   final Map<int, ScrollPosition> _positions = {};
 
+  /// 키보드가 셸 안 입력칸의 것인가 — 셸이 몸을 키보드 위로 줄일지 정한다.
+  ///
+  /// 셸 위(루트 네비게이터)에 뜬 시트 · 대화상자의 입력칸이 키보드를 올려도 뒤 셸은 그 키보드를 피할 일이 없다 — 가려진
+  /// 화면이 줄어들기만 한다. 가로 폰에서는 줄어든 높이가 캘린더의 달 줄 + 요일 줄보다 낮아 바닥이 넘쳤다(QA 12-25 A14,
+  /// 12px). 그래서 초점이 셸 라우트 안의 입력칸에 있을 때만 줄인다(전체 탭의 이름 칸처럼 셸 안에서 쓰는 칸은 그대로
+  /// 키보드 위로 올라온다). 시트가 닫히며 초점이 셸로 돌아와도 입력칸이 아니면 줄이지 않는다 — 내려가는 키보드를 따라
+  /// 셸이 줄었다 펴지며 같은 넘침이 다시 나지 않게.
+  bool _keyboardIsMine = false;
+
+  /// 셸 라우트의 초점 범위 — 시트 · 대화상자는 루트 네비게이터의 다른 라우트라 이 범위 밖이다.
+  FocusScopeNode? _routeScope;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_syncKeyboardOwner);
+  }
+
+  void _syncKeyboardOwner() {
+    if (!mounted) return;
+    final scope = _routeScope;
+    final focus = FocusManager.instance.primaryFocus;
+    final mine =
+        scope != null &&
+        focus != null &&
+        focus.ancestors.contains(scope) &&
+        focus.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+    if (mine != _keyboardIsMine) setState(() => _keyboardIsMine = mine);
+  }
+
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_syncKeyboardOwner);
     _tabBarCompact.dispose();
     super.dispose();
   }
@@ -65,6 +96,7 @@ class _MobileScaffoldState extends ConsumerState<MobileScaffold> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _routeScope = FocusScope.of(context);
     // 셸(IndexedStack) 화면은 계속 mount 되어 initState 진입 갱신이 안 되므로,
     // 라우트가 바뀔 때 진입 경로가 watch 하는 keepAlive provider 를 갱신한다.
     // build 직전 호출이라 provider 변경은 microtask 로 다음 프레임에 미룬다.
@@ -131,6 +163,7 @@ class _MobileScaffoldState extends ConsumerState<MobileScaffold> {
     // 주석에 있다. 두 겹으로 두면 어느 쪽이 진짜인지 헷갈려 여기서는 걷었다.
     return Scaffold(
       backgroundColor: c.bgLayerBasement,
+      resizeToAvoidBottomInset: _keyboardIsMine,
       body: Stack(
         children: [
           // 본문 — 상단 바 아래. 읽는 순서상 상단 바보다 **먼저** 그린다: 안쪽 Navigator 의
