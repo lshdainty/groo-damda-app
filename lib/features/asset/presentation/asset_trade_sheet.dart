@@ -673,6 +673,9 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       closeLabel: l.actionClose,
       onBack: widget.onBack,
       backLabel: l.actionBack,
+      // 390 × 844 · 글자 100% · 보통 값에서 시트 90% 에 닿는 폼(칸 다섯 + 날짜 · 시각 + 메모) — 끝 흐림을 늘 건다
+      // (bottom-sheet.md "본문 끝 흐림", 자산 추가 · 수정 폼과 같다). 걸지 않아 넘쳐 스크롤되는데 끝 흐림이 없었다(QA 12-25 F3)
+      scrollFog: true,
       flushBody: true,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
