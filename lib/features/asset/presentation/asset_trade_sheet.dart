@@ -246,14 +246,17 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
   Future<void> _pickTradeDay() async {
     final l = AppLocalizations.of(context);
     final floor = _floor;
+    final now = calendarNow();
     releaseFocusForSheet(context);
     final picked = await showDaySheet(
       context,
       title: l.tradeDateTime,
       value: _tradeAt,
-      today: calendarNow(),
+      today: now,
       // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 그날 이른 시각은 하한 시각으로 올린다)
       min: floor == null ? null : DateTime(floor.year, floor.month, floor.day),
+      // 내일 이후는 막는다 — 매매는 일어난 일만 적는다(QA 12-25 결정 6 · 서버도 오늘 뒤 날짜를 거절). 오늘은 시각과 무관하게 된다
+      max: DateTime(now.year, now.month, now.day),
     );
     if (picked == null || !mounted) return;
     _setTradeAt(
