@@ -10,6 +10,8 @@ String exportCellText(AppLocalizations l, String kind, String value) {
     ('boolean', 'false') => l.commonNo,
     ('expenseType', 'INCOME') => l.expTypeIncome,
     ('expenseType', 'EXPENSE') => l.expTypeExpense,
+    // 거래 내역에 이체 줄도 실린다(서버 유형 키 TRANSFER)
+    ('expenseType', 'TRANSFER') => l.expTypeTransfer,
     ('assetType', 'BANK_ACCOUNT') => l.assetTypeBankAccount,
     ('assetType', 'SAVINGS') => l.assetTypeSavings,
     ('assetType', 'CASH') => l.assetTypeCash,

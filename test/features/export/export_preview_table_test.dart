@@ -35,7 +35,7 @@ void main() {
     () {
       const values = {
         'boolean': ['true', 'false'],
-        'expenseType': ['INCOME', 'EXPENSE'],
+        'expenseType': ['INCOME', 'EXPENSE', 'TRANSFER'],
         'assetType': [
           'BANK_ACCOUNT',
           'CREDIT_CARD',
