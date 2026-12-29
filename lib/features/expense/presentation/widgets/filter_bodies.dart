@@ -153,44 +153,42 @@ Future<PDateRange?> showFilterPeriodSheet(
   return PBottomSheet.show<PDateRange>(
     context,
     dismissible: false,
-    builder: (_) {
-      PDateRange? draft = current;
-      return StatefulBuilder(
-        builder: (sheetContext, setState) => PBottomSheetContent(
-          title: l.expFilterPeriodPick,
-          closeLabel: l.actionClose,
-          flushBody: true,
-          body: SizedBox(
-            height: PDatePicker.sheetBodyHeight(sheetContext),
-            child: PDatePicker.range(
-              labels: labels,
-              semanticLabel: l.expFilterPeriodPick,
-              visibleRange: PDateVisibleRange.continuous,
-              presets: kFilterPeriodPresets,
-              value: draft,
-              min: DateTime(2000),
-              max: DateTime(2100),
-              onChanged: (v) => setState(() => draft = v),
-            ),
+    builder: (_) => SheetDraft<PDateRange?>(
+      initial: current,
+      builder: (sheetContext, draft, update) => PBottomSheetContent(
+        title: l.expFilterPeriodPick,
+        closeLabel: l.actionClose,
+        flushBody: true,
+        body: SizedBox(
+          height: PDatePicker.sheetBodyHeight(sheetContext),
+          child: PDatePicker.range(
+            labels: labels,
+            semanticLabel: l.expFilterPeriodPick,
+            visibleRange: PDateVisibleRange.continuous,
+            presets: kFilterPeriodPresets,
+            value: draft,
+            min: DateTime(2000),
+            max: DateTime(2100),
+            onChanged: update,
           ),
-          footer: [
-            PButton(
-              label: l.actionReset,
-              size: PButtonSize.large,
-              variant: PButtonVariant.neutralWeak,
-              onPressed: () => setState(() => draft = null),
-            ),
-            PButton(
-              label: l.actionDone,
-              size: PButtonSize.large,
-              onPressed: draft?.end == null
-                  ? null
-                  : () => PBottomSheet.of(sheetContext).close(draft),
-            ),
-          ],
         ),
-      );
-    },
+        footer: [
+          PButton(
+            label: l.actionReset,
+            size: PButtonSize.large,
+            variant: PButtonVariant.neutralWeak,
+            onPressed: () => update(null),
+          ),
+          PButton(
+            label: l.actionDone,
+            size: PButtonSize.large,
+            onPressed: draft?.end == null
+                ? null
+                : () => PBottomSheet.of(sheetContext).close(draft),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

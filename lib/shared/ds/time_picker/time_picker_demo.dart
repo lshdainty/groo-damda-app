@@ -24,30 +24,28 @@ Future<PTimeValue?> showTimePickerSheet(
   final fallback = roundDateTimeToStep(now ?? DateTime.now(), minuteStep);
   return PBottomSheet.show<PTimeValue>(
     context,
-    builder: (_) {
-      PTimeValue? draft = current;
-      return StatefulBuilder(
-        builder: (context, setState) => PBottomSheetContent(
-          title: title,
-          closeLabel: '닫기',
-          body: PTimePicker(
-            value: draft ?? PTimeValue.fromDateTime(fallback),
-            minuteStep: minuteStep,
-            semanticLabel: semanticLabel ?? title,
-            onChanged: (v) => setState(() => draft = v),
-          ),
-          footer: [
-            PButton(
-              label: '완료',
-              size: PButtonSize.large,
-              onPressed: () => PBottomSheet.of(
-                context,
-              ).close(draft ?? PTimeValue.fromDateTime(fallback)),
-            ),
-          ],
+    builder: (_) => SheetDraft<PTimeValue?>(
+      initial: current,
+      builder: (context, draft, update) => PBottomSheetContent(
+        title: title,
+        closeLabel: '닫기',
+        body: PTimePicker(
+          value: draft ?? PTimeValue.fromDateTime(fallback),
+          minuteStep: minuteStep,
+          semanticLabel: semanticLabel ?? title,
+          onChanged: update,
         ),
-      );
-    },
+        footer: [
+          PButton(
+            label: '완료',
+            size: PButtonSize.large,
+            onPressed: () => PBottomSheet.of(
+              context,
+            ).close(draft ?? PTimeValue.fromDateTime(fallback)),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

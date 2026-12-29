@@ -30,44 +30,42 @@ Future<StatsPeriod?> showStatsRangeSheet(
     context,
     // 달력을 위아래로 굴리다 시트째 닫히지 않게 — 웹 RangePickerSheet(dismissible={false}) · 가계부 필터 기간 시트와 같다(DA-36)
     dismissible: false,
-    builder: (_) {
-      // 열 때는 지금 기간에서 시작한다. 초기화는 비워서 다시 고르게 한다.
-      PDateRange? draft = PDateRange(start: current.from, end: current.to);
-      return StatefulBuilder(
-        builder: (context, setSheet) => PBottomSheetContent(
-          title: l.statsPeriodPickerTitle,
-          closeLabel: l.actionClose,
-          flushBody: true,
-          body: SizedBox(
-            height: PDatePicker.sheetBodyHeight(context),
-            child: PDatePicker.range(
-              labels: PDatePickerLabels.of(context),
-              semanticLabel: l.statsPeriodPickerTitle,
-              visibleRange: PDateVisibleRange.continuous,
-              presets: statsRangePresets,
-              value: draft,
-              today: now,
-              onChanged: (v) => setSheet(() => draft = v),
-            ),
+    // 열 때는 지금 기간에서 시작한다. 초기화는 비워서 다시 고르게 한다.
+    builder: (_) => SheetDraft<PDateRange?>(
+      initial: PDateRange(start: current.from, end: current.to),
+      builder: (context, draft, update) => PBottomSheetContent(
+        title: l.statsPeriodPickerTitle,
+        closeLabel: l.actionClose,
+        flushBody: true,
+        body: SizedBox(
+          height: PDatePicker.sheetBodyHeight(context),
+          child: PDatePicker.range(
+            labels: PDatePickerLabels.of(context),
+            semanticLabel: l.statsPeriodPickerTitle,
+            visibleRange: PDateVisibleRange.continuous,
+            presets: statsRangePresets,
+            value: draft,
+            today: now,
+            onChanged: update,
           ),
-          footer: [
-            PButton(
-              label: l.actionReset,
-              size: PButtonSize.large,
-              variant: PButtonVariant.neutralWeak,
-              onPressed: () => setSheet(() => draft = null),
-            ),
-            PButton(
-              label: l.actionDone,
-              size: PButtonSize.large,
-              onPressed: draft?.end == null
-                  ? null
-                  : () => PBottomSheet.of(context).close(draft),
-            ),
-          ],
         ),
-      );
-    },
+        footer: [
+          PButton(
+            label: l.actionReset,
+            size: PButtonSize.large,
+            variant: PButtonVariant.neutralWeak,
+            onPressed: () => update(null),
+          ),
+          PButton(
+            label: l.actionDone,
+            size: PButtonSize.large,
+            onPressed: draft?.end == null
+                ? null
+                : () => PBottomSheet.of(context).close(draft),
+          ),
+        ],
+      ),
+    ),
   );
   final end = picked?.end;
   if (picked == null || end == null) return null;

@@ -83,45 +83,43 @@ Future<List<int>?> showCalendarMultiChoiceSheet(
   required List<int> selected,
 }) => PBottomSheet.show<List<int>>(
   context,
-  builder: (ctx) {
-    var draft = [...selected];
-    return StatefulBuilder(
-      builder: (ctx, setSheet) {
-        final l = AppLocalizations.of(ctx);
-        return PBottomSheetContent(
-          title: title,
-          closeLabel: l.actionClose,
-          flushBody: true,
-          scrollFog: true,
-          body: PListCheckGroup(
-            semanticLabel: title,
-            // 시트 제목과 같은 글 — 제목이 이름(한 번만 읽는다)
-            labelledByTitle: true,
-            children: [
-              for (final it in items)
-                PListCheckItem(
-                  title: it.label,
-                  checked: draft.contains(it.value),
-                  onChanged: (on) => setSheet(() {
-                    draft = on
-                        ? [...draft, it.value]
-                        : [
-                            for (final v in draft)
-                              if (v != it.value) v,
-                          ];
-                  }),
+  builder: (ctx) => SheetDraft<List<int>>(
+    initial: [...selected],
+    builder: (ctx, draft, update) {
+      final l = AppLocalizations.of(ctx);
+      return PBottomSheetContent(
+        title: title,
+        closeLabel: l.actionClose,
+        flushBody: true,
+        scrollFog: true,
+        body: PListCheckGroup(
+          semanticLabel: title,
+          // 시트 제목과 같은 글 — 제목이 이름(한 번만 읽는다)
+          labelledByTitle: true,
+          children: [
+            for (final it in items)
+              PListCheckItem(
+                title: it.label,
+                checked: draft.contains(it.value),
+                onChanged: (on) => update(
+                  on
+                      ? [...draft, it.value]
+                      : [
+                          for (final v in draft)
+                            if (v != it.value) v,
+                        ],
                 ),
-            ],
-          ),
-          footer: [
-            PButton(
-              label: l.actionDone,
-              size: PButtonSize.large,
-              onPressed: () => PBottomSheet.of(ctx).close(draft),
-            ),
+              ),
           ],
-        );
-      },
-    );
-  },
+        ),
+        footer: [
+          PButton(
+            label: l.actionDone,
+            size: PButtonSize.large,
+            onPressed: () => PBottomSheet.of(ctx).close(draft),
+          ),
+        ],
+      );
+    },
+  ),
 );
