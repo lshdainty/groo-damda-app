@@ -20,6 +20,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import '../../support/plain_text.dart';
 
 class _FakeRepo extends BudgetRepository {
@@ -64,6 +65,13 @@ class _FakeRepo extends BudgetRepository {
     if (parseFail) {
       throw ApiException(code: kApiParseErrorCode, message: '응답 원문');
     }
+    if (fail) throw ApiException(code: 'X', message: '서버 원문');
+  }
+
+  @override
+  Future<void> delete(int id, {bool silent = false}) async {
+    calls.add('delete:$id');
+    if (!silent) calls.add('NOT-SILENT');
     if (fail) throw ApiException(code: 'X', message: '서버 원문');
   }
 }
@@ -119,6 +127,8 @@ Future<_FakeRepo> _open(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
+        // 삭제 실패는 앱 뿌리 띠(스낵바)로 알린다 — 앱처럼 맨 위에 둔다
+        builder: (c, child) => PSnackbarHost(closeLabel: '닫기', child: child!),
         home: Scaffold(
           body: Consumer(
             builder: (ctx, ref, _) {
@@ -214,6 +224,94 @@ void main() {
     expect(_amount(tester), '9,876,543,210');
     await _press(tester, l.actionSave);
     expect(repo.calls, ['update:7:9876543210']);
+  });
+
+  testWidgets(
+    '총 예산(있음) — 바닥 왼쪽 [삭제] → 달을 짚는 확인창 → 지우면 시트가 닫힌다(QA 12-25 결정 1)',
+    (tester) async {
+      const edit = Budget(
+        rowId: 7,
+        budgetAmount: 3000000,
+        budgetYear: 2026,
+        budgetMonth: 10,
+      );
+      final repo = await _open(tester, edit: edit);
+      // 카테고리 예산 수정과 같은 자리 — 바닥 왼쪽 [삭제] · 남은 폭 [저장]
+      final footerBox = tester.getRect(
+        find.byKey(const ValueKey('p-bottom-sheet-footer')),
+      );
+      Finder btn(String label) =>
+          find.byWidgetPredicate((w) => w is PButton && w.label == label);
+      final del = tester.getRect(btn(l.actionDelete));
+      final save = tester.getRect(btn(l.actionSave));
+      expect(del.left, closeTo(footerBox.left + 24, 0.5));
+      expect(save.left, closeTo(del.right + 8, 0.5));
+
+      await _press(tester, l.actionDelete);
+      expect(findPlain(l.budgetDeleteTotalTitle(10, 'Oct')), findsOneWidget);
+      expect(findPlain(l.budgetDeleteTotalConfirm), findsOneWidget);
+      expect(repo.calls, isEmpty);
+      // 확인창의 [삭제](두 번째 — 시트 바닥 것 위에 뜬다)
+      await tester.tap(
+        find
+            .byWidgetPredicate((w) => w is PButton && w.label == l.actionDelete)
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(repo.calls, ['delete:7']);
+      expect(_t(l.budgetMonthTotal(10, 'Oct')), findsNothing);
+    },
+  );
+
+  testWidgets('총 예산 삭제 실패 — 확인창을 닫고 실패 띠 + [다시 시도], 다시 시도는 같은 총 예산을 지운다', (
+    tester,
+  ) async {
+    const edit = Budget(
+      rowId: 7,
+      budgetAmount: 3000000,
+      budgetYear: 2026,
+      budgetMonth: 10,
+    );
+    final repo = await _open(tester, edit: edit);
+    repo.fail = true;
+    await _press(tester, l.actionDelete);
+    await tester.tap(
+      find
+          .byWidgetPredicate((w) => w is PButton && w.label == l.actionDelete)
+          .last,
+    );
+    await tester.pumpAndSettle();
+    expect(findPlain(l.budgetDeleteTotalTitle(10, 'Oct')), findsNothing);
+    expect(findPlain(l.budgetDeleteFailed), findsOneWidget);
+    repo.fail = false;
+    await tester.tap(findPlain(l.actionRetry));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['delete:7', 'delete:7']);
+  });
+
+  testWidgets('총 예산 삭제 확인창에서 [취소] — 지우지 않고 시트는 남는다', (tester) async {
+    const edit = Budget(
+      rowId: 7,
+      budgetAmount: 3000000,
+      budgetYear: 2026,
+      budgetMonth: 10,
+    );
+    final repo = await _open(tester, edit: edit);
+    await _press(tester, l.actionDelete);
+    await tester.tap(
+      find.byWidgetPredicate((w) => w is PButton && w.label == l.actionCancel),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.calls, isEmpty);
+    expect(_t(l.budgetMonthTotal(10, 'Oct')), findsOneWidget);
+  });
+
+  testWidgets('총 예산(없음) · 카테고리 추가 — 처음 정하는 시트에는 [삭제] 가 없다', (tester) async {
+    await _open(tester, overallNew: true);
+    expect(
+      find.byWidgetPredicate((w) => w is PButton && w.label == l.actionDelete),
+      findsNothing,
+    );
   });
 
   testWidgets('저장 실패 — 시트는 열린 채 맨 위에 우리 글 Callout, 서버 글 없음, 값은 남는다', (

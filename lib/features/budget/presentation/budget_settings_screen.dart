@@ -158,8 +158,16 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
   }
 
   /// 스와이프 삭제 — 확인창 · 실패 띠는 [confirmDeleteBudget] (수정 시트 바닥 [삭제] 와 같은 길).
-  Future<void> _confirmDeleteCategory(Budget budget, String name) =>
-      confirmDeleteBudget(context, key: _key, budget: budget, name: name);
+  Future<void> _confirmDeleteCategory(Budget budget, String name) {
+    final l = AppLocalizations.of(context);
+    return confirmDeleteBudget(
+      context,
+      key: _key,
+      budget: budget,
+      title: l.budgetDeleteTitle(name),
+      description: l.budgetDeleteConfirm,
+    );
+  }
 
   void _editCategory(Budget budget, List<Budget> budgets) {
     showBudgetEditDialog(
