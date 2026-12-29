@@ -3890,7 +3890,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hideAmountsSectionDesc =>
-      'Pick the cards to hide. You\'ll verify once when you save.';
+      'Pick the cards to hide. You\'ll verify only when you view amounts again.';
 
   @override
   String get hideAmountsTabAll => 'All';

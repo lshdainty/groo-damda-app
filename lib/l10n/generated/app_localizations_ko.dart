@@ -3665,7 +3665,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hideAmountsTitle => '금액 가리기';
 
   @override
-  String get hideAmountsSectionDesc => '가릴 카드를 골라 두세요. 저장할 때 한 번만 본인 확인을 해요.';
+  String get hideAmountsSectionDesc =>
+      '가릴 카드를 골라 두세요. 가린 금액을 다시 볼 때만 본인 확인을 해요.';
 
   @override
   String get hideAmountsTabAll => '전체';
