@@ -111,9 +111,10 @@ class PDayHeader extends StatelessWidget {
     final style = PDayHeaderRow.textStyle(c);
     final dayExpense = expenseSum(items);
     final dayIncome = incomeSum(items);
+    // 지출 · 수입 둘이 머리 폭보다 넓으면(큰 글자 · 큰 값) 수입이 다음 줄 오른쪽 끝으로 — 한 줄로 묶으면 머리 폭을 넘었다
     final sums = (dayExpense > 0 || dayIncome > 0)
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
+        ? Wrap(
+            alignment: WrapAlignment.end,
             spacing: PSpacing.x2,
             children: [
               if (dayExpense > 0)
