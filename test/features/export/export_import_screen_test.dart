@@ -550,10 +550,10 @@ void main() {
           .firstWhere((i) => i.title == '2026-12-01 09:00');
       expect(item.suffix, isA<PListValue>());
       List<String> tagsOf(PListItem i) => [
-        for (final t in (i.detailChild! as PTagGroup).items) t.label,
+        for (final t in (i.detailChild! as PTagGroup).items) plainOf(t.label),
       ];
       // 셀 — 유형 · 결제수단 · 예/아니오는 키를 번역(다른 화면과 같은 이름)
-      expect(tagsOf(item), [en.expTypeExpense, en.expPayCard, en.commonNo]);
+      expect(tagsOf(item), [en.expTypeExpense, en.expPayCard, 'Refunded No']);
       expect(tagsOf(item).join(' '), isNot(contains(hangul)));
       // 이체 줄 — 수수료 · 받는 금액은 이체 화면과 같은 이름을 붙인다(빈 칸은 태그 없음)
       final transfer = tester
@@ -576,12 +576,11 @@ void main() {
       final asset = tester
           .widgetList<PListItem>(find.byType(PListItem))
           .firstWhere((i) => i.title == 'Card');
-      expect(asset.suffix, isNull);
+      expect(asset.suffix, isA<PListValue>(), reason: '잔액은 줄 뒤 값');
       expect(tagsOf(asset), [
         en.assetTypeCreditCard,
-        '-5000',
-        en.commonYes,
-        en.commonNo,
+        'Include in total assets Yes',
+        'Amount hidden No',
       ]);
     });
 

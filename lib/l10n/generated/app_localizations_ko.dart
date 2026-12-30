@@ -6147,6 +6147,39 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get exportColumnRefunded => '환불';
+
+  @override
+  String get exportColumnIncludedInTotal => '총자산 포함';
+
+  @override
+  String get exportColumnAmountHidden => '금액 숨김';
+
+  @override
+  String get exportColumnPinned => '고정';
+
+  @override
+  String get exportColumnAllDay => '종일';
+
+  @override
+  String get exportColumnSortOrder => '정렬순서';
+
+  @override
+  String get exportColumnCreatedAt => '생성일';
+
+  @override
+  String get exportColumnStart => '시작';
+
+  @override
+  String get exportColumnEnd => '종료';
+
+  @override
+  String get exportColumnDueDate => '마감일';
+
+  @override
+  String get exportColumnCompletedAt => '완료일';
+
+  @override
   String get exportPreviewEmptyTitle => '미리볼 데이터가 없어요';
 
   @override

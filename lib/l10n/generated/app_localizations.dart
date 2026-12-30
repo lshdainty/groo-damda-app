@@ -11113,6 +11113,72 @@ abstract class AppLocalizations {
   /// **'상위 {rows}행 미리보기 · 선택한 {types}종 합계 약 {total}건'**
   String exportPreviewFooter(int rows, int types, int total);
 
+  /// No description provided for @exportColumnRefunded.
+  ///
+  /// In ko, this message translates to:
+  /// **'환불'**
+  String get exportColumnRefunded;
+
+  /// No description provided for @exportColumnIncludedInTotal.
+  ///
+  /// In ko, this message translates to:
+  /// **'총자산 포함'**
+  String get exportColumnIncludedInTotal;
+
+  /// No description provided for @exportColumnAmountHidden.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액 숨김'**
+  String get exportColumnAmountHidden;
+
+  /// No description provided for @exportColumnPinned.
+  ///
+  /// In ko, this message translates to:
+  /// **'고정'**
+  String get exportColumnPinned;
+
+  /// No description provided for @exportColumnAllDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'종일'**
+  String get exportColumnAllDay;
+
+  /// No description provided for @exportColumnSortOrder.
+  ///
+  /// In ko, this message translates to:
+  /// **'정렬순서'**
+  String get exportColumnSortOrder;
+
+  /// No description provided for @exportColumnCreatedAt.
+  ///
+  /// In ko, this message translates to:
+  /// **'생성일'**
+  String get exportColumnCreatedAt;
+
+  /// No description provided for @exportColumnStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작'**
+  String get exportColumnStart;
+
+  /// No description provided for @exportColumnEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'종료'**
+  String get exportColumnEnd;
+
+  /// No description provided for @exportColumnDueDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감일'**
+  String get exportColumnDueDate;
+
+  /// No description provided for @exportColumnCompletedAt.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료일'**
+  String get exportColumnCompletedAt;
+
   /// No description provided for @exportPreviewEmptyTitle.
   ///
   /// In ko, this message translates to:
