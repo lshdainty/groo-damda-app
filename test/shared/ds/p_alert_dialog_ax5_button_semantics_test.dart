@@ -1,5 +1,5 @@
-// AX5 en 확인창 단추 — 글자가 말줄임("Keep e…")되어도 읽는 이름은 라벨 전체다(QA 5차 4 관찰 · button.md "긴 라벨":
-// 한 줄을 지키고 넘치면 "…", 전체 이름은 읽는 이름으로).
+// AX5 en 확인창 단추 — 쌓은 뒤에도 들지 않는 라벨은 줄을 바꿔 다 보이고, 읽는 이름은 이음 문자 없는 라벨 그대로다
+// (button.md "긴 라벨").
 //
 // iPhone 16 Pro 402 × 874 · iOS 글자 크기 AX5(본문 17 → 53, 배율 53/17) · en · 실제 글꼴(Pretendard). 확인창 바닥의 단추를
 // 모두 본다 — 떠나기 확인(작성 중 나가기)의 [Keep editing] · [Leave], 지우기 확인의 [Cancel] · [Delete], 알리기의 버튼 하나.
@@ -69,12 +69,12 @@ List<String> _buttonNodeLabels(WidgetTester tester) {
   return out;
 }
 
-/// 확인창 안 단추마다 — 라벨 · 보이는 글이 말줄임됐는가 · 그 라벨로 읽히는 단추 노드가 있는가.
-List<({String label, bool ellipsized, bool readsWhole})> _buttons(
+/// 확인창 안 단추마다 — 라벨 · 보이는 글이 줄을 바꿨는가 · 그 라벨로 읽히는 단추 노드가 있는가.
+List<({String label, bool wrapped, bool readsWhole})> _buttons(
   WidgetTester tester,
 ) {
   final nodes = _buttonNodeLabels(tester);
-  final out = <({String label, bool ellipsized, bool readsWhole})>[];
+  final out = <({String label, bool wrapped, bool readsWhole})>[];
   final buttons = find.descendant(
     of: find.byType(PAlertDialogView),
     matching: find.byType(PButton),
@@ -91,7 +91,11 @@ List<({String label, bool ellipsized, bool readsWhole})> _buttons(
     );
     out.add((
       label: button.label!,
-      ellipsized: paragraph.didExceedMaxLines,
+      wrapped:
+          paragraph.size.height >
+          1.5 *
+              paragraph.textScaler.scale(paragraph.text.style!.fontSize!) *
+              paragraph.text.style!.height!,
       readsWhole: nodes.where((l) => l == button.label).length == 1,
     ));
   }
@@ -101,7 +105,7 @@ List<({String label, bool ellipsized, bool readsWhole})> _buttons(
 void main() {
   setUpAll(loadRealFonts);
 
-  testWidgets('떠나기 확인 — [Keep editing] 이 말줄임되어도 읽는 이름은 "Keep editing"', (
+  testWidgets('떠나기 확인 — [Keep editing] 이 줄을 바꿔도 읽는 이름은 "Keep editing"', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -124,9 +128,9 @@ void main() {
       unorderedEquals([copy.sheetLeaveStay, copy.sheetLeaveLeave]),
     );
     final stay = got.firstWhere((b) => b.label == copy.sheetLeaveStay);
-    // QA 5차 관찰 그대로 — 보이는 글은 말줄임된다(이 조건이 재현되지 않으면 아래 단언은 헛통과다)
+    // 쌓은 버튼 폭에도 들지 않아 줄을 바꾼다(이 조건이 재현되지 않으면 아래 단언은 헛통과다)
     expect(
-      stay.ellipsized,
+      stay.wrapped,
       isTrue,
       reason: 'AX5 en 402 에서 "Keep editing" 은 한 줄에 들지 않는다',
     );

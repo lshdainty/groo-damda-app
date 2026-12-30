@@ -204,7 +204,7 @@ void main() {
     expect(run('Ben', '₩12,000 to send', 20), 20 + 10);
   });
 
-  testWidgets('AX5 320 — 줄 안 폭보다 긴 단추 라벨도 줄 밖으로 나가지 않고 한 줄 "…"', (
+  testWidgets('AX5 320 — 줄 안 폭보다 긴 단추 라벨도 줄 밖으로 나가지 않고 줄을 바꿔 다 보인다', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -247,10 +247,12 @@ void main() {
     final label = tester.renderObject<RenderParagraph>(
       find.descendant(
         of: find.byKey(const ValueKey('long-label')),
-        matching: find.text('Please set a payment day for this card'),
+        matching: find.byType(RichText),
       ),
     );
-    expect(label.didExceedMaxLines, isTrue);
+    expect(label.didExceedMaxLines, isFalse);
+    // 줄을 바꾼 단추는 줄 폭을 다 쓴다 — 좁아진 글 폭으로 본문 옆에 끼지 않는다
+    expect(btn.width, closeTo(wrapRect.width, 0.5));
   });
 
   testWidgets('범위 — 값 + 단추 줄 · 꺾쇠 · 스위치 · 체크 줄은 AX5 320 에서도 내려가지 않는다', (

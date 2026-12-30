@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button_label.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart'
     show PTouchTarget;
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
@@ -69,7 +70,7 @@ class PButton extends StatefulWidget {
     this.suffixIcon,
     this.flush,
     this.loading = false,
-    this.labelLines = 1,
+    this.singleLine = false,
     this.focusNode,
     this.semanticLabel,
   }) : assert(
@@ -89,7 +90,7 @@ class PButton extends StatefulWidget {
     this.ghostColor = PButtonGhostColor.neutral,
     this.loading = false,
   }) : label = null,
-       labelLines = 1,
+       singleLine = false,
        prefixIcon = null,
        suffixIcon = null,
        flush = null,
@@ -113,9 +114,9 @@ class PButton extends StatefulWidget {
   /// 누름 색 위 로딩 원 + 누르기 막기.
   final bool loading;
 
-  /// 라벨 줄 수 — 기본 1(한 줄, 줄바꿈 없음 · 넘치면 끝 "…"). 2 이상이면 글에 넣은 줄바꿈(`\n`)에서만 줄을 바꾼다(통계 기간 버튼의
-  /// 다른 해 직접 기간 "2025-01-01 ~ / 2026-03-31"). 버튼 높이는 글을 따라 자란다(최소 높이는 그대로).
-  final int labelLines;
+  /// 날짜 기간이 든 라벨 — 줄을 바꾸지 않는다(부르는 쪽이 날짜 표기를 줄인다). 그 밖의 라벨은 놓인 폭에 들지 않을 때만 낱말
+  /// 사이에서 줄을 바꾸고 버튼 높이가 줄만큼 자란다([PButtonLabel]).
+  final bool singleLine;
 
   /// 초점 노드 — 밖에서 초점을 되돌릴 때(고르기 시트가 닫힌 뒤 열었던 단추로). 없으면 단추가 스스로 쥔다.
   final FocusNode? focusNode;
@@ -465,24 +466,43 @@ class _PButtonState extends State<PButton> {
         final iconSize = iconOnly ? s.iconOnlyIcon : s.textIcon;
         Widget glyph(IconData data) => Icon(data, size: iconSize, color: fg);
         if (iconOnly) return glyph(widget.icon!);
-        // 라벨은 한 줄이다 — 폭이 모자라면(큰 글자 · 좁은 칸) 줄을 바꾸지 않고 끝을 "…" 로 줄여 버튼 안에 둔다. 전체 라벨은
-        // 보조 기술이 읽는다(button.md "글자 크기 설정", groo-design #263). 아이콘은 크기 그대로 라벨 줄 가운데
+        final label = PButtonLabel(
+          widget.label!,
+          singleLine: widget.singleLine,
+          style: s.text.copyWith(color: fg, fontWeight: FontWeight.w700),
+        );
+        final icon = widget.prefixIcon ?? widget.suffixIcon;
+        // 글만 있는 버튼도 Flexible 안에 둔다 — 받은 폭까지만 쓴다
+        if (icon == null) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [Flexible(child: label)],
+          );
+        }
+        // 아이콘은 크기 그대로 첫 줄 가운데 — 첫 줄 높이의 상자에 담아 글과 위를 맞춘다. 글 줄이 아이콘보다 낮으면(작은 글자) 글을
+        // 그 차이의 반만큼 내린다
+        final line =
+            (MediaQuery.textScalerOf(context).scale(s.text.fontSize!) *
+                    s.text.height!)
+                .roundToDouble(); // 글의 줄 높이와 같게(문단은 줄 높이를 정수로 맞춘다)
+        final firstLine = math.max(line, iconSize);
+        final iconBox = SizedBox(
+          height: firstLine,
+          child: Center(widthFactor: 1, child: glyph(icon)),
+        );
         return Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           spacing: s.gap,
           children: [
-            if (widget.prefixIcon != null) glyph(widget.prefixIcon!),
+            if (widget.prefixIcon != null) iconBox,
             Flexible(
-              child: Text(
-                widget.label!,
-                maxLines: widget.labelLines,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: s.text.copyWith(color: fg, fontWeight: FontWeight.w700),
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: (firstLine - line) / 2),
+                child: label,
               ),
             ),
-            if (widget.suffixIcon != null) glyph(widget.suffixIcon!),
+            if (widget.suffixIcon != null) iconBox,
           ],
         );
       },
@@ -528,11 +548,9 @@ class _PButtonState extends State<PButton> {
         child: child,
       ),
       // 가로는 내용만큼(부모가 폭을 정하면 그 폭의 가운데), 세로는 상자 가운데
-      child: Align(
-        widthFactor: iconOnly ? null : 1,
-        heightFactor: iconOnly ? null : 1,
-        child: content,
-      ),
+      child: iconOnly
+          ? Center(child: content)
+          : PButtonLabelBox(child: content),
     );
 
     // 누름 축소 — 기준 길이에서 2px. 모션 줄이기 · 로딩 · 비활성이면 없다

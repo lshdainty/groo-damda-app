@@ -130,7 +130,7 @@ double listControlsMinBody({
 
 /// 뒤 붙이개 조각이 단추 · 링크([PButton] · [PTextButton])뿐인가 — 줄 단추 내리기의 범위(groo-design #329, 웹
 /// `controlsOnly` 와 같다). 한 아이만 감싸는 층([PListAction] · Flexible · Padding · Semantics 따위)은 안을 따라 들어가고,
-/// 단추 묶음(Row · Wrap)은 아이가 모두 단추일 때만 그렇다. 꺾쇠 · 스위치 · 체크 · 라디오는 늘 줄 끝이라 아니다.
+/// 단추 묶음(Row · Wrap · OverflowBar)은 아이가 모두 단추일 때만 그렇다. 꺾쇠 · 스위치 · 체크 · 라디오는 늘 줄 끝이라 아니다.
 @visibleForTesting
 bool isListButtonControl(Widget w) {
   if (w is PButton || w is PTextButton) return true;
@@ -141,7 +141,8 @@ bool isListButtonControl(Widget w) {
     final child = w.child;
     return child != null && isListButtonControl(child);
   }
-  if (w is MultiChildRenderObjectWidget && (w is Flex || w is Wrap)) {
+  if (w is MultiChildRenderObjectWidget &&
+      (w is Flex || w is Wrap || w is OverflowBar)) {
     return w.children.isNotEmpty && w.children.every(isListButtonControl);
   }
   return false;
@@ -1606,8 +1607,8 @@ class RenderPListControlsWrap extends RenderBox
     }
   }
 
-  // 조작 요소는 늘 줄 안 폭(maxWidth)까지만 받는다 — 내려가도 줄 폭을 넘지 않고, 단추 라벨은 한 줄 "…" 로 준다
-  // (button.md 282 · 웹의 max-w-full · min-w-0 과 같다). PButton 라벨은 Flexible + ellipsis 다.
+  // 조작 요소는 늘 줄 안 폭(maxWidth)까지만 받는다 — 내려가도 줄 폭을 넘지 않고, 그 폭에도 들지 않는 단추 라벨은 줄을 바꾼다
+  // (button.md 282 · 웹의 max-w-full · min-w-0 과 같다). 줄을 바꾼 단추는 줄 폭을 다 써([PButtonLabelBox]) 본문 옆에 끼지 않는다.
   bool _shouldStack(double maxWidth, double controlsWidth) =>
       maxWidth.isFinite && controlsWidth > maxWidth - _minBody;
 
@@ -1680,9 +1681,7 @@ class RenderPListControlsWrap extends RenderBox
   double _height(double width, double Function(RenderBox, double) h) {
     final cw = _controls.getMaxIntrinsicWidth(double.infinity);
     if (_shouldStack(width, cw)) {
-      return h(_body, width) +
-          PListControlsWrap.gap +
-          h(_controls, double.infinity);
+      return h(_body, width) + PListControlsWrap.gap + h(_controls, width);
     }
     return math.max(
       h(_body, width.isFinite ? math.max(0.0, width - cw) : width),
