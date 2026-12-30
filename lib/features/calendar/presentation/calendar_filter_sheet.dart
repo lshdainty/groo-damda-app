@@ -7,11 +7,13 @@ import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/features/calendar/application/calendar_providers.dart';
 import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/async/load_failure.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
+import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 
 /// 캘린더 고르기 시트(I-09 7) — 내 캘린더 · 기타 소스(공휴일) · "캘린더 관리 · 공유 설정". 구조와 동작은 그대로,
@@ -35,8 +37,8 @@ class _CalendarFilterSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final c = context.colors;
-    final calendars =
-        ref.watch(userCalendarListProvider).value ?? const <UserCalendar>[];
+    final calendarsAsync = ref.watch(userCalendarListProvider);
+    final calendars = calendarsAsync.value ?? const <UserCalendar>[];
     final holidayVisible = ref.watch(holidayVisibleProvider);
 
     Future<void> toggle(UserCalendar cal) async {
@@ -72,7 +74,22 @@ class _CalendarFilterSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           PListHeader(title: l.calMyCalendars),
-          if (calendars.isEmpty)
+          // 목록을 값 없이 못 받았으면 이 자리에만 실패 안내 + [다시 시도] — "캘린더가 없어요." 와 가른다. 공휴일 · 캘린더 관리 줄은
+          // 이 목록과 상관없어 그대로 둔다(디자인시스템 판정 12-30 8번)
+          if (calendarsAsync.loadFailed)
+            PResultSection(
+              key: const ValueKey('calendar-filter-mine-failure'),
+              kind: PResultKind.failure,
+              size: PResultSize.medium,
+              title: l.calCalendarsLoadFailed,
+              description: l.dashFailDesc,
+              primaryAction: PResultAction(
+                label: l.actionRetry,
+                loading: calendarsAsync.loadRetrying,
+                onPressed: () => ref.invalidate(userCalendarListProvider),
+              ),
+            )
+          else if (calendars.isEmpty)
             PList(children: [PListItem(title: l.calNoCalendars)])
           else
             PListCheckGroup(

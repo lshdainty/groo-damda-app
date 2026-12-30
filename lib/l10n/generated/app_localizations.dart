@@ -3067,6 +3067,12 @@ abstract class AppLocalizations {
   /// **'+{count}개'**
   String calMoreEvents(int count);
 
+  /// No description provided for @calCalendarsLoadFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'캘린더를 불러오지 못했어요'**
+  String get calCalendarsLoadFailed;
+
   /// No description provided for @calEventsLoadFailed.
   ///
   /// In ko, this message translates to:
