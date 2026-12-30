@@ -11,6 +11,7 @@ import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
@@ -52,17 +53,19 @@ class CollectionCard extends StatelessWidget {
           // 제목 + 오른쪽 모은 수 — 모은 수가 머리 폭의 절반을 넘으면(큰 글자) 제목 아래 줄 오른쪽 끝으로 내려간다(03-G 4A,
           // 카드 · 목록 머리와 같은 [PHeaderRow]). 한 줄에 묶어 두면 큰 글자 en 에서 제목이 두 글자씩 세로로 쌓였다(QA 12-25 F9)
           child: PHeaderRow(
-            title: Semantics(
-              header: true,
-              headingLevel: 2,
-              child: KeepAllFit(
-                child: Text(
-                  keepAll(l.constCollectionTitle),
-                  key: const ValueKey('collection-title'),
-                  semanticsLabel: l.constCollectionTitle,
-                  style: PTypography.t5.copyWith(
-                    color: c.fgNeutral,
-                    fontWeight: FontWeight.w700,
+            title: PFocusPlace(
+              child: Semantics(
+                header: true,
+                headingLevel: 2,
+                child: KeepAllFit(
+                  child: Text(
+                    keepAll(l.constCollectionTitle),
+                    key: const ValueKey('collection-title'),
+                    semanticsLabel: l.constCollectionTitle,
+                    style: PTypography.t5.copyWith(
+                      color: c.fgNeutral,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

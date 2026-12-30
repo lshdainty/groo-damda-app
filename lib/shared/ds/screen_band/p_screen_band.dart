@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 
 /// 띠 사이 간격 — 회색 바닥이 8 만큼 비친다(SEED Divider "강함"). 맨 위 · 맨 아래에는 두지 않는다(I-05 74).
@@ -76,7 +77,11 @@ class PScreenSection extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: PScreenContent(
-          child: Padding(padding: padding, child: child),
+          // 띠 하나 = 구역 하나 — [다시 시도] 뒤 초점이 앞 띠의 제목을 집지 않는다
+          child: Padding(
+            padding: padding,
+            child: PFocusRegion(child: child),
+          ),
         ),
       ),
     );

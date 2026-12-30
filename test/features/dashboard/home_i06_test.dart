@@ -13,6 +13,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/app/env.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
@@ -44,6 +46,7 @@ import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import '../../support/hide_cards_fake.dart';
 import '../../support/plain_text.dart';
 import '../../support/semantics.dart';
+import '../../support/tab_to.dart';
 
 String _monthStart() {
   final n = DateTime.now();
@@ -124,6 +127,7 @@ Future<void> _pump(
   bool settle = true,
   List<String>? rangeStarts,
   Object? dashError,
+  bool Function()? dashFails,
   List<String?>? categoryColors,
   Map<String, int>? reads,
   Set<String> hidden = const {},
@@ -208,6 +212,7 @@ Future<void> _pump(
       reads?.update('dash', (v) => v + 1, ifAbsent: () => 1);
       if (dashPending) return Completer<DashboardSummary>().future;
       if (dashError != null) throw dashError;
+      if (dashFails?.call() ?? false) throw Exception('x');
       return dash ?? _dash();
     }),
   ];
@@ -966,6 +971,32 @@ void main() {
         reason: '순자산도 흰 띠 — 모두 구역마다 하나씩',
       );
     });
+
+    // 일정이 없어 앞 띠가 사라져도 옆 띠("오늘 쓴 돈" · "최근 할 일")의 제목으로 새지 않는다
+    for (final (title, at) in [
+      ('최근 할 일을 불러오지 못했어요', '최근 할 일'),
+      ('다가오는 일정을 불러오지 못했어요', '(범위)'),
+    ]) {
+      testWidgets('키보드로 누른 다시 시도 — 받아 보니 일정이 없다: $title → $at', (tester) async {
+        PFocusReturn.ensureInstalled();
+        PFocusReturn.debugReset();
+        var fail = true;
+        await _pump(tester, dash: _dash(events: 0), dashFails: () => fail);
+        fail = false;
+        await tabAndPress(
+          tester,
+          find.descendant(
+            of: find.ancestor(
+              of: findPlain(title),
+              matching: find.byType(PResultSection),
+            ),
+            matching: findWidgetWithText(PButton, '다시 시도'),
+          ),
+        );
+        expect(find.byType(PResultSection), findsNothing);
+        expect(focusedText(), at);
+      });
+    }
 
     testWidgets('순자산 실패 — 브랜드 채움이 아니라 흰 띠 + 머리 "순자산"', (tester) async {
       await _pump(tester, summaryError: Exception('x'));

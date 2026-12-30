@@ -33,10 +33,12 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/tab_to.dart';
 import '../../support/stats_fixtures.dart' as fx;
 
 const _tabLabel = {
@@ -751,6 +753,48 @@ void main() {
       expect(findPlain('고정 · 변동 내용을 불러오지 못했어요'), findsOneWidget);
       expect(findText('다시 시도'), findsOneWidget);
     });
+  });
+
+  // Tab 으로 앞 단추를 지나 [다시 시도] → 성공하면 그 구역의 제목(result-section.md Behavior). 실패 동안 제목이 함께 사라지는 띠는 새로
+  // 나타난 그 띠의 제목 — 앞 띠의 제목이나 앞 단추가 아니다.
+  group('키보드로 누른 [다시 시도] 가 성공한 뒤의 초점', () {
+    setUp(() {
+      PFocusReturn.ensureInstalled();
+      PFocusReturn.debugReset();
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+    });
+    tearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+
+    Finder retryIn(String title) => find.descendant(
+      of: find.ancestor(
+        of: findPlain(title),
+        matching: find.byType(PResultSection),
+      ),
+      matching: findWidgetWithText(PButton, '다시 시도'),
+    );
+
+    for (final (tab, fails, title, heading) in [
+      (StatsTab.category, 'range', '카테고리별 지출을 불러오지 못했어요', '카테고리별 지출'),
+      (StatsTab.category, 'merchant', '가맹점 순위를 불러오지 못했어요', '많이 쓴 가맹점 TOP 5'),
+      (StatsTab.trend, 'range', '추이를 불러오지 못했어요', '수입 · 지출 추이'),
+      (StatsTab.compare, 'prev', '비교할 내용을 불러오지 못했어요', '(범위)'),
+      (StatsTab.compare, 'expenses', '요일별 지출을 불러오지 못했어요', '요일별 지출 비교'),
+      (StatsTab.fixed, 'range', '고정 · 변동 내용을 불러오지 못했어요', '지출 — 고정과 변동'),
+    ]) {
+      testWidgets('${tab.name} · $title → $heading', (tester) async {
+        final fail = {fails};
+        await _pump(tester, tab: tab, fail: fail);
+        expect(findPlain(title), findsOneWidget);
+        fail.clear();
+        await tabAndPress(tester, retryIn(title));
+        expect(findPlain(title), findsNothing);
+        expect(focusedText(), heading);
+      });
+    }
   });
 
   group('빈 글 — 해요체 · 마침표', () {

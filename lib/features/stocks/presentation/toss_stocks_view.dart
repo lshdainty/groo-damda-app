@@ -1339,7 +1339,9 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
       ),
       // 투자자별은 국내(KRW)로 확인된 종목만 부른다 — 통화를 모르는 틈에 미국 심볼로 호출이 나가지 않게(N7)
       if (currency == 'KRW') _TossInvestorBand(symbol: symbol),
+      // 기본 정보를 받아야 통화를 알아 앞에 투자자별 띠가 끼기도 한다 — 열쇠로 이어 [다시 시도] 뒤 초점이 제 띠에 남는다
       _InfoBand(
+        key: const ValueKey('toss-band-info'),
         symbol: symbol,
         currency: currency,
         info: info,
@@ -1351,7 +1353,12 @@ class _TossStockDetailPageState extends ConsumerState<TossStockDetailPage> {
             !infoAsync.hasValue &&
             !isSecuritiesUnsupported(infoAsync.error),
       ),
-      _DailyBand(symbol: symbol, currency: currency, name: name),
+      _DailyBand(
+        key: const ValueKey('toss-band-daily'),
+        symbol: symbol,
+        currency: currency,
+        name: name,
+      ),
     ];
 
     return Scaffold(
@@ -1574,6 +1581,7 @@ class _QuotesBand extends StatelessWidget {
 /// 띠 ⑤ 일별 시세 + 끝의 매매(토스만 — 이 화면이 토스 상세다).
 class _DailyBand extends ConsumerWidget {
   const _DailyBand({
+    super.key,
     required this.symbol,
     required this.currency,
     required this.name,
@@ -1974,6 +1982,7 @@ class _StockInfoCard extends ConsumerWidget {
 /// 띠 ④ 기본 정보.
 class _InfoBand extends StatelessWidget {
   const _InfoBand({
+    super.key,
     required this.symbol,
     required this.currency,
     required this.info,

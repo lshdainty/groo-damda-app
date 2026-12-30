@@ -155,6 +155,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     // 폰 홈은 구역마다 띠다(사용자 10-23) — 일곱 띠, 사이 8. 일정 · 할 일이 비면 그 띠는 없다.
     void goCalendar() => context.go('/calendar');
     void goTodos() => context.go('/todos');
+    const upcomingKey = ValueKey('dash-band-upcoming');
+    const todosKey = ValueKey('dash-band-todos');
     final bands = <Widget>[
       _NetWorthBand(
         summaryAsync: summaryAsync,
@@ -214,6 +216,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               onRetry: retryDashboard,
             ),
           ),
+          key: upcomingKey,
         ),
         _band(
           _TextSection(
@@ -224,15 +227,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               onRetry: retryDashboard,
             ),
           ),
+          key: todosKey,
         ),
       ] else ...[
-        if (events.isNotEmpty) _band(_UpcomingSection(events: events)),
+        if (events.isNotEmpty)
+          _band(_UpcomingSection(events: events), key: upcomingKey),
         if (todos.isNotEmpty)
           _band(
             _TodosSection(
               todos: todos,
               overdue: dash?.todoSummary.overDueCount ?? 0,
             ),
+            key: todosKey,
           ),
       ],
       _band(
@@ -298,7 +304,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 // ─── 틀 ──────────────────────────────────────────────────
 
 /// 띠 하나 — 화면 폭 흰 면에 구역 하나. 구역이 제 위아래 여백을 가진다(글 구역 24 · 24, 목록 구역 24 · 12 + 줄 12).
-Widget _band(Widget section) => PScreenSection(
+/// 앞 띠가 비면 사라지는 띠는 [key] 로 잇는다 — [다시 시도] 뒤 초점이 옆 띠로 새지 않는다.
+Widget _band(Widget section, {Key? key}) => PScreenSection(
+  key: key,
   padding: EdgeInsets.zero,
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

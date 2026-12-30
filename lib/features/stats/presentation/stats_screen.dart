@@ -441,7 +441,7 @@ class _CompareTab extends ConsumerWidget {
                 prevExpenses: prevExpAsync.value,
                 masked: masked,
               ),
-      ]),
+      ], key: const ValueKey('stats-band-weekday')),
     ];
     return _bandList(
       context,

@@ -7,6 +7,7 @@ import 'package:groo_damda_app/features/constellation/domain/constellation.dart'
 import 'package:groo_damda_app/features/constellation/presentation/constellation_painter.dart';
 import 'package:groo_damda_app/features/constellation/presentation/sky_colors.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 
@@ -50,15 +51,17 @@ class MySkyCard extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             Expanded(
-              child: Semantics(
-                header: true,
-                headingLevel: 2,
-                child: Text(
-                  keepAll(l.constMySkyTitle),
-                  semanticsLabel: l.constMySkyTitle,
-                  style: PTypography.t5.copyWith(
-                    color: c.fgNeutral,
-                    fontWeight: FontWeight.w700,
+              child: PFocusPlace(
+                child: Semantics(
+                  header: true,
+                  headingLevel: 2,
+                  child: Text(
+                    keepAll(l.constMySkyTitle),
+                    semanticsLabel: l.constMySkyTitle,
+                    style: PTypography.t5.copyWith(
+                      color: c.fgNeutral,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

@@ -13,6 +13,7 @@ import 'package:groo_damda_app/features/stocks/presentation/stocks_parts.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
@@ -324,14 +325,16 @@ class StocksInvestorBand extends StatelessWidget {
               spacing: PSpacing.x2,
               runSpacing: 2,
               children: [
-                Semantics(
-                  header: true,
-                  headingLevel: 2,
-                  child: PText(
-                    l.stocksInvestorTitle,
-                    style: PTypography.t5.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: c.fgNeutral,
+                PFocusPlace(
+                  child: Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: PText(
+                      l.stocksInvestorTitle,
+                      style: PTypography.t5.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: c.fgNeutral,
+                      ),
                     ),
                   ),
                 ),

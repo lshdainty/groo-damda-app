@@ -10,6 +10,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card.dart';
 import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress/p_progress.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
@@ -25,11 +26,14 @@ import 'package:groo_damda_app/shared/icons/lucide_icon_map.dart';
 const tabularFigures = [FontFeature.tabularFigures()];
 
 /// 띠 하나 — 화면 폭 흰 면. 안 구역이 제 위아래 여백을 가진다.
-Widget budgetBand(List<Widget> sections) => PScreenSection(
+/// 앞 띠의 수가 받은 값에 따라 달라지면 [key] 를 준다 — 띠가 자리가 아니라 열쇠로 이어져 [다시 시도] 뒤 초점이 옆 띠로 새지 않는다.
+Widget budgetBand(List<Widget> sections, {Key? key}) => PScreenSection(
+  key: key,
   padding: EdgeInsets.zero,
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: sections,
+    // 구역마다 실패 · 성공이 다른 위젯으로 바뀐다 — 제 구역 안에서만 제목을 찾고, 새로 나타난 제목으로 간다([다시 시도] 뒤 초점)
+    children: [for (final s in sections) PFocusRegion(child: s)],
   ),
 );
 
@@ -173,19 +177,21 @@ class BudgetHead extends StatelessWidget {
           : const EdgeInsets.only(bottom: PSpacing.x2),
       child: PHeaderRow(
         gap: PSpacing.x2,
-        title: Semantics(
-          header: true,
-          headingLevel: 2,
-          child:
-              titleChild ??
-              Text(
-                keepAll(title),
-                semanticsLabel: title,
-                style: PTypography.t5.copyWith(
-                  color: c.fgNeutral,
-                  fontWeight: FontWeight.w700,
+        title: PFocusPlace(
+          child: Semantics(
+            header: true,
+            headingLevel: 2,
+            child:
+                titleChild ??
+                Text(
+                  keepAll(title),
+                  semanticsLabel: title,
+                  style: PTypography.t5.copyWith(
+                    color: c.fgNeutral,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
+          ),
         ),
         action:
             trailing ??

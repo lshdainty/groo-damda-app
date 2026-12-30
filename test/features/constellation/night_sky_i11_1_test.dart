@@ -24,12 +24,15 @@ import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
 import '../todo/todo_test_support.dart';
 import '../../support/line_breaks.dart';
 import '../../support/plain_text.dart';
+import '../../support/tab_to.dart';
 
 // 실제 star_map — groo-sql `desk/data/27. constellation.sql` 에서 뽑은 공용 JSON(웹 · 앱 하네스 · 그리기 시험이 같이 읽는다).
 // 원본 사본: /home/lshdainty/qa/design-work/impl-audit/instructions/I-11-1-star-map-fixture.json — 바꾸면 같이 바꿀 것.
@@ -408,6 +411,41 @@ void main() {
     expect(findTextContaining('Exception'), findsNothing);
     expect(findText('다시 시도'), findsOneWidget);
   });
+
+  // 실패한 띠의 제목은 성공하면 다른 위젯으로 다시 그려진다 — 새로 나타난 그 띠의 제목으로 간다(앞 단추 · 앞 띠의 제목이 아니다)
+  for (final sky in [true, false]) {
+    testWidgets('키보드로 누른 [다시 시도] 성공 → ${sky ? '나의 밤하늘' : '별자리 도감'} 띠의 제목', (
+      tester,
+    ) async {
+      PFocusReturn.ensureInstalled();
+      PFocusReturn.debugReset();
+      var fail = true;
+      await pumpApp(
+        tester,
+        const NightSkyScreen(),
+        size: const Size(360, 3000),
+        overrides: [
+          ...todoOverrides(
+            sky: _today(),
+            loadSkyDays: () async => sky && fail ? throw 'x' : _sky(),
+          ),
+          constellationCollectionProvider.overrideWith(
+            (ref) async => !sky && fail
+                ? throw 'x'
+                : ConstellationCollectionData(
+                    entries: _entries(),
+                    collectedKinds: 3,
+                    totalCollected: 132,
+                  ),
+          ),
+        ],
+      );
+      fail = false;
+      await tabAndPress(tester, findWidgetWithText(PButton, '다시 시도'));
+      expect(findText('다시 시도'), findsNothing);
+      expect(focusedText(), sky ? '나의 밤하늘' : '별자리 도감');
+    });
+  }
 
   testWidgets('오늘 질의 실패 — 화면 전체 상자 하나', (tester) async {
     await pumpApp(
