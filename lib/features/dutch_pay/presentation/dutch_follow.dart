@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/features/dutch_pay/application/dutch_pay_providers.dart';
@@ -59,6 +60,30 @@ String dutchFollowMessage(
   return paid > 0 ? '$body ${l.dutchFollowPaidNote(paid)}' : body;
 }
 
+/// 물음들이 서로 겹치지 않게 함께 보는 것
+class _Follow {
+  /// 도는 총액 바꾸기 요청(거래 번호마다) — 끝난 뒤에 목록을 받아야 바뀐 총액이 보인다
+  final changes = RunningById();
+
+  /// 떠 있는 확인창 — 거래가 달라도 한 번에 하나만 띄우므로 번호는 늘 [dialogId]
+  final dialog = RunningById();
+  static const dialogId = 0;
+
+  /// 거래마다 마지막으로 물은 저장 — 저장 하나에 한 번만 묻는다
+  final asked = <int, ExpenseLatestWrite>{};
+}
+
+final _followProvider = Provider((_) => _Follow());
+
+/// [amount] 로 저장한 뒤 그 거래의 금액이 또 바뀌었거나 지워졌거나, 지금 금액을 모르나 — 그 금액으로는 묻지도 바꾸지도 않는다.
+/// 금액을 바꾼 새 저장은 자기 물음을 스스로 띄운다.
+bool _superseded(int rowId, int amount) =>
+    switch (ExpenseLatestWrite.of(rowId)) {
+      null => false,
+      ExpenseSaved(amount: final now) => now != amount,
+      ExpenseDeleted() || ExpenseUnknown() => true,
+    };
+
 /// 거래가 저장된 바로 뒤 부른다 — 금액이 바뀌었으면 더치페이 목록을 받기 시작한다. 돌려준 것을 [askDutchFollow] 의 `started` 로 넘긴다.
 ///
 /// 상세에서 고치면 그 달 거래 목록을 다시 받은 다음에야 상세로 돌아가 묻는다. 더치페이 목록을 그 뒤에 요청하면 저장부터 최대
@@ -70,10 +95,18 @@ Future<List<DutchPay>>? startDutchFollowList(
 }) {
   if (before.amount == after.amount) return null;
   // 실패는 이어받은 askDutchFollow 가 말한다 — 그사이 시트가 사라져 이어받지 못하면 말할 자리가 없다
-  return _fetchList(c)..ignore();
+  return _fetchList(c, before, after)..ignore();
 }
 
-Future<List<DutchPay>> _fetchList(ProviderContainer c) async {
+/// 더치페이 목록 — 도는 총액 바꾸기가 끝난 뒤 받는다(고쳐 쓰기는 옛 번호로 도는 것도)
+Future<List<DutchPay>> _fetchList(
+  ProviderContainer c,
+  Expense before,
+  Expense after,
+) async {
+  final changes = c.read(_followProvider).changes;
+  await changes.settled(before.rowId);
+  await changes.settled(after.rowId);
   final repo = await c.read(dutchPayRepositoryProvider.future);
   return repo.list();
 }
@@ -90,8 +123,11 @@ Future<List<DutchPay>> _fetchList(ProviderContainer c) async {
 /// 고쳐 쓰기는 거래 번호가 바뀌므로 받아 둔 목록에서는 고치기 전 번호([before].rowId)로 찾는다.
 ///
 /// [다시 시도]는 목록 받고 묻기부터, **거래의 지금 값으로** 한다 — 안내가 떠 있는 사이 같은 거래를 또 저장했으면 그 금액으로
-/// 묻고, 지웠으면(지우는 중이면 끝나기를 기다려) 묻지 않는다([ExpenseLatestWrite], QA 승인 9 후속 — 옛 금액으로 물어 거래와 더치페이 총액이 어긋났다).
+/// 묻고, 지웠으면 묻지 않는다([ExpenseLatestWrite], QA 승인 9 후속 — 옛 금액으로 물어 거래와 더치페이 총액이 어긋났다).
 /// 거래는 이미 저장됐다.
+///
+/// 거래를 쓰는 요청이 도는 중이면 끝난 뒤에 정한다 — 저장이 금액을 바꿨으면 그 저장이 스스로 묻고, 실패했으면 저장돼 있는
+/// 금액으로 묻는다. 응답을 못 받아 서버 금액을 모르면 묻지 않는다. 확인창은 한 번에 하나, 저장 하나에 한 번이다.
 ///
 /// [started] 는 저장 직후 받기 시작한 목록([startDutchFollowList]) — 첫 번은 또 요청하지 않고 그 결과를 이어받는다. [다시 시도]는
 /// 늘 새로 받는다.
@@ -106,6 +142,7 @@ Future<void> askDutchFollow(
   // 다시 시도는 host 가 다시 그려진 뒤일 수 있다 — 스낵바 길 · 글은 미리 쥔다
   final snack = PSnackbar.maybeOf(host);
   final l = AppLocalizations.of(host);
+  final follow = c.read(_followProvider);
   // 받아 둔 목록 — 아무도 받은 적이 없으면 읽지 않는다(읽으면 새로 받기 시작한다)
   final held = c.exists(dutchPayListProvider)
       ? c.read(dutchPayListProvider).value
@@ -118,31 +155,46 @@ Future<void> askDutchFollow(
       // 저장소로 바로 받는다 — 화면이 지켜보는 목록(dutchPayListProvider)을 다시 받게 하면 그 실패를 조회 실패 관찰자가
       // "새로 고치지 못했어요." 로 또 알렸다. 이 안내가 [다시 시도]로 떠 있는 동안 그 띠가 뒤에 줄 서 있다가, 다시 시도가
       // 성공한 뒤에 떴다(QA iOS). 못 받은 것은 아래 이 안내 하나로만 알린다
-      list = await (started ?? _fetchList(c));
+      list = await (started ?? _fetchList(c, before, after));
     } on Object catch (e) {
+      await ExpenseLatestWrite.settled(after.rowId);
+      if (_superseded(after.rowId, amount)) return;
       throw _ListReadFailed(e);
     }
     // 받았으면 화면이 지켜보는 목록도 새로 받는다 — 고쳐 쓰기는 서버가 더치페이를 새 거래로 옮겼다
     c.invalidate(dutchPayListProvider);
-    // 목록을 받는 사이 그 거래를 지웠을 수도 있다
-    await ExpenseLatestWrite.deleteSettled(after.rowId);
-    if (ExpenseLatestWrite.of(after.rowId) is ExpenseDeleted) return;
     final targets = dutchFollowTargets(list, after.rowId, to);
-    if (targets.isEmpty || !host.mounted) return;
-    await _ask(host, c, after: after, to: to, targets: targets);
+    if (targets.isEmpty) return;
+    // 목록을 받는 사이 그 거래를 또 저장했거나 지웠을 수도, 다른 확인창이 떠 있을 수도 있다
+    while (ExpenseLatestWrite.isWriting(after.rowId) ||
+        follow.dialog.contains(_Follow.dialogId)) {
+      await ExpenseLatestWrite.settled(after.rowId);
+      await follow.dialog.settled(_Follow.dialogId);
+    }
+    if (_superseded(after.rowId, amount) || !host.mounted) return;
+    final write = ExpenseLatestWrite.of(after.rowId);
+    if (write != null) {
+      if (identical(follow.asked[after.rowId], write)) return;
+      follow.asked[after.rowId] = write;
+    }
+    await follow.dialog.run(
+      _Follow.dialogId,
+      () => _ask(host, c, after: after, amount: amount, targets: targets),
+    );
   }
 
   Future<void> retry() async {
-    // 지우는 요청이 도는 중이면 끝난 뒤에 정한다 — 지웠으면 묻지 않고, 못 지웠으면 묻는다. 삭제 확인창 위에 겹쳐 묻지 않는다
-    await ExpenseLatestWrite.deleteSettled(after.rowId);
-    switch (ExpenseLatestWrite.of(after.rowId)) {
-      case ExpenseDeleted():
-        return;
-      case ExpenseSaved(:final amount):
-        await look(amount);
-      case null:
-        await look(after.amount);
-    }
+    int? savedAmount() => switch (ExpenseLatestWrite.of(after.rowId)) {
+      null => after.amount,
+      ExpenseSaved(:final amount) => amount,
+      ExpenseDeleted() || ExpenseUnknown() => null,
+    };
+    final pressed = savedAmount();
+    await ExpenseLatestWrite.settled(after.rowId);
+    final now = savedAmount();
+    // 기다리는 사이 금액이 바뀌었으면 그 저장이 묻는다. 지웠거나 금액을 모르면 묻지 않는다
+    if (now == null || now != pressed) return;
+    await look(now);
   }
 
   try {
@@ -185,20 +237,30 @@ Future<void> _ask(
   BuildContext host,
   ProviderContainer c, {
   required Expense after,
-  required int to,
+  required int amount,
   required List<DutchPay> targets,
 }) async {
+  final to = amount.abs();
   final l = AppLocalizations.of(host);
   final masked = c
       .read(maskFlagsProvider('ledger.txDetail'))
       .ofType(after.expenseType);
   Future<void> request() async {
+    // 실패 안내의 [다시 시도]로 나중에 불릴 수도 있다 — 그 사이 거래 금액이 바뀌었으면 옛 금액을 보내지 않는다
+    await ExpenseLatestWrite.settled(after.rowId);
+    if (_superseded(after.rowId, amount)) return;
     final repo = await c.read(dutchPayRepositoryProvider.future);
-    await repo.retotalBySourceExpense(
-      sourceExpenseRowId: after.rowId,
-      totalAmount: to,
-      silent: true,
-    );
+    await c
+        .read(_followProvider)
+        .changes
+        .run(
+          after.rowId,
+          () => repo.retotalBySourceExpense(
+            sourceExpenseRowId: after.rowId,
+            totalAmount: to,
+            silent: true,
+          ),
+        );
     c.invalidate(dutchPayListProvider);
     try {
       await c.read(dutchPayListProvider.future);
