@@ -206,6 +206,14 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     return floor != null && t.isBefore(floor) ? floor : t;
   }
 
+  /// 지금(기기 시계, 분까지)보다 늦은 거래 일시는 지금으로 내린다 — 지금 · 이전은 그대로(QA 12-30 1번 — 매매 일시는 지금까지만).
+  /// 아직 하지 않은 매매라 적을 일이 없고, 받으면 보유는 바로 바뀌는데 예수금은 그 시각에야 빠져 그 사이 순자산이 부푼다.
+  /// 서버도 지금 뒤를 400(AST_047)으로 거절한다 — 기기 시계가 조금(5분 안) 빠른 몫은 서버가 지금으로 받는다.
+  static DateTime _capToNow(DateTime t) {
+    final now = _minute(calendarNow());
+    return t.isAfter(now) ? now : t;
+  }
+
   /// 입력을 다 채운 미리보기가 AST_046 으로 거절됐다 — 짝 아래 오류 글이 선다.
   bool _previewBeforeInit = false;
 
@@ -230,10 +238,12 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     }
   }
 
-  /// 거래 일시를 바꾼다 — 하한으로 올리고, 저장 때 받은 AST_046 은 낡은 글이라 걷는다(미리보기가 새 값으로 다시 판단한다).
+  /// 거래 일시를 바꾼다 — 하한보다 이르면 하한으로 올리고, 지금보다 늦으면 지금으로 내린다(시각 시트에는 상 · 하한이 없어
+  /// "완료" 때 맞춘다). 하한은 자산을 만든 시각이라 지금보다 늦을 수 없어 둘이 부딪히지 않는다. 저장 때 받은 AST_046 은 낡은
+  /// 글이라 걷는다(미리보기가 새 값으로 다시 판단한다).
   void _setTradeAt(DateTime next) {
     setState(() {
-      _tradeAt = _liftToFloor(next);
+      _tradeAt = _capToNow(_liftToFloor(next));
       _tradeAtPicked = true;
       if (_failCode == kTradeBeforeInitCode) {
         _failed = false;
@@ -255,7 +265,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       today: now,
       // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 그날 이른 시각은 하한 시각으로 올린다)
       min: floor == null ? null : DateTime(floor.year, floor.month, floor.day),
-      // 내일 이후는 막는다 — 매매는 일어난 일만 적는다(QA 12-25 결정 6 · 서버도 오늘 뒤 날짜를 거절). 오늘은 시각과 무관하게 된다
+      // 내일 이후는 막는다 — 매매는 일어난 일만 적는다(QA 12-25 결정 6 · 12-30 1번, 서버도 지금 뒤를 거절). 오늘을 고르면
+      // 지금보다 늦은 시각은 지금으로 내린다(_setTradeAt)
       max: DateTime(now.year, now.month, now.day),
     );
     if (picked == null || !mounted) return;
@@ -474,6 +485,9 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       _failed = false;
       _failCode = null;
       _submitting = true;
+      // 저장 직전에 지금을 넘으면 지금으로 바꿔 보낸다(QA 12-30 1번) — 고를 때 이미 지금으로 내리므로 기기 시계가 뒤로 갔을
+      // 때만 생긴다. 칸도 같은 값으로 바뀌어, 보이는 거래 일시와 저장되는 값이 같다
+      _tradeAt = _capToNow(_tradeAt);
     });
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);

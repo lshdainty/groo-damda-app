@@ -7,6 +7,8 @@
 //      않는다 · 맨 위 Callout 은 없다
 //   ③ 하한 · 상한 — 날짜 시트는 내일 이후를 막는다(QA 12-25 결정 6 — 오늘까지만). 폼을 열면 하한만 묻는 미리보기(거래일시 · 금액 없이), 날짜 시트는 하한 날보다 이른 날을 막고, 하한 날의 이른 시각은
 //      하한 시각으로 오른다(날짜를 고를 때 · 시각을 고를 때)
+//   ③-b 지금 뒤 — 오늘 지금보다 늦은 시각을 고르면(시각 시트 · 날짜 시트 모두) 지금으로 내리고, 저장 직전에도 지금을 넘으면
+//      지금으로 보낸다(QA 12-30 1번 — 매매 일시는 지금까지만, 서버도 지금 뒤를 거절)
 //   ④ 미리보기와 저장이 같은 거래 일시를 싣는다 — 날짜를 바꾸면 미리보기를 새 날짜로 다시 묻는다(낡은 답 판정 키)
 //   ⑤ 결제 계좌 · 받을 곳은 ds Select — 웹 Select 와 같은 묶음 · 순서 · 첫 항목, 고르면 같은 값 · 안내 글
 import 'package:dio/dio.dart';
@@ -419,6 +421,60 @@ void main() {
     });
   });
 
+  group('③-b 지금 뒤 막기 — 매매 일시는 지금까지만(QA 12-30 1번)', () {
+    Future<void> save(WidgetTester tester) async {
+      await tester.tap(
+        find
+            .ancestor(
+              of: findText(l.tradeRecordBuy),
+              matching: find.byType(PButton),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('오늘 시각 시트에서 지금(오전 10:00) 뒤를 고르면 지금으로 내린다 — 이른 시각은 그대로', (
+      tester,
+    ) async {
+      await _open(tester, _Repo()..earliest = null);
+      await _pickTime(tester, const PTimeValue(23, 6));
+      expect(_timeValue(tester), '오전 10:00');
+      await _pickTime(tester, const PTimeValue(9, 0));
+      expect(_timeValue(tester), '오전 9:00');
+    });
+
+    testWidgets('지난날에 지금보다 늦은 시각을 둔 채 오늘을 고르면 지금으로 내린다', (tester) async {
+      await _open(tester, _Repo()..earliest = null);
+      await _pickDay(tester, DateTime(2026, 12, 2));
+      await _pickTime(tester, const PTimeValue(23, 0));
+      expect(_timeValue(tester), '오후 11:00', reason: '지난날이라 그대로');
+      await _pickDay(tester, DateTime(2026, 12, 3));
+      expect(_timeValue(tester), '오전 10:00');
+    });
+
+    testWidgets('저장 직전에 지금을 넘으면(기기 시계가 뒤로 감) 지금으로 바꿔 보낸다', (tester) async {
+      final repo = _Repo()..earliest = null;
+      await _open(tester, repo);
+      await _pickTime(tester, const PTimeValue(10, 0));
+      await _fill(tester);
+      calendarNow = () => DateTime(2026, 12, 3, 9, 55);
+      await save(tester);
+      expect(repo.created, isTrue);
+      expect(repo.createdTradeDate, '2026-12-03T09:55:00');
+    });
+
+    testWidgets('고른 적이 없으면 시계가 뒤로 가도 싣지 않는다(서버의 지금)', (tester) async {
+      final repo = _Repo()..earliest = null;
+      await _open(tester, repo);
+      await _fill(tester);
+      calendarNow = () => DateTime(2026, 12, 3, 9, 55);
+      await save(tester);
+      expect(repo.created, isTrue);
+      expect(repo.createdTradeDate, isNull);
+    });
+  });
+
   group('④ 미리보기 · 저장 같은 거래 일시', () {
     testWidgets('고르면 미리보기 · 저장 둘 다 같은 값, 날짜를 바꾸면 새 날짜로 다시 묻는다', (tester) async {
       final repo = _Repo();
@@ -427,8 +483,9 @@ void main() {
       expect(repo.previews.last.tradeDate, isNull, reason: '안 건드리면 싣지 않는다');
       await _pickDay(tester, DateTime(2026, 12, 2)); // 10:00 → 하한 19:13
       expect(repo.previews.last.tradeDate, '2026-12-02T19:13:00');
+      // 오늘을 고르면 19:13 은 지금(10:00) 뒤라 지금으로 내린다
       await _pickDay(tester, DateTime(2026, 12, 3));
-      expect(repo.previews.last.tradeDate, '2026-12-03T19:13:00');
+      expect(repo.previews.last.tradeDate, '2026-12-03T10:00:00');
       await tester.tap(
         find
             .ancestor(
@@ -439,7 +496,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(repo.created, isTrue);
-      expect(repo.createdTradeDate, '2026-12-03T19:13:00');
+      expect(repo.createdTradeDate, '2026-12-03T10:00:00');
       expect(repo.createdTradeDate, repo.previews.last.tradeDate);
     });
   });
