@@ -1,5 +1,6 @@
-// 디자인시스템 판정(12-30 9번) — 차트 툴팁 줄은 이름이 먼저 낱말 단위로 줄을 바꾸고 금액은 한 줄을 지킨다. 금액 하나가 칸보다 길
-// 때만 쉼표 뒤에서 꺾는다(DESIGN.md "줄바꿈" 의 금액 규칙).
+// 디자인시스템 판정(12-30 9번 · 앱 #820 추가 판정) — 차트 툴팁 줄은 이름이 먼저 낱말 단위로 줄을 바꾸고 금액은 한 줄을 지킨다.
+// 금액이 이름 옆 한 줄에 못 서면 먼저 통째로 다음 줄 오른쪽으로 가고(사이 0), 새 줄에서도 넘칠 때만 쉼표 뒤에서 꺾는다
+// (DESIGN.md "줄바꿈" 의 "띄어쓰기에서 먼저 넘깁니다" — "이체" / "100,000원", 웹 #863 과 같은 차례).
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,11 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 
-import '../../support/offline_shot.dart';
-
 void main() {
-  setUpAll(loadOfflineShotFonts);
-
   Future<void> pump(
     WidgetTester tester, {
     required double width,
@@ -92,11 +89,6 @@ void main() {
       name: '카페 간식 디저트 모임',
       value: '9,321원',
     );
-    await offlineShotScreen(
-      tester,
-      'tooltip_row_long_name_2x',
-      of: find.byKey(const ValueKey('chart-tooltip')),
-    );
     expect(tester.takeException(), isNull);
     expect(lineStarts(paragraph(tester, 'chart-tooltip-value')), hasLength(1));
     final name = paragraph(tester, 'chart-tooltip-label');
@@ -123,7 +115,28 @@ void main() {
     expect(tip.right - 12 - value.right, closeTo(0, 0.5));
   });
 
-  testWidgets('금액 하나가 칸보다 길 때만 쉼표 뒤에서 꺾는다 — 이름은 한 줄 그대로', (tester) async {
+  testWidgets('금액이 이름 옆 한 줄에 못 서면 통째로 다음 줄 오른쪽 — 쉼표에서 꺾지 않는다', (tester) async {
+    await pump(tester, width: 340, scale: 2, name: '지출', value: '−1,234,567원');
+    expect(tester.takeException(), isNull);
+    expect(lineStarts(paragraph(tester, 'chart-tooltip-label')), hasLength(1));
+    expect(
+      lineStarts(paragraph(tester, 'chart-tooltip-value')),
+      hasLength(1),
+      reason: '새 줄에서는 한 줄에 든다',
+    );
+    final label = tester.getRect(
+      find.byKey(const ValueKey('chart-tooltip-label')),
+    );
+    final value = tester.getRect(
+      find.byKey(const ValueKey('chart-tooltip-value')),
+    );
+    // 이름 줄 아래 사이 0 · 줄 오른쪽 끝(안 여백 12)
+    expect(value.top, closeTo(label.bottom, 0.5));
+    final tip = tester.getRect(find.byKey(const ValueKey('chart-tooltip')));
+    expect(tip.right - 12 - value.right, closeTo(0, 0.5));
+  });
+
+  testWidgets('새 줄에서도 넘칠 때만 쉼표 뒤에서 꺾는다 — 이름은 앞 줄에 홀로', (tester) async {
     await pump(
       tester,
       width: 260,
@@ -131,13 +144,15 @@ void main() {
       name: '지출',
       value: '−123,456,789원',
     );
-    await offlineShotScreen(
-      tester,
-      'tooltip_row_long_amount_2x',
-      of: find.byKey(const ValueKey('chart-tooltip')),
-    );
     expect(tester.takeException(), isNull);
     expect(lineStarts(paragraph(tester, 'chart-tooltip-label')), hasLength(1));
+    final label = tester.getRect(
+      find.byKey(const ValueKey('chart-tooltip-label')),
+    );
+    final valueRect = tester.getRect(
+      find.byKey(const ValueKey('chart-tooltip-value')),
+    );
+    expect(valueRect.top, closeTo(label.bottom, 0.5), reason: '금액은 새 줄 맨 앞부터');
     final value = paragraph(tester, 'chart-tooltip-value');
     final text = value.text.toPlainText();
     final starts = lineStarts(value);
