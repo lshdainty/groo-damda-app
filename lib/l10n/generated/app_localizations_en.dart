@@ -3255,6 +3255,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dutchFollowFailed => 'Couldn\'t update the Dutch pay.';
 
   @override
+  String get dutchFollowLoadFailed => 'Couldn\'t load Dutch pay.';
+
+  @override
   String get dutchToReceive => 'To receive';
 
   @override
