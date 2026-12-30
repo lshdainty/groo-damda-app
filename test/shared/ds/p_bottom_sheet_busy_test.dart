@@ -271,9 +271,7 @@ void main() {
   });
 
   group('확인창이 떠 있는 사이에 저장이 성공하면(조사 a-1 경합)', () {
-    testWidgets('busy 없이는 close() 가 시트 대신 확인창을 내린다 — 저장은 됐는데 시트가 남는다', (
-      tester,
-    ) async {
+    testWidgets('busy 없이도 시트와 시트가 띄운 확인창이 함께 닫힌다', (tester) async {
       final pending = Completer<bool>();
       await _open(tester, gate: () => pending, useBusy: false);
       await tester.tap(findText('저장'));
@@ -283,9 +281,8 @@ void main() {
       expect(find.byType(PAlertDialogView), findsOneWidget);
       pending.complete(true);
       await tester.pumpAndSettle();
-      // 맨 위 라우트(확인창)가 내려가고 시트가 남는다 — 코드 읽기로만 보던 경합을 실행으로 확인
       expect(find.byType(PAlertDialogView), findsNothing);
-      expect(_sheet, findsOneWidget);
+      expect(_sheet, findsNothing);
     });
 
     testWidgets('busy 면 저장 중에 확인창이 뜨지 않아 경합이 생기지 않는다 — 성공하면 시트가 닫힌다', (

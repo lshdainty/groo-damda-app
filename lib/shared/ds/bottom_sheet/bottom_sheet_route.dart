@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/bottom_sheet_parts.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_close_route.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_overlay.dart';
 
@@ -460,7 +461,7 @@ class _SheetHostState extends State<_SheetHost>
     _asking = true;
     final leave = await PAlertDialog.confirmLeave(context, copy);
     _asking = false;
-    if (!mounted) return;
+    if (!mounted || !_route.isActive) return;
     if (leave) {
       close();
     } else {
@@ -472,7 +473,9 @@ class _SheetHostState extends State<_SheetHost>
   void close([Object? result]) {
     if (!mounted) return;
     _move.stop();
-    Navigator.of(context).pop(result);
+    // 떠 있는 "나갈까요?" 는 이 시트의 물음이라 함께 내린다 — 시트가 닫힌 뒤에 혼자 남지 않게
+    if (_asking) Navigator.of(context).popUntil((r) => r == _route);
+    closeOwnRoute(context, result);
   }
 
   // ── 끌기 ─────────────────────────────────────────────────────
