@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -199,6 +201,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   /// 가리기를 바꿔 다시 받는 중 — 옛 값은 지웠고 줄 수만 남았다(skeleton.md "다른 내용을 받을 때")
   bool _previewCleared = false;
 
+  /// 미리보기 줄마다의 자리 — 지우는 순간 높이를 잰다
+  final List<GlobalKey> _rowKeys = [];
+
+  /// 지우는 순간 잰 줄 높이 — 기다리는 동안 이 높이를 지켜 바닥 글이 움직이지 않는다(skeleton.md 시간표 "높이는 지킵니다")
+  _MeasuredRows? _measuredRows;
+
   @override
   void initState() {
     super.initState();
@@ -296,6 +304,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   Future<void> _loadPreview({required bool reveal, bool clear = false}) async {
     if (_selected.isEmpty || _customInvalid) return;
     final seq = ++_previewSeq;
+    // 이미 지운 채로 또 바꾸면 처음 잰 값을 그대로 쓴다
+    if (clear && !_previewCleared) _measuredRows = _measureRows();
     setState(() {
       _previewing = true;
       _previewFailed = false;
@@ -340,6 +350,39 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     } finally {
       if (mounted && seq == _previewSeq) setState(() => _previewing = false);
     }
+  }
+
+  /// 지금 보이는 표의 줄 높이 — 그리지 않은 줄이 하나라도 있으면 null(스켈레톤이 제 높이로 선다).
+  _MeasuredRows? _measureRows() {
+    final tables = _preview;
+    if (tables == null || tables.isEmpty) return null;
+    final active = tables.firstWhere(
+      (t) => t.type == _previewTab,
+      orElse: () => tables.first,
+    );
+    if (active.rows.isEmpty || _rowKeys.length < active.rows.length) {
+      return null;
+    }
+    final amountAt = _amountColumn(active.columns);
+    final rows = <({double height, bool detail})>[];
+    var width = 0.0;
+    for (final (i, row) in active.rows.indexed) {
+      final size = _rowKeys[i].currentContext?.size;
+      if (size == null) return null;
+      width = size.width;
+      rows.add((
+        height: size.height,
+        detail: row.indexed.any(
+          (cell) => cell.$1 > 0 && cell.$1 != amountAt && cell.$2.isNotEmpty,
+        ),
+      ));
+    }
+    return _MeasuredRows(
+      type: active.type,
+      width: width,
+      textScaler: MediaQuery.textScalerOf(context),
+      rows: rows,
+    );
   }
 
   /// 받은 미리보기로 내려간다. 목록(ListView)은 화면 가까이만 만들어 두므로 맨 위에서는 미리보기 자리가 아직 없다 — 그때는
@@ -777,6 +820,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     };
   }
 
+  GlobalKey _rowKey(int i) {
+    while (_rowKeys.length <= i) {
+      _rowKeys.add(GlobalKey());
+    }
+    return _rowKeys[i];
+  }
+
   Widget _previewBody(AppLocalizations l) {
     final c = context.colors;
     final tables = _preview!;
@@ -831,17 +881,22 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             fallback: _PreviewRowsSkeleton(
               rows: active.rows.length,
               amount: amountAt > 0,
+              measured: _measuredRows?.type == active.type
+                  ? _measuredRows
+                  : null,
             ),
             child: _previewCleared
                 ? const SizedBox.shrink()
                 : PList(
                     children: [
-                      for (final row in active.rows)
+                      for (final (i, row) in active.rows.indexed)
                         PListItem(
+                          key: _rowKey(i),
                           title: row.isEmpty
                               ? ''
                               : _cell(l, active, 0, row.first),
                           detailChild: PTagGroup(
+                            size: PTagGroupSize.t3,
                             items: [
                               for (var i = 1; i < row.length; i++)
                                 if (i != amountAt && row[i].isNotEmpty)
@@ -871,47 +926,92 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   }
 }
 
+/// 지우는 순간 잰 줄 높이 — 잴 때의 폭 · 글자 크기에서만 맞는 값이다. [rows] 의 detail 은 설명이 있던 줄인지(값은 들지 않는다).
+class _MeasuredRows {
+  const _MeasuredRows({
+    required this.type,
+    required this.width,
+    required this.textScaler,
+    required this.rows,
+  });
+
+  final String type;
+  final double width;
+  final TextScaler textScaler;
+  final List<({double height, bool detail})> rows;
+}
+
 /// 미리보기 목록 줄의 기다리는 모습 — 줄 껍데기는 미리보기 줄([PListItem])과 같은 자리: 첫 칸 제목(t5) · 아래 태그 줄(t3) ·
 /// 금액 열이 있으면 뒤 값(t5). 줄 수는 지금 보이던 줄 수 그대로다.
+///
+/// [measured] 가 있으면 줄마다 그 높이를 지킨다 — 폭이나 글자 크기가 잴 때와 다르면 버리고 제 높이로 선다. 설명이 없던 줄은
+/// 설명 자리를 그리지 않는다(그리면 그 줄보다 높아진다).
 class _PreviewRowsSkeleton extends StatelessWidget {
-  const _PreviewRowsSkeleton({required this.rows, required this.amount});
+  const _PreviewRowsSkeleton({
+    required this.rows,
+    required this.amount,
+    this.measured,
+  });
 
   final int rows;
   final bool amount;
+  final _MeasuredRows? measured;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < rows; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: PSpacing.globalGutter,
-              vertical: PSpacing.x3,
-            ),
-            // 줄마다 하나 — 형제가 아닌 자리(Padding 안)에 두어 키가 겹치지 않는다
-            child: Row(
-              key: const ValueKey('export-preview-skeleton-row'),
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: PSpacing.x0_5,
-                    children: [
-                      PSkeleton.text(PTypography.t5, width: 120),
-                      PSkeleton.text(PTypography.t3, width: 160),
-                    ],
-                  ),
-                ),
-                if (amount) ...[
-                  const SizedBox(width: PSpacing.x2),
-                  PSkeleton.text(PTypography.t5, width: 56),
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final m = measured;
+        final kept =
+            m != null &&
+                m.width == constraints.maxWidth &&
+                m.textScaler == scaler &&
+                m.rows.length == rows
+            ? m.rows
+            : null;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [for (var i = 0; i < rows; i++) _row(kept?[i])],
+        );
+      },
+    );
+  }
+
+  Widget _row(({double height, bool detail})? kept) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: PSpacing.globalGutter,
+        vertical: PSpacing.x3,
+      ),
+      // 줄마다 하나 — 형제가 아닌 자리(Padding 안)에 두어 키가 겹치지 않는다
+      child: ConstrainedBox(
+        key: const ValueKey('export-preview-skeleton-row'),
+        constraints: BoxConstraints(
+          minHeight: kept == null
+              ? 0
+              : math.max(0, kept.height - PSpacing.x3 * 2),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: PSpacing.x0_5,
+                children: [
+                  PSkeleton.text(PTypography.t5, width: 120),
+                  if (kept?.detail ?? true)
+                    PSkeleton.text(PTypography.t3, width: 160),
                 ],
-              ],
+              ),
             ),
-          ),
-      ],
+            if (amount) ...[
+              const SizedBox(width: PSpacing.x2),
+              PSkeleton.text(PTypography.t5, width: 56),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

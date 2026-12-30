@@ -5521,6 +5521,12 @@ abstract class AppLocalizations {
   /// **'더치페이를 바꾸지 못했어요.'**
   String get dutchFollowFailed;
 
+  /// 거래 저장 뒤 더치페이 목록을 못 받았고 저장 전에 받아 둔 목록도 없을 때의 스낵바(+ 다시 시도)
+  ///
+  /// In ko, this message translates to:
+  /// **'더치페이를 불러오지 못했어요.'**
+  String get dutchFollowLoadFailed;
+
   /// No description provided for @dutchToReceive.
   ///
   /// In ko, this message translates to:

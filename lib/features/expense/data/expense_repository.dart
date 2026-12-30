@@ -4,6 +4,7 @@ import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
 import 'package:groo_damda_app/core/network/patch.dart';
+import 'package:groo_damda_app/features/expense/data/expense_latest_write.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/expense_split/data/expense_split_repository.dart';
@@ -154,7 +155,9 @@ class ExpenseRepository {
         },
         options: _quiet(silent),
       );
-      return _unwrap(res, Expense.fromJson);
+      final saved = _unwrap(res, Expense.fromJson);
+      ExpenseLatestWrite.noteSaved(saved.rowId, saved.amount);
+      return saved;
     } catch (e, s) {
       throwAsApiException(e, s);
     }
@@ -219,7 +222,11 @@ class ExpenseRepository {
         },
         options: _quiet(silent),
       );
-      return _unwrap(res, Expense.fromJson);
+      final created = _unwrap(res, Expense.fromJson);
+      // 옛 거래는 사라지고 새 거래가 생긴다(D13)
+      ExpenseLatestWrite.noteDeleted(id);
+      ExpenseLatestWrite.noteSaved(created.rowId, created.amount);
+      return created;
     } catch (e, s) {
       throwAsApiException(e, s);
     }
@@ -280,6 +287,7 @@ class ExpenseRepository {
         '/expense/$id',
         options: _quiet(silent),
       );
+      ExpenseLatestWrite.noteDeleted(id);
       final data = res.data?['data'];
       return data is Map<String, dynamic>
           ? data['refundedAmount'] as int?

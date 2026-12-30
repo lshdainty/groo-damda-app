@@ -876,6 +876,126 @@ void main() {
           findsNothing,
         );
       });
+
+      // 줄 높이 유지(디자인시스템 판정, skeleton.md 시간표 · "다른 내용을 받을 때") — 두 줄 설명 · 한 줄 설명 · 설명 없는 줄
+      List<ExportPreviewTable> mixedRows(bool m) => [
+        ExportPreviewTable(
+          type: 'expense',
+          columns: const [
+            ExportPreviewColumn(key: 'date', kind: 'text'),
+            ExportPreviewColumn(key: 'asset', kind: 'text'),
+            ExportPreviewColumn(key: 'description', kind: 'text'),
+            ExportPreviewColumn(key: 'amount', kind: 'text'),
+          ],
+          rows: [
+            [
+              '2026-12-01 09:00',
+              '월급통장 → 달러통장',
+              '연말 여행 준비로 미리 바꿔 둔 달러 환전',
+              m ? '****' : '1300000',
+            ],
+            ['2026-12-02 09:00', '생활카드', '저녁', m ? '****' : '45000'],
+            ['2026-12-03 09:00', '', '', m ? '****' : '3200000'],
+          ],
+          totalCount: 3,
+        ),
+      ];
+      final footer = findText(_l.exportPreviewFooter(3, 3, 123459));
+
+      Future<_ExportRepo> openMixed(
+        WidgetTester tester, {
+        double textScale = 1,
+      }) async {
+        final repo = _ExportRepo()..tablesFor = mixedRows;
+        await _pump(
+          tester,
+          const ExportScreen(),
+          textScale: textScale,
+          height: 4000,
+          overrides: [
+            exportRepositoryProvider.overrideWith((ref) async => repo),
+          ],
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+        await tester.pumpAndSettle();
+        return repo;
+      }
+
+      for (final scale in [1.0, 1.5]) {
+        testWidgets('두 줄 설명이 있어도 기다리는 동안 바닥 글이 움직이지 않는다 — 글자 $scale배', (
+          tester,
+        ) async {
+          final repo = await openMixed(tester, textScale: scale);
+          final rows = find.byWidgetPredicate(
+            (w) => w is PListItem && w.title.startsWith('2026-12-0'),
+          );
+          expect(
+            tester.getSize(rows.at(0)).height,
+            greaterThan(tester.getSize(rows.at(1)).height),
+            reason: '첫 줄은 설명이 두 줄로 접힌다',
+          );
+          final before = tester.getTopLeft(footer).dy;
+          final hold = Completer<void>();
+          repo.previewGate = hold;
+          await tester.tap(find.byType(PCheckbox));
+          await tester.pump();
+          expect(skeletonRow, findsNWidgets(3));
+          expect(tester.getTopLeft(footer).dy, moreOrLessEquals(before));
+          await tester.pump(const Duration(milliseconds: 1100));
+          expect(regionVisibility(tester).visible, true);
+          expect(tester.getTopLeft(footer).dy, moreOrLessEquals(before));
+          // 기다리는 중에 한 번 더 바꿔도 잰 값을 지킨다
+          await tester.tap(find.byType(PCheckbox));
+          await tester.pump();
+          expect(tester.getTopLeft(footer).dy, moreOrLessEquals(before));
+          hold.complete();
+          await tester.pumpAndSettle();
+        });
+      }
+
+      testWidgets('기다리는 중에 화면 폭이 바뀌면 잰 높이를 버린다', (tester) async {
+        final repo = await openMixed(tester);
+        final hold = Completer<void>();
+        repo.previewGate = hold;
+        await tester.tap(find.byType(PCheckbox));
+        await tester.pump();
+        final measured = tester.getSize(skeletonRow.first).height;
+        tester.view.physicalSize = const Size(420 * 3, 4000 * 3);
+        await tester.pump();
+        expect(tester.getSize(skeletonRow.first).height, lessThan(measured));
+        hold.complete();
+        await tester.pumpAndSettle();
+      });
+    });
+
+    testWidgets('미리보기 줄의 설명은 t3(13/18) — list.md Detail', (tester) async {
+      final repo = _ExportRepo()
+        ..tablesFor = (_) => const [
+          ExportPreviewTable(
+            type: 'expense',
+            columns: [
+              ExportPreviewColumn(key: 'date', kind: 'text'),
+              ExportPreviewColumn(key: 'asset', kind: 'text'),
+            ],
+            rows: [
+              ['2026-12-01 09:00', '생활카드'],
+            ],
+            totalCount: 1,
+          ),
+        ];
+      await _pump(
+        tester,
+        const ExportScreen(),
+        overrides: [exportRepositoryProvider.overrideWith((ref) async => repo)],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<PTagGroup>(find.byType(PTagGroup)).size,
+        PTagGroupSize.t3,
+      );
     });
 
     testWidgets('미리보기 실패 — 고정 글 + [다시 시도] · 서버 글 없음', (tester) async {
@@ -1309,6 +1429,10 @@ void main() {
       // 오류 · 중복은 상태 Badge 로 가른다
       expect(findText(_l.importBadgeError), findsOneWidget);
       expect(findText(_l.importBadgeDup), findsOneWidget);
+      // 줄 설명은 t3(13/18) — list.md Detail
+      final tags = tester.widgetList<PTagGroup>(find.byType(PTagGroup));
+      expect(tags, isNotEmpty);
+      expect(tags.map((g) => g.size).toSet(), {PTagGroupSize.t3});
       // 옵션 둘 = ds Checkbox 줄
       expect(find.byType(PListCheckItem), findsNWidgets(2));
 
