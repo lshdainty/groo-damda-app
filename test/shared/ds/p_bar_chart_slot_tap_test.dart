@@ -64,6 +64,15 @@ final Map<String, PBarChart Function()> _shapes = {
       ]),
     ],
   ),
+  // 높은 막대 하나의 양옆 — 옆 칸을 높은 막대의 키 안에서 눌러도 누른 날이 짚힌다(웹에서 나온 꼴)
+  '높은 막대 양옆이 낮은 날': () => PBarChart(
+    label: 'tall',
+    height: 180,
+    categories: [for (var d = 1; d <= 30; d++) '12. $d.'],
+    series: [
+      _s('지출', [for (var d = 1; d <= 30; d++) d == 15 ? 1000000 : 1000.0 * d]),
+    ],
+  ),
   '월별 순저축(모두 0 이상)': () => PBarChart(
     label: 'monthly',
     height: 180,
