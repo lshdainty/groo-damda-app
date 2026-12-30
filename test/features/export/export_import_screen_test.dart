@@ -51,7 +51,7 @@ class _ExportRepo extends ExportRepository {
     this.previewFail = false,
   }) : super(Dio());
   final bool fail;
-  final bool previewFail;
+  bool previewFail;
   final bool stall;
   final List<ExportPreviewTable>? tables;
   int downloads = 0;
@@ -697,6 +697,185 @@ void main() {
       await tester.pumpAndSettle();
       expect(findText('12000'), findsOneWidget);
       expect(findText('****'), findsNothing);
+    });
+
+    // QA 12-30 3 이어 — 가리기를 바꾸는 순간 옛 값을 지우고 같은 자리에서 목록 줄 스켈레톤으로 기다린다(디자인시스템 판정 ·
+    // skeleton.md "다른 내용을 받을 때"). 제목 · 탭 · 바닥 글은 그대로, 0 ~ 1초는 보이지 않게(높이 유지) → 1초부터 보인다
+    group('가리기를 바꿔 다시 받는 동안', () {
+      List<ExportPreviewTable> twoTables(String a, String b, String c) => [
+        ExportPreviewTable(
+          type: 'expense',
+          columns: const [
+            ExportPreviewColumn(key: 'date', kind: 'text'),
+            ExportPreviewColumn(key: 'amount', kind: 'text'),
+          ],
+          rows: [
+            ['2026-12-01 09:00', a],
+            ['2026-12-02 09:00', b],
+          ],
+          totalCount: 2,
+        ),
+        ExportPreviewTable(
+          type: 'asset',
+          columns: const [
+            ExportPreviewColumn(key: 'name', kind: 'text'),
+            ExportPreviewColumn(key: 'balance', kind: 'text'),
+          ],
+          rows: [
+            ['생활비 통장', c],
+          ],
+          totalCount: 1,
+        ),
+      ];
+      final skeletonRow = find.byKey(
+        const ValueKey('export-preview-skeleton-row'),
+      );
+      final oldValue = RegExp(r'12,?000|34,?000|5,?000,?000|2026-12-0|생활비');
+      Visibility regionVisibility(WidgetTester tester) =>
+          tester.widget<Visibility>(
+            find
+                .descendant(
+                  of: find.byType(PLoadingRegion),
+                  matching: find.byType(Visibility),
+                )
+                .first,
+          );
+      final assetTab = find.descendant(
+        of: find.byWidgetPredicate((w) => w is PTabs),
+        matching: findText(_l.exportTypeAsset),
+      );
+
+      Future<_ExportRepo> open(WidgetTester tester, {bool mask = false}) async {
+        final repo = _ExportRepo()
+          ..tablesFor = (m) => m
+              ? twoTables('****', '****', '****')
+              : twoTables('12000', '34000', '5000000');
+        await _pump(
+          tester,
+          const ExportScreen(),
+          overrides: [
+            exportRepositoryProvider.overrideWith((ref) async => repo),
+          ],
+        );
+        await tester.pumpAndSettle();
+        if (mask) {
+          await tester.tap(find.byType(PCheckbox));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+        await tester.pumpAndSettle();
+        return repo;
+      }
+
+      testWidgets('켠 직후 목록 · 숨은 탭 · 낭독 어디에도 옛 값이 없고, 제목 · 탭 · 바닥 글은 그대로다', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        final repo = await open(tester);
+        expect(findTextContaining('12000', findRichText: true), findsWidgets);
+        final hold = Completer<void>();
+        repo.previewGate = hold;
+        await tester.tap(find.byType(PCheckbox));
+        await tester.pump();
+        expect(findTextContaining(oldValue, findRichText: true), findsNothing);
+        expect(find.bySemanticsLabel(oldValue), findsNothing);
+        expect(findText(_l.exportPreviewFooter(2, 3, 123459)), findsOneWidget);
+        expect(assetTab, findsOneWidget);
+        // 0 ~ 1초 — 지금 줄 수(2)만큼, 보이지 않게(높이는 지킨다)
+        expect(skeletonRow, findsNWidgets(2));
+        expect(regionVisibility(tester).visible, false);
+        // 숨어 있던 탭도 옛 값 없이 그 줄 수(1)로 기다린다
+        await tester.tap(assetTab);
+        await tester.pump();
+        expect(skeletonRow, findsOneWidget);
+        expect(findTextContaining(oldValue, findRichText: true), findsNothing);
+        expect(find.bySemanticsLabel(oldValue), findsNothing);
+        hold.complete();
+        await tester.pumpAndSettle();
+        expect(skeletonRow, findsNothing);
+        expect(findTextContaining('****', findRichText: true), findsWidgets);
+        semantics.dispose();
+      });
+
+      testWidgets('1초부터 같은 줄 수의 스켈레톤이 보이고, 응답이 오면 새 값', (tester) async {
+        final repo = await open(tester);
+        final hold = Completer<void>();
+        repo.previewGate = hold;
+        await tester.tap(find.byType(PCheckbox));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1100));
+        expect(skeletonRow, findsNWidgets(2));
+        expect(regionVisibility(tester).visible, true);
+        hold.complete();
+        await tester.pumpAndSettle();
+        expect(skeletonRow, findsNothing);
+        expect(findTextContaining('****', findRichText: true), findsWidgets);
+        expect(
+          findTextContaining(RegExp(r'12,?000'), findRichText: true),
+          findsNothing,
+        );
+      });
+
+      testWidgets('끌 때도 같다 — 가린 값도 그 순간 지운다', (tester) async {
+        final repo = await open(tester, mask: true);
+        expect(findTextContaining('****', findRichText: true), findsWidgets);
+        final hold = Completer<void>();
+        repo.previewGate = hold;
+        await tester.tap(find.byType(PCheckbox));
+        await tester.pump();
+        expect(findTextContaining('****', findRichText: true), findsNothing);
+        expect(skeletonRow, findsNWidgets(2));
+        hold.complete();
+        await tester.pumpAndSettle();
+        expect(findTextContaining('12000', findRichText: true), findsWidgets);
+      });
+
+      testWidgets('다시 받다 실패하면 실패 글 + [다시 시도], 옛 값은 남지 않는다', (tester) async {
+        final repo = await open(tester);
+        final hold = Completer<void>();
+        repo.previewGate = hold;
+        repo.previewFail = true;
+        await tester.tap(find.byType(PCheckbox));
+        await tester.pump();
+        hold.complete();
+        await tester.pumpAndSettle();
+        expect(_t(_l.exportPreviewFailed), findsOneWidget);
+        expect(findTextContaining(oldValue, findRichText: true), findsNothing);
+        expect(skeletonRow, findsNothing);
+      });
+
+      testWidgets('처음 받는 중에 가리기를 바꾸면 바뀐 값으로 다시 받는다', (tester) async {
+        final repo = _ExportRepo()
+          ..tablesFor = (m) => m
+              ? twoTables('****', '****', '****')
+              : twoTables('12000', '34000', '5000000');
+        await _pump(
+          tester,
+          const ExportScreen(),
+          overrides: [
+            exportRepositoryProvider.overrideWith((ref) async => repo),
+          ],
+        );
+        await tester.pumpAndSettle();
+        final hold = Completer<void>();
+        repo.previewGate = hold;
+        await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+        await tester.pump();
+        repo.previewGate = null;
+        await tester.tap(find.byType(PCheckbox));
+        await tester.pump();
+        expect(repo.previewMasks, [false, true]);
+        hold.complete();
+        await tester.pumpAndSettle();
+        expect(findTextContaining('****', findRichText: true), findsWidgets);
+        expect(
+          findTextContaining(
+            RegExp(r'12,?000|34,?000|5,?000,?000'),
+            findRichText: true,
+          ),
+          findsNothing,
+        );
+      });
     });
 
     testWidgets('미리보기 실패 — 고정 글 + [다시 시도] · 서버 글 없음', (tester) async {
