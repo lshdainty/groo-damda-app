@@ -442,6 +442,8 @@ class StatsSavingsRateSection extends StatelessWidget {
                     child: const SizedBox.expand(),
                   )
                 : Row(
+                    // 조각은 자식 없는 색 상자라 세로를 채워 주지 않으면 높이 0 으로 접힌다
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: PSpacing.x0_5,
                     children: [
                       if (spendRate != null && spendRate > 0)
