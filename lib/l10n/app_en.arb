@@ -1824,6 +1824,43 @@
   "dutchEmptyFriendsSub": "Friends you add to a split gather here.",
   "dutchSettleFailed": "Couldn't mark all as received.",
   "dutchDeleteFailed": "Couldn't delete the settlement.",
+  "dutchFollowTitle": "Update the Dutch pay too?",
+  "dutchFollowBodyOne": "The \"{name}\" total changes from {from} to {to}, and shares are split again in the same ratio.",
+  "@dutchFollowBodyOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dutchFollowBodyMany": "{count, plural, =1{The total of 1 Dutch pay from this transaction changes to {to}, and shares are split again in the same ratio.} other{The totals of {count} Dutch pays from this transaction change to {to}, and shares are split again in the same ratio.}}",
+  "@dutchFollowBodyMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dutchFollowPaidNote": "{count, plural, =1{This also changes the share of 1 person who already paid.} other{This also changes the shares of {count} people who already paid.}}",
+  "@dutchFollowPaidNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dutchFollowKeep": "Keep as is",
+  "dutchFollowUpdate": "Update",
+  "dutchFollowFailed": "Couldn't update the Dutch pay.",
   "dutchToReceive": "To receive",
   "dutchToSend": "To send",
   "dutchFromPeople": "from {count, plural, =1{1 person} other{{count} people}}",

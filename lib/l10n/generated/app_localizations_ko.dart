@@ -3033,6 +3033,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dutchDeleteFailed => '정산을 삭제하지 못했어요.';
 
   @override
+  String get dutchFollowTitle => '더치페이도 바꿀까요?';
+
+  @override
+  String dutchFollowBodyOne(String name, String from, String to) {
+    return '\"$name\" 더치페이 총액이 $from에서 $to으로 바뀌고, 몫은 지금 비율대로 다시 나눠요.';
+  }
+
+  @override
+  String dutchFollowBodyMany(int count, String to) {
+    return '이 거래로 만든 더치페이 $count건의 총액이 $to으로 바뀌고, 몫은 지금 비율대로 다시 나눠요.';
+  }
+
+  @override
+  String dutchFollowPaidNote(int count) {
+    return '이미 낸 $count명의 몫도 바뀌어요.';
+  }
+
+  @override
+  String get dutchFollowKeep => '그대로 두기';
+
+  @override
+  String get dutchFollowUpdate => '바꾸기';
+
+  @override
+  String get dutchFollowFailed => '더치페이를 바꾸지 못했어요.';
+
+  @override
   String get dutchToReceive => '받을 돈';
 
   @override

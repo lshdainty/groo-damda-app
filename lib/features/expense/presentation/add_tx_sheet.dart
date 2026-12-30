@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import 'package:groo_damda_app/core/format/amount_limits.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
+import 'package:groo_damda_app/features/dutch_pay/presentation/dutch_follow.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/settings/mask_flags.dart';
@@ -1410,12 +1413,24 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
         await _refetchMonth(container, d.year, d.month);
       }
       if (!mounted) return;
+      // 금액이 바뀌었고 이 거래로 만든 더치페이 총액이 새 금액과 다르면 시트가 닫힌 뒤 묻는다(사용자 결정 5)
+      final followHost = hostContextOf(context);
       if (savedEdit != null && widget.onSaved != null) {
         await widget.onSaved!(savedEdit);
-        return;
+      } else {
+        widget.onFinished?.call();
+        PBottomSheet.of(context).close();
       }
-      widget.onFinished?.call();
-      PBottomSheet.of(context).close();
+      if (edited != null && savedEdit != null && followHost.mounted) {
+        unawaited(
+          askDutchFollow(
+            followHost,
+            container,
+            before: edited,
+            after: savedEdit,
+          ),
+        );
+      }
     } on ApiException catch (e) {
       _failSave(e, container);
     } finally {
@@ -1614,6 +1629,12 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
           host,
           refundedAmount: saved.refundedAmount,
           fixBalanceAssetId: fixBalance,
+        );
+      }
+      // 고쳐 쓰기도 같다 — 더치페이는 서버가 새 거래로 옮겨 두었다(D13)
+      if (host.mounted) {
+        unawaited(
+          askDutchFollow(host, container, before: original, after: saved),
         );
       }
     } on ApiException catch (e) {

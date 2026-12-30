@@ -5473,6 +5473,48 @@ abstract class AppLocalizations {
   /// **'정산을 삭제하지 못했어요.'**
   String get dutchDeleteFailed;
 
+  /// No description provided for @dutchFollowTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'더치페이도 바꿀까요?'**
+  String get dutchFollowTitle;
+
+  /// No description provided for @dutchFollowBodyOne.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"{name}\" 더치페이 총액이 {from}에서 {to}으로 바뀌고, 몫은 지금 비율대로 다시 나눠요.'**
+  String dutchFollowBodyOne(String name, String from, String to);
+
+  /// No description provided for @dutchFollowBodyMany.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 거래로 만든 더치페이 {count}건의 총액이 {to}으로 바뀌고, 몫은 지금 비율대로 다시 나눠요.'**
+  String dutchFollowBodyMany(int count, String to);
+
+  /// No description provided for @dutchFollowPaidNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 낸 {count}명의 몫도 바뀌어요.'**
+  String dutchFollowPaidNote(int count);
+
+  /// No description provided for @dutchFollowKeep.
+  ///
+  /// In ko, this message translates to:
+  /// **'그대로 두기'**
+  String get dutchFollowKeep;
+
+  /// No description provided for @dutchFollowUpdate.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기'**
+  String get dutchFollowUpdate;
+
+  /// No description provided for @dutchFollowFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'더치페이를 바꾸지 못했어요.'**
+  String get dutchFollowFailed;
+
   /// No description provided for @dutchToReceive.
   ///
   /// In ko, this message translates to:

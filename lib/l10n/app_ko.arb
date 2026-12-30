@@ -1885,6 +1885,43 @@
   "dutchEmptyFriendsSub": "정산에 친구를 더하면 여기에 모여요.",
   "dutchSettleFailed": "모두 받음 처리를 하지 못했어요.",
   "dutchDeleteFailed": "정산을 삭제하지 못했어요.",
+  "dutchFollowTitle": "더치페이도 바꿀까요?",
+  "dutchFollowBodyOne": "\"{name}\" 더치페이 총액이 {from}에서 {to}으로 바뀌고, 몫은 지금 비율대로 다시 나눠요.",
+  "@dutchFollowBodyOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dutchFollowBodyMany": "이 거래로 만든 더치페이 {count}건의 총액이 {to}으로 바뀌고, 몫은 지금 비율대로 다시 나눠요.",
+  "@dutchFollowBodyMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dutchFollowPaidNote": "이미 낸 {count}명의 몫도 바뀌어요.",
+  "@dutchFollowPaidNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dutchFollowKeep": "그대로 두기",
+  "dutchFollowUpdate": "바꾸기",
+  "dutchFollowFailed": "더치페이를 바꾸지 못했어요.",
   "dutchToReceive": "받을 돈",
   "dutchToSend": "보낼 돈",
   "dutchFromPeople": "{count}명에게서",

@@ -3211,6 +3211,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dutchDeleteFailed => 'Couldn\'t delete the settlement.';
 
   @override
+  String get dutchFollowTitle => 'Update the Dutch pay too?';
+
+  @override
+  String dutchFollowBodyOne(String name, String from, String to) {
+    return 'The \"$name\" total changes from $from to $to, and shares are split again in the same ratio.';
+  }
+
+  @override
+  String dutchFollowBodyMany(int count, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The totals of $count Dutch pays from this transaction change to $to, and shares are split again in the same ratio.',
+      one:
+          'The total of 1 Dutch pay from this transaction changes to $to, and shares are split again in the same ratio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dutchFollowPaidNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This also changes the shares of $count people who already paid.',
+      one: 'This also changes the share of 1 person who already paid.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dutchFollowKeep => 'Keep as is';
+
+  @override
+  String get dutchFollowUpdate => 'Update';
+
+  @override
+  String get dutchFollowFailed => 'Couldn\'t update the Dutch pay.';
+
+  @override
   String get dutchToReceive => 'To receive';
 
   @override
