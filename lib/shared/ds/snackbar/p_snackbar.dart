@@ -292,6 +292,9 @@ class PSnackbarHostState extends State<PSnackbarHost>
     if ((offset - _avoidOffset).abs() > 0.01) {
       setState(() => _avoidOffset = offset);
     }
+    // 띠가 떠 있는 동안은 그려지는 프레임마다 다시 잰다 — 시트가 올라오거나 키보드 · 끌기로 움직이면 감싼 것의 크기는 그대로인데
+    // 자리만 바뀐다. 프레임을 새로 부르지 않으므로 화면이 멈춰 있으면 재지 않는다
+    if (_entry != null) _scheduleMeasure();
   }
 
   @override
@@ -342,8 +345,8 @@ class PSnackbarHostState extends State<PSnackbarHost>
 /// 피할 자리(웹 `SnackbarAvoidOverlap`) — 화면 아래에 붙은 것(탭 바 · 바닥 버튼 · 떠 있는 버튼)을 감싼다. 띠는
 /// 감싼 것들 중 가장 위 요소의 윗변 위 8 에 선다(안전 영역보다 높을 때).
 ///
-/// 감싼 것이 붙고 · 떨어지고 · 크기가 바뀌고 · 창 크기가 바뀌고 · 새 띠가 뜰 때 다시 잰다(스크롤은 재지 않는다 —
-/// 스크롤하는 본문은 감싸지 않는다). 지금 보이지 않는 길(위에 다른 길이 덮은 것)에 있으면 피하지 않는다.
+/// 띠가 떠 있는 동안 화면이 다시 그려질 때마다 잰다 — 시트와 함께 움직이는 버튼을 따라간다(스크롤하는 본문은 감싸지 않는다).
+/// 지금 보이지 않는 길(위에 다른 길이 덮은 것)에 있으면 피하지 않는다. 닫히며 내려가는 시트의 버튼은 사라질 때까지 피한다.
 /// 호스트 밖이면 아무것도 하지 않는다.
 class PSnackbarAvoidOverlap extends StatefulWidget {
   const PSnackbarAvoidOverlap({super.key, required this.child});
@@ -372,9 +375,10 @@ class _PSnackbarAvoidOverlapState extends State<PSnackbarAvoidOverlap> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // 시트 · 확인창이 위에 올라와 있으면 아래 화면의 버튼(FAB 등)은 가려져 있다 — 피할 자리로 세지 않는다
+    final route = ModalRoute.of(context);
     final shown =
         TickerMode.valuesOf(context).enabled &&
-        (ModalRoute.of(context)?.isCurrent ?? true);
+        (route == null || route.isCurrent || !route.isActive);
     if (shown != visible) {
       visible = shown;
       _host?._scheduleMeasure();
