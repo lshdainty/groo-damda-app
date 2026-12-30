@@ -193,6 +193,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   List<ExportPreviewTable>? _preview;
   String? _previewTab;
 
+  /// 마지막으로 보낸 미리보기 요청 번호 — 가리기를 빨리 바꿔 응답이 거꾸로 와도 마지막 것만 그린다
+  int _previewSeq = 0;
+
   @override
   void initState() {
     super.initState();
@@ -281,32 +284,49 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     });
   }
 
-  Future<void> _runPreview() async {
+  Future<void> _runPreview() => _loadPreview(reveal: true);
+
+  /// 미리보기 — 가리기는 파일과 같은 값으로 보낸다. 서버가 파일과 같은 표 경로로 가린다(QA 12-30 3).
+  /// [reveal] 은 [미리보기] 를 눌렀을 때만 — 가리기만 바꿔 다시 받을 때는 보던 자리 · 탭을 지킨다.
+  Future<void> _loadPreview({required bool reveal}) async {
     if (_selected.isEmpty || _customInvalid) return;
+    final seq = ++_previewSeq;
     setState(() {
       _previewing = true;
       _previewFailed = false;
     });
     try {
       final repo = await ref.read(exportRepositoryProvider.future);
-      final tables = await repo.preview(_queryBody(_orderedSelected()));
-      if (!mounted) return;
+      final tables = await repo.preview({
+        ..._queryBody(_orderedSelected()),
+        'mask': _mask,
+      });
+      if (!mounted || seq != _previewSeq) return;
       setState(() {
         _preview = tables;
-        _previewTab = tables.isNotEmpty ? tables.first.type : null;
+        final keep = !reveal && tables.any((t) => t.type == _previewTab);
+        if (!keep) _previewTab = tables.isNotEmpty ? tables.first.type : null;
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final ctx = _previewKey.currentContext;
-        if (ctx != null) {
-          Scrollable.ensureVisible(ctx, duration: PDuration.d4);
-        }
-      });
+      if (reveal) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final ctx = _previewKey.currentContext;
+          if (ctx != null) {
+            Scrollable.ensureVisible(ctx, duration: PDuration.d4);
+          }
+        });
+      }
     } on ApiException {
       // 서버 글은 내지 않는다(요청은 silent) — 미리보기 자리에 고정 글 + [다시 시도]
-      if (mounted) setState(() => _previewFailed = true);
+      if (mounted && seq == _previewSeq) setState(() => _previewFailed = true);
     } finally {
-      if (mounted) setState(() => _previewing = false);
+      if (mounted && seq == _previewSeq) setState(() => _previewing = false);
     }
+  }
+
+  /// 미리보기가 떠 있으면(실패 자리 포함) 가리기를 바꾸는 즉시 다시 받는다 — 보이는 값이 파일과 어긋나지 않게
+  void _changeMask(bool v) {
+    setState(() => _mask = v);
+    if (_preview != null || _previewFailed) _loadPreview(reveal: false);
   }
 
   Future<void> _runExport() async {
@@ -461,7 +481,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
               child: PCheckbox(
                 label: l.exportMaskLabel,
                 checked: _mask,
-                onChanged: (v) => setState(() => _mask = v),
+                onChanged: _changeMask,
               ),
             ),
           ),

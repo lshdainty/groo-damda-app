@@ -55,13 +55,21 @@ class _ExportRepo extends ExportRepository {
   final List<ExportPreviewTable>? tables;
   int downloads = 0;
   int previews = 0;
+  final List<Object?> previewMasks = [];
   Completer<void>? gate;
+
+  /// 이 요청의 응답을 붙잡아 둔다 — 응답이 거꾸로 오는 경우를 만든다
+  Completer<void>? previewGate;
+  List<ExportPreviewTable> Function(bool mask)? tablesFor;
 
   @override
   Future<List<ExportPreviewTable>> preview(Map<String, dynamic> body) async {
     previews++;
+    previewMasks.add(body['mask']);
+    final g = previewGate;
+    if (g != null) await g.future;
     if (previewFail) throw ApiException(code: 'X', message: 'server raw');
-    return tables ?? const [];
+    return tablesFor?.call(body['mask'] == true) ?? tables ?? const [];
   }
 
   @override
@@ -586,6 +594,91 @@ void main() {
       await tester.pumpAndSettle();
       expect(findText(_l.exportPreviewFooter(1, 1, 0)), findsOneWidget);
       expect(findText(_l.exportPreviewFooter(1, 1, 99)), findsNothing);
+    });
+
+    // QA 12-30 3 — 가리기를 켜면 미리보기도 파일과 똑같이 가린다(서버가 같은 표 경로로 가린다)
+    List<ExportPreviewTable> amountTable(String v) => [
+      ExportPreviewTable(
+        type: 'expense',
+        columns: const [
+          ExportPreviewColumn(key: 'date', kind: 'text'),
+          ExportPreviewColumn(key: 'amount', kind: 'text'),
+        ],
+        rows: [
+          ['2026-12-01 09:00', v],
+        ],
+        totalCount: 1,
+      ),
+    ];
+
+    testWidgets('미리보기 요청에 가리기 값을 함께 보낸다', (tester) async {
+      final repo = _ExportRepo()..tablesFor = (m) => amountTable('1');
+      await _pump(
+        tester,
+        const ExportScreen(),
+        overrides: [exportRepositoryProvider.overrideWith((ref) async => repo)],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PCheckbox));
+      await tester.pumpAndSettle();
+      await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+      await tester.pumpAndSettle();
+      expect(repo.previewMasks.first, false);
+      expect(repo.previewMasks.last, true);
+    });
+
+    testWidgets('미리보기가 떠 있을 때 가리기를 켜고 끄면 다시 받아 그 값으로 보인다', (tester) async {
+      final repo = _ExportRepo()
+        ..tablesFor = (m) => amountTable(m ? '****' : '12000');
+      await _pump(
+        tester,
+        const ExportScreen(),
+        overrides: [exportRepositoryProvider.overrideWith((ref) async => repo)],
+      );
+      await tester.pumpAndSettle();
+      // 미리보기를 안 띄웠으면 가리기만 바꾸고 요청하지 않는다
+      await tester.tap(find.byType(PCheckbox));
+      await tester.pumpAndSettle();
+      expect(repo.previews, 0);
+      await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+      await tester.pumpAndSettle();
+      expect(findText('****'), findsOneWidget);
+      await tester.tap(find.byType(PCheckbox));
+      await tester.pumpAndSettle();
+      expect(repo.previewMasks, [true, false]);
+      expect(findText('****'), findsNothing);
+      expect(findText('12000'), findsOneWidget);
+      await tester.tap(find.byType(PCheckbox));
+      await tester.pumpAndSettle();
+      expect(repo.previewMasks, [true, false, true]);
+      expect(findText('****'), findsOneWidget);
+    });
+
+    testWidgets('가리기를 빨리 두 번 바꾸면 늦게 온 앞 응답이 뒤 응답을 덮지 않는다', (tester) async {
+      final repo = _ExportRepo()
+        ..tablesFor = (m) => amountTable(m ? '****' : '12000');
+      await _pump(
+        tester,
+        const ExportScreen(),
+        overrides: [exportRepositoryProvider.overrideWith((ref) async => repo)],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+      await tester.pumpAndSettle();
+      // 앞 요청(켬)은 붙잡아 두고, 뒤 요청(끔)이 먼저 끝난다
+      final hold = Completer<void>();
+      repo.previewGate = hold;
+      await tester.tap(find.byType(PCheckbox));
+      await tester.pump();
+      repo.previewGate = null;
+      await tester.tap(find.byType(PCheckbox));
+      await tester.pumpAndSettle();
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(findText('12000'), findsOneWidget);
+      expect(findText('****'), findsNothing);
     });
 
     testWidgets('미리보기 실패 — 고정 글 + [다시 시도] · 서버 글 없음', (tester) async {
