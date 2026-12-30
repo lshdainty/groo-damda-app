@@ -306,7 +306,8 @@ class StatsSavingsRateSection extends StatelessWidget {
   /// null 이면 첫 불러오기.
   final List<RangeMonthlyBucket>? buckets;
 
-  /// 금액 가리기 — 수입은 수입 종류, 지출은 지출 종류, 저축(수입 − 지출)은 둘 중 하나만 가려도 가린다. 퍼센트는 그대로.
+  /// 금액 가리기 — 수입은 수입 종류, 지출은 지출 종류, 저축(수입 − 지출)은 둘 중 하나만 가려도 가린다. 비율(고리 · 문장 ·
+  /// 막대 · 줄 이름의 %)도 저축과 같은 조건으로 가린다 — 보이는 금액에 % 를 곱하면 가린 금액이 나와서다(groo-design #352).
   final MaskFlags flags;
 
   @override
@@ -355,7 +356,15 @@ class StatsSavingsRateSection extends StatelessWidget {
     final rates = savingsRates(avgIn: avgIn, avgOut: avgOut);
     final saveRate = rates?.save;
     final spendRate = rates?.spend;
-    String pct(double? v) => v == null ? kNoRate : formatProgress(v);
+    // 비율 가림 — 고리 가운데 · 문장은 [kHideMask], 고리 · 막대는 채움 없이 빈 바탕만, 줄 이름은 % 없이(DESIGN.desk.md "금액 가리기")
+    final rateMasked = flags.of(MaskKind.net);
+    String withPct(String name, double? v) =>
+        rateMasked ? name : '$name ${v == null ? kNoRate : formatProgress(v)}';
+    final insightText = rateMasked
+        ? l.statsSavingsInsight(kHideMask)
+        : saveRate == null
+        ? l.statsSavingsNoIncome
+        : l.statsSavingsInsight(formatProgress(saveRate));
     final rows = <({String name, int value, Color dot, MaskKind kind})>[
       (
         name: single ? l.expTypeIncome : l.statsAvgIncome,
@@ -364,29 +373,21 @@ class StatsSavingsRateSection extends StatelessWidget {
         kind: MaskKind.income,
       ),
       (
-        name:
-            '${single ? l.expTypeExpense : l.statsAvgExpense} ${pct(spendRate)}',
+        name: withPct(single ? l.expTypeExpense : l.statsAvgExpense, spendRate),
         value: avgOut,
         dot: c.fgCritical,
         kind: MaskKind.expense,
       ),
       (
-        name:
-            '${single ? l.statsNetSavings : l.statsAvgSavings} ${pct(saveRate)}',
+        name: withPct(single ? l.statsNetSavings : l.statsAvgSavings, saveRate),
         value: avgSave,
         dot: c.fgBrand,
         kind: MaskKind.net,
       ),
     ];
     final insight = Text(
-      keepAll(
-        saveRate == null
-            ? l.statsSavingsNoIncome
-            : l.statsSavingsInsight(formatProgress(saveRate)),
-      ),
-      semanticsLabel: saveRate == null
-          ? l.statsSavingsNoIncome
-          : l.statsSavingsInsight(formatProgress(saveRate)),
+      keepAll(insightText),
+      semanticsLabel: insightText,
       key: const ValueKey('savings-insight'),
       style: PTypography.t5.copyWith(
         color: c.fgNeutral,
@@ -399,7 +400,7 @@ class StatsSavingsRateSection extends StatelessWidget {
         // groo-design #260) — 같은 저축률은 옆 문장 · 아래 범례에서 크게 읽는다. 문장이 커져 옆 자리가 모자라면 고리 아래로 내린다
         LayoutBuilder(
           builder: (context, constraints) {
-            final ring = StatsSavingsRing(rate: saveRate);
+            final ring = StatsSavingsRing(rate: saveRate, masked: rateMasked);
             const size = kSavingsRingSize;
             // 문장 칸 = 띠 폭 − 고리 − 간격. 글자 크기 기준 8em(= t5 16 × 배율 × 8)보다 좁으면 낱말이 칸보다 길어져 낱말 가운데서
             // 꺾이므로(v114 단어 단위) 문장을 고리 아래로 내린다 — 100% 360 은 188 이라 옆에 선다
@@ -427,37 +428,50 @@ class StatsSavingsRateSection extends StatelessWidget {
           },
         ),
         const SizedBox(height: PSpacing.x5),
-        // 장식 막대 — 값은 아래 글이 말한다
+        // 장식 막대 — 값은 아래 글이 말한다. 비율을 가리면 나눔 없이 빈 바탕 하나(고리 트랙과 같은 색)
         ExcludeSemantics(
           child: SizedBox(
             height: PSpacing.x2,
-            child: Row(
-              spacing: PSpacing.x0_5,
-              children: [
-                if (spendRate != null && spendRate > 0)
-                  Expanded(
-                    flex: math.max(1, (spendRate * 100).round()),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: c.fgCritical,
-                        borderRadius: BorderRadius.circular(PRounded.full),
-                      ),
+            child: rateMasked
+                ? DecoratedBox(
+                    key: const ValueKey('savings-bar-track'),
+                    decoration: BoxDecoration(
+                      color: c.bgNeutralWeak,
+                      borderRadius: BorderRadius.circular(PRounded.full),
                     ),
+                    child: const SizedBox.expand(),
+                  )
+                : Row(
+                    spacing: PSpacing.x0_5,
+                    children: [
+                      if (spendRate != null && spendRate > 0)
+                        Expanded(
+                          flex: math.max(1, (spendRate * 100).round()),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: c.fgCritical,
+                              borderRadius: BorderRadius.circular(
+                                PRounded.full,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (saveRate != null && saveRate > 0)
+                        Expanded(
+                          flex: math.max(1, (saveRate * 100).round()),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: c.fgBrand,
+                              borderRadius: BorderRadius.circular(
+                                PRounded.full,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if ((spendRate ?? 0) <= 0 && (saveRate ?? 0) <= 0)
+                        const Spacer(),
+                    ],
                   ),
-                if (saveRate != null && saveRate > 0)
-                  Expanded(
-                    flex: math.max(1, (saveRate * 100).round()),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: c.fgBrand,
-                        borderRadius: BorderRadius.circular(PRounded.full),
-                      ),
-                    ),
-                  ),
-                if ((spendRate ?? 0) <= 0 && (saveRate ?? 0) <= 0)
-                  const Spacer(),
-              ],
-            ),
           ),
         ),
         const SizedBox(height: PSpacing.x3),
@@ -573,10 +587,13 @@ const double kSavingsSentenceMinEm = 8;
 /// 저축률 고리 108 + 가운데 글(라벨 t2 · 값 t9 700, 정수 "100%"). 고리 · 안의 글은 글자 크기 설정을 따르지 않는다 — 고리
 /// 모양의 일부라서다(DESIGN.md Typography "그대로 두는 것", groo-design #260). 같은 값은 고리 옆 문장 · 범례에서 크게 읽는다.
 class StatsSavingsRing extends StatelessWidget {
-  const StatsSavingsRing({super.key, required this.rate});
+  const StatsSavingsRing({super.key, required this.rate, this.masked = false});
 
   /// 0 ~ 100. null 이면 낼 수 없는 값(수입 0) — 가운데 "—" · 호 없음.
   final double? rate;
+
+  /// 비율 가림 — 가운데 [kHideMask], 호 없이 트랙만([StatsSavingsRateSection.flags]).
+  final bool masked;
 
   @override
   Widget build(BuildContext context) {
@@ -592,7 +609,7 @@ class StatsSavingsRing extends StatelessWidget {
           CustomPaint(
             size: const Size(size, size),
             painter: SavingsRingPainter(
-              rate: rate ?? 0,
+              rate: masked ? 0 : rate ?? 0,
               track: c.bgNeutralWeak,
               progress: c.fgBrand,
             ),
@@ -609,7 +626,11 @@ class StatsSavingsRing extends StatelessWidget {
                 ),
               ),
               Text(
-                rate == null ? kNoRate : formatProgress(rate!),
+                masked
+                    ? kHideMask
+                    : rate == null
+                    ? kNoRate
+                    : formatProgress(rate!),
                 key: const ValueKey('savings-ring-value'),
                 textScaler: TextScaler.noScaling,
                 style: PTypography.t9.copyWith(
