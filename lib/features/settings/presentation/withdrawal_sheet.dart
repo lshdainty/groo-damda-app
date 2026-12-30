@@ -20,6 +20,7 @@ import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_close_route.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
@@ -183,9 +184,7 @@ class _WithdrawSheetState extends ConsumerState<_WithdrawSheet> {
     // 서버에서 이미 진행 중이라 그대로 끝난다 — 예전엔 거기서 `mounted` 검사에 걸려
     // **로그아웃도 안내도 없이** 이미 없는 계정으로 앱이 계속 돌았다(2026-09-17 QA).
     //
-    // navigator 의 context 는 시트보다 위에 있어 시트가 사라져도 살아 있다. 라우터도
-    // 같은 이유로 미리 쥔다 — 해지가 끝나면 완료 화면으로 보낸다.
-    final navigator = Navigator.of(context);
+    // 라우터는 시트가 사라져도 살아 있어 미리 쥔다 — 해지가 끝나면 완료 화면으로 보낸다.
     final router = GoRouter.of(context);
     final auth = ref.read(authProvider.notifier);
     final repoFuture = ref.read(withdrawalRepositoryProvider.future);
@@ -227,9 +226,9 @@ class _WithdrawSheetState extends ConsumerState<_WithdrawSheet> {
       }
       await repo.withdraw(reauthToken: ticket, reason: reason);
 
-      // 여기서부터는 이 State 의 `mounted` 를 보지 않는다 — 해지는 이미 끝났고,
-      // 시트가 사라졌다고 로그아웃을 건너뛰면 안 된다.
-      if (navigator.mounted) navigator.pop();
+      // 여기서부터는 시트가 사라졌어도 끝까지 간다 — 해지는 이미 끝났고, 로그아웃을
+      // 건너뛰면 안 된다. 시트는 아직 있을 때만 닫는다.
+      if (mounted) closeOwnRoute(context);
       // 해지 완료 화면(웹 /withdrawn 과 같은 화면)으로 보낸 **뒤** 로그아웃한다. 먼저
       // 로그아웃하면 라우터가 로그인 화면으로 보내 한 번 번쩍인다. 완료 화면은 로그아웃
       // 상태에서도 열려 있는 화면이라 로그아웃이 끝나도 그대로 남는다.

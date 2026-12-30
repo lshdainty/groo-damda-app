@@ -49,6 +49,7 @@ import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
 import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_close_route.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart'
     show BudgetFailure;
 import 'package:groo_damda_app/shared/scroll/reveal_below_fog.dart';
@@ -122,7 +123,8 @@ class AssetDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<AssetDetailScreen> createState() => _AssetDetailScreenState();
 }
 
-class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
+class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen>
+    with PCloseOwnPage {
   bool _deleting = false;
 
   void _back() {
@@ -163,12 +165,10 @@ class _AssetDetailScreenState extends ConsumerState<AssetDetailScreen> {
       final deleted = await assetActions.confirmAndDelete(
         context,
         asset,
-        onRetried: () {
-          if (mounted) _back();
-        },
+        onRetried: () => closeOwnPage(_back),
       );
       // 지워진 자산의 상세를 열어 둘 수 없다 — ← 와 같은 길. 목록은 지우는 쪽이 이미 다시 받는다(8).
-      if (deleted && mounted) _back();
+      if (deleted) closeOwnPage(_back);
     } finally {
       if (mounted) setState(() => _deleting = false);
     }

@@ -17,6 +17,7 @@ import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/logo_tile/p_logo_tile.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_close_route.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
@@ -53,7 +54,8 @@ class BrokerConnectScreen extends ConsumerStatefulWidget {
       _BrokerConnectScreenState();
 }
 
-class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen> {
+class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen>
+    with PCloseOwnPage {
   final _keyCtrl = TextEditingController();
   final _secretCtrl = TextEditingController();
   _Action? _action;
@@ -99,7 +101,7 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen> {
       destructive: true,
       cancelLabel: l.actionCancel,
     );
-    if (ok && mounted) router.pop();
+    if (ok) closeOwnPage(router.pop);
   }
 
   void _setAction(_Action? action) {
@@ -213,7 +215,9 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen> {
     if (!ok) return;
     done();
     // 해제되면 첫 단계(목록)로 돌아간다
-    if (mounted && router.canPop()) router.pop();
+    closeOwnPage(() {
+      if (router.canPop()) router.pop();
+    });
   }
 
   /// [기본으로 쓰기] — 확인창 없이 바로. 실패 · 확인 못 함은 [showConfirmFailSnackbar] 로 같은 길을 쓴다.

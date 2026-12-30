@@ -17,6 +17,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_close_route.dart';
 import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
@@ -59,7 +60,6 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
     // 페이지가 닫힌 뒤에도 토스트를 띄워야 하므로 await 전에 오래 사는 것을 쥔다.
     final l = AppLocalizations.of(context);
     final host = hostContextOf(context);
-    final nav = Navigator.of(context);
     setState(() {
       _failed = false;
       _submitting = true;
@@ -77,7 +77,7 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
       container.invalidate(rangeSummaryProvider(widget.range));
       container.invalidate(monthlyTrendProvider(6));
       if (!mounted) return;
-      nav.pop();
+      closeOwnRoute(context);
       if (!host.mounted) return;
       // 저장 · 바꿈은 neutral(D1) — 호스트가 없는 자리(시험)는 조용히 건너뛴다.
       PSnackbar.maybeOf(host)?.show(
