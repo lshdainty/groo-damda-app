@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/category/presentation/category_tile.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
-import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
+import 'package:groo_damda_app/features/expense/domain/category_pick_groups.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/async/load_failure.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
@@ -38,8 +38,9 @@ Future<int?> showCategoryPickSheet(
   );
 }
 
-/// 카테고리 고르기 본문 — 지금 종류의 카테고리를 지금 차례로. 하위가 없는 최상위는 고르는 줄(타일 40 + 이름), 하위가 있는 최상위는
-/// 그 이름의 목록 제목(고를 수 없다 — 서버 `EXPENSE_CATEGORY_NOT_LEAF`) 아래 하위 줄들이다. 누르면 바로 넣고 닫힌다.
+/// 카테고리 고르기 본문 — 거래 추가 · 수정, 반복, 프리셋, 거래 나누기가 모두 이 본문을 쓴다. 최상위마다 그 이름의 목록 제목 한
+/// 묶음(사용자가 정한 차례) — 하위가 있으면 제목 아래 하위 줄들(최상위는 고를 수 없다 — 서버 `EXPENSE_CATEGORY_NOT_LEAF`),
+/// 없으면 제목 아래 같은 이름의 줄 하나다. 묶음 나누기는 [categoryPickGroups]. 줄은 타일 40 + 이름, 누르면 바로 넣고 닫힌다.
 class CategoryPickBody extends ConsumerWidget {
   const CategoryPickBody({
     super.key,
@@ -102,15 +103,8 @@ class CategoryPickBody extends ConsumerWidget {
       );
     }
 
-    final inKind = [
-      for (final cat in async.requireValue)
-        if (cat.expenseType == kind) cat,
-    ]..sort((a, b) => (a.sortOrder ?? 0).compareTo(b.sortOrder ?? 0));
-    final tops = [
-      for (final cat in inKind)
-        if (cat.parentRowId == null) cat,
-    ];
-    if (tops.isEmpty) {
+    final groups = categoryPickGroups(async.requireValue, kind);
+    if (groups.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: PSpacing.globalGutter,
@@ -124,53 +118,33 @@ class CategoryPickBody extends ConsumerWidget {
       );
     }
 
-    List<ExpenseCategory> childrenOf(int id) => [
-      for (final cat in inKind)
-        if (cat.parentRowId == id) cat,
-    ];
-    PickItem<int> item(ExpenseCategory cat) => PickItem<int>(
-      value: cat.rowId,
-      title: cat.categoryName,
-      prefix: categoryTile(context, cat),
-    );
-
-    // 하위 없는 최상위가 이어지면 한 목록으로 묶는다
-    final blocks = <Widget>[];
-    var run = <ExpenseCategory>[];
-    void flush() {
-      if (run.isEmpty) return;
-      blocks.add(
-        PickList<int>(
-          label: l.expCategory,
-          selected: selectedRowId,
-          items: [for (final cat in run) item(cat)],
-        ),
-      );
-      run = [];
-    }
-
-    for (final top in tops) {
-      final kids = childrenOf(top.rowId);
-      if (kids.isEmpty) {
-        run.add(top);
-        continue;
-      }
-      flush();
-      blocks.add(
+    // 묶음마다 목록 제목(머리말 3 — 시트 제목의 아래) + 줄. 제목이 아래 목록의 읽는 이름이라 목록에 이름을 따로 주지 않는다.
+    // 둘째 묶음부터 제목 위를 16 늘린다(기본 8 + 16), 묶음 사이 선은 없다
+    final blocks = <Widget>[
+      for (final (i, group) in groups.indexed)
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PListHeader(title: top.categoryName, headingLevel: 3),
+            PListHeader(
+              title: group.top.categoryName,
+              headingLevel: 3,
+              topInset: i == 0 ? null : PSpacing.x2 + PSpacing.x4,
+            ),
             PickList<int>(
-              label: top.categoryName,
+              label: group.top.categoryName,
               selected: selectedRowId,
-              items: [for (final cat in kids) item(cat)],
+              items: [
+                for (final cat in group.items)
+                  PickItem<int>(
+                    value: cat.rowId,
+                    title: cat.categoryName,
+                    prefix: categoryTile(context, cat),
+                  ),
+              ],
             ),
           ],
         ),
-      );
-    }
-    flush();
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: blocks,

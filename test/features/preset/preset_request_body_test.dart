@@ -19,6 +19,7 @@ import 'package:groo_damda_app/features/preset/domain/expense_template.dart';
 import 'package:groo_damda_app/features/preset/presentation/preset_edit_dialog.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 
 import '../../support/capture_adapter.dart';
 import '../../support/plain_text.dart';
@@ -126,6 +127,9 @@ void main() {
         w is Text && plainOf(w.data ?? w.textSpan!.toPlainText()) == plainOf(s),
   );
   Finder btn(String s) => findWidgetWithText(PButton, s).last;
+  // 카테고리 고르기의 고르는 줄 — 하위 없는 카테고리는 같은 이름의 목록 제목 아래 한 줄이라 제목이 아닌 줄을 누른다
+  Finder pickRow(String s) =>
+      find.descendant(of: find.byType(PListButtonItem), matching: t(s));
   Future<void> tap(WidgetTester tester, Finder f) async {
     await tester.tap(f.first);
     await tester.pumpAndSettle();
@@ -171,7 +175,7 @@ void main() {
     final cap = await open(tester, _loanPreset);
     await tap(tester, t(l.expTypeExpense));
     await tap(tester, t(l.expCategory));
-    await tap(tester, t('식비'));
+    await tap(tester, pickRow('식비'));
     await tap(tester, btn(l.actionSave));
     final b = cap.lastBody!;
     for (final k in ['toAssetRowId', 'fee', 'interestAmount']) {
@@ -213,7 +217,7 @@ void main() {
     final cap = await open(tester, null);
     await tester.enterText(find.byType(EditableText).first, '커피');
     await tap(tester, t(l.expCategory));
-    await tap(tester, t('식비'));
+    await tap(tester, pickRow('식비'));
     await step(tester, l.presetAmountLabel, '4500');
     expect(t('4,500원'), findsOneWidget);
     await tap(tester, btn(l.presetSubmitAdd));
