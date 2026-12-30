@@ -20,6 +20,8 @@ import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations_en.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations_ko.dart';
+import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
+import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
@@ -39,7 +41,12 @@ class _Auth extends AuthNotifier {
   @override
   Future<User?> build() async => _user;
   @override
-  Future<void> logout() async => state = const AsyncData(null);
+  Future<void> logout() async {
+    logouts++;
+    state = const AsyncData(null);
+  }
+
+  int logouts = 0;
 }
 
 class _Repo extends WithdrawalRepository {
@@ -363,6 +370,98 @@ void main() {
     expect(findText('DONE'), findsOneWidget);
     expect(find.byType(PBusyScrimLayer), findsNothing);
     sem.dispose();
+  });
+
+  // 해지는 되돌릴 수 없다 — 끝나는 길마다 어디로 가고 무엇이 남는지. 요청은 가짜 저장소가 받는다.
+  group('해지 요청이 도는 사이 다른 물음이 떠 있으면', () {
+    Future<
+      ({_Repo repo, Completer<void> gate, _Auth auth, bool? Function() answer})
+    >
+    run(WidgetTester tester, {bool ask = true}) async {
+      final gate = Completer<void>();
+      final repo = _Repo()..withdrawGate = gate;
+      await _open(tester, repo);
+      await tester.tap(findText(_l.withdrawNext));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'secret');
+      await tester.pump();
+      final sheet = tester.element(find.byType(PBottomSheetContent));
+      final auth =
+          ProviderScope.containerOf(
+                sheet,
+                listen: false,
+              ).read(authProvider.notifier)
+              as _Auth;
+      await tester.tap(findText(_l.withdrawConfirm));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(repo.withdrawCalls, 1);
+      bool? answer;
+      if (ask) {
+        unawaited(
+          PAlertDialog.show(
+            sheet,
+            title: '더치페이도 바꿀까요?',
+            description: '더치페이 총액이 30,000원이에요.',
+            cancelLabel: '그대로 두기',
+            actionLabel: '바꾸기',
+          ).then((v) => answer = v),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(findText('더치페이도 바꿀까요?'), findsOneWidget);
+      }
+      return (repo: repo, gate: gate, auth: auth, answer: () => answer);
+    }
+
+    testWidgets('성공 — 완료 화면으로 가고 시트 · 물음 · 덮개가 남지 않는다. 로그아웃 한 번', (
+      tester,
+    ) async {
+      final h = await run(tester);
+      h.gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(findText('DONE'), findsOneWidget);
+      expect(findText('더치페이도 바꿀까요?'), findsNothing);
+      expect(find.byType(PBottomSheetContent), findsNothing);
+      expect(find.byType(PBusyScrimLayer), findsNothing);
+      expect(pBottomSheetOpenCount.value, 0);
+      expect(h.answer(), isNot(isTrue), reason: '바꾸기로 답한 것이 되면 안 된다');
+      expect(h.auth.logouts, 1);
+      expect(h.repo.withdrawCalls, 1);
+    });
+
+    testWidgets('실패 — 물음도 시트도 남고, 답하면 시트에 실패 글이 있다. 로그아웃하지 않는다', (
+      tester,
+    ) async {
+      final h = await run(tester);
+      h.repo.withdrawError = ApiException(code: 'X', message: 'server raw');
+      h.gate.complete();
+      await tester.pumpAndSettle();
+      expect(findText('더치페이도 바꿀까요?'), findsOneWidget);
+      expect(h.answer(), isNull);
+      await tester.tap(findText('그대로 두기'));
+      await tester.pumpAndSettle();
+      expect(h.answer(), isFalse);
+      expect(find.byType(PBottomSheetContent), findsOneWidget);
+      expect(findText(keepAll(_l.withdrawFailed)), findsOneWidget);
+      expect(findText('DONE'), findsNothing);
+      expect(find.byType(PBusyScrimLayer), findsNothing);
+      expect(h.auth.logouts, 0);
+      expect(h.repo.withdrawCalls, 1);
+    });
+
+    testWidgets('시트가 먼저 사라졌어도 완료 화면으로 가고 로그아웃한다', (tester) async {
+      final h = await run(tester, ask: false);
+      Navigator.of(tester.element(find.byType(PBottomSheetContent))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(PBottomSheetContent), findsNothing);
+      h.gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(findText('DONE'), findsOneWidget);
+      expect(h.auth.logouts, 1);
+    });
   });
 
   testWidgets('전환 링크는 칸 아래 줄 끝(오른쪽) · 스팸함 안내는 다시 받기 아래', (tester) async {

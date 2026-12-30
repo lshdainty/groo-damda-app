@@ -15,6 +15,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/help_bubble/p_help_bubble.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_close_route.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
@@ -41,7 +42,8 @@ class HideAmountsScreen extends ConsumerStatefulWidget {
 /// 탭 값 — `null` 은 '전체'(모든 카드를 화면 이름으로 묶어서).
 typedef _Tab = HidePage?;
 
-class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen> {
+class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen>
+    with PCloseOwnPage {
   /// 화면에서 고르는 중인 선택 — 저장 전까지 설정에 반영되지 않는다. 설정을 읽은 뒤에야 잡는다(읽기 전에 빈 고름으로 굳지
   /// 않게).
   Set<String>? _draft;
@@ -107,7 +109,7 @@ class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen> {
         });
         return;
       }
-      context.pop();
+      closeOwnPage(context.pop);
     } finally {
       _busy = false;
       if (mounted && _saving) setState(() => _saving = false);
@@ -126,7 +128,7 @@ class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen> {
       destructive: true,
       cancelLabel: l.actionCancel,
     );
-    if (ok && mounted) router.pop();
+    if (ok) closeOwnPage(router.pop);
   }
 
   @override
