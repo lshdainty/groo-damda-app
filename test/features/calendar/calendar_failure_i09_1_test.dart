@@ -23,6 +23,7 @@ import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 
 import '../../support/offline_shot.dart';
 import '../../support/plain_text.dart';
+import '../../support/tab_to.dart';
 
 void main() {
   setUpAll(loadOfflineShotFonts);
@@ -365,12 +366,14 @@ void main() {
       final failure = find.byKey(
         const ValueKey('calendar-filter-mine-failure'),
       );
-      Focus.of(
+      // Tab 으로 시트의 [닫기] 를 지나온다 — 전에는 성공 뒤 초점이 [닫기] 로 돌아가 Enter 에 시트가 닫혔다(QA e7f063e5)
+      final retry = Focus.of(
         tester.element(
           find.descendant(of: failure, matching: findPlain('다시 시도')),
         ),
-      ).requestFocus();
-      await tester.pump();
+      );
+      final passed = await tabTo(tester, () => retry.hasPrimaryFocus);
+      expect(passed, isNotEmpty, reason: '[닫기] 를 지나왔다');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(failure, findsNothing);

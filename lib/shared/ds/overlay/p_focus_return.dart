@@ -333,28 +333,43 @@ abstract final class PFocusReturn {
 
   // ── 사라진 [다시 시도] 뒤 ───────────────────────────────────
 
-  /// 결과 자리([PResultSection])의 단추 묶음 [from] 이 사라진다(다시 시도에 성공해 내용으로 바뀜). 그때 초점이 그 안에 있었으면,
+  /// 결과 자리([PResultSection])의 단추 묶음이 사라진다(다시 시도에 성공해 내용으로 바뀜). 그때 초점이 그 안의 [held] 에 있었으면,
   /// 사라진 뒤 초점이 떨어졌을 때(라우트 범위 · 시트 몸통 · 떨어져 나간 노드) [target] — **그 영역의 제목** → 없으면 **화면 제목**
   /// (main), 시트 · 대화상자 안이면 화면 제목 대신 **그 표면**([landingFor]) — 으로 옮긴다. 그사이 초점이 다른 자리로 갔으면
   /// 건드리지 않는다(result-section.md Behavior "다시 시도에 성공해 결과가 내용으로 바뀜", groo-design#351 — 웹
   /// `keepFocusWhenGone` 과 같다).
-  static void keepFocusWhenGone(Element from, FocusNode? target) {
+  ///
+  /// 떼어지기 직전(단추 노드가 아직 붙어 있을 때) 부른다. 그대로 두면 Flutter 가 노드를 떼며 그 범위의 바로 앞 초점(Tab 으로 지나온
+  /// 단추)을 되살려, 사용자가 옮긴 초점과 가를 수 없고 이어 누른 Enter 가 그 단추를 누른다. 그래서 먼저 범위로 초점을 내려놓는다 —
+  /// 앞 초점 기록이 비어 되살릴 것이 없고, 그 뒤에 다른 자리에 있는 초점은 누군가(새 내용의 autofocus 등) 일부러 둔 것이다.
+  ///
+  /// [held] 는 초점이 들어온 순간 [focusedIn] 으로 적어 둔 노드다 — 떼어지는 중에는 초점이 든 다른 자리(함께 떼어진 검색칸)의 위를
+  /// 거슬러 오를 수 없어 안인지 다시 묻지 않는다.
+  static void keepFocusWhenGone(FocusNode? held, FocusNode? target) {
     final primary = FocusManager.instance.primaryFocus;
-    if (target == null ||
-        primary == null ||
-        !_isPlace(primary) ||
-        !_inside(primary, from)) {
-      return;
-    }
+    if (primary == null || !identical(primary, held)) return;
+    // 같은 그림에서 이미 다른 자리에 초점을 청했으면(범위의 마지막 초점이 이 단추가 아니다) 그 청을 지우지 않는다
+    final scope = primary.enclosingScope;
+    if (identical(scope?.focusedChild, primary)) primary.unfocus();
     void land() {
       final now = FocusManager.instance.primaryFocus;
       // 그사이 다른 자리로 갔다 — 사라진 단추가 아직 초점으로 남아 있는 것과 떨어진 것만 옮긴다
       if (now != null && !identical(now, primary) && !_fallen(now)) return;
-      if (identical(now, target)) return;
-      final surface = _surfaceNodes[target] == true;
-      if (surface ? _live(target) && target.canRequestFocus : _usable(target)) {
-        target.requestFocus();
+      if (target != null) {
+        if (identical(now, target)) return;
+        final surface = _surfaceNodes[target] == true;
+        if (surface
+            ? _live(target) && target.canRequestFocus
+            : _usable(target)) {
+          target.requestFocus();
+          return;
+        }
       }
+      // 성공하며 화면이 상단 바째 새로 그려져 잡아 둔 제목도 사라졌다(증권 연동 문) — 새 화면 제목으로. 그것도 없으면(표면 노드 없는
+      // 대화상자 · 제목 없는 화면) 내려놓은 범위에 그대로 둔다
+      final root = scope?.context;
+      if (root is! Element || !root.mounted) return;
+      _lastPlaceIn(root, screenTitle: true)?.requestFocus();
     }
 
     // 사라진 단추의 노드는 프레임 끝에 떼어지고, 초점은 그 뒤 microtask 에서 떨어진다 — 그 다음에 본다
@@ -363,10 +378,12 @@ abstract final class PFocusReturn {
     );
   }
 
-  /// 초점이 [from] 안에 있나 — 결과 자리가 초점이 들어온 순간 갈 곳을 잡아 둘 때 쓴다.
-  static bool focusInside(Element from) {
+  /// [from] 안에 있는 지금 초점(밖이면 null) — 결과 자리가 초점이 들어온 순간 그 노드와 갈 곳을 잡아 둘 때 쓴다.
+  static FocusNode? focusedIn(Element from) {
     final primary = FocusManager.instance.primaryFocus;
-    return primary != null && _isPlace(primary) && _inside(primary, from);
+    return primary != null && _isPlace(primary) && _inside(primary, from)
+        ? primary
+        : null;
   }
 
   static bool _inside(FocusNode node, Element root) {
