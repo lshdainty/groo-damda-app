@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SemanticsNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
@@ -91,6 +92,7 @@ Future<Map<String, String>> _tipRows(WidgetTester tester) async {
   return {for (final r in tip.rows) r.name: r.value};
 }
 
+/// 의미 나무의 글 — 노드 하나에 여러 줄이 합쳐져 있어 줄마다 나눈다.
 List<String> _semantics(WidgetTester tester) {
   final out = <String>[];
   void walk(SemanticsNode n) {
@@ -107,8 +109,19 @@ List<String> _semantics(WidgetTester tester) {
   );
   return [
     for (final t in out)
-      if (t.isNotEmpty) plainOf(t),
+      for (final line in plainOf(t).split('\n'))
+        if (line.isNotEmpty) line,
   ];
+}
+
+/// 표 [column] 열의 합계 글 — 낭독 글은 줄째로 견준다. 부분 글자로 찾으면 "2,490,000원" 안의 "90,000원" 처럼 다른 금액에 걸려
+/// 날짜에 따라 통과했다 실패했다 한다.
+String _total(PChartDataTable table, int column) {
+  final sum = table.rows.fold<int>(
+    0,
+    (a, r) => a + int.parse(r[column].replaceAll(RegExp('[^0-9]'), '')),
+  );
+  return '${NumberFormat('#,##0').format(sum)}원';
 }
 
 void main() {
@@ -126,15 +139,14 @@ void main() {
     expect(rows['수입'], isNot(_mask));
     expect(rows['수입'], contains('원'));
 
-    // 낭독 글 — 표(숨은 표로 읽는 값)의 지출 열은 점, 수입 열은 금액
+    // 표의 지출 열은 점, 낭독 글에는 수입 합계가 그대로 있다
     final table = tester.widget<PChartDataTable>(
       find.byType(PChartDataTable).first,
     );
-    final sem = _semantics(tester).join('\n');
     for (final row in table.rows) {
       expect(row[2], _mask);
     }
-    expect(sem.contains(table.rows.first[1]), isTrue);
+    expect(_semantics(tester), contains(_total(table, 1)));
     handle.dispose();
   });
 
@@ -157,8 +169,7 @@ void main() {
     for (final row in table.rows) {
       expect(row[1], _mask);
     }
-    final sem = _semantics(tester).join('\n');
-    expect(table.rows.any((r) => r[2] != _mask && sem.contains(r[2])), isTrue);
+    expect(_semantics(tester), contains(_total(table, 2)));
     handle.dispose();
   });
 
