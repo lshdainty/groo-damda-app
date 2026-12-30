@@ -42,6 +42,7 @@ import 'package:groo_damda_app/shared/ds/card/p_card.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import '../../support/plain_text.dart';
+import '../../support/semantics.dart';
 import 'package:groo_damda_app/shared/ds/progress/p_progress.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -440,15 +441,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      // 읽는 표(visuallyHidden)는 Text 가 아니라 Semantics.value 에만 있다 — 거기서 본다
+      // 숨은 표는 Text 가 아니라 의미 트리에만 있다 — 읽는 줄에서 본다
       final handle = tester.ensureSemantics();
-      final table = tester.getSemantics(
-        find
-            .byKey(const ValueKey('chart-data-table'), skipOffstage: false)
-            .last,
-      );
-      expect(table.value, contains('76%'));
-      expect(table.value, isNot(contains('76.4')));
+      await tester.ensureVisible(find.byType(PChartDataTable));
+      await tester.pumpAndSettle();
+      final spoken = expectChartTablesSpoken(tester, count: 1).single;
+      expect(spoken, contains('76%'));
+      expect(spoken, isNot(contains('76.4')));
       handle.dispose();
     });
 

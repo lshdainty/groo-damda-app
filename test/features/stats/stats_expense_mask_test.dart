@@ -21,6 +21,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/semantics.dart';
 import '../../support/stats_fixtures.dart' as fx;
 
 const _mask = '••••';
@@ -260,5 +261,109 @@ void main() {
       final texts = _texts(tester);
       expect(texts.any((t) => t.contains(_w(_current!.totalExpense))), isTrue);
     });
+  });
+
+  // 도넛 · 열지도(카테고리), 요일 비교(비교), 수입 · 지출 / 순저축(추이), 월별 고정 · 변동(고정). 카테고리 월별 추이는 여러 달
+  // 기간에만 있어 구역만 따로 띄운다.
+  group('숨은 표 — 보조 기술이 받는 의미 트리', () {
+    for (final (tab, count) in const [
+      (StatsTab.category, 2),
+      (StatsTab.compare, 1),
+      (StatsTab.trend, 2),
+      (StatsTab.fixed, 1),
+    ]) {
+      testWidgets('${tab.name} 탭 — 표 $count개가 모두 원 금액으로 읽힌다', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(tester, tab: tab);
+        for (final t in expectChartTablesSpoken(tester, count: count)) {
+          expect(plainOf(t), matches(_won));
+        }
+        handle.dispose();
+      });
+
+      testWidgets('${tab.name} 탭 — 가리면 표에서 금액이 한 줄도 읽히지 않는다', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(tester, hidden: {'kind.expense', 'kind.income'}, tab: tab);
+        for (final t in expectChartTablesSpoken(tester, count: count)) {
+          expect(t, contains(_mask));
+          expect(plainOf(t), isNot(matches(_won)));
+        }
+        expect(_texts(tester).where(_won.hasMatch), isEmpty);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('category 탭 — 표는 도넛 범례 · 열지도 범례 다음에 읽힌다', (tester) async {
+      await _pump(tester);
+      final tables = find.byType(PChartDataTable);
+      for (final (i, legend) in [
+        find.byType(PChartDonutLegend),
+        find.byType(StatsHeatLegend),
+      ].indexed) {
+        expect(
+          tester.getRect(tables.at(i)).top,
+          greaterThanOrEqualTo(tester.getRect(legend).bottom),
+        );
+      }
+    });
+
+    for (final masked in const [false, true]) {
+      testWidgets('카테고리 월별 추이 — ${masked ? '가리면 점' : '원 금액'}으로 읽힌다', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: GrooTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('ko'),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: StatsCatTrendSection(
+                  period: StatsPeriod(
+                    seg: StatsSeg.quarter,
+                    from: DateTime(2026, 7),
+                    to: DateTime(2026, 9, 30),
+                  ),
+                  categories: const [],
+                  masked: masked,
+                  summary: RangeSummary(
+                    startDate: '2026-07-01',
+                    endDate: '2026-09-30',
+                    categoryBreakdown: const [
+                      CategoryBreakdown(
+                        categoryRowId: 1,
+                        categoryName: '식비',
+                        expenseType: 'EXPENSE',
+                        totalAmount: 960000,
+                      ),
+                    ],
+                    monthlyBuckets: [
+                      for (var m = 7; m <= 9; m++)
+                        RangeMonthlyBucket(
+                          year: 2026,
+                          month: m,
+                          categoryExpenses: [
+                            CategoryAmount(categoryRowId: 1, amount: m * 40000),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final spoken = plainOf(
+          expectChartTablesSpoken(tester, count: 1).single,
+        );
+        expect(spoken.contains('식비 360,000원'), !masked);
+        expect(spoken.contains(_mask), masked);
+        if (masked) expect(_texts(tester).where(_won.hasMatch), isEmpty);
+        handle.dispose();
+      });
+    }
   });
 }

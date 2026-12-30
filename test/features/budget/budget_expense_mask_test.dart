@@ -21,6 +21,7 @@ import 'package:groo_damda_app/features/stats/domain/stats_models.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/semantics.dart';
 
 const _mask = '••••';
 
@@ -164,6 +165,14 @@ void main() {
       final texts = _texts(tester);
       expect(texts.where(_amount.hasMatch).toList(), isEmpty);
       expect(texts.any((t) => t.contains(_mask)), isTrue);
+      // 지킨 달 막대의 숨은 표도 읽히고, 거기서도 금액은 점이다
+      for (final t in expectChartTablesSpoken(
+        tester,
+        count: screen is BudgetScreen ? 1 : 0,
+      )) {
+        expect(t, contains(_mask));
+        expect(_amount.hasMatch(t), isFalse);
+      }
       handle.dispose();
     });
 
@@ -173,6 +182,12 @@ void main() {
       final texts = _texts(tester);
       expect(texts.where((t) => t.contains(_mask)), isEmpty);
       expect(texts.any(_amount.hasMatch), isTrue);
+      for (final t in expectChartTablesSpoken(
+        tester,
+        count: screen is BudgetScreen ? 1 : 0,
+      )) {
+        expect(_amount.hasMatch(plainOf(t)), isTrue);
+      }
       handle.dispose();
     });
   }

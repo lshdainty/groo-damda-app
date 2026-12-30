@@ -489,18 +489,6 @@ class _StatsDonutSectionState extends State<StatsDonutSection> {
             valueFormatter: maskFormatter(masked),
           ),
         ),
-        PChartDataTable(
-          caption: name,
-          columns: [
-            PChartDataColumn(l.expCategory),
-            PChartDataColumn(l.dashTableShare),
-            PChartDataColumn(l.dashTableAmount),
-          ],
-          rows: [
-            for (final s in colored)
-              [s.item.name, pct(s.item.amount), money(s.item.amount)],
-          ],
-        ),
         const SizedBox(height: PSpacing.x4),
         // 합계 줄 — 폰은 값과 상관없이 늘 목록 위 한 줄(가운데 글 없음). 큰 글자에서는 금액이 아래 줄 오른쪽 끝으로 내려간다
         StatsNameAmount(
@@ -525,6 +513,18 @@ class _StatsDonutSectionState extends State<StatsDonutSection> {
                       )
                     : null,
               ),
+          ],
+        ),
+        PChartDataTable(
+          caption: name,
+          columns: [
+            PChartDataColumn(l.expCategory),
+            PChartDataColumn(l.dashTableShare),
+            PChartDataColumn(l.dashTableAmount),
+          ],
+          rows: [
+            for (final s in colored)
+              [s.item.name, pct(s.item.amount), money(s.item.amount)],
           ],
         ),
       ],
@@ -759,6 +759,9 @@ class StatsHeatmapSection extends StatelessWidget {
           valueLabel: l.statsChartHeatValue,
           tooltipLabel: (row, col) => '${col.label} ${row.label} ${row.sub}',
         ),
+        const SizedBox(height: PSpacing.x3),
+        // 범례 — 적음 ▭▭▭▭▭ 많음 · 총 금액
+        StatsHeatLegend(amount: totalText),
         PChartDataTable(
           caption: name,
           columns: [
@@ -773,9 +776,6 @@ class StatsHeatmapSection extends StatelessWidget {
               ],
           ],
         ),
-        const SizedBox(height: PSpacing.x3),
-        // 범례 — 적음 ▭▭▭▭▭ 많음 · 총 금액
-        StatsHeatLegend(amount: totalText),
       ],
     );
   }

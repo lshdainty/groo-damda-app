@@ -19,6 +19,7 @@ import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 
 import '../../support/design_spec.dart';
 import '../../support/plain_text.dart';
+import '../../support/semantics.dart';
 
 final _spec = DesignSpec.load('chart');
 
@@ -1716,10 +1717,10 @@ void main() {
           ),
         ),
       );
-      final node = tester.getSemantics(
-        find.bySemanticsLabel('10월 날짜별 수입 · 지출'),
+      expect(
+        expectChartTablesSpoken(tester, count: 1).single,
+        contains('10월 2일, 수입 4,200,000원, 지출 36,000원'),
       );
-      expect(node.value, contains('10월 2일, 수입 4,200,000원, 지출 36,000원'));
       expect(
         tester.getSize(find.byKey(const ValueKey('chart-data-table'))).height,
         0,
