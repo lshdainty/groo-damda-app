@@ -9,7 +9,8 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/percent.dart';
-import 'package:groo_damda_app/core/settings/settings_notifier.dart';
+import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/features/budget/application/budget_providers.dart';
 import 'package:groo_damda_app/features/budget/domain/budget.dart';
 import 'package:groo_damda_app/features/budget/domain/budget_compliance.dart';
@@ -105,7 +106,11 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
       if (summaryFailed) retrySummary();
     }
 
-    final complianceMasked = ref.watch(hideCardProvider('budget.compliance'));
+    // 예산의 금액(쓴 돈 · 한도 · 남은 돈 · 하루 평균 · 지킨 달)은 모두 지출 금액이라 "지출 거래" 를 가려도 가린다(홈 예산 카드와
+    // 같은 규칙 — 화면 카드 + 지출 종류). 막대 길이 · 퍼센트는 금액이 아니라 그대로 둔다
+    final complianceMasked = ref
+        .watch(maskFlagsProvider('budget.compliance'))
+        .of(MaskKind.expense);
     final compliance = _ComplianceSection(
       async: complianceAsync,
       currentYear: _month.year,
@@ -226,9 +231,15 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
             (spent / b.budgetAmount) * 100 <= warnThreshold;
       }).length;
 
-      final headerMasked = ref.watch(hideCardProvider('budget.header'));
-      final paceMasked = ref.watch(hideCardProvider('budget.pace'));
-      final categoriesMasked = ref.watch(hideCardProvider('budget.categories'));
+      final headerMasked = ref
+          .watch(maskFlagsProvider('budget.header'))
+          .of(MaskKind.expense);
+      final paceMasked = ref
+          .watch(maskFlagsProvider('budget.pace'))
+          .of(MaskKind.expense);
+      final categoriesMasked = ref
+          .watch(maskFlagsProvider('budget.categories'))
+          .of(MaskKind.expense);
 
       bands.add(
         budgetBand([

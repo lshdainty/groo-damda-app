@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/format/percent.dart';
+import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
@@ -30,7 +32,7 @@ class StatsTrendSection extends StatefulWidget {
     required this.onPickPeriod,
     required this.points,
     required this.daily,
-    required this.masked,
+    required this.flags,
     this.xTickPeers = const [],
   });
 
@@ -45,7 +47,10 @@ class StatsTrendSection extends StatefulWidget {
 
   /// 점이 일별인가(표로 보기 머리 "날짜" · "월").
   final bool daily;
-  final bool masked;
+
+  /// 금액 가리기 — 수입 금액은 수입 종류, 지출 금액은 지출 종류로 가린다. 두 계열을 한 차트에 그려 눈금 · 툴팁 값은 둘 중 하나만
+  /// 가려도 가린다(화면 카드는 모두).
+  final MaskFlags flags;
 
   @override
   State<StatsTrendSection> createState() => _StatsTrendSectionState();
@@ -57,7 +62,7 @@ class _StatsTrendSectionState extends State<StatsTrendSection> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final masked = widget.masked;
+    final flags = widget.flags;
     final head = BudgetHead(
       title: l.statsIncomeExpenseTrend,
       trailing: StatsPeriodButton(
@@ -82,11 +87,12 @@ class _StatsTrendSectionState extends State<StatsTrendSection> {
     }
     final sumIn = data.fold<int>(0, (s, d) => s + d.income);
     final sumOut = data.fold<int>(0, (s, d) => s + d.expense);
-    String money(int v) => statsWon(v, masked);
+    String moneyIn(int v) => statsWon(v, flags.of(MaskKind.income));
+    String moneyOut(int v) => statsWon(v, flags.of(MaskKind.expense));
     final name = l.statsChartTrendName(
       widget.period.label(en: localeIsEnOf(context)),
-      money(sumIn),
-      money(sumOut),
+      moneyIn(sumIn),
+      moneyOut(sumOut),
     );
     return statsSection(
       header: head,
@@ -97,13 +103,13 @@ class _StatsTrendSectionState extends State<StatsTrendSection> {
               key: 'income',
               label: l.expTypeIncome,
               color: PChartColor.blue,
-              total: money(sumIn),
+              total: moneyIn(sumIn),
             ),
             PChartLegendItem(
               key: 'expense',
               label: l.expTypeExpense,
               color: PChartColor.red,
-              total: money(sumOut),
+              total: moneyOut(sumOut),
             ),
           ],
           hidden: _hidden,
@@ -113,7 +119,7 @@ class _StatsTrendSectionState extends State<StatsTrendSection> {
         _trendChart(
           l,
           data,
-          masked: masked,
+          masked: flags.of(MaskKind.net),
           label: name,
           hidden: _hidden,
           xTickPeers: widget.xTickPeers,
@@ -128,7 +134,8 @@ class _StatsTrendSectionState extends State<StatsTrendSection> {
             PChartDataColumn(l.expTypeExpense),
           ],
           rows: [
-            for (final d in data) [d.label, money(d.income), money(d.expense)],
+            for (final d in data)
+              [d.label, moneyIn(d.income), moneyOut(d.expense)],
           ],
         ),
       ],
@@ -158,7 +165,7 @@ StatsTrendPeers statsTrendPeers(
   required bool daily,
   required RangeSummary? catSummary,
   required List<ExpenseCategory>? categories,
-  required bool masked,
+  required MaskFlags flags,
   DateTime? today,
 }) {
   final cat = catSummary == null || daily
@@ -166,12 +173,14 @@ StatsTrendPeers statsTrendPeers(
       : _catTrendOf(l, catSummary, categories, today: today);
   return (
     trend: points != null && _trendChartShown(points)
-        ? _trendChart(l, points, masked: masked)
+        ? _trendChart(l, points, masked: flags.of(MaskKind.net))
         : null,
     savings: points != null && points.isNotEmpty
-        ? _savingsChart(l, points, masked: masked)
+        ? _savingsChart(l, points, masked: flags.of(MaskKind.net))
         : null,
-    catTrend: cat == null ? null : _catTrendChart(cat, masked: masked),
+    catTrend: cat == null
+        ? null
+        : _catTrendChart(cat, masked: flags.of(MaskKind.expense)),
   );
 }
 
@@ -285,14 +294,16 @@ class StatsSavingsRateSection extends StatelessWidget {
     super.key,
     required this.period,
     required this.buckets,
-    required this.masked,
+    required this.flags,
   });
 
   final StatsPeriod period;
 
   /// null 이면 첫 불러오기.
   final List<RangeMonthlyBucket>? buckets;
-  final bool masked;
+
+  /// 금액 가리기 — 수입은 수입 종류, 지출은 지출 종류, 저축(수입 − 지출)은 둘 중 하나만 가려도 가린다. 퍼센트는 그대로.
+  final MaskFlags flags;
 
   @override
   Widget build(BuildContext context) {
@@ -341,23 +352,26 @@ class StatsSavingsRateSection extends StatelessWidget {
     final saveRate = rates?.save;
     final spendRate = rates?.spend;
     String pct(double? v) => v == null ? kNoRate : formatProgress(v);
-    final rows = <({String name, int value, Color dot})>[
+    final rows = <({String name, int value, Color dot, MaskKind kind})>[
       (
         name: single ? l.expTypeIncome : l.statsAvgIncome,
         value: avgIn,
         dot: c.fgNeutralSubtle,
+        kind: MaskKind.income,
       ),
       (
         name:
             '${single ? l.expTypeExpense : l.statsAvgExpense} ${pct(spendRate)}',
         value: avgOut,
         dot: c.fgCritical,
+        kind: MaskKind.expense,
       ),
       (
         name:
             '${single ? l.statsNetSavings : l.statsAvgSavings} ${pct(saveRate)}',
         value: avgSave,
         dot: c.fgBrand,
+        kind: MaskKind.net,
       ),
     ];
     final insight = Text(
@@ -447,7 +461,7 @@ class StatsSavingsRateSection extends StatelessWidget {
           if (i > 0) const SizedBox(height: PSpacing.x2),
           StatsSavingsLegendRow(
             name: r.name,
-            amount: statsWon(r.value, masked),
+            amount: statsWon(r.value, flags.of(r.kind)),
             dot: r.dot,
           ),
         ],

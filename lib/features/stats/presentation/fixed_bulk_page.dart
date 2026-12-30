@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
-import 'package:groo_damda_app/core/settings/settings_notifier.dart';
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
@@ -104,7 +104,8 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
     final l = AppLocalizations.of(context);
     final c = context.colors;
     final expensesAsync = ref.watch(rangeExpensesProvider(widget.range));
-    final masked = ref.watch(hideCardProvider('stats.fixed'));
+    // 고른 종류(지출 · 수입)의 거래 묶음 합계 — 그 종류를 가리면 가린다(화면 카드는 모두)
+    final masked = ref.watch(maskFlagsProvider('stats.fixed')).ofType(_type);
     final expenses = expensesAsync.value;
     final groups = groupForFixed(
       expenses ?? const [],

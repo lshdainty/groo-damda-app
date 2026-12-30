@@ -12,6 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -240,7 +242,7 @@ void main() {
                       totalExpense: 400,
                     ),
                   ],
-                  masked: false,
+                  flags: const MaskFlags.cardOnly(false),
                 ),
               ),
             ),

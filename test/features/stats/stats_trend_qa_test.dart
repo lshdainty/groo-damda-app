@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
+
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/stats/domain/stats_models.dart';
@@ -91,7 +93,7 @@ void main() {
           onPickPeriod: () {},
           points: _daily({11}),
           daily: true,
-          masked: false,
+          flags: const MaskFlags.cardOnly(false),
         ),
       );
       final chart = tester.widget<PLineChart>(find.byType(PLineChart));
@@ -107,7 +109,7 @@ void main() {
           onPickPeriod: () {},
           points: _daily({for (var d = 1; d <= 20; d++) d}),
           daily: true,
-          masked: false,
+          flags: const MaskFlags.cardOnly(false),
         ),
       );
       expect(tester.widget<PLineChart>(find.byType(PLineChart)).dots, isFalse);
@@ -140,7 +142,7 @@ void main() {
                 totalExpense: 29430,
               ),
             ],
-            masked: false,
+            flags: const MaskFlags.cardOnly(false),
           ),
           locale: locale,
         );
@@ -177,7 +179,7 @@ void main() {
               totalExpense: 400,
             ),
           ],
-          masked: false,
+          flags: const MaskFlags.cardOnly(false),
         ),
       );
       expect(
@@ -207,7 +209,7 @@ void main() {
                 totalExpense: 29430,
               ),
             ],
-            masked: false,
+            flags: const MaskFlags.cardOnly(false),
           ),
           width: width,
         );

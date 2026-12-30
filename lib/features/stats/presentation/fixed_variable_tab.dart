@@ -7,7 +7,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/percent.dart';
-import 'package:groo_damda_app/core/settings/settings_notifier.dart';
+import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
@@ -72,7 +73,8 @@ class FixedVariableTab extends ConsumerWidget {
     final range = period.range;
     final rangeAsync = ref.watch(rangeSummaryProvider(range));
     final categoriesAsync = ref.watch(categoriesProvider);
-    final masked = ref.watch(hideCardProvider('stats.fixed'));
+    // 지출 금액은 "지출 거래", 수입 금액은 "수입 거래" 를 가려도 가린다(화면 카드는 모두)
+    final flags = ref.watch(maskFlagsProvider('stats.fixed'));
     final summary = rangeAsync.value;
     final failed = rangeAsync.hasError && summary == null;
     void retry() => ref.invalidate(rangeSummaryProvider(range));
@@ -108,7 +110,7 @@ class FixedVariableTab extends ConsumerWidget {
             split: summary == null
                 ? null
                 : splitFixed(summary.totalExpense, summary.fixedExpense),
-            masked: masked,
+            masked: flags.of(MaskKind.expense),
             onManage: manage,
           ),
         ]),
@@ -121,12 +123,12 @@ class FixedVariableTab extends ConsumerWidget {
             split: summary == null
                 ? null
                 : splitFixed(summary.totalIncome, summary.fixedIncome),
-            masked: masked,
+            masked: flags.of(MaskKind.income),
             onManage: manage,
           ),
         ]),
       );
-      bands.add(budgetBand([_MonthlyStack(summary: summary, masked: masked)]));
+      bands.add(budgetBand([_MonthlyStack(summary: summary, flags: flags)]));
       if (summary != null) {
         final rows = _categoryRows(
           summary.categoryBreakdown,
@@ -136,7 +138,12 @@ class FixedVariableTab extends ConsumerWidget {
         if (rows.isNotEmpty) {
           bands.add(
             budgetBand([
-              _CategoryBars(rows: rows, masked: masked, onManage: manage),
+              _CategoryBars(
+                rows: rows,
+                // 지출 카테고리만 모은다(_categoryRows)
+                masked: flags.of(MaskKind.expense),
+                onManage: manage,
+              ),
             ]),
           );
         }
@@ -433,11 +440,13 @@ List<_MonthRow> _toRows(
 }
 
 class _MonthlyStack extends ConsumerStatefulWidget {
-  const _MonthlyStack({required this.summary, required this.masked});
+  const _MonthlyStack({required this.summary, required this.flags});
 
   /// null 이면 첫 불러오기.
   final RangeSummary? summary;
-  final bool masked;
+
+  /// 고른 쪽(지출 · 수입)의 종류로 가린다.
+  final MaskFlags flags;
 
   @override
   ConsumerState<_MonthlyStack> createState() => _MonthlyStackState();
@@ -450,7 +459,9 @@ class _MonthlyStackState extends ConsumerState<_MonthlyStack> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final masked = widget.masked;
+    final masked = widget.flags.of(
+      _kind == _Kind.expense ? MaskKind.expense : MaskKind.income,
+    );
     final s = widget.summary;
     final segmented = PSegmentedControl<_Kind>(
       value: _kind,
