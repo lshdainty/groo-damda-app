@@ -13,16 +13,60 @@ import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 /// 놓는다(긴 낱말이 있을 때만 — 보통은 한 번). 바꾸는 것은 그리는 글(RenderParagraph.text)뿐이고 위젯은 다시 만들지 않는다.
 /// 안에 글이 하나가 아니면(여러 문단) 아무것도 하지 않는다 — 문단마다 감싼다.
 class KeepAllFit extends SingleChildRenderObjectWidget {
-  const KeepAllFit({super.key, required Widget super.child});
+  const KeepAllFit({
+    super.key,
+    required Widget super.child,
+    this.joinOnlyWhenWrapped = false,
+  });
+
+  /// 안의 글이 이음 문자 없는 원래 글이다 — 한 줄에 들면 그대로 두고, 들지 않을 때만 [keepAll] 을 걸어 맞춘다(버튼 라벨).
+  final bool joinOnlyWhenWrapped;
 
   @override
   RenderKeepAllFit createRenderObject(BuildContext context) =>
-      RenderKeepAllFit();
+      RenderKeepAllFit(joinOnlyWhenWrapped: joinOnlyWhenWrapped);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderKeepAllFit renderObject) {
+    renderObject.joinOnlyWhenWrapped = joinOnlyWhenWrapped;
+  }
 }
 
 /// [KeepAllFit] 의 렌더 — 크기 · 고유 크기 · 그리기 · 누르기는 안의 글 그대로(RenderProxyBox).
 class RenderKeepAllFit extends RenderProxyBox {
-  RenderKeepAllFit([super.child]);
+  RenderKeepAllFit({RenderBox? child, bool joinOnlyWhenWrapped = false})
+    : _joinOnlyWhenWrapped = joinOnlyWhenWrapped,
+      super(child);
+
+  bool _joinOnlyWhenWrapped;
+  set joinOnlyWhenWrapped(bool value) {
+    if (value == _joinOnlyWhenWrapped) return;
+    _joinOnlyWhenWrapped = value;
+    markNeedsLayout();
+  }
+
+  /// [source] 를 폭 [width] 에 맞춘 글.
+  InlineSpan _fit(RenderParagraph p, InlineSpan source, double width) {
+    if (!width.isFinite) return source;
+    if (!_joinOnlyWhenWrapped) {
+      return fitKeepAllSpan(source, scaler: p.textScaler, maxWidth: width);
+    }
+    final tp = TextPainter(
+      text: source,
+      textDirection: p.textDirection,
+      textScaler: p.textScaler,
+      locale: p.locale,
+      strutStyle: p.strutStyle,
+    )..layout();
+    final oneLine = tp.width <= width;
+    tp.dispose();
+    if (oneLine) return source;
+    return fitKeepAllSpan(
+      _joined(source),
+      scaler: p.textScaler,
+      maxWidth: width,
+    );
+  }
 
   // 위젯이 준 글(원본)과 이 렌더가 바꿔 넣은 글 — 안의 글이 바꿔 넣은 것과 다르면 위젯이 새 글을 준 것이다
   InlineSpan? _source;
@@ -42,9 +86,7 @@ class RenderKeepAllFit extends RenderProxyBox {
       if (_applied == null || !identical(current, _applied)) _source = current;
       final source = _source!;
       final width = p.constraints.maxWidth;
-      final fitted = width.isFinite
-          ? fitKeepAllSpan(source, scaler: p.textScaler, maxWidth: width)
-          : source;
+      final fitted = _fit(p, source, width);
       if (fitted.compareTo(current) == RenderComparison.identical) {
         _applied = current;
       } else {
@@ -69,7 +111,10 @@ class RenderKeepAllFit extends RenderProxyBox {
       final source = _applied != null && identical(p.text, _applied)
           ? _source!
           : p.text;
-      final w = _paragraphMinContent(p, source);
+      final w = _paragraphMinContent(
+        p,
+        _joinOnlyWhenWrapped ? _joined(source) : source,
+      );
       if (w != null) return w;
     }
     return super.computeMinIntrinsicWidth(height);
@@ -119,9 +164,7 @@ class RenderKeepAllFit extends RenderProxyBox {
       return !placeholder;
     });
     if (placeholder) return null;
-    final span = width.isFinite
-        ? fitKeepAllSpan(source, scaler: p.textScaler, maxWidth: width)
-        : source;
+    final span = _fit(p, source, width);
     if (span.compareTo(current) == RenderComparison.identical) return null;
     final tp = TextPainter(
       text: span,
@@ -157,6 +200,21 @@ class RenderKeepAllFit extends RenderProxyBox {
     visit(root, 0);
     return many ? null : found;
   }
+}
+
+/// 글 하나짜리 조각에 [keepAll] 을 건 것 — 감싼 조각([Text] 가 만드는 뿌리)은 안까지 내려간다.
+InlineSpan _joined(InlineSpan span) {
+  if (span is! TextSpan) return span;
+  final text = span.text;
+  return TextSpan(
+    text: text == null ? null : keepAll(text),
+    children: span.children?.map(_joined).toList(),
+    style: span.style,
+    recognizer: span.recognizer,
+    semanticsLabel: span.semanticsLabel,
+    locale: span.locale,
+    spellOut: span.spellOut,
+  );
 }
 
 /// 글 조각 나무의 글마다 [keepAllFit] — 조각마다 제 글자(위 조각 글자를 물려받은 것)로 잰다. WidgetSpan 은 그대로 둔다.

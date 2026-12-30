@@ -106,6 +106,7 @@ class StatsPeriodButton extends StatelessWidget {
       excludeSemantics: true,
       child: PButton(
         label: period.buttonLabel(en: en),
+        singleLine: true,
         variant: PButtonVariant.neutralOutline,
         size: PButtonSize.small,
         suffixIcon: LucideIcons.chevronDown,

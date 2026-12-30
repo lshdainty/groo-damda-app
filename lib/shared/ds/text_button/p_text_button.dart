@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button_label.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
@@ -83,11 +84,9 @@ class _PTextButtonState extends State<PTextButton> {
     final c = context.colors;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final active = widget.onPressed != null && !widget.loading;
-    final label = Text(
+    final label = PButtonLabel(
       widget.label,
-      key: const ValueKey('text-button-label'),
-      maxLines: 1,
-      softWrap: false,
+      textKey: const ValueKey('text-button-label'),
       style: PTypography.t4.copyWith(
         color: widget.onPressed != null ? c.fgNeutralMuted : c.fgDisabled,
         fontWeight: FontWeight.w700,
@@ -131,7 +130,7 @@ class _PTextButtonState extends State<PTextButton> {
           borderRadius: BorderRadius.circular(PRounded.r2),
         ),
         // 세로는 글 높이로 감싼다(위 최소 높이 안에서 가운데) — 가로 배치는 그대로
-        child: Align(heightFactor: 1, child: child),
+        child: PButtonLabelBox(child: child!),
       ),
       child: labelStack,
     );

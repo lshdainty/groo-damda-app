@@ -140,37 +140,33 @@ class _DetailSheetState extends ConsumerState<_DetailSheet> {
       } else {
         detail = l.dutchShareDue(txMoney(p.amount, masked));
         suffix = PListAction(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: OverflowBar(
             spacing: PSpacing.x1,
+            overflowSpacing: PSpacing.x1,
+            overflowAlignment: OverflowBarAlignment.end,
             children: [
               // 송금 요청은 아직 열리지 않았다 — 단추는 남기고 막는다(10-30 결정). 이유는 위 Callout.
-              // 두 단추를 Flexible 로 — 내려간 칸이 줄 안 폭보다 좁으면 두 라벨이 한 줄 "…" 로 준다(QA 5차 판정 ①)
-              // (웹의 단추 max-w-full · 라벨 min-w-0 truncate 와 같다). 들면 지금과 같은 폭이다
-              Flexible(
-                child: PButton(
-                  label: l.dutchSendRequest,
-                  variant: PButtonVariant.neutralWeak,
-                  size: PButtonSize.small,
-                  semanticLabel:
-                      '${l.dutchSendRequestOf(name)}. ${l.dutchRequestSoon}',
-                  onPressed: null,
-                ),
+              // 줄 안 폭에 나란히 들지 않으면 나란한 채로 줄을 바꾸지 않고 세로로 쌓는다(button.md "긴 라벨")
+              PButton(
+                label: l.dutchSendRequest,
+                variant: PButtonVariant.neutralWeak,
+                size: PButtonSize.small,
+                semanticLabel:
+                    '${l.dutchSendRequestOf(name)}. ${l.dutchRequestSoon}',
+                onPressed: null,
               ),
-              Flexible(
-                child: PButton(
-                  label: l.dutchMarkReceived,
-                  variant: PButtonVariant.neutralWeak,
-                  size: PButtonSize.small,
-                  semanticLabel: l.dutchMarkReceivedOf(name),
-                  loading: _running == 'row-${p.rowId}',
-                  onPressed: _busy || d.isSettled
-                      ? null
-                      : () => _guard(
-                          () => markDutchPaid(context, d, p),
-                          key: 'row-${p.rowId}',
-                        ),
-                ),
+              PButton(
+                label: l.dutchMarkReceived,
+                variant: PButtonVariant.neutralWeak,
+                size: PButtonSize.small,
+                semanticLabel: l.dutchMarkReceivedOf(name),
+                loading: _running == 'row-${p.rowId}',
+                onPressed: _busy || d.isSettled
+                    ? null
+                    : () => _guard(
+                        () => markDutchPaid(context, d, p),
+                        key: 'row-${p.rowId}',
+                      ),
               ),
             ],
           ),

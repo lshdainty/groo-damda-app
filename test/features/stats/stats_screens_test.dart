@@ -343,7 +343,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'x$scale');
         final b = tester.widget<PButton>(find.byType(PButton));
         expect(b.label, '25. 11. 10.~26. 11. 10.');
-        expect(b.labelLines, 1);
+        expect(b.singleLine, isTrue);
         // 한 줄이라 같은 글자 크기의 한 줄 버튼(이번 달) 높이와 같다 — 두 줄로 높아지지 않는다
         final h = tester.getSize(find.byType(PButton)).height;
         await pumpButton(
@@ -376,7 +376,7 @@ void main() {
       await pumpButton(tester, StatsPeriod.thisMonth());
       final b = tester.widget<PButton>(find.byType(PButton));
       expect(b.label!.contains('\n'), isFalse);
-      expect(b.labelLines, 1);
+      expect(b.singleLine, isTrue);
       expect(tester.getSize(find.byType(PButton)).height, closeTo(36, 0.5));
     });
   });

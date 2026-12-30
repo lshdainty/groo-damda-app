@@ -6,6 +6,7 @@
 //  - 실패: Callout(critical) 이 버튼 위에, 서버 글을 붙이지 않는다
 //  - 시작: 버튼은 로그인 시작(OAuthLoginLauncher)을 탄다 — 로그아웃 표시가 있으면 prompt=login
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -178,18 +179,24 @@ void main() {
     expect(findText('그루 담다'), findsOneWidget);
   });
 
-  // 글자 200% · 폭 360 — ds Button 라벨은 한 줄을 지키고, 버튼보다 넓으면 끝을 "…" 로 줄여 버튼 안에 둔다
-  // (button.md "글자 크기 설정", groo-design #263). 전체 라벨은 보조 기술이 읽는다.
-  testWidgets('글자 200% · 폭 360 — 오류 없이 라벨이 한 줄로 버튼 안에 든다', (tester) async {
+  // 글자 200% · 폭 360 — ds Button 라벨은 한 줄에 들지 않으면 낱말 사이에서 줄을 바꿔 버튼 안에 다 보인다
+  // (button.md "긴 라벨").
+  testWidgets('글자 200% · 폭 360 — 오류 없이 라벨이 줄을 바꿔 버튼 안에 다 든다', (tester) async {
     await _pump(tester, textScale: 2);
     expect(tester.takeException(), isNull);
     final label = findText('그루 계정으로 로그인');
     expect(label, findsOneWidget);
-    expect(tester.getSize(label).height, lessThan(60), reason: '한 줄');
+    expect(tester.getSize(label).height, closeTo(96, 1), reason: '두 줄');
+    final rp = tester.renderObject<RenderParagraph>(
+      find.descendant(of: label, matching: find.byType(RichText)),
+    );
+    expect(rp.didExceedMaxLines, isFalse, reason: '잘리지 않는다');
     final button = tester.getRect(find.byType(PButton));
     final r = tester.getRect(label);
     expect(r.left, greaterThanOrEqualTo(button.left), reason: '버튼 안');
     expect(r.right, lessThanOrEqualTo(button.right), reason: '버튼 안');
+    expect(r.top, greaterThanOrEqualTo(button.top), reason: '버튼 안');
+    expect(r.bottom, lessThanOrEqualTo(button.bottom), reason: '버튼 안');
     expect(find.bySemanticsLabel('그루 계정으로 로그인'), findsOneWidget);
   });
 
