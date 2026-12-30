@@ -15,7 +15,7 @@ class CategoryPickGroup {
 /// 그 종류의 최상위가 없으면 빈 목록이다.
 List<CategoryPickGroup> categoryPickGroups(
   List<ExpenseCategory> all,
-  String kind,
+  String? kind,
 ) {
   final inKind = [
     for (final cat in all)

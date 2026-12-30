@@ -8,6 +8,7 @@ import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/category/presentation/category_tile.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
+import 'package:groo_damda_app/features/expense/domain/category_pick_groups.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -112,21 +113,16 @@ class _MoveTxFormState extends ConsumerState<_MoveTxForm> {
       !widget.categories.any((c) => c.parentRowId == widget.source.rowId);
 
   /// 옮길 수 있는 곳 = 같은 종류이고, 자기 자신이 아니고, 자식이 없는 말단.
-  /// 서버도 같은 규칙으로 거부하므로 미리 걸러 고를 수 없게 한다.
-  List<ExpenseCategory> get _options {
-    final parentIds = widget.categories
-        .where((c) => c.parentRowId != null)
-        .map((c) => c.parentRowId!)
-        .toSet();
-    return widget.categories
-        .where(
-          (c) =>
-              c.rowId != widget.source.rowId &&
-              c.expenseType == widget.source.expenseType &&
-              !parentIds.contains(c.rowId),
-        )
-        .toList();
-  }
+  /// 서버도 같은 규칙으로 거부하므로 미리 걸러 고를 수 없게 한다. 차례는 카테고리 관리에서 정한 그대로 — 최상위 차례, 그 안에
+  /// 하위 차례(카테고리 고르기와 같은 [categoryPickGroups] — 서버의 순서 번호만으로 늘어놓으면 상위 · 하위가 섞인다).
+  List<ExpenseCategory> get _options => [
+    for (final group in categoryPickGroups(
+      widget.categories,
+      widget.source.expenseType,
+    ))
+      for (final c in group.items)
+        if (c.rowId != widget.source.rowId) c,
+  ];
 
   String get _nameTrim => _nameCtrl.text.trim();
 
