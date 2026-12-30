@@ -319,7 +319,6 @@ class _PTabsState<T> extends State<PTabs<T>> {
 
   /// 이번에 가로 스크롤 목록으로 그리는가(hug, 또는 글 폭 합이 줄 폭을 넘는 fill) · 스크롤 내용 앞의 안쪽 여백.
   bool _scrolling = false;
-  double? _lastWidth;
   double _scrollLead = 0;
 
   @override
@@ -355,8 +354,14 @@ class _PTabsState<T> extends State<PTabs<T>> {
   int get _selectedIndex =>
       widget.items.indexWhere((item) => item.value == widget.value);
 
+  bool _measureScheduled = false;
+
+  /// 이번 프레임이 끝나면 한 번 잰다 — 한 프레임에 여러 번 불러도 한 번만(값이 바뀐 프레임의 미끄러짐을 뒤의 재기가 지우지 않게).
   void _afterLayout() {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
       if (mounted) _measure();
     });
   }
@@ -427,11 +432,9 @@ class _PTabsState<T> extends State<PTabs<T>> {
             : null;
         final hug = isHug || fillOverflows;
         final inset = isHug ? 0.0 : PSpacing.x4;
-        // 줄 폭이나 스크롤 여부가 바뀌면 막대를 다시 놓는다
-        if (_scrolling != hug || _lastWidth != constraints.maxWidth) {
-          _afterLayout();
-        }
-        _lastWidth = constraints.maxWidth;
+        // 다시 그릴 때마다 막대를 다시 잰다 — 줄 폭 · 스크롤 여부가 그대로여도 글자 크기가 바뀌면(앱을 켠 채 설정에서) 탭 폭이
+        // 달라진다. 이 위젯은 다시 만들어지지 않아 옛 자리에 막대가 남았다(QA 12-30 14). 자리가 같으면 재기만 하고 그리지 않는다
+        _afterLayout();
         _scrolling = hug;
         _scrollLead = isHug ? PSpacing.x4 : 0;
         return _buildList(
