@@ -942,6 +942,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can\'t record a trade before this asset was created. Check the trade date.';
 
   @override
+  String get tradeFutureError =>
+      'You can\'t record a trade in the future. Check your device\'s date and time.';
+
+  @override
   String tradeDeleteConfirmTarget(
     String date,
     String name,

@@ -1766,6 +1766,12 @@ abstract class AppLocalizations {
   /// **'자산을 만든 때보다 이른 매매는 적을 수 없어요. 거래 일시를 확인해주세요.'**
   String get tradeFloorErrorNoTime;
 
+  /// 매수 · 매도 거래 일시 짝 아래 오류 글(AST_047) — 기기 시계가 서버보다 5분 넘게 빠를 때
+  ///
+  /// In ko, this message translates to:
+  /// **'지금보다 늦은 매매는 적을 수 없어요. 기기의 날짜와 시각을 확인해주세요.'**
+  String get tradeFutureError;
+
   /// No description provided for @tradeDeleteConfirmTarget.
   ///
   /// In ko, this message translates to:

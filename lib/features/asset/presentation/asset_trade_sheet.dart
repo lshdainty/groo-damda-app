@@ -85,12 +85,28 @@ class TradeFormProbe {
 /// 매매 시각이 자산을 만든 시각(INIT)보다 이르다 — 서버 400. 미리보기의 [AssetTradePreview.earliestTradeAt] 가 그 하한이다.
 const String kTradeBeforeInitCode = 'AST_046';
 
+/// 매매 시각이 서버의 지금보다 5분 넘게 늦다 — 서버 400. 폼은 지금 뒤를 고르지 못하게 하므로 기기 시계가 빠를 때만 온다.
+const String kTradeFutureCode = 'AST_047';
+
+/// 거래 일시 짝 아래에 설 오류인가 — 맨 위 Callout 은 띄우지 않는다(디자인시스템 판정 2026-12-22 · 12-30).
+bool _isTradeDateCode(String? code) =>
+    code == kTradeBeforeInitCode || code == kTradeFutureCode;
+
 /// AST_046 의 짝 아래 오류 글 — 화면이 직접 쓴다(디자인시스템 판정 2026-12-22). 서버 글은 쓰지 않는다(시각이 "2026-12-22 14:00" 꼴이다).
 /// 하한([floor], 사용자 벽시계)이 있으면 그 시각을 요일 · 시각 표기로 — ko "12월 22일 (화) 오후 2:00" · en "Tue, Dec 22 at 2:00 PM",
 /// 다른 해면 연도가 붙는다([monthDayDow]). 하한이 없으면 고정 문구 — 서버 글로 되돌아가지 않는다. 웹 `tradeFloorErrorText` 와 같다.
 String tradeFloorErrorText(AppLocalizations l, DateTime? floor) => floor == null
     ? l.tradeFloorErrorNoTime
     : l.tradeFloorError(joinDateTime(monthDayDow(floor), timeOfDay12(floor)));
+
+/// 거래 일시 짝 아래 오류 글 — AST_046 은 하한 시각으로, AST_047 은 기기의 날짜와 시각을 보라고. 둘 다 화면이 직접 쓴다.
+/// 둘 다 아니면 null. 웹 `tradeDateErrorText` 와 같다.
+String? tradeDateErrorText(AppLocalizations l, String? code, DateTime? floor) =>
+    switch (code) {
+      kTradeBeforeInitCode => tradeFloorErrorText(l, floor),
+      kTradeFutureCode => l.tradeFutureError,
+      _ => null,
+    };
 
 /// 결제 · 받을 곳 고르기의 값 — 원화 예수금 · 달러 예수금. 그 밖의 값은 결제 계좌의 rowId 다.
 const int _kPickCash = -1;
@@ -128,8 +144,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
   String? _failCode;
   final _errorKey = GlobalKey();
 
-  /// 날짜 · 시각 짝 — AST_046 오류 글이 서면 그 자리로 보인다.
-  final _floorErrorKey = GlobalKey();
+  /// 날짜 · 시각 짝 — AST_046 · AST_047 오류 글이 서면 그 자리로 보인다.
+  final _dateErrorKey = GlobalKey();
   bool _tried = false;
 
   /// 결제 계좌 — null 이면 증권계좌 예수금에서. 예수금을 따로 관리하지 않으면 통장을 고른다.
@@ -214,8 +230,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     return t.isAfter(now) ? now : t;
   }
 
-  /// 입력을 다 채운 미리보기가 AST_046 으로 거절됐다 — 짝 아래 오류 글이 선다.
-  bool _previewBeforeInit = false;
+  /// 입력을 다 채운 미리보기를 거절한 거래 일시 코드(AST_046 · AST_047) — 짝 아래 오류 글이 선다. 아니면 null.
+  String? _previewDateCode;
 
   /// 폼을 열 때 하한만 묻는다(웹 AssetTradeStep floorQ 와 같다) — 거래일시 없이(서버의 지금은 하한보다 이를 수 없어 400 이
   /// 나지 않는다), 금액 없이. 매수 · 매도의 하한은 같아 종류를 바꿔도 다시 묻지 않는다. 실패하면 제한 없이 둔다.
@@ -239,13 +255,13 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
   }
 
   /// 거래 일시를 바꾼다 — 하한보다 이르면 하한으로 올리고, 지금보다 늦으면 지금으로 내린다(시각 시트에는 상 · 하한이 없어
-  /// "완료" 때 맞춘다). 하한은 자산을 만든 시각이라 지금보다 늦을 수 없어 둘이 부딪히지 않는다. 저장 때 받은 AST_046 은 낡은
+  /// "완료" 때 맞춘다). 하한은 자산을 만든 시각이라 지금보다 늦을 수 없어 둘이 부딪히지 않는다. 저장 때 받은 AST_046 · AST_047 은 낡은
   /// 글이라 걷는다(미리보기가 새 값으로 다시 판단한다).
   void _setTradeAt(DateTime next) {
     setState(() {
       _tradeAt = _capToNow(_liftToFloor(next));
       _tradeAtPicked = true;
-      if (_failCode == kTradeBeforeInitCode) {
+      if (_isTradeDateCode(_failCode)) {
         _failed = false;
         _failCode = null;
       }
@@ -335,10 +351,10 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
   void _schedulePreview() {
     _previewDebounce?.cancel();
     if (!(_holdingKey.isNotEmpty && _qty > 0 && _amountFilled)) {
-      if (_preview != null || _previewBeforeInit) {
+      if (_preview != null || _previewDateCode != null) {
         setState(() {
           _preview = null;
-          _previewBeforeInit = false;
+          _previewDateCode = null;
         });
       }
       return;
@@ -369,21 +385,21 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       if (!mounted || asked != now) return;
       setState(() {
         _preview = p;
-        _previewBeforeInit = false;
+        _previewDateCode = null;
       });
     } on ApiException catch (e) {
-      // 하한보다 이른 시각(AST_046)은 미리보기 실패가 아니라 짝 아래 오류 글이다(글은 화면이 하한 시각으로 쓴다)
+      // 하한보다 이른 시각(AST_046) · 지금보다 늦은 시각(AST_047)은 미리보기 실패가 아니라 짝 아래 오류 글이다(글은 화면이 하한 시각으로 쓴다)
       if (!mounted || asked != _previewKey()) return;
       setState(() {
         _preview = null;
-        _previewBeforeInit = e.code == kTradeBeforeInitCode;
+        _previewDateCode = _isTradeDateCode(e.code) ? e.code : null;
       });
     } catch (_) {
       // 미리보기가 실패해도 화면을 막지 않는다. 값을 안 보여 줄 뿐이다.
       if (mounted) {
         setState(() {
           _preview = null;
-          _previewBeforeInit = false;
+          _previewDateCode = null;
         });
       }
     }
@@ -531,9 +547,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
         _failCode = e.code;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final ctx =
-            (e.code == kTradeBeforeInitCode ? _floorErrorKey : _errorKey)
-                .currentContext;
+        final ctx = (_isTradeDateCode(e.code) ? _dateErrorKey : _errorKey)
+            .currentContext;
         if (ctx != null && ctx.mounted) revealBelowFog(ctx);
       });
     } finally {
@@ -615,12 +630,13 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       PTimeValue(_tradeAt.hour, _tradeAt.minute),
       labels: PTimePickerLabels.of(context),
     );
-    // 자산을 만든 시각보다 이른 매매(AST_046) — 미리보기(지금 입력) · 저장(마지막 누름) 어느 쪽이든 짝 아래 오류 글로.
+    // 자산을 만든 시각보다 이른 매매(AST_046) · 지금보다 늦은 매매(AST_047) — 미리보기(지금 입력) · 저장(마지막 누름) 어느 쪽이든 짝 아래 오류 글로.
     // 글은 화면이 하한 시각으로 쓴다(서버 글은 쓰지 않는다)
-    final floorError =
-        _previewBeforeInit || (_failed && _failCode == kTradeBeforeInitCode)
-        ? tradeFloorErrorText(l, _floor)
-        : null;
+    final dateError = tradeDateErrorText(
+      l,
+      _previewDateCode ?? (_failed ? _failCode : null),
+      _floor,
+    );
     // 매도는 결제 계좌가 없다 — 받을 곳 줄은 달러 예수금을 고를 수 있을 때만 둔다
     final showSettlement = !_isSell || _fxAvailable;
     final qtyError = _tried && _qty <= 0
@@ -697,8 +713,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 자산을 만든 시각보다 이른 매매(AST_046)는 맨 위 Callout 이 아니라 날짜 · 시각 짝 아래 오류 글이 말한다(웹과 같다)
-          if (_failed && _failCode != kTradeBeforeInitCode)
+          // 자산을 만든 시각보다 이른 매매(AST_046) · 지금보다 늦은 매매(AST_047)는 맨 위 Callout 이 아니라 날짜 · 시각 짝 아래 오류 글이 말한다(웹과 같다)
+          if (_failed && !_isTradeDateCode(_failCode))
             Padding(
               padding: gutter,
               child: FormErrorCallout(
@@ -943,13 +959,13 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
           Padding(
             padding: gutter,
             child: DateTimeFields(
-              key: _floorErrorKey,
+              key: _dateErrorKey,
               label: l.tradeDateTime,
               dateName: l.tradeDateFieldName,
               timeName: l.tradeTimeFieldName,
               dateText: dayText,
               timeText: timeText,
-              errorMessage: floorError,
+              errorMessage: dateError,
               onDate: _pickTradeDay,
               onTime: _pickTradeTime,
             ),

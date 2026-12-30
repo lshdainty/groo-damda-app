@@ -417,6 +417,7 @@
   "tradeTimeFieldName": "Time",
   "tradeFloorError": "Pick a time on or after {when}, when this asset was created.",
   "tradeFloorErrorNoTime": "You can't record a trade before this asset was created. Check the trade date.",
+  "tradeFutureError": "You can't record a trade in the future. Check your device's date and time.",
   "tradeDeleteConfirmTarget": "Cancel the {kind} of {qty} {name} on {date}? Cash and quantity return to their pre-trade state.",
   "tradeCancelFailed": "Couldn't cancel the trade.",
   "holdingAvgPriceInline": "Avg. {avg}",
