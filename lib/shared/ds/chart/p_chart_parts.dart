@@ -113,9 +113,9 @@ class PChartFrame extends StatelessWidget {
 /// 툴팁 줄 "■ 라벨 값" — 색 네모 8(모서리 2) ↔ 라벨 6 · 라벨 13 fg-neutral-muted ↔ 값(12 이상) · 값 13 · 700 · fg-neutral ·
 /// 고정폭 숫자(오른쪽).
 ///
-/// 칸이 모자라면 **이름이 먼저 낱말 단위로 줄을 바꾸고 금액은 한 줄을 지킨다**. 금액 하나가 칸보다 길 때만 쉼표 뒤에서 꺾는다
-/// (DESIGN.md "줄바꿈" 의 금액 규칙, 디자인시스템 판정 12-30 9번) — 큰 글자에서 이름이 한 줄을 다 차지해 금액이 세 자리 묶음마다
-/// 쪼개지지 않게.
+/// 칸이 모자라면 **이름이 먼저 낱말 단위로 줄을 바꾸고 금액은 한 줄을 지킨다**. 금액이 이름 옆에 못 서면 통째로 다음 줄 오른쪽으로
+/// 가고, 새 줄에서도 넘칠 때만 쉼표 뒤에서 꺾는다(DESIGN.md "줄바꿈" 의 금액 규칙, 디자인시스템 판정 12-30 9번) — 큰 글자에서
+/// 이름이 한 줄을 다 차지해 금액이 세 자리 묶음마다 쪼개지지 않게.
 class PChartTooltipRow extends StatelessWidget {
   const PChartTooltipRow({
     super.key,
@@ -177,9 +177,11 @@ class PChartTooltipRow extends StatelessWidget {
   }
 }
 
-/// 툴팁 줄의 배치 — 앞(네모 + 이름) · 뒤(금액) 둘, 사이 12 이상. 금액이 먼저 한 줄 폭을 받고 이름이 남는 폭을 쓴다. 이름의 가장
-/// 긴 낱말조차 들지 않으면 금액 칸을 그만큼 줄인다(금액은 쉼표 뒤에서 꺾인다 — 줄의 절반보다는 좁히지 않는다). 둘은 세로
-/// 가운데다(예전 Row 와 같다). LayoutBuilder 를 쓰지 않아 툴팁의 IntrinsicWidth 질의에도 선다.
+/// 툴팁 줄의 배치 — 앞(네모 + 이름) · 뒤(금액) 둘, 사이 12 이상. 이름의 가장 긴 낱말과 금액(한 줄)이 한 줄에 들면 금액은 줄 오른쪽
+/// 끝, 이름은 남는 폭에서 낱말 단위로 줄을 바꾸고 둘은 세로 가운데다. 들지 않으면 금액이 **통째로 다음 줄 오른쪽**으로 간다(이름
+/// 줄과 사이 0, 이름은 줄 폭 전체) — 쉼표 뒤에서 꺾는 것은 새 줄에서도 넘칠 때만이다(DESIGN.md "줄바꿈" 의 "띄어쓰기에서 먼저
+/// 넘깁니다" — "이체" / "100,000원", 웹 #863 과 같은 차례, 디자인시스템 판정 12-30). LayoutBuilder 를 쓰지 않아 툴팁의
+/// IntrinsicWidth 질의에도 선다.
 class _TooltipRowLayout extends MultiChildRenderObjectWidget {
   _TooltipRowLayout({super.key, required Widget name, required Widget value})
     : super(children: [name, value]);
@@ -207,87 +209,99 @@ class _RenderTooltipRow extends RenderBox
     }
   }
 
-  /// 폭 [width] 에서 금액 · 이름이 받는 폭.
-  ({double name, double value}) _split(double width) {
-    final valueMax = _value.getMaxIntrinsicWidth(double.infinity);
-    if (!width.isFinite) {
-      return (
-        name: _name.getMaxIntrinsicWidth(double.infinity),
-        value: valueMax,
-      );
-    }
-    // 금액의 최소 고유 폭(쉼표 사이 묶음)은 묻지 않는다 — 실제 글꼴(Pretendard)에서 줄바꿈 자리(U+200B)가 대체 글꼴로 그려져
-    // 최소 폭이 금액 전체로 나온다. 대신 이름의 가장 긴 낱말이 아무리 길어도 금액 칸은 줄의 절반 밑으로 줄이지 않는다
-    final valueFloor = math.min(valueMax, (width - _gap) / 2);
-    final nameMin = _name.getMinIntrinsicWidth(double.infinity);
-    final value = (width - _gap - nameMin).clamp(valueFloor, valueMax);
-    return (name: math.max(0.0, width - _gap - value), value: value);
-  }
-
   double _naturalWidth() =>
       _name.getMaxIntrinsicWidth(double.infinity) +
       _gap +
       _value.getMaxIntrinsicWidth(double.infinity);
 
-  @override
-  double computeMinIntrinsicWidth(double height) =>
+  double _widthFor(BoxConstraints c) =>
+      c.hasBoundedWidth ? c.maxWidth : _naturalWidth();
+
+  /// 폭 [width] 에서 금액이 이름 옆 한 줄에 서나 — 이름의 가장 긴 낱말 + 사이 + 금액 한 줄 폭.
+  bool _inline(double width) =>
+      !width.isFinite ||
       _name.getMinIntrinsicWidth(double.infinity) +
-      _gap +
-      _value.getMinIntrinsicWidth(double.infinity);
+              _gap +
+              _value.getMaxIntrinsicWidth(double.infinity) <=
+          width + 0.01;
+
+  /// 폭 [width] 에서 이름 · 금액이 받는 폭 — 한 줄이면 금액은 한 줄 폭, 이름은 나머지. 내려가면 둘 다 줄 폭 전체.
+  ({double name, double value}) _split(double width) {
+    if (!width.isFinite) {
+      return (
+        name: _name.getMaxIntrinsicWidth(double.infinity),
+        value: _value.getMaxIntrinsicWidth(double.infinity),
+      );
+    }
+    if (_inline(width)) {
+      final value = _value.getMaxIntrinsicWidth(double.infinity);
+      return (name: math.max(0.0, width - _gap - value), value: value);
+    }
+    return (name: width, value: width);
+  }
+
+  // 내려가면 금액 줄 하나로 선다 — 이름의 가장 긴 낱말과 금액의 가장 긴 조각 중 넓은 쪽
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _name.getMinIntrinsicWidth(double.infinity),
+    _value.getMinIntrinsicWidth(double.infinity),
+  );
 
   @override
   double computeMaxIntrinsicWidth(double height) => _naturalWidth();
 
-  @override
-  double computeMinIntrinsicHeight(double width) {
+  double _heightFor(double width, double Function(RenderBox, double) of) {
     final w = _split(width);
-    return math.max(
-      _name.getMinIntrinsicHeight(w.name),
-      _value.getMinIntrinsicHeight(w.value),
-    );
+    final name = of(_name, w.name);
+    final value = of(_value, w.value);
+    return _inline(width) ? math.max(name, value) : name + value;
   }
 
   @override
-  double computeMaxIntrinsicHeight(double width) {
-    final w = _split(width);
-    return math.max(
-      _name.getMaxIntrinsicHeight(w.name),
-      _value.getMaxIntrinsicHeight(w.value),
-    );
-  }
+  double computeMinIntrinsicHeight(double width) =>
+      _heightFor(width, (b, w) => b.getMinIntrinsicHeight(w));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _heightFor(width, (b, w) => b.getMaxIntrinsicHeight(w));
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
-    final width = constraints.hasBoundedWidth
-        ? constraints.maxWidth
-        : _naturalWidth();
+    final width = _widthFor(constraints);
     final w = _split(width);
     final name = _name.getDryLayout(BoxConstraints(maxWidth: w.name));
     final value = _value.getDryLayout(BoxConstraints(maxWidth: w.value));
-    return constraints.constrain(
-      Size(width, math.max(name.height, value.height)),
-    );
+    final height = _inline(width)
+        ? math.max(name.height, value.height)
+        : name.height + value.height;
+    return constraints.constrain(Size(width, height));
   }
 
   @override
   void performLayout() {
-    final width = constraints.hasBoundedWidth
-        ? constraints.maxWidth
-        : _naturalWidth();
+    final width = _widthFor(constraints);
     final w = _split(width);
     _name.layout(BoxConstraints(maxWidth: w.name), parentUsesSize: true);
     _value.layout(BoxConstraints(maxWidth: w.value), parentUsesSize: true);
-    size = constraints.constrain(
-      Size(width, math.max(_name.size.height, _value.size.height)),
-    );
-    (_name.parentData! as _TooltipRowParentData).offset = Offset(
-      0,
-      (size.height - _name.size.height) / 2,
-    );
-    (_value.parentData! as _TooltipRowParentData).offset = Offset(
-      size.width - _value.size.width,
-      (size.height - _value.size.height) / 2,
-    );
+    final name = _name.parentData! as _TooltipRowParentData;
+    final value = _value.parentData! as _TooltipRowParentData;
+    if (_inline(width)) {
+      size = constraints.constrain(
+        Size(width, math.max(_name.size.height, _value.size.height)),
+      );
+      name.offset = Offset(0, (size.height - _name.size.height) / 2);
+      value.offset = Offset(
+        size.width - _value.size.width,
+        (size.height - _value.size.height) / 2,
+      );
+    } else {
+      // 금액은 이름 줄 바로 아래(사이 0) 오른쪽 끝
+      size = constraints.constrain(
+        Size(width, _name.size.height + _value.size.height),
+      );
+      name.offset = Offset.zero;
+      value.offset = Offset(size.width - _value.size.width, _name.size.height);
+    }
   }
 
   @override
