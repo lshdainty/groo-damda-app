@@ -624,6 +624,7 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
     return PChartTipLayer(
       anchor: Offset(_xOf(i, p), dy),
       side: PChartTipSide.beside,
+      onScroll: _close,
       child: PChartTooltip(
         head: widget.headFormatter?.call(cat) ?? cat,
         rows: rows,

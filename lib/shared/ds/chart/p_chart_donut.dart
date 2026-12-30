@@ -255,6 +255,7 @@ class _PDonutChartState extends State<PDonutChart> {
                               _touch?.dy ?? d / 2,
                             ),
                             side: PChartTipSide.beside,
+                            onScroll: _close,
                             child: PChartTooltip(
                               rows: [
                                 PChartTooltipRow(

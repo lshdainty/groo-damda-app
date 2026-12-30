@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/l10n/ds_l10n.dart';
@@ -437,17 +439,22 @@ class PChartTipLayout extends SingleChildLayoutDelegate {
 
 /// 툴팁 층 — 차트 상자([Stack] 을 꽉 채운다) 위에 띄우되, 떠 있는 층(chart.yaml tooltip zIndex 200 — z-floating)이라
 /// Overlay 에 그린다. 큰 글자에서 툴팁이 상자보다 길어져도 차트 뒤 내용(다음 카드 · 구획)이 그 위에 그려지지 않는다. 자리는
-/// 상자 기준([PChartTipLayout.area])이고 화면이 밀리면 따라간다(터치를 받지 않는다).
+/// 상자 기준([PChartTipLayout.area])이다(터치를 받지 않는다). 화면이 밀리면 [onScroll] 로 닫는다 — 떠 있는 층은 상단 바보다
+/// 위라 따라가게 두면 바를 덮는다(디자인시스템 판정, 열지도와 같다). 차트 위에서 시작한 스크롤도 닫는다.
 class PChartTipLayer extends StatefulWidget {
   const PChartTipLayer({
     super.key,
     required this.anchor,
     required this.side,
+    required this.onScroll,
     required this.child,
   });
 
   final Offset anchor;
   final PChartTipSide side;
+
+  /// 품은 스크롤(세로 화면 · 가로 탭 넘김 모두)이 밀리면 — 부르는 쪽이 툴팁을 닫는다.
+  final VoidCallback onScroll;
   final Widget child;
 
   @override
@@ -457,6 +464,50 @@ class PChartTipLayer extends StatefulWidget {
 class _PChartTipLayerState extends State<PChartTipLayer> {
   // 층은 이 위젯이 있는 동안 늘 떠 있다 — 툴팁을 닫으면 부르는 쪽이 이 위젯을 뺀다
   final _portal = OverlayPortalController()..show();
+
+  // 지켜보는 스크롤 — 가까운 것부터 바깥까지
+  List<ScrollPosition> _scrolls = const [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = <ScrollPosition>[];
+    var scrollable = Scrollable.maybeOf(context);
+    while (scrollable != null) {
+      next.add(scrollable.position);
+      scrollable = Scrollable.maybeOf(scrollable.context);
+    }
+    if (listEquals(next, _scrolls)) return;
+    _unlisten();
+    _scrolls = next;
+    for (final p in _scrolls) {
+      p.addListener(_onScroll);
+    }
+  }
+
+  void _onScroll() {
+    // 레이아웃 중 위치 보정으로 불릴 수도 있다 — 그때는 그 프레임 뒤에 닫는다
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onScroll();
+      });
+      return;
+    }
+    widget.onScroll();
+  }
+
+  void _unlisten() {
+    for (final p in _scrolls) {
+      p.removeListener(_onScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    _unlisten();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
