@@ -759,6 +759,34 @@ void main() {
       expect(findPlainContaining('1,234,567,890'), findsNothing);
     });
 
+    // QA 12-25 웹 W1 F4 의 앱 짝(웹 #830) — "지출 거래" 를 가리면 줄은 •••• 인데 머리 합계는 그대로 보였다. 앱은 줄까지
+    // 홈 카드만 보아 지출 가리기를 통째로 무시했다. 합계는 지출만 더한 값이라 지출 종류를 보고, 줄은 자기 종류로 가린다.
+    testWidgets('지출 거래만 가리면 머리 합계 · 지출 줄은 ••••, 수입 줄은 보인다', (tester) async {
+      await _pump(
+        tester,
+        today: [
+          _tx(1),
+          _tx(2, type: 'INCOME', amount: 150000),
+        ],
+        hidden: {'kind.expense'},
+      );
+      expect(findPlainContaining('1,234,567,890'), findsNothing);
+      expect(findPlain('+150,000원'), findsOneWidget);
+    });
+
+    testWidgets('수입 거래만 가리면 수입 줄만 •••• — 지출만 더한 머리 합계는 보인다', (tester) async {
+      await _pump(
+        tester,
+        today: [
+          _tx(1),
+          _tx(2, type: 'INCOME', amount: 150000),
+        ],
+        hidden: {'kind.income'},
+      );
+      expect(findPlain('−1,234,567,890원'), findsNWidgets(2));
+      expect(findPlainContaining('150,000'), findsNothing);
+    });
+
     testWidgets('ledger.txList 만 가려도 홈 줄 금액은 보인다(앱 회귀)', (tester) async {
       await _pump(tester, today: [_tx(1)], hidden: {'ledger.txList'});
       expect(findPlain('−1,234,567,890원'), findsNWidgets(2));

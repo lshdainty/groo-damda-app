@@ -232,7 +232,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         _TodaySection(
           expensesAsync: expensesAsync,
           categoriesAsync: categoriesAsync,
-          masked: ref.watch(hideCardProvider('home.todaySpend')),
+          flags: ref.watch(maskFlagsProvider('home.todaySpend')),
           onRetry: retryExpenses,
         ),
       ),
@@ -1555,13 +1555,15 @@ class _TodaySection extends StatelessWidget {
   const _TodaySection({
     required this.expensesAsync,
     required this.categoriesAsync,
-    required this.masked,
+    required this.flags,
     required this.onRetry,
   });
 
   final AsyncValue<List<Expense>> expensesAsync;
   final AsyncValue<List<ExpenseCategory>> categoriesAsync;
-  final bool masked;
+
+  /// 홈 카드('home.todaySpend') + 거래 종류 카드 — 웹 TodayTotal · TodayRows(MaskAmount card + kind)와 같은 판정.
+  final MaskFlags flags;
   final VoidCallback onRetry;
 
   @override
@@ -1620,7 +1622,12 @@ class _TodaySection extends StatelessWidget {
       l.dashTodaySpend,
       onAll: onAll,
       suffix: todayTotal > 0
-          ? _amount(_won(todayTotal, masked, sign: '−'), c.fgNeutral)
+          // 합계는 지출만 더한 값이라 "지출 거래" 종류 카드도 본다 — 줄이 가려지는데 합계가 보이면 같은 값이 드러난다
+          // (설정 안내 "지출을 가리면 합계 · 잔액도 함께", 웹 #830)
+          ? _amount(
+              _won(todayTotal, flags.of(MaskKind.expense), sign: '−'),
+              c.fgNeutral,
+            )
           : null,
     );
     if (todayTx.isEmpty) {
@@ -1644,8 +1651,8 @@ class _TodaySection extends StatelessWidget {
           ExpenseRow(
             expense: e,
             category: _findCategory(categories, e.categoryRowId),
-            // 종전 동작 그대로 — 화면 카드('home.todaySpend')만 본다.
-            flags: MaskFlags.cardOnly(masked),
+            // 줄마다 자기 종류로 가린다 — 가계부 · 검색 줄과 같다(웹 ExpenseRow maskCard="home.todaySpend")
+            flags: flags,
             onTap: () {
               final dateStr = e.expenseDate?.substring(0, 7);
               if (dateStr != null && dateStr.length == 7) {
