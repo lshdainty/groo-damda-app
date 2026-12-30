@@ -20,6 +20,11 @@ class MarkdownPreview extends StatelessWidget {
     final t = context.tokens;
     if (text.trim().isEmpty) return const SizedBox.shrink();
     final lines = text.split('\n');
+    // 체크 상자 · 글머리 점은 크기 그대로 — 글이 커진 만큼 내려 첫 줄 가운데를 따라간다(DESIGN.md "상자 · 아이콘 · 원은 px")
+    const body = PTypo.bodySm;
+    final scaler = MediaQuery.textScalerOf(context);
+    final grown =
+        (scaler.scale(body.fontSize!) - body.fontSize!) * body.height! / 2;
     final children = <Widget>[];
     for (final raw in lines) {
       final line = raw.trimRight();
@@ -77,7 +82,12 @@ class MarkdownPreview extends StatelessWidget {
               border: Border(left: BorderSide(color: t.borderBrand, width: 3)),
               color: t.bgMuted,
             ),
-            child: _inline(line.substring(2), tokens: t, italic: true),
+            child: _inline(
+              line.substring(2),
+              tokens: t,
+              scaler: scaler,
+              italic: true,
+            ),
           ),
         );
         continue;
@@ -93,7 +103,7 @@ class MarkdownPreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: EdgeInsets.only(top: 2 + grown),
                   child: Icon(
                     isDone ? Icons.check_box : Icons.check_box_outline_blank,
                     size: 14,
@@ -105,6 +115,7 @@ class MarkdownPreview extends StatelessWidget {
                   child: _inline(
                     checked.group(2)!,
                     tokens: t,
+                    scaler: scaler,
                     decoration: isDone ? TextDecoration.lineThrough : null,
                   ),
                 ),
@@ -123,7 +134,7 @@ class MarkdownPreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 6, right: 6),
+                  padding: EdgeInsets.only(top: 6 + grown, right: 6),
                   child: Container(
                     width: 4,
                     height: 4,
@@ -133,7 +144,9 @@ class MarkdownPreview extends StatelessWidget {
                     ),
                   ),
                 ),
-                Expanded(child: _inline(line.substring(2), tokens: t)),
+                Expanded(
+                  child: _inline(line.substring(2), tokens: t, scaler: scaler),
+                ),
               ],
             ),
           ),
@@ -144,7 +157,7 @@ class MarkdownPreview extends StatelessWidget {
       children.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
-          child: _inline(line, tokens: t),
+          child: _inline(line, tokens: t, scaler: scaler),
         ),
       );
     }
@@ -157,6 +170,7 @@ class MarkdownPreview extends StatelessWidget {
   Widget _inline(
     String s, {
     required GrooTokens tokens,
+    required TextScaler scaler,
     bool italic = false,
     TextDecoration? decoration,
   }) {
@@ -230,6 +244,10 @@ class MarkdownPreview extends StatelessWidget {
         i++;
       }
     }
-    return RichText(text: TextSpan(children: spans));
+    // 메모는 읽는 내용이라 글자 크기 설정을 따른다 — RichText 는 배율을 스스로 읽지 않아 넘긴다
+    return RichText(
+      textScaler: scaler,
+      text: TextSpan(children: spans),
+    );
   }
 }
