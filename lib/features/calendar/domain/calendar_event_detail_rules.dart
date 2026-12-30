@@ -15,9 +15,7 @@ bool canEditCalendarEvent({
   final calendarId = event.calendarRowId;
   if (calendarId == null || calendars == null) return false;
   for (final c in calendars) {
-    if (c.rowId == calendarId) {
-      return c.myRole == 'OWNER' || c.myRole == 'EDIT';
-    }
+    if (c.rowId == calendarId) return c.canWrite;
   }
   return false;
 }

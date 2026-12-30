@@ -41,6 +41,24 @@ const _hiddenDefault = UserCalendar(
   isVisible: false,
 );
 
+/// 공유받은 상대의 기본 캘린더 — 서버 목록은 순서 값 · 번호 차례라 먼저 만든 사람의 것이 앞에 온다.
+const _theirsEdit = UserCalendar(
+  rowId: 12,
+  calendarName: '민지 캘린더',
+  isDefault: true,
+  isShared: true,
+  isOwner: false,
+  myRole: 'EDIT',
+);
+const _theirsRead = UserCalendar(
+  rowId: 13,
+  calendarName: '구독 캘린더',
+  isDefault: true,
+  isShared: true,
+  isOwner: false,
+  myRole: 'READ',
+);
+
 /// 숨긴 캘린더(rowId 2)에 든 일정 — 편집 예외의 주인공.
 CalendarEvent _eventIn(int? calendarRowId) => CalendarEvent(
   rowId: 42,
@@ -244,6 +262,25 @@ void main() {
       expect(defaultCalendarRowId(selectableCalendars(const [_work])), isNull);
       expect(defaultCalendarRowId(const []), isNull);
     });
+
+    test('상대의 기본 캘린더가 앞이어도 내 기본 캘린더 — 목록 차례와 상관없다', () {
+      const mine = [_family, _personal];
+      expect(defaultCalendarRowId(const [_theirsEdit, ...mine]), 1);
+      expect(defaultCalendarRowId(const [_theirsRead, ...mine]), 1);
+      expect(defaultCalendarRowId(const [...mine, _theirsEdit]), 1);
+    });
+
+    test('내 기본이 없으면 내가 주인인 캘린더, 그다음 쓸 수 있는 캘린더', () {
+      expect(
+        defaultCalendarRowId(const [_theirsRead, _theirsEdit, _family]),
+        3,
+      );
+      expect(defaultCalendarRowId(const [_theirsRead, _theirsEdit]), 12);
+    });
+
+    test('읽기 전용만 있으면 아무것도 고르지 않는다', () {
+      expect(defaultCalendarRowId(const [_theirsRead]), isNull);
+    });
   });
 
   group('신규 일정', () {
@@ -280,6 +317,22 @@ void main() {
       );
     });
 
+    for (final theirs in [_theirsEdit, _theirsRead]) {
+      testWidgets('상대의 기본 캘린더(${theirs.myRole})가 앞이어도 내 기본 캘린더로 저장한다', (
+        tester,
+      ) async {
+        final repo = await _open(
+          tester,
+          calendars: [theirs, _personal, _family],
+        );
+        expect(_calendarValue('개인'), findsOneWidget);
+        expect(_calendarValue(theirs.calendarName), findsNothing);
+        await enterTitle(tester, '치과 예약');
+        await tapButton(tester, l.actionSave);
+        expect(repo.createdCalendarRowId, 1);
+      });
+    }
+
     testWidgets('다른 캘린더를 고르면 그 캘린더가 저장에 실린다', (tester) async {
       final repo = await _open(
         tester,
@@ -296,6 +349,17 @@ void main() {
   });
 
   group('일정 수정', () {
+    testWidgets('상대 캘린더에 든 일정은 그 캘린더 그대로 저장한다', (tester) async {
+      final repo = await _open(
+        tester,
+        calendars: const [_personal, _theirsEdit],
+        edit: _eventIn(12),
+      );
+      expect(_calendarValue('민지 캘린더'), findsOneWidget);
+      await tapButton(tester, l.actionSave);
+      expect(repo.updatedCalendarRowId, 12);
+    });
+
     testWidgets('숨긴 캘린더의 일정을 편집하면 그 캘린더가 목록에 남고 선택돼 있다', (tester) async {
       await _open(
         tester,

@@ -48,6 +48,9 @@ class UserCalendar {
   /// 화면마다 `isDefault ||` 를 붙이면 언젠가 한 곳이 빠진다.
   bool get isVisible => isDefault || _isVisible;
 
+  /// 이 캘린더에 일정을 넣고 고칠 수 있는가 — 서버 규칙 그대로 OWNER · EDIT.
+  bool get canWrite => myRole == 'OWNER' || myRole == 'EDIT';
+
   factory UserCalendar.fromJson(Map<String, dynamic> json) => UserCalendar(
     rowId: (json['rowId'] as num).toInt(),
     ownerRowId: (json['ownerRowId'] as num?)?.toInt(),
