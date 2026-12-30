@@ -32,6 +32,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 
 import '../../support/plain_text.dart';
 import '../../support/trade_form_sheet.dart';
+import '../../support/pin_format_now.dart';
 
 const _samsung = AssetHolding(
   rowId: 3,
@@ -166,6 +167,7 @@ Finder _cashInput() => find.descendant(
 );
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   group('1-A 종목 이름', () {
     test('거래 기록 이름 — 보유에 없으면(다 팔았으면) 거래 응답의 마스터 이름, 없으면 코드', () {
       _useLocale('ko');

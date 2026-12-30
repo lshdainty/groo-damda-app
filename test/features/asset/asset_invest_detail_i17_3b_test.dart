@@ -15,6 +15,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart' as dsb;
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import '../../support/plain_text.dart';
+import '../../support/pin_format_now.dart';
 
 const _holding = AssetHolding(
   linked: false,
@@ -88,6 +89,7 @@ Future<void> _open(
 }
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   testWidgets('거래 기록을 처음 받지 못하면 구역이 사라지지 않고 그 자리 실패 + 다시 시도', (tester) async {
     await _open(tester, tradesFail: true);
     expect(

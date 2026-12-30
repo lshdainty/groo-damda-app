@@ -1170,6 +1170,8 @@ void main() {
             )
             .first,
       );
+      // 내린 자리로 한 번 그린 뒤 누른다 — 안 그리면 기간 글 길이에 따라 옛 자리(바닥 단추 뒤)를 누른다
+      await tester.pump();
       await tester.tap(find.byType(PCheckbox));
       await tester.pump();
       expect(repo.previewMasks, [false, true]);

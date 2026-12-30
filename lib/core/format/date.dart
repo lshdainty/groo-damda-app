@@ -6,6 +6,10 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
+/// 날짜 글이 올해인지 가르는 지금 — 올해가 아니면 연도를 붙인다. `ref` 가 없는 순수 함수라 `calendarNow` 와 같은 정적 이음매다.
+/// 시험만 고정하고, 앱은 늘 [DateTime.now].
+DateTime Function() formatNow = DateTime.now;
+
 /// porest-desk-front `formatDay(dStr)` 포팅 — "M월 D일" + "요일".
 class DayLabel {
   const DayLabel({required this.md, required this.dow, required this.date});
@@ -19,7 +23,7 @@ const _dows = ['일', '월', '화', '수', '목', '금', '토'];
 /// 올해가 아니면 연도를 붙인다 — 반복거래는 내년치를 미리 만들어 두는데, 연도가 없으면
 /// 2027-01-01 이 그냥 "1월 1일" 로 보여 올해 것과 구분되지 않는다.
 DayLabel formatDay(DateTime d) {
-  final otherYear = d.year != DateTime.now().year;
+  final otherYear = d.year != formatNow().year;
   if (localeIsEn()) {
     // en: 로케일 스켈레톤 (Jul 15 · Mon). intl 내장 en 데이터 → init 불필요.
     return DayLabel(
@@ -58,7 +62,7 @@ String monthDay(DateTime d, {bool? en}) => (en ?? localeIsEn())
 String monthDayDow(DateTime d) {
   // 영어는 요일이 앞이다 — "Fri, Oct 16"(International v106: `E, MMM d`). 다른 해면 연도를 붙인다.
   if (localeIsEn()) {
-    final otherYear = d.year != DateTime.now().year;
+    final otherYear = d.year != formatNow().year;
     return otherYear
         ? DateFormat('E, MMM d, y', 'en').format(d)
         : DateFormat('E, MMM d', 'en').format(d);
@@ -87,7 +91,7 @@ String dateRange(DateTime from, DateTime to, {bool? en}) {
   bool? en,
 }) {
   final isEn = en ?? localeIsEn();
-  final thisYear = DateTime.now().year;
+  final thisYear = formatNow().year;
   final crossYear = from.year != thisYear || to.year != thisYear;
   if (isEn && !crossYear && from.month == to.month) {
     // "Nov 2–8" — 같은 달은 뒤쪽 달 이름을 줄인다
@@ -335,6 +339,6 @@ String? formatDayDowTime(String? iso) {
 String formatMemoStamp(String? iso, {DateTime? now}) {
   final dt = parseServerUtc(iso);
   if (dt == null) return '';
-  if (dt.year != (now ?? DateTime.now()).year) return fullDate(dt);
+  if (dt.year != (now ?? formatNow()).year) return fullDate(dt);
   return joinDateTime(monthDay(dt), timeOfDay12(dt));
 }

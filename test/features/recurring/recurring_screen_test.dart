@@ -10,6 +10,7 @@ import 'package:groo_damda_app/features/expense/application/expense_providers.da
 import 'package:groo_damda_app/features/recurring/application/recurring_providers.dart';
 import 'package:groo_damda_app/features/recurring/data/recurring_repository.dart';
 import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
+import 'package:groo_damda_app/features/recurring/domain/recurring_schedule.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_screen.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 
@@ -64,6 +65,8 @@ Future<_Repo> _pump(
 }
 
 void main() {
+  setUp(() => recurringNow = () => DateTime(2026, 12, 15));
+  tearDown(() => recurringNow = DateTime.now);
   final items = [
     rec(1, '관리비', 234560),
     rec(2, '급여', 990000, type: 'INCOME', dom: 21),
@@ -78,6 +81,12 @@ void main() {
     double y(String s) => tester.getTopLeft(plain(s)).dy;
     expect(y('지출 1개') < y('수입 1개'), isTrue);
     expect(y('수입 1개') < y('이체 1개'), isTrue);
+  });
+
+  testWidgets('줄 설명 — 해가 바뀌면 올해가 아닌 다음 날에 연도가 붙는다', (tester) async {
+    recurringNow = () => DateTime(2027, 1, 1);
+    await _pump(tester, [items.first]);
+    expect(plain('다음 2026년 11월 25일 · 매월 25일'), findsOneWidget);
   });
 
   testWidgets('줄 설명 — 켜짐 "다음 …" · 쉬는 중 "쉬는 중 · …" + Badge', (tester) async {

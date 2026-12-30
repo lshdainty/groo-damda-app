@@ -20,6 +20,7 @@ import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import '../../support/plain_text.dart';
 import '../../support/semantics.dart';
+import '../../support/pin_format_now.dart';
 
 // 고정한 '지금' — 2026-10-23(금) 15:00. 알림 시각은 서버 UTC 꼴로 만든다(기기 시간대와 무관하게 같은 날).
 final _now = DateTime(2026, 10, 23, 15);
@@ -117,6 +118,7 @@ Future<void> _pump(
 }
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   testWidgets('바닥 고정 "알림 설정" 띠가 없고 상단 바에 ⚙ 이 있다', (tester) async {
     await _pump(tester, _items());
     expect(find.byIcon(LucideIcons.settings), findsOneWidget);

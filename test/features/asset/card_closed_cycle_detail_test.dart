@@ -34,6 +34,7 @@ import '../../support/overrides.dart';
 import '../../support/plain_text.dart';
 import '../../support/real_fonts.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import '../../support/pin_format_now.dart';
 
 /// 서버는 받았지만 응답 본문의 형이 다르다(숫자 자리에 글) — `BillingItem.fromJson` 이 TypeError 를 낸다.
 class _BadBodyAdapter implements HttpClientAdapter {
@@ -241,6 +242,7 @@ Finder _head(String amount) => find.byWidgetPredicate(
 );
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   // 200% 넘침은 실제 글꼴로 잰다(T5)
   setUpAll(loadRealFonts);
 

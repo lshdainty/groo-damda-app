@@ -37,6 +37,7 @@ import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/input_button/p_input_button.dart';
 import 'package:groo_damda_app/shared/ds/select/p_select.dart';
 import '../../support/plain_text.dart';
+import '../../support/pin_format_now.dart';
 
 const _todo = Todo(rowId: 7, title: 'QA 할 일', category: '개인');
 const _untagged = Todo(rowId: 8, title: '태그 없는 할 일');
@@ -161,6 +162,7 @@ Future<_CapturingRepo> _openEdit(
 }
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   late AppLocalizations l;
   setUpAll(() async {
     l = await AppLocalizations.delegate.load(const Locale('ko'));

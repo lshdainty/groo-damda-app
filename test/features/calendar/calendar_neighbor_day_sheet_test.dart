@@ -15,6 +15,7 @@ import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_screen.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import '../../support/plain_text.dart';
+import '../../support/pin_format_now.dart';
 
 const _cal = UserCalendar(rowId: 1, calendarName: '개인', isDefault: true);
 
@@ -24,6 +25,7 @@ const _holidays = [
 ];
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   setUp(() => calendarNow = () => DateTime(2026, 12, 25, 9));
   tearDown(() => calendarNow = DateTime.now);
 
