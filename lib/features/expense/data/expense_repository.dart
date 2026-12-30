@@ -121,7 +121,7 @@ class ExpenseRepository {
     Patch<bool> isFixed = const Patch.keep(),
     List<SplitInput>? splits,
     bool silent = false,
-  }) async {
+  }) => ExpenseLatestWrite.whileWriting(id, () async {
     try {
       final res = await _dio.put<Map<String, dynamic>>(
         '/expense/$id',
@@ -161,7 +161,7 @@ class ExpenseRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   /// 고쳐 쓰기 — 결제가 끝나 돈 칸이 잠긴 거래를 새 거래로 바꾼다
   /// (`POST /expense/{id}/replace`, D13).
@@ -191,7 +191,7 @@ class ExpenseRepository {
     bool? isFixed,
     List<SplitInput>? splits,
     bool silent = false,
-  }) async {
+  }) => ExpenseLatestWrite.whileWriting(id, () async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/expense/$id/replace',
@@ -230,7 +230,7 @@ class ExpenseRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   /// 환불 표식을 찍는다 — 전용 경로다(`POST /expense/{id}/refund`).
   ///
@@ -282,7 +282,7 @@ class ExpenseRepository {
   /// 열린 회차에서 미리 낸 돈이 남아 결제계좌로 돌려줬다면 그 금액이 함께 온다
   /// (없으면 null, D3·D4). 옛 서버는 본문 없이 200 을 주므로 그때도 null 이다.
   Future<int?> delete(int id, {bool silent = false}) =>
-      ExpenseLatestWrite.whileDeleting(id, () async {
+      ExpenseLatestWrite.whileWriting(id, () async {
         try {
           final res = await _dio.delete<Map<String, dynamic>>(
             '/expense/$id',

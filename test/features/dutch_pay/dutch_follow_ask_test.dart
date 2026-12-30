@@ -351,7 +351,7 @@ void main() {
         ExpenseLatestWrite.noteSaved(50, 45000);
         await _save(tester);
         final request = Completer<void>();
-        final deleting = ExpenseLatestWrite.whileDeleting(50, () async {
+        final deleting = ExpenseLatestWrite.whileWriting(50, () async {
           await request.future;
           // 저장소가 성공한 뒤 남긴다
           ExpenseLatestWrite.noteDeleted(50);
