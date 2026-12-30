@@ -202,6 +202,105 @@ void main() {
     await _expectTipOnTop(tester);
   });
 
+  // 같은 부품(PBarChart · PLineChart)을 쓰는 화면의 꼴 — 고정 · 변동(쌓은 막대), 예산(덧줄 · 기준선 · 막대 색),
+  // 기간 비교(옅은 비교 계열), 계좌 상세(늘 찍는 점)
+  final shapes = <String, Widget Function()>{
+    '고정 · 변동(쌓은 막대)': () => PBarChart(
+      label: 'Fixed',
+      categories: const ['Oct', 'Nov', 'Dec'],
+      height: 200,
+      stacked: true,
+      valueFormatter: (v) => '₩${_comma(v.round())}',
+      series: [
+        _series('fixed', 'Fixed expenses', PChartColor.blue, 949211000),
+        _series('variable', 'Variable expenses', PChartColor.orange, 3000),
+      ],
+    ),
+    '예산(덧줄 · 기준선)': () => PBarChart(
+      label: 'Budget',
+      categories: const ['Oct', 'Nov', 'Dec'],
+      height: 180,
+      showValueAxis: false,
+      referenceLines: const [100],
+      barColor: (i, c) => c.chartBlue,
+      valueFormatter: (v) => '${v.round()}%',
+      tooltipFooter: (i) => [
+        (name: 'Expense', value: '₩1,007,553,945'),
+        (name: 'Budget limit', value: '₩900,000,000'),
+      ],
+      series: [_series('percent', 'Vs. limit', PChartColor.blue, 112)],
+    ),
+    '기간 비교(옅은 계열)': () => PBarChart(
+      label: 'Compare',
+      categories: const ['Mon', 'Tue', 'Wed'],
+      height: 180,
+      valueFormatter: (v) => '₩${_comma(v.round())}',
+      series: [
+        _series('now', 'This month', PChartColor.blue, 949211000),
+        PChartSeries(
+          key: 'prev',
+          label: 'Last month',
+          color: PChartColor.blue,
+          weak: true,
+          values: const [1000, 2000, 3000],
+        ),
+      ],
+    ),
+    '계좌 상세(늘 찍는 점)': () => PLineChart(
+      label: 'Balance',
+      categories: const ['Oct', 'Nov', 'Dec'],
+      height: 160,
+      dots: true,
+      valueFormatter: (v) => '₩${_comma(v.round())}',
+      series: [_series('bal', 'Balance', PChartColor.blue, 949211000)],
+    ),
+  };
+  for (final MapEntry(key: name, value: build) in shapes.entries) {
+    testWidgets('$name — 툴팁이 차트보다 길어도 뒤 내용 위에 그려진다', (tester) async {
+      _viewport(tester);
+      await tester.pumpWidget(_host(build()));
+      await tester.pump(const Duration(seconds: 1));
+      final chart = tester.getRect(
+        find.byWidgetPredicate((w) => w is BarChart || w is LineChart),
+      );
+      await tester.tapAt(chart.center);
+      await tester.pump();
+      await _expectTipOnTop(tester);
+    });
+  }
+
+  testWidgets('글자 2.0 — 홈 도넛도 뒤 내용 위에(안드로이드 최대 글자)', (tester) async {
+    _viewport(tester);
+    await tester.pumpWidget(
+      _host(
+        const PDonutChart(
+          label: 'Category',
+          diameter: 120,
+          slices: [
+            PDonutSlice(
+              key: 'a',
+              label: "Gifts and allowances for my parents' birthdays",
+              amount: 123545439,
+              color: PChartColor.orange,
+            ),
+            PDonutSlice(
+              key: 'b',
+              label: 'Food',
+              amount: 100,
+              color: PChartColor.blue,
+            ),
+          ],
+        ),
+        scale: 2,
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final pie = tester.getRect(find.byType(PieChart));
+    await tester.tapAt(pie.center + Offset(pie.width * 0.42, 0));
+    await tester.pump();
+    await _expectTipOnTop(tester);
+  });
+
   testWidgets('글자 3.12 — 이름 낱말 "Expense" 는 꺾이지 않고 금액이 다음 줄로 내려간다', (
     tester,
   ) async {
