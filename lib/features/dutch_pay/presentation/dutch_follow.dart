@@ -65,12 +65,13 @@ String dutchFollowMessage(
 /// 그 실패는 이 안내 하나로만 알린다 — 조회 실패 관찰자의 "새로 고치지 못했어요." 가 겹치지 않는다. 목록을 못 받으면
 /// **저장 전에 받아 둔 목록**(거래 상세가 같은 목록을 받는다)으로 세 경우를 나눈다(디자인시스템 판정):
 /// - 받아 둔 목록에 바꿀 더치페이가 있다 → "더치페이를 바꾸지 못했어요." + [다시 시도]
-/// - 받아 둔 목록에 바꿀 것이 없다(더치페이 없음 · 모두 냄) → 아무것도 띄우지 않는다
+/// - 받아 둔 목록에 바꿀 것이 없다(더치페이 없음 · 모두 냄) → 이 안내는 띄우지 않는다. 화면의 목록을 다시 받게 해, 거래 상세가
+///   그 목록을 그리는데 또 실패하면 "새로 고치지 못했어요." 가 규칙대로 뜬다(웹과 같다)
 /// - 받아 둔 목록이 없다 → "더치페이를 불러오지 못했어요." + [다시 시도]
 /// 고쳐 쓰기는 거래 번호가 바뀌므로 받아 둔 목록에서는 고치기 전 번호([before].rowId)로 찾는다.
 ///
 /// [다시 시도]는 목록 받고 묻기부터, **거래의 지금 값으로** 한다 — 안내가 떠 있는 사이 같은 거래를 또 저장했으면 그 금액으로
-/// 묻고, 지웠으면 묻지 않는다([ExpenseLatestWrite], QA 승인 9 후속 — 옛 금액으로 물어 거래와 더치페이 총액이 어긋났다).
+/// 묻고, 지웠으면(지우는 중이면 끝나기를 기다려) 묻지 않는다([ExpenseLatestWrite], QA 승인 9 후속 — 옛 금액으로 물어 거래와 더치페이 총액이 어긋났다).
 /// 거래는 이미 저장됐다.
 Future<void> askDutchFollow(
   BuildContext host,
@@ -101,12 +102,17 @@ Future<void> askDutchFollow(
     }
     // 받았으면 화면이 지켜보는 목록도 새로 받는다 — 고쳐 쓰기는 서버가 더치페이를 새 거래로 옮겼다
     c.invalidate(dutchPayListProvider);
+    // 목록을 받는 사이 그 거래를 지웠을 수도 있다
+    await ExpenseLatestWrite.deleteSettled(after.rowId);
+    if (ExpenseLatestWrite.of(after.rowId) is ExpenseDeleted) return;
     final targets = dutchFollowTargets(list, after.rowId, to);
     if (targets.isEmpty || !host.mounted) return;
     await _ask(host, c, after: after, to: to, targets: targets);
   }
 
   Future<void> retry() async {
+    // 지우는 요청이 도는 중이면 끝난 뒤에 정한다 — 지웠으면 묻지 않고, 못 지웠으면 묻는다. 삭제 확인창 위에 겹쳐 묻지 않는다
+    await ExpenseLatestWrite.deleteSettled(after.rowId);
     switch (ExpenseLatestWrite.of(after.rowId)) {
       case ExpenseDeleted():
         return;
@@ -128,6 +134,8 @@ Future<void> askDutchFollow(
       before.rowId,
       after.amount.abs(),
     ).isEmpty) {
+      // 이 안내가 말하지 않으니 화면의 목록도 다시 받는다 — 또 실패하면 공통 안내가 규칙대로 말한다
+      c.invalidate(dutchPayListProvider);
       return;
     } else {
       message = l.dutchFollowFailed;

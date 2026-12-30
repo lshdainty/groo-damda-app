@@ -1,4 +1,6 @@
 // 확인창 뒤 실패 표시 공용 함수 — 확인창 닫기 + critical 스낵바 + [다시 시도](묻지 않고 바로 요청).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -314,5 +316,113 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, 2);
     expect(retried, 1);
+  });
+
+  // 요청이 도는 사이 다른 확인창이 위에 뜰 수 있다(스낵바의 [다시 시도]) — 끝나면 맨 위가 아니라 자기 창만 닫는다(QA iOS).
+  // askConfirmThenRequest 와 PAlertDialog.show(거래 상세 삭제 등) 모두 같은 창이다
+  for (final direct in [false, true]) {
+    testWidgets(
+      '요청이 도는 사이 위에 다른 확인창이 떠도 자기 창만 닫는다 — ${direct ? 'PAlertDialog.show' : 'askConfirmThenRequest'}',
+      (tester) async {
+        final request = Completer<void>();
+        bool? result;
+        late BuildContext page;
+        await _mount(tester, (context) {
+          page = context;
+          return TextButton(
+            onPressed: () async {
+              result = direct
+                  ? await PAlertDialog.show(
+                      context,
+                      title: '삭제할까요?',
+                      description: '거래를 지워요.',
+                      actionLabel: '지우기',
+                      cancelLabel: '취소',
+                      onAction: () => request.future,
+                    )
+                  : await askConfirmThenRequest(
+                      context,
+                      title: '삭제할까요?',
+                      description: '거래를 지워요.',
+                      actionLabel: '지우기',
+                      cancelLabel: '취소',
+                      request: () => request.future,
+                      failedMessage: '지우지 못했어요.',
+                      retryLabel: '다시 시도',
+                      kind: WriteKind.delete,
+                      onUnconfirmed: () {},
+                    );
+            },
+            child: const Text('열기'),
+          );
+        });
+        await tester.tap(findText('열기'));
+        await tester.pumpAndSettle();
+        await tester.tap(findText('지우기'));
+        await tester.pump(const Duration(milliseconds: 100));
+        bool? other;
+        unawaited(
+          PAlertDialog.show(
+            page,
+            title: '바꿀까요?',
+            description: '총액을 바꿔요.',
+            actionLabel: '바꾸기',
+            cancelLabel: '그대로 두기',
+          ).then((v) => other = v),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(findText('바꿀까요?'), findsOneWidget);
+
+        request.complete();
+        await tester.pumpAndSettle();
+        expect(result, isTrue);
+        expect(findText('삭제할까요?'), findsNothing);
+        expect(findText('바꿀까요?'), findsOneWidget, reason: '남의 창은 그대로');
+        expect(other, isNull);
+        await tester.tap(findText('바꾸기'));
+        await tester.pumpAndSettle();
+        expect(other, isTrue);
+        expect(findText('바꿀까요?'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('요청이 도는 사이 취소로 닫힌 창은 끝나도 아래 화면을 닫지 않는다', (tester) async {
+    final request = Completer<void>();
+    await _mount(
+      tester,
+      (context) => TextButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => PAlertDialog.show(
+                  context,
+                  title: '삭제할까요?',
+                  description: '거래를 지워요.',
+                  actionLabel: '지우기',
+                  cancelLabel: '취소',
+                  onAction: () => request.future,
+                ),
+                child: const Text('열기'),
+              ),
+            ),
+          ),
+        ),
+        child: const Text('다음'),
+      ),
+    );
+    await tester.tap(findText('다음'));
+    await tester.pumpAndSettle();
+    await tester.tap(findText('열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(findText('지우기'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(findText('취소'));
+    await tester.pump();
+    // 닫히는 100ms 안에 요청이 끝난다
+    request.complete();
+    await tester.pumpAndSettle();
+    expect(findText('열기'), findsOneWidget);
   });
 }
