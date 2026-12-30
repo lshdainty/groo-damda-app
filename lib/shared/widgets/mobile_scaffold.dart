@@ -33,8 +33,10 @@ class _MobileScaffoldState extends ConsumerState<MobileScaffold> {
   final PBottomNavigationController _tabBarCompact =
       PBottomNavigationController();
 
-  // branch 마다 마지막으로 스크롤한 세로 위치 — 탭을 다시 누르면 맨 위로 올린다.
-  final Map<int, ScrollPosition> _positions = {};
+  // branch 마다 마지막으로 스크롤한 세로 Scrollable — 탭을 다시 누르면 맨 위로 올린다. 위치(ScrollPosition)가 아니라
+  // Scrollable 을 적는다: 언어 · 글자 크기처럼 물려받은 값이 바뀌면 Scrollable 이 위치를 새로 만들고 옛 것을 버리는데,
+  // 옛 위치를 들고 있으면 버린 것에 animateTo 를 걸어 맨 위로 가지 않았다(QA 12-25 fix785 N1). 누를 때 지금 위치를 읽는다.
+  final Map<int, ScrollableState> _scrollables = {};
 
   /// 키보드가 셸 안 입력칸의 것인가 — 셸이 몸을 키보드 위로 줄일지 정한다.
   ///
@@ -76,9 +78,9 @@ class _MobileScaffoldState extends ConsumerState<MobileScaffold> {
   bool _onScroll(ScrollNotification n) {
     if (n.metrics.axis == Axis.vertical && n is! ScrollEndNotification) {
       final ctx = n.context;
-      final position = ctx == null ? null : Scrollable.maybeOf(ctx)?.position;
-      if (position != null) {
-        _positions[widget.navigationShell.currentIndex] = position;
+      final scrollable = ctx == null ? null : Scrollable.maybeOf(ctx);
+      if (scrollable != null) {
+        _scrollables[widget.navigationShell.currentIndex] = scrollable;
       }
     }
     return _tabBarCompact.handleScroll(n);
@@ -87,8 +89,10 @@ class _MobileScaffoldState extends ConsumerState<MobileScaffold> {
   /// 지금 탭을 다시 눌렀다 — 첫 화면이 아니면 첫 화면으로, 그리고 맨 위로.
   void _reselect(int branch) {
     widget.navigationShell.goBranch(branch, initialLocation: true);
-    final position = _positions[branch];
-    if (position != null && position.hasPixels && position.pixels > 0) {
+    final scrollable = _scrollables[branch];
+    if (scrollable == null || !scrollable.mounted) return;
+    final position = scrollable.position;
+    if (position.hasPixels && position.pixels > 0) {
       position.animateTo(0, duration: PDuration.d4, curve: PEasing.easing);
     }
   }
