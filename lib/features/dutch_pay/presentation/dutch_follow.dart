@@ -61,7 +61,8 @@ String dutchFollowMessage(
 
 /// 거래 저장이 성공한 뒤 부른다 — [host] 는 시트가 닫혀도 남는 자리(`hostContextOf`).
 ///
-/// 더치페이 목록은 저장 뒤 다시 받아 본다(고쳐 쓰기는 서버가 더치페이를 새 거래로 옮긴 뒤라야 보인다). 목록을 못 받으면
+/// 더치페이 목록은 저장 뒤 다시 받아 본다(고쳐 쓰기는 서버가 더치페이를 새 거래로 옮긴 뒤라야 보인다). 저장소로 바로 받아
+/// 그 실패는 이 안내 하나로만 알린다 — 조회 실패 관찰자의 "새로 고치지 못했어요." 가 겹치지 않는다. 목록을 못 받으면
 /// **저장 전에 받아 둔 목록**(거래 상세가 같은 목록을 받는다)으로 세 경우를 나눈다(디자인시스템 판정):
 /// - 받아 둔 목록에 바꿀 더치페이가 있다 → "더치페이를 바꾸지 못했어요." + [다시 시도]
 /// - 받아 둔 목록에 바꿀 것이 없다(더치페이 없음 · 모두 냄) → 아무것도 띄우지 않는다
@@ -90,11 +91,16 @@ Future<void> askDutchFollow(
     final to = amount.abs();
     final List<DutchPay> list;
     try {
-      c.invalidate(dutchPayListProvider);
-      list = await c.read(dutchPayListProvider.future);
+      // 저장소로 바로 받는다 — 화면이 지켜보는 목록(dutchPayListProvider)을 다시 받게 하면 그 실패를 조회 실패 관찰자가
+      // "새로 고치지 못했어요." 로 또 알렸다. 이 안내가 [다시 시도]로 떠 있는 동안 그 띠가 뒤에 줄 서 있다가, 다시 시도가
+      // 성공한 뒤에 떴다(QA iOS). 못 받은 것은 아래 이 안내 하나로만 알린다
+      final repo = await c.read(dutchPayRepositoryProvider.future);
+      list = await repo.list();
     } on Object catch (e) {
       throw _ListReadFailed(e);
     }
+    // 받았으면 화면이 지켜보는 목록도 새로 받는다 — 고쳐 쓰기는 서버가 더치페이를 새 거래로 옮겼다
+    c.invalidate(dutchPayListProvider);
     final targets = dutchFollowTargets(list, after.rowId, to);
     if (targets.isEmpty || !host.mounted) return;
     await _ask(host, c, after: after, to: to, targets: targets);
