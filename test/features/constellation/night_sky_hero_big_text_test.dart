@@ -287,7 +287,7 @@ void main() {
   for (final (loc, name, width, afterCount) in [
     ('ko', '켄타우루스자리', 393.0, false),
     ('en', 'Microscopium', 320.0, true),
-    ('en', 'Coma Berenices', 360.0, true),
+    ('en', 'Coma Berenices', 360.0, false),
   ]) {
     testWidgets(
       '› 자리(끊긴 "$name" x3.1 · $width) — ${afterCount ? '별빛 줄 끝' : '이름 마지막 줄 끝'}',
@@ -311,6 +311,32 @@ void main() {
       },
     );
   }
+
+  // 한 줄보다 긴 낱말은 새 줄 맨 앞에서 시작해 칸 끝에서 끊는다(DESIGN.md 줄바꿈) — "Coma B" / "erenices" 가 아니다.
+  testWidgets(
+    '글자 최대(3.1 · en · 360) — "Coma" 다음 줄에서 "Berenices" 가 시작하고 › 는 끊긴 끝 조각 옆',
+    (tester) async {
+      await _pump(tester, 3.1, name: 'Coma Berenices', width: 360);
+      expect(tester.takeException(), isNull);
+      final p = _paragraph(tester, _title);
+      final text = p.text.toPlainText(includeSemanticsLabels: false);
+      Rect boxOf(int i) => p
+          .getBoxesForSelection(
+            TextSelection(baseOffset: i, extentOffset: i + 1),
+          )
+          .first
+          .toRect();
+      final coma = boxOf(_at(text, 'Coma'));
+      final start = boxOf(_at(text, 'Berenices'));
+      final end = boxOf(_lastOf(text, 'Berenices'));
+      expect(start.left, closeTo(0, 1), reason: '새 줄 맨 앞');
+      expect(start.center.dy, greaterThan(coma.bottom));
+      expect(end.center.dy, greaterThan(start.bottom), reason: '칸 끝에서 끊긴다');
+      final chevron = boxOf(text.indexOf('\uFFFC'));
+      expect(chevron.center.dy, inInclusiveRange(end.top, end.bottom));
+      expect(chevron.left, greaterThanOrEqualTo(end.right - 0.5));
+    },
+  );
 
   // 줄 앞 아이콘(반짝임 · 구름) — 글자가 커져도 첫 줄의 가운데에 선다(웹과 같게, 글이 두 줄이어도 첫 줄).
   for (final scale in [1.0, 1.3, 2.0, 3.1]) {
