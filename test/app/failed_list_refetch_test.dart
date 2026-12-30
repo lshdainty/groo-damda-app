@@ -59,6 +59,9 @@ class _Server implements HttpClientAdapter {
   /// 저장한 새 일정의 본문.
   Map<String, dynamic>? savedEvent;
 
+  /// 함께 쓰는 상대의 기본 캘린더도 온다 — 목록은 순서 값 · 번호 차례라 먼저 만든 사람의 것이 앞이다.
+  bool sharedDefaultFirst = false;
+
   int count(String path) => asked.where((p) => p == path).length;
 
   @override
@@ -98,6 +101,15 @@ class _Server implements HttpClientAdapter {
       _presets => {'templates': <Object>[]},
       _calendars => {
         'calendars': [
+          if (sharedDefaultFirst)
+            {
+              'rowId': 2,
+              'calendarName': '함께 일정',
+              'isDefault': true,
+              'isShared': true,
+              'isOwner': false,
+              'myRole': 'EDIT',
+            },
           {'rowId': 3, 'calendarName': '집안일', 'isDefault': true},
         ],
       },
@@ -368,6 +380,28 @@ void main() {
     expect(h.server.savedEvent?['title'], '모임', reason: '전제 — 저장했다');
     expect(h.server.savedEvent?['calendarRowId'], 3);
     expect(pBottomSheetOpenCount.value, 0);
+    sub.close();
+    await h.end();
+  });
+
+  // 캘린더 없이 보내면 서버는 내 기본 캘린더(3)를 붙인다 — 보이는 것이 상대의 기본 캘린더(2)일 때 보이는 곳과 다른 데 저장됐다.
+  testWidgets('새 일정 폼 — 공유받은 기본 캘린더가 앞이어도 보이는 캘린더로 저장한다', (tester) async {
+    final h = await _launchOffline(tester);
+    final sub = h.container.listen(userCalendarListProvider, (_, _) {});
+    await h.wait(5000);
+    expect(sub.read().hasError, isTrue, reason: '전제 — 못 받았다');
+    h.server
+      ..sharedDefaultFirst = true
+      ..net = _Net.ok;
+    showCalendarEventDialog(h.nav.context);
+    await h.wait(1000);
+    expect(findText('함께 일정'), findsWidgets);
+    expect(findText('집안일'), findsNothing);
+    await tester.enterText(find.byType(EditableText).first, '모임');
+    await tester.tap(findText('저장').last);
+    await h.wait(1500);
+    expect(h.server.savedEvent?['title'], '모임', reason: '전제 — 저장했다');
+    expect(h.server.savedEvent?['calendarRowId'], 2);
     sub.close();
     await h.end();
   });
