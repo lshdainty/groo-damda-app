@@ -353,8 +353,13 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
     final l = AppLocalizations.of(context);
     final loading = all == null && !failed;
     final retrying = ref.watch(todoListProvider(_allFilter)).loadRetrying;
-    final constToday = ref.watch(constellationTodayProvider).value;
-    final sky = ref.watch(constellationSkyProvider).value ?? const <SkyDay>[];
+    final constTodayQ = ref.watch(constellationTodayProvider);
+    final constToday = constTodayQ.value;
+    final skyQ = ref.watch(constellationSkyProvider);
+    final sky = skyQ.value ?? const <SkyDay>[];
+    // 별자리(오늘 · 밤하늘) 질의가 값 없이 실패했다 — 별빛 한 줄 · 달력 표시는 그 값으로 그리므로, 펼친 밤하늘 자리에 실패
+    // 상자를 두고 목록의 [다시 시도] 도 함께 다시 받는다(QA 12-25 — 실패하면 [밤하늘] 을 눌러도 아무 일이 없었다)
+    final constFailed = constTodayQ.loadFailed || skyQ.loadFailed;
     // 하늘 카드 상세의 "수집" 줄 — 밤하늘을 펼쳤을 때만 도감을 받는다.
     final collection = _skyOpen
         ? ref.watch(constellationCollectionProvider).value
@@ -419,6 +424,30 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
             if (_skyOpen) _expanded = false;
           }),
         ),
+        // 밤하늘을 받지 못했다 — 펼친 자리에 실패 상자 하나(result-section.md "불러오기 실패"). 비워 두면 [밤하늘] 을 눌러도
+        // 아무 일이 없는 것처럼 보였다
+        if (_skyOpen && constTodayQ.loadFailed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PSpacing.globalGutter,
+              PSpacing.x3_5,
+              PSpacing.globalGutter,
+              0,
+            ),
+            child: PResultSection(
+              key: const ValueKey('todo-sky-failure'),
+              kind: PResultKind.failure,
+              size: PResultSize.medium,
+              placement: PResultPlacement.card,
+              title: l.constFailToday,
+              description: l.constLoadFailedDesc,
+              primaryAction: PResultAction(
+                label: l.actionRetry,
+                loading: constTodayQ.loadRetrying,
+                onPressed: () => invalidateConstellation(ref),
+              ),
+            ),
+          ),
         // 밤하늘 패널 — 히어로 + 관측 리포트/도감 진입 (들어가는 길만 — 안은 밤하늘 배치).
         if (_skyOpen && constToday != null && all != null)
           Padding(
@@ -514,7 +543,11 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
           primaryAction: PResultAction(
             label: l.actionRetry,
             loading: retrying,
-            onPressed: () => ref.invalidate(todoListProvider(_allFilter)),
+            onPressed: () {
+              ref.invalidate(todoListProvider(_allFilter));
+              // 별자리도 받지 못했으면 함께 — 별빛 한 줄 · 달력 표시가 그 값을 쓴다
+              if (constFailed) invalidateConstellation(ref);
+            },
           ),
         );
       } else if (loading) {

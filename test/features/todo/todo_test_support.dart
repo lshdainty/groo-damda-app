@@ -186,6 +186,9 @@ List<Override> todoOverrides({
   bool tagsError = false,
   bool skyError = false,
   bool skyDaysError = false,
+  // 시험 도중 실패 ↔ 성공을 바꿀 때 — 부를 때마다 묻는다
+  bool Function()? listFails,
+  Future<ConstellationToday> Function()? loadToday,
 }) {
   final r = repo ?? FakeTodoRepo();
   r.todos = todos;
@@ -194,7 +197,7 @@ List<Override> todoOverrides({
     todoListProvider.overrideWith((ref, filter) async {
       r.listReads++;
       if (hang) return Completer<List<Todo>>().future;
-      if (listError) {
+      if (listError || (listFails?.call() ?? false)) {
         throw ApiException(
           code: 'TODO_500',
           message: 'RAW_SERVER_TEXT_9137',
@@ -214,7 +217,9 @@ List<Override> todoOverrides({
       return tags;
     }),
     constellationTodayProvider.overrideWith(
-      (ref) async => skyError ? throw 'x' : (sky ?? constToday()),
+      (ref) async => loadToday != null
+          ? await loadToday()
+          : (skyError ? throw 'x' : (sky ?? constToday())),
     ),
     constellationSkyProvider.overrideWith(
       (ref) async => skyDaysError ? throw 'x' : skyDays,
