@@ -183,14 +183,17 @@ Future<bool> confirmDeleteConversation(
   return ok;
 }
 
-/// 대화 전부 지우기 — 확인 창 뒤. 지웠으면 true.
+/// 대화 전부 지우기 — 확인 창 뒤. 지웠으면 true. 실패한 띠의 [다시 시도] 는 전체 지우기를 다시 부르지 않고, 누를 때 보이던
+/// 대화까지만 지운다([AssistantShownConversations] — 그 뒤 시작한 대화를 묻지 않고 지우지 않게).
 Future<bool> confirmDeleteAllConversations(BuildContext context) async {
   final l = AppLocalizations.of(context);
   final snack = PSnackbar.maybeOf(context);
   final container = ProviderScope.containerOf(context, listen: false);
+  final shown = AssistantShownConversations.capture(container);
   Future<void> request() =>
       container.read(assistantHistoryProvider.notifier).deleteAll();
   void done() => snack?.show(message: l.assistantHistoryDeletedAll);
+  var retried = AssistantShownDeleted.nothing;
   final ok = await askConfirmThenRequest(
     context,
     title: l.assistantHistoryDeleteAllTitle,
@@ -198,9 +201,16 @@ Future<bool> confirmDeleteAllConversations(BuildContext context) async {
     actionLabel: l.assistantHistoryDeleteAll,
     cancelLabel: l.assistantHistoryCancel,
     request: request,
+    retry: () async => retried = await shown.delete(),
     failedMessage: l.assistantHistoryDeleteFailed,
     retryLabel: l.actionRetry,
-    onRetried: done,
+    onRetried: () => switch (retried) {
+      AssistantShownDeleted.nothing => null,
+      AssistantShownDeleted.all => done(),
+      AssistantShownDeleted.keptSome => snack?.show(
+        message: l.assistantHistoryDeleted,
+      ),
+    },
     kind: WriteKind.delete,
     onUnconfirmed: () => container.invalidate(assistantHistoryProvider),
   );
