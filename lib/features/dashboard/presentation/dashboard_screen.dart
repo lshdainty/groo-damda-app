@@ -176,7 +176,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           month: _month,
           rangeAsync: summaryRangeAsync,
           categoriesAsync: categoriesAsync,
-          masked: ref.watch(hideCardProvider('home.categoryDonut')),
+          // 지출 분류 합이라 "지출 거래" 를 가려도 가린다 — 가운데 합계 · 범례 · 툴팁 금액(설정 안내 "지출을 가리면 합계 ·
+          // 잔액도 함께", 웹과 같은 규칙). 조각 비율은 금액이 아니라 그대로 둔다
+          masked: ref
+              .watch(maskFlagsProvider('home.categoryDonut'))
+              .of(MaskKind.expense),
           onRetry: retryRange,
         ),
       ),
@@ -185,7 +189,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           budgetsAsync: budgetsAsync,
           rangeAsync: summaryRangeAsync,
           categoriesAsync: categoriesAsync,
-          masked: ref.watch(hideCardProvider('home.budget')),
+          // 쓴 돈 · 한도 · 초과는 지출 금액이라 "지출 거래" 를 가려도 가린다(웹과 같은 규칙)
+          masked: ref
+              .watch(maskFlagsProvider('home.budget'))
+              .of(MaskKind.expense),
           // 실패한 질의만 다시 받는다 — 예산 목록 · 기간 합계 중 실패한 쪽
           onRetry: () {
             if (budgetsAsync.hasError) retryBudgets();
