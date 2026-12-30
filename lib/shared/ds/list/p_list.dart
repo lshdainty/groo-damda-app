@@ -236,6 +236,7 @@ class PListButtonItem extends PListItemBase {
     this.suffix,
     this.focusNode,
     this.semanticHint,
+    this.selected = false,
   });
 
   final VoidCallback? onTap;
@@ -245,6 +246,10 @@ class PListButtonItem extends PListItemBase {
 
   /// 줄을 읽을 때 이름 뒤에 붙는 설명 — 폼의 고르는 줄이 오류 글을 잇는다(웹 aria-describedby).
   final String? semanticHint;
+
+  /// 고르기 목록의 지금 고른 줄 — 이름이 있는 단추 노드 자체가 "선택됨" 으로 읽힌다(웹 `aria-selected`). 눈에 보이는 표시
+  /// (뒤 체크)는 쓰는 자리가 붙인다.
+  final bool selected;
 
   @override
   Widget build(BuildContext context) => PListRowFrame(
@@ -263,7 +268,11 @@ class PListButtonItem extends PListItemBase {
     interactive: true,
     onActivate: onTap,
     focusNode: focusNode,
-    semantics: PListRowSemantics(button: true, hint: semanticHint),
+    semantics: PListRowSemantics(
+      button: true,
+      selected: selected ? true : null,
+      hint: semanticHint,
+    ),
   );
 }
 
