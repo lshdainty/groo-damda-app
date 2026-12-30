@@ -934,6 +934,9 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
     String won(String digits) =>
         krwSigned(int.parse(digits), false, unit: true);
     final amountValue = _amount.isEmpty ? l.presetAmountBlank : won(_amount);
+    final fixedTitle = _type == 'INCOME'
+        ? l.presetFixedTitleIncome
+        : l.presetFixedTitleExpense;
     final amountError = _attempted && _amountValue > kAmountMax
         ? l.amountTooLarge
         : null;
@@ -1140,12 +1143,11 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
           ),
           if (!_isTransfer)
             PList(
-              semanticLabel: l.presetFixedTitleExpense,
+              // 묶음의 읽는 이름도 스위치 이름과 같다 — 수입이면 "고정 수입으로 기록"(QA 12-30 12)
+              semanticLabel: fixedTitle,
               children: [
                 PListSwitchItem(
-                  title: _type == 'INCOME'
-                      ? l.presetFixedTitleIncome
-                      : l.presetFixedTitleExpense,
+                  title: fixedTitle,
                   detail: l.presetFixedDesc,
                   checked: _isFixed,
                   onChanged: (v) => setState(() => _isFixed = v),
