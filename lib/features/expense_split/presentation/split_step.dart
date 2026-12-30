@@ -15,6 +15,7 @@ import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
+import 'package:groo_damda_app/features/expense/data/expense_latest_write.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/expense/presentation/category_pick.dart';
@@ -437,6 +438,8 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
       actionLabel: l.expSplitRemoveAction,
       cancelLabel: l.actionCancel,
       request: () async {
+        // [다시 시도] 를 누르기 전에 거래를 지웠으면 풀 분할도 없다
+        if (await ExpenseLatestWrite.isDeleted(e.rowId)) return;
         final repo = await container.read(
           expenseSplitRepositoryProvider.future,
         );
