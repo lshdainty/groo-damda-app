@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show Drag;
-import 'package:flutter/rendering.dart' show RenderViewportBase;
+import 'package:flutter/rendering.dart'
+    show FlexParentData, RenderFlex, RenderViewportBase;
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 
 /// 스냅 기준 — 숨는 영역 높이의 50%(SEED `SNAP_THRESHOLD_RATIO`).
 const double kScrollAutoHideSnapRatio = 0.5;
@@ -102,6 +104,9 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
   /// 머리 전체(고정 줄 + 숨는 영역)의 높이 — 목록 위 여백.
   double _total = 0;
   double _previousPixels = 0;
+
+  /// 머리 안에 초점이 있다 — 그동안만 칸 가장자리의 초점 링을 이웃 칸 위로 그린다.
+  bool _headFocused = false;
   bool _reduceMotion = false;
 
   void _onMoved() => widget.onMoved?.call(_translate.value);
@@ -371,34 +376,43 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
                 return false;
               },
               child: SizeChangedLayoutNotifier(
-                child: Column(
-                  key: _headerKey,
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (top != null) _part(top, color),
-                    // 숨는 영역 — 제 자리 밖(위 고정 줄 쪽)으로 옮겨진 부분은 잘라 그리지 않는다
-                    ClipRect(
-                      clipper: const _VisualClip(),
-                      child: _moved(
-                        const ValueKey('pscrollautohide-header'),
-                        SizeChangedLayoutNotifier(
-                          child: Focus(
-                            canRequestFocus: false,
-                            skipTraversal: true,
-                            onFocusChange: _onFocusChange,
-                            child: _part(widget.header, color, key: _hideKey),
+                child: Focus(
+                  includeSemantics: false,
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onFocusChange: (v) => setState(() => _headFocused = v),
+                  child: _HeadColumn(
+                    key: _headerKey,
+                    focused: _headFocused,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (top != null) _part(top, color),
+                      // 숨는 영역 — 제 자리 밖(위 고정 줄 쪽)으로 옮겨진 부분은 잘라 그리지 않는다. 초점이 있으면 아래로 링만큼 더 그린다
+                      ClipRect(
+                        clipper: _headFocused
+                            ? _RingClip(_translate)
+                            : const _VisualClip(),
+                        child: _moved(
+                          const ValueKey('pscrollautohide-header'),
+                          SizeChangedLayoutNotifier(
+                            child: Focus(
+                              canRequestFocus: false,
+                              skipTraversal: true,
+                              onFocusChange: _onFocusChange,
+                              child: _part(widget.header, color, key: _hideKey),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    // 아래 고정 줄 — 숨는 만큼 함께 올라가 위 고정 줄 바로 아래에 붙는다(뒤에 그려 숨는 영역을 덮는다)
-                    if (bottom != null)
-                      _moved(
-                        const ValueKey('pscrollautohide-pinned-bottom'),
-                        _part(bottom, color),
-                      ),
-                  ],
+                      // 아래 고정 줄 — 숨는 만큼 함께 올라가 위 고정 줄 바로 아래에 붙는다
+                      if (bottom != null)
+                        _moved(
+                          const ValueKey('pscrollautohide-pinned-bottom'),
+                          _part(bottom, color),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -409,10 +423,94 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
   }
 }
 
+/// 머리의 세 칸 — [Column] 과 배치는 같다. 칸마다 바탕을 칠하므로 위에서부터 그리면 칸 맨 아래 단추의 초점 링(바깥 4)을 다음 칸의
+/// 바탕이 덮는다. 머리 안에 초점이 있는 동안([focused])만 아래 칸부터 그려 링이 위에 온다 — 초점이 없으면 그리는 차례도 그대로라
+/// 소수 자리에서 맞닿는 픽셀 한 줄까지 같다.
+class _HeadColumn extends Column {
+  const _HeadColumn({
+    super.key,
+    required this.focused,
+    super.mainAxisSize,
+    super.crossAxisAlignment,
+    super.children,
+  });
+
+  final bool focused;
+
+  @override
+  RenderFlex createRenderObject(BuildContext context) => _RenderHeadColumn(
+    focused: focused,
+    direction: direction,
+    mainAxisAlignment: mainAxisAlignment,
+    mainAxisSize: mainAxisSize,
+    crossAxisAlignment: crossAxisAlignment,
+    textDirection: getEffectiveTextDirection(context),
+    verticalDirection: verticalDirection,
+    textBaseline: textBaseline,
+    clipBehavior: clipBehavior,
+    spacing: spacing,
+  );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderHeadColumn renderObject,
+  ) {
+    super.updateRenderObject(context, renderObject);
+    renderObject.focused = focused;
+  }
+}
+
+class _RenderHeadColumn extends RenderFlex {
+  _RenderHeadColumn({
+    required bool focused,
+    super.direction,
+    super.mainAxisAlignment,
+    super.mainAxisSize,
+    super.crossAxisAlignment,
+    super.textDirection,
+    super.verticalDirection,
+    super.textBaseline,
+    super.clipBehavior,
+    super.spacing,
+  }) : _focused = focused;
+
+  bool _focused;
+  set focused(bool value) {
+    if (_focused == value) return;
+    _focused = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void defaultPaint(PaintingContext context, Offset offset) {
+    if (!_focused) return super.defaultPaint(context, offset);
+    for (var child = lastChild; child != null; child = childBefore(child)) {
+      final data = child.parentData! as FlexParentData;
+      context.paintChild(child, data.offset + offset);
+    }
+  }
+}
+
+/// 머리 안에 초점이 있는 동안 숨는 영역의 자르기 — 위는 제 자리까지, 아래는 지금 보이는 끝에서 초점 링만큼 더. 다 숨으면 링도 남지
+/// 않는다(보이는 높이보다 더 내어 주지 않는다).
+class _RingClip extends _VisualClip {
+  const _RingClip(this.translate) : super(reclip: translate);
+
+  final ValueNotifier<double> translate;
+
+  @override
+  Rect getClip(Size size) {
+    final shown = math.max(0.0, size.height + translate.value);
+    final ring = math.min(kFocusRingOffset + kFocusRingWidth, shown);
+    return Rect.fromLTWH(0, 0, size.width, shown + ring);
+  }
+}
+
 /// 보이는 곳만 자른다 — 영역이 위로 옮겨져 잘려 나가도 의미 트리에서는 빠지지 않는다(웹은 inert · aria-hidden 을 걸지 않는다 —
 /// 포커스가 오면 드러나므로). 기본 [ClipRect] 는 잘린 노드를 의미 트리에서 뺀다.
 class _VisualClip extends CustomClipper<Rect> {
-  const _VisualClip();
+  const _VisualClip({super.reclip});
 
   @override
   Rect getClip(Size size) => Offset.zero & size;
@@ -422,5 +520,6 @@ class _VisualClip extends CustomClipper<Rect> {
       Rect.fromLTRB(0, -size.height * 8, size.width, size.height * 9);
 
   @override
-  bool shouldReclip(_VisualClip oldClipper) => false;
+  bool shouldReclip(_VisualClip oldClipper) =>
+      oldClipper.runtimeType != runtimeType;
 }
