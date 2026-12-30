@@ -29,6 +29,7 @@ import 'package:groo_damda_app/shared/ds/month_picker/p_month_picker.dart';
 import 'package:groo_damda_app/shared/ds/bottom_navigation/p_bottom_navigation.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/pull_to_refresh/p_pull_to_refresh.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/scroll_auto_hide/p_scroll_auto_hide.dart';
@@ -578,19 +579,21 @@ class _ExpenseScreenState extends ConsumerState<ExpenseScreen> {
               PSpacing.globalGutter,
               0,
             ),
-            child: PCallout(
-              tone: PCalloutTone.critical,
-              description: l.expTransfersLoadError,
-              alert: true,
-              actions: [
-                PButton(
-                  label: l.actionRetry,
-                  variant: PButtonVariant.neutralOutline,
-                  size: PButtonSize.small,
-                  onPressed: () =>
-                      ref.invalidate(assetTransfersProvider(_transfersKey)),
-                ),
-              ],
+            child: PKeepFocusWhenGone(
+              child: PCallout(
+                tone: PCalloutTone.critical,
+                description: l.expTransfersLoadError,
+                alert: true,
+                actions: [
+                  PButton(
+                    label: l.actionRetry,
+                    variant: PButtonVariant.neutralOutline,
+                    size: PButtonSize.small,
+                    onPressed: () =>
+                        ref.invalidate(assetTransfersProvider(_transfersKey)),
+                  ),
+                ],
+              ),
             ),
           ),
         );

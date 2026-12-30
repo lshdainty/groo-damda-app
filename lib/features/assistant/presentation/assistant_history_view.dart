@@ -11,6 +11,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/infinite_list/p_infinite_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -66,18 +67,20 @@ class AssistantHistoryView extends ConsumerWidget {
       if (async.hasError && !async.isLoading) {
         return Padding(
           padding: _gutter,
-          child: PCallout(
-            key: const ValueKey('assistant-history-error'),
-            tone: PCalloutTone.critical,
-            description: l.assistantHistoryLoadError,
-            actions: [
-              PButton(
-                label: l.assistantChatRetryLoad,
-                variant: PButtonVariant.neutralOutline,
-                size: PButtonSize.small,
-                onPressed: () => ref.invalidate(assistantHistoryProvider),
-              ),
-            ],
+          child: PKeepFocusWhenGone(
+            child: PCallout(
+              key: const ValueKey('assistant-history-error'),
+              tone: PCalloutTone.critical,
+              description: l.assistantHistoryLoadError,
+              actions: [
+                PButton(
+                  label: l.assistantChatRetryLoad,
+                  variant: PButtonVariant.neutralOutline,
+                  size: PButtonSize.small,
+                  onPressed: () => ref.invalidate(assistantHistoryProvider),
+                ),
+              ],
+            ),
           ),
         );
       }

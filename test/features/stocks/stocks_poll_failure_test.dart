@@ -26,6 +26,7 @@ import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 
 import '../../support/plain_text.dart';
 import '../../support/securities_fixtures.dart';
+import '../../support/tab_to.dart';
 
 const _fail = '시세를 불러오지 못했어요';
 const _staleBody = '보이는 값은 마지막으로 받은 시세예요.';
@@ -203,6 +204,14 @@ void main() {
       s.container.invalidate(securitiesHoldingsProvider);
       await _settle(tester);
       expect(_stale, findsNothing, reason: '다음 받기가 성공하면 저절로 걷힌다');
+    });
+
+    testWidgets('시장 — 상자를 눌러 다시 받으면 초점은 앞 단추가 아니라 "시장" 제목', (tester) async {
+      final s = await _pumpToss(tester, state: _Toss()..fxFail = true);
+      s.fxFail = false;
+      await tabAndPress(tester, _stale, settle: () => _settle(tester));
+      expect(_stale, findsNothing);
+      expect(focusedText(), '시장');
     });
 
     testWidgets('시장 — 환율을 못 받으면 그 줄이 조용히 빠지지 않고 섹션 머리 아래 Callout(지수는 보인다)', (

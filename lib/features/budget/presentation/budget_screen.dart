@@ -27,6 +27,7 @@ import 'package:groo_damda_app/shared/ds/bottom_navigation/p_bottom_navigation.d
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress/p_progress.dart';
 import 'package:groo_damda_app/shared/ds/pull_to_refresh/p_pull_to_refresh.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
@@ -376,7 +377,12 @@ class _TotalSection extends StatelessWidget {
     final c = context.colors;
     String won(int n, {String sign = ''}) => budgetWon(n, masked, sign: sign);
     final head = <Widget>[
-      BudgetEyebrow(l.budgetMonthOverallCap(month, monthNameOf(month))),
+      // 이 영역 맨 위의 이름 글 — [다시 시도] 가 성공하면 초점이 여기로 온다
+      PFocusPlace(
+        child: BudgetEyebrow(
+          l.budgetMonthOverallCap(month, monthNameOf(month)),
+        ),
+      ),
       const _Gap(PSpacing.x1),
       BudgetDesc(l.budgetOverallCapDesc),
     ];

@@ -24,6 +24,7 @@ import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input_button/p_input_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/select_box/p_select_box.dart';
@@ -294,14 +295,19 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   /// [reveal] 은 [미리보기] 를 눌렀을 때만 — 가리기만 바꿔 다시 받을 때는 보던 자리 · 탭을 지킨다.
   /// [clear] 는 다른 내용을 받을 때 — 그 순간 모든 표(숨은 탭 포함)의 칸 값을 지우고 줄 수만 남긴다. 목록 자리는 새 값이
   /// 올 때까지 같은 줄 수의 스켈레톤으로 기다린다.
-  Future<void> _loadPreview({required bool reveal, bool clear = false}) async {
+  /// [retry] 는 실패 자리의 [다시 시도] — 답이 올 때까지 그 자리를 남기고 단추에 진행 원을 건다(성공하면 미리보기 제목으로 초점).
+  Future<void> _loadPreview({
+    required bool reveal,
+    bool clear = false,
+    bool retry = false,
+  }) async {
     if (_selected.isEmpty || _customInvalid) return;
     final seq = ++_previewSeq;
     // 이미 지운 채로 또 바꾸면 처음 잰 값을 그대로 쓴다
     if (clear && !_previewCleared) _measuredRows = _measureRows();
     setState(() {
       _previewing = true;
-      _previewFailed = false;
+      _previewFailed = retry && _previewFailed;
       final shown = _preview;
       if (clear && shown != null) {
         _preview = [
@@ -325,6 +331,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       if (!mounted || seq != _previewSeq) return;
       setState(() {
         _preview = tables;
+        _previewFailed = false;
         _previewCleared = false;
         final keep = !reveal && tables.any((t) => t.type == _previewTab);
         if (!keep) _previewTab = tables.isNotEmpty ? tables.first.type : null;
@@ -559,32 +566,44 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             ),
           ),
         ),
-        if (_previewFailed) ...[
-          const SizedBox(height: PSpacing.x6),
-          Padding(
-            padding: _gutter,
-            child: PField(
-              invalid: true,
-              errorMessage: l.exportPreviewFailed,
-              child: const SizedBox.shrink(),
-            ),
+        // 실패 · 미리보기가 바뀌는 한 구역 — 앞 구역(파일 형식)의 제목으로 가지 않고 새로 선 미리보기 제목으로 간다
+        PFocusRegion(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_previewFailed) ...[
+                const SizedBox(height: PSpacing.x6),
+                Padding(
+                  padding: _gutter,
+                  child: PField(
+                    invalid: true,
+                    errorMessage: l.exportPreviewFailed,
+                    child: const SizedBox.shrink(),
+                  ),
+                ),
+                Padding(
+                  padding: _gutter,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: PKeepFocusWhenGone(
+                      child: PButton(
+                        label: l.actionRetry,
+                        variant: PButtonVariant.ghost,
+                        size: PButtonSize.small,
+                        loading: _previewing,
+                        onPressed: () =>
+                            _loadPreview(reveal: true, retry: true),
+                      ),
+                    ),
+                  ),
+                ),
+              ] else if (_preview != null) ...[
+                const SizedBox(height: PSpacing.x6),
+                KeyedSubtree(key: _previewKey, child: _previewBody(l)),
+              ],
+            ],
           ),
-          Padding(
-            padding: _gutter,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: PButton(
-                label: l.actionRetry,
-                variant: PButtonVariant.ghost,
-                size: PButtonSize.small,
-                onPressed: _runPreview,
-              ),
-            ),
-          ),
-        ] else if (_preview != null) ...[
-          const SizedBox(height: PSpacing.x6),
-          KeyedSubtree(key: _previewKey, child: _previewBody(l)),
-        ],
+        ),
       ],
     );
   }
@@ -725,11 +744,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             padding: _gutter,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: PButton(
-                label: l.actionRetry,
-                variant: PButtonVariant.ghost,
-                size: PButtonSize.small,
-                onPressed: _loadCounts,
+              child: PKeepFocusWhenGone(
+                child: PButton(
+                  label: l.actionRetry,
+                  variant: PButtonVariant.ghost,
+                  size: PButtonSize.small,
+                  onPressed: _loadCounts,
+                ),
               ),
             ),
           ),

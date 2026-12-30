@@ -31,6 +31,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress/p_progress.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
@@ -259,12 +260,14 @@ class AssetSummarySection extends StatelessWidget {
               child: Row(
                 children: [
                   Flexible(
-                    child: Text(
-                      keepAll(l.assetTotalNetWorth),
-                      semanticsLabel: l.assetTotalNetWorth,
-                      style: PTypography.t3.copyWith(
-                        color: c.fgNeutralSubtle,
-                        fontWeight: FontWeight.w500,
+                    child: PFocusPlace(
+                      child: Text(
+                        keepAll(l.assetTotalNetWorth),
+                        semanticsLabel: l.assetTotalNetWorth,
+                        style: PTypography.t3.copyWith(
+                          color: c.fgNeutralSubtle,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),

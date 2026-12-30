@@ -514,7 +514,13 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
       children: [
         hero,
         if (isCredit) ...[
-          _CardDetailBody(asset: asset, masked: masked, onEdit: widget.onEdit),
+          PFocusRegion(
+            child: _CardDetailBody(
+              asset: asset,
+              masked: masked,
+              onEdit: widget.onEdit,
+            ),
+          ),
         ] else ...[
           // 체크카드 — 실적 줄만(청구 회차 없음, design 신판)
           if (isCard) const SizedBox(height: PSpacing.x1),
@@ -2657,11 +2663,13 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
         if (st == null)
           Padding(
             padding: const EdgeInsets.fromLTRB(gutter, PSpacing.x3, gutter, 0),
-            child: PText(
-              l.assetDueThisMonth,
-              style: PTypography.t3.copyWith(
-                color: c.fgNeutralSubtle,
-                fontWeight: FontWeight.w500,
+            child: PFocusPlace(
+              child: PText(
+                l.assetDueThisMonth,
+                style: PTypography.t3.copyWith(
+                  color: c.fgNeutralSubtle,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           )
@@ -2670,11 +2678,13 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
             padding: const EdgeInsets.fromLTRB(gutter, PSpacing.x2, gutter, 0),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: _PeriodButton(
-                label: l.assetDueOn(st.label),
-                scheduled: st.scheduled,
-                focusNode: _periodFocus,
-                onTap: () => _openPeriodPicker(stmts),
+              child: PFocusPlace(
+                child: _PeriodButton(
+                  label: l.assetDueOn(st.label),
+                  scheduled: st.scheduled,
+                  focusNode: _periodFocus,
+                  onTap: () => _openPeriodPicker(stmts),
+                ),
               ),
             ),
           ),

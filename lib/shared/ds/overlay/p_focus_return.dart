@@ -201,11 +201,22 @@ abstract final class PFocusReturn {
       return press.anchor;
     }
     if (primary != null && _isPlace(primary) && !primary.skipTraversal) {
+      _forgetPassed(primary);
       return _anchorOf(primary);
     }
     if (pressed) return press.anchor;
     if (primary != null && _isPlace(primary)) return _anchorOf(primary);
     return PFocusAnchor.empty;
+  }
+
+  /// 연 자리만 남기고 그 범위의 앞 초점 기록(Tab 으로 지나온 단추)을 비운다 — 연 자리가 줄째 지워지면 Flutter 가 바로 앞 단추(윗줄의
+  /// ⋮)를 되살려, 부른 쪽이 옮긴 초점과 가를 수 없고 이어 누른 Enter 가 그 줄을 연다. 비워 두면 범위로 떨어져 그 줄 → 목록 머리로
+  /// 옮긴다. 내려놓고 곧바로 다시 청하므로 초점은 바뀌지 않는다(알림도 가지 않는다).
+  static void _forgetPassed(FocusNode opener) {
+    if (!identical(opener.enclosingScope?.focusedChild, opener)) return;
+    opener
+      ..unfocus()
+      ..requestFocus();
   }
 
   /// 열린 표면(라우트)의 둘레를 맡겨 둔다 — 그 안에서 연 확인창이 [PFocusAnchor.parent] 로 잇는다.
@@ -325,10 +336,21 @@ abstract final class PFocusReturn {
       // 연 자리를 품은 표면이 아직 열려 있다 — 그 표면 밖으로 빠지지 않게 표면에 맡긴다
       final surface = cur.surface;
       if (surface != null && surface.isActive && surface.isCurrent) {
-        return null;
+        return _screenBody(a.opener, surface);
       }
     }
     return null;
+  }
+
+  /// 줄 · 목록 머리도 없으면 화면 본문 — 앱은 화면 제목 자리(상단 바)다(alert-dialog.md 닫힌 뒤 "→ `main`"). 연 자리가 사라졌을 때만이다
+  /// (잠깐 막힌 단추면 그대로). 시트 · 대화상자 안이거나 제목 자리가 없으면 범위에 맡긴다.
+  static FocusNode? _screenBody(FocusNode? opener, Route<dynamic> surface) {
+    if (opener == null || _live(opener)) return null;
+    if (surface is! ModalRoute || surface is PopupRoute) return null;
+    final root = surface.subtreeContext;
+    return root is Element && root.mounted
+        ? _placeIn(root, screenTitle: true)
+        : null;
   }
 
   // ── 사라진 [다시 시도] 뒤 ───────────────────────────────────
@@ -911,6 +933,55 @@ class _PFocusPlaceState extends State<PFocusPlace> {
     },
     child: widget.child,
   );
+}
+
+/// [다시 시도] 단추를 감싼다 — 성공해 단추째 사라질 때 초점이 그 안에 있었으면 [PFocusReturn.keepFocusWhenGone]. 영역 제목 → 시트 ·
+/// 대화상자의 표면 → 화면 본문으로 옮긴다(result-section.md Behavior). 결과 자리(PResultSection)는 스스로 감싸고, 그 밖의 [다시 시도]
+/// (Callout · 줄 · 글 단추)는 놓는 쪽이 감싼다.
+class PKeepFocusWhenGone extends StatefulWidget {
+  const PKeepFocusWhenGone({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PKeepFocusWhenGone> createState() => _PKeepFocusWhenGoneState();
+}
+
+class _PKeepFocusWhenGoneState extends State<PKeepFocusWhenGone> {
+  // 갈 곳 — 초점이 단추에 들어온 순간 잡는다(떼어지는 중에는 위로 거슬러 올라 앞 제목을 찾을 수 없다)
+  PFocusLanding? _target;
+
+  // 지금 초점이 든 안의 단추 — 초점이 밖에 있으면 null
+  FocusNode? _held;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocus);
+  }
+
+  void _onFocus() {
+    if (!mounted) return;
+    final element = context as Element;
+    _held = PFocusReturn.focusedIn(element);
+    if (_held != null) _target = PFocusReturn.landingFor(element);
+  }
+
+  // 떼어지기 직전 — 초점이 아직 안의 단추에 있다(안의 단추 노드보다 먼저 불린다)
+  @override
+  void deactivate() {
+    PFocusReturn.keepFocusWhenGone(_held, _target);
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocus);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _StepSig {

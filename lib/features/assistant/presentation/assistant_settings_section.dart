@@ -19,6 +19,7 @@ import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
@@ -282,13 +283,17 @@ class _AssistantSettingsSectionState
     );
   }
 
+  // 실패하면 제목까지 새로 서는 구역 — [다시 시도] 가 성공하면 초점이 새 제목으로 간다
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PFocusRegion(child: _section(context));
+
+  Widget _section(BuildContext context) {
     final l = AppLocalizations.of(context);
     final async = ref.watch(assistantStatusProvider);
     final s = async.value;
     if (s == null) {
-      if (async.hasError && !async.isLoading) return _failed(l);
+      // 다시 받는 동안에도 자리를 남긴다 — 구역이 통째로 비었다 다시 서지 않고, 단추에 진행 원을 건다
+      if (async.hasError) return _failed(l, retrying: async.isLoading);
       return const SizedBox.shrink();
     }
     if (!s.available) return const SizedBox.shrink();
@@ -339,7 +344,7 @@ class _AssistantSettingsSectionState
     );
   }
 
-  Widget _failed(AppLocalizations l) => Padding(
+  Widget _failed(AppLocalizations l, {required bool retrying}) => Padding(
     padding: const EdgeInsets.only(top: PSpacing.x4),
     child: Column(
       key: const ValueKey('assistant-settings-failed'),
@@ -351,17 +356,20 @@ class _AssistantSettingsSectionState
         ),
         Padding(
           padding: _gutter,
-          child: PCallout(
-            tone: PCalloutTone.critical,
-            description: l.assistantSettingsLoadError,
-            actions: [
-              PButton(
-                label: l.actionRetry,
-                variant: PButtonVariant.neutralOutline,
-                size: PButtonSize.small,
-                onPressed: () => ref.invalidate(assistantStatusProvider),
-              ),
-            ],
+          child: PKeepFocusWhenGone(
+            child: PCallout(
+              tone: PCalloutTone.critical,
+              description: l.assistantSettingsLoadError,
+              actions: [
+                PButton(
+                  label: l.actionRetry,
+                  variant: PButtonVariant.neutralOutline,
+                  size: PButtonSize.small,
+                  loading: retrying,
+                  onPressed: () => ref.invalidate(assistantStatusProvider),
+                ),
+              ],
+            ),
           ),
         ),
       ],
