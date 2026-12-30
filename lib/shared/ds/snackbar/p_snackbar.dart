@@ -191,6 +191,15 @@ class PSnackbarHostState extends State<PSnackbarHost>
   bool _measureScheduled = false;
   final Set<_PSnackbarAvoidOverlapState> _avoided = {};
 
+  /// 마지막으로 피한 것들 — 확인창에 가려져도 [_settledId] 띠는 이것들을 계속 피한다.
+  final Set<_PSnackbarAvoidOverlapState> _counted = {};
+
+  /// 열려 있는 확인창들.
+  final Set<_PSnackbarConfirmState> _confirms = {};
+
+  /// 확인창이 열리기 전부터 떠 있던 띠 — 확인창이 열려 있는 동안 자리를 옮기지 않는다.
+  int? _settledId;
+
   /// 피할 자리를 지금 얼마나 띄우는지(화면 아래부터) — 테스트가 본다.
   @visibleForTesting
   double get avoidOffset => _avoidOffset;
@@ -236,8 +245,7 @@ class PSnackbarHostState extends State<PSnackbarHost>
     _update(() {
       final entry = _entry;
       if (entry == null) {
-        _entry = _Entry(_nextId++, options, open: true);
-        _pending = null;
+        _enter(options);
         return;
       }
       // 지금 띠에 액션(되돌리기 · 다시 시도)이 있으면 그 띠가 끝날 때까지(시간 · 액션 · 닫기) 지키고 새 띠는 그 뒤에 온다.
@@ -279,9 +287,16 @@ class PSnackbarHostState extends State<PSnackbarHost>
       _entry = null;
       return;
     }
-    _entry = _Entry(_nextId++, pending, open: true);
-    _pending = null;
+    _enter(pending);
+    _scheduleMeasure();
   });
+
+  void _enter(_Options options) {
+    final id = _nextId++;
+    _entry = _Entry(id, options, open: true);
+    _pending = null;
+    if (_confirms.isEmpty) _settledId = id;
+  }
 
   // ── 피할 자리 ───────────────────────────────────────────────
   void _scheduleMeasure() {
@@ -296,10 +311,17 @@ class PSnackbarHostState extends State<PSnackbarHost>
     if (!mounted) return;
     final hostBox = context.findRenderObject();
     if (hostBox is! RenderBox || !hostBox.hasSize) return;
+    final entry = _entry;
+    final stay =
+        _confirms.isNotEmpty && entry != null && entry.id == _settledId;
+    if (!stay) {
+      _counted
+        ..clear()
+        ..addAll(_avoided.where((target) => target.visible));
+    }
     double? top;
     _PSnackbarAvoidOverlapState? avoiding;
-    for (final target in _avoided) {
-      if (!target.visible) continue;
+    for (final target in _counted) {
       final box = target.context.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) continue;
       if (box.size.isEmpty) continue;
@@ -436,6 +458,7 @@ class _PSnackbarAvoidOverlapState extends State<PSnackbarAvoidOverlap> {
   @override
   void dispose() {
     _host?._avoided.remove(this);
+    _host?._counted.remove(this);
     _host?._scheduleMeasure();
     super.dispose();
   }
@@ -450,6 +473,39 @@ class _PSnackbarAvoidOverlapState extends State<PSnackbarAvoidOverlap> {
       child: SizeChangedLayoutNotifier(child: widget.child),
     );
   }
+}
+
+/// 확인창을 감싼다 — 열려 있는 동안 떠 있던 띠의 자리를 옮기지 않는다. 확인창이 아래 화면을 덮으면 바닥 버튼을 더는 피할 자리로
+/// 세지 않아, 띠가 내려가 딤 뒤에 보이는 [삭제] · [수정] 을 덮었다. 시트는 감싸지 않는다(시트의 바닥 버튼을 새로 피한다).
+/// 호스트 밖이면 아무것도 하지 않는다.
+class PSnackbarConfirm extends StatefulWidget {
+  const PSnackbarConfirm({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PSnackbarConfirm> createState() => _PSnackbarConfirmState();
+}
+
+class _PSnackbarConfirmState extends State<PSnackbarConfirm> {
+  PSnackbarHostState? _host;
+
+  @override
+  void initState() {
+    super.initState();
+    _host = context.getInheritedWidgetOfExactType<_PSnackbarScope>()?.host;
+    _host?._confirms.add(this);
+  }
+
+  @override
+  void dispose() {
+    _host?._confirms.remove(this);
+    _host?._scheduleMeasure();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// 나타남은 enter, 사라짐은 exit 곡선 — 지금 가는 쪽을 따른다. CurvedAnimation 의 reverseCurve 는 처음 시작한 쪽을 끝까지
