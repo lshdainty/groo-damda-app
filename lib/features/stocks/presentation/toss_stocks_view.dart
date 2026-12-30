@@ -39,6 +39,7 @@ import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.d
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
@@ -2605,12 +2606,16 @@ class _TradeTape extends StatelessWidget {
                       children: [
                         SizedBox(
                           width: cols.time,
-                          child: Text(
-                            f.time,
-                            style: TextStyle(
-                              fontFeatures: kStocksTnum,
-                              fontSize: 13,
-                              color: context.colors.fgNeutralSubtle,
+                          // 낱말 사이에서 먼저 바뀐다 — 낱말 하나가 칸보다 넓을 때만 그 안에서 끊긴다
+                          child: KeepAllFit(
+                            child: Text(
+                              keepAll(f.time),
+                              semanticsLabel: f.time,
+                              style: TextStyle(
+                                fontFeatures: kStocksTnum,
+                                fontSize: 13,
+                                color: context.colors.fgNeutralSubtle,
+                              ),
                             ),
                           ),
                         ),

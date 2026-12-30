@@ -218,6 +218,8 @@ InlineSpan _joined(InlineSpan span) {
 }
 
 /// 글 조각 나무의 글마다 [keepAllFit] — 조각마다 제 글자(위 조각 글자를 물려받은 것)로 잰다. WidgetSpan 은 그대로 둔다.
+/// 띄어쓰기 없이 이어진 두 조각(굵은 "10:30" + 보통 "예요.")의 경계는 낱말 안이다 — 이음 문자로 묶고, 앞 조각의 끝 낱말 폭을 뒤
+/// 조각 머리까지 넣어 잰다([_headOf]).
 /// 앞 조각이 띄어쓰기로 끝나면 다음 조각은 이어지는 글로 본다(첫 낱말이 한 줄보다 길면 그 앞에서 새 줄).
 /// 이미 [keepAll] · [keepAllAmount] 를 건 글이 들어와도 이음 문자를 걷고 다시 건다(같은 결과, 멱등). 긴 낱말 · 금액이 없어
 /// [keepAll] 과 같으면 조각을 그대로 둔다(같은 객체).
@@ -225,7 +227,11 @@ InlineSpan fitKeepAllSpan(
   InlineSpan span, {
   required TextScaler scaler,
   required double maxWidth,
-}) => _fitSpan(span, scaler, maxWidth, null, _SpanCursor(), '');
+}) => _fitSpan(span, scaler, maxWidth, null, _SpanCursor(), _noHead);
+
+/// 뒤 조각 머리에서 앞 글에 붙는 글 — [style] 이 있으면 띄어쓰기 없이 이어진 낱말 나머지, 없으면 U+00A0 으로 붙은 글([_glueHead]).
+typedef _Head = ({String text, TextStyle? style});
+const _Head _noHead = (text: '', style: null);
 
 /// 문단 안에서 앞 조각이 띄어쓰기로 끝났는지.
 class _SpanCursor {
@@ -238,7 +244,7 @@ InlineSpan _fitSpan(
   double maxWidth,
   TextStyle? inherited,
   _SpanCursor cursor,
-  String tail,
+  _Head tail,
 ) {
   if (span is! TextSpan) {
     cursor.afterSpace = false;
@@ -251,19 +257,24 @@ InlineSpan _fitSpan(
   String? fitted = text;
   if (text != null && text.isNotEmpty) {
     final plain = withoutJoiners(text);
+    // 자식이 있으면 끝 낱말 뒤는 첫 자식 글이다 — 뒤 조각 머리는 마지막 자식이 받는다
+    final next = span.children == null || span.children!.isEmpty
+        ? tail
+        : _headOf(span.children!.first, style);
+    // 이 조각이 낱말 안에서 끝난다 — 뒤 조각과 묶는다(하이픈 · 구간 기호 · 쉼표 뒤는 끊는 자리라 그대로)
+    final joined = next.style != null && !_openEnd.hasMatch(plain);
     final fit = keepAllFit(
       plain,
       style: style ?? const TextStyle(),
       scaler: scaler,
       maxWidth: maxWidth,
       continued: cursor.afterSpace,
-      // 자식이 있으면 끝 낱말 뒤는 첫 자식 글이다 — 뒤 조각 머리는 마지막 자식이 받는다
-      tail: span.children == null || span.children!.isEmpty
-          ? tail
-          : _glueHead(span.children!.first),
+      tail: next.style == null || joined ? next.text : '',
+      tailStyle: joined ? next.style : null,
     );
     // 긴 낱말 · 금액이 없어 keepAll 과 같으면 원래 글 그대로(금액 쉼표 자리 등 부르는 쪽이 고른 글을 지킨다)
     if (fit != keepAll(plain)) fitted = fit;
+    if (joined) fitted = '$fitted${String.fromCharCode(0x2060)}';
     cursor.afterSpace = plain.endsWith(' ');
   }
   final children = span.children;
@@ -277,7 +288,7 @@ InlineSpan _fitSpan(
               maxWidth,
               style,
               cursor,
-              i + 1 < children.length ? _glueHead(children[i + 1]) : tail,
+              i + 1 < children.length ? _headOf(children[i + 1], style) : tail,
             ),
         ];
   var same = fitted == text;
@@ -311,6 +322,22 @@ String _glueHead(InlineSpan next) {
   if (!t.startsWith('\u00a0')) return '';
   final end = t.indexOf(' ');
   return end < 0 ? t : t.substring(0, end);
+}
+
+/// 끝이 끊는 자리인 글 — 띄어쓰기 · 줄바꿈, 하이픈 · 구간 기호 · 쉼표.
+final RegExp _openEnd = RegExp('[ \\n\\t\\u3000~–,-]\$');
+
+/// 뒤 조각 머리 — U+00A0 으로 붙은 글([_glueHead]), 아니면 띄어쓰기 없이 이어진 낱말 나머지(첫 끊는 자리까지 — "예요. 다음" →
+/// "예요."). 글이 아니거나 끊는 자리로 시작하면 없음. [inherited] 는 두 조각의 위 조각 글자 모양.
+_Head _headOf(InlineSpan next, TextStyle? inherited) {
+  final glue = _glueHead(next);
+  if (glue.isNotEmpty) return (text: glue, style: null);
+  final t = next is TextSpan ? withoutJoiners(next.text ?? '') : '';
+  final end = t.indexOf(RegExp('[ \n\t\u3000]'));
+  final word = end < 0 ? t : t.substring(0, end);
+  if (word.isEmpty) return _noHead;
+  final own = (next as TextSpan).style;
+  return (text: word, style: (inherited ?? const TextStyle()).merge(own));
 }
 
 /// 글의 min-content — 끊는 자리(띄어쓰기 · 줄바꿈 · 너비 0 공백 — 하이픈 뒤 · 쉼표 뒤 · 숫자 구간 기호 뒤) 사이 조각 중 가장 넓은 폭.

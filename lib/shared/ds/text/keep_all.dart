@@ -204,6 +204,8 @@ String keepAllRange(String text) => keepAllAmount(text)
 /// 들지 않으면 낱말이 새 줄 맨 앞에서 시작하고 안에서 꺾여, 구분이 줄 첫머리에 오거나 칸 밖으로 넘치지 않는다. 돌려주는 글에는
 /// 넣지 않는다.
 ///
+/// [tailStyle] — [tail] 의 글자 모양이 이 글과 다를 때(굵은 "10:30" + 보통 "예요."). 끝 낱말 폭을 두 모양 그대로 잰다.
+///
 /// U+00A0 으로 이은 낱말(날짜 구간 덩어리 · [joinBox])은 웹의 원자 상자다 — 칸에 들면 통째로 다니고, 칸보다 넓으면 새 줄 맨
 /// 앞에서 시작해 안의 띄어쓰기 → 쉼표 뒤 차례로 꺾이고 뒤 말도 새 줄에서 시작한다. 구분 앞 U+00A0("\u00a0·")은 그대로 묶는다.
 String keepAllFit(
@@ -213,6 +215,7 @@ String keepAllFit(
   required double maxWidth,
   bool continued = false,
   String tail = '',
+  TextStyle? tailStyle,
 }) {
   // 끝이 끊는 자리(띄어쓰기 등)면 뒤 글이 붙지 않는다
   final glued =
@@ -221,11 +224,23 @@ String keepAllFit(
           _breakableUnit(text.codeUnitAt(text.length - 1))
       ? ''
       : tail;
-  final key = (text, style, scaler, maxWidth, continued, glued);
+  final edge = glued.isEmpty ? null : tailStyle;
+  final key = (text, style, scaler, maxWidth, continued, glued, edge);
   final hit = _fitCache.remove(key);
   if (hit != null) return _fitCache[key] = hit;
   final out = glued.isEmpty
       ? _keepAllFit(text, style, scaler, maxWidth, continued)
+      : edge != null
+      ? _beforeEdge(
+          _keepAllFit(
+            '$text$_edgeMark$glued',
+            style,
+            scaler,
+            maxWidth,
+            continued,
+            tailStyle: edge,
+          ),
+        )
       : _withoutTail(
           _keepAllFit('$text$glued', style, scaler, maxWidth, continued),
           glued,
@@ -236,8 +251,23 @@ String keepAllFit(
 }
 
 const int _fitCacheSize = 256;
-final Map<(String, TextStyle, TextScaler, double, bool, String), String>
+final Map<
+  (String, TextStyle, TextScaler, double, bool, String, TextStyle?),
+  String
+>
 _fitCache = {};
+
+/// 글자 모양이 다른 뒤 글이 시작하는 자리 — 재는 동안만 두고 [_beforeEdge] 가 걷는다(그리는 글에는 없다).
+final String _edgeMark = String.fromCharCode(0x2064);
+
+/// 맞춘 글에서 [_edgeMark] 앞만 — 경계의 이음 문자도 걷는다.
+String _beforeEdge(String fitted) {
+  var end = fitted.indexOf(_edgeMark);
+  while (end > 0 && fitted.codeUnitAt(end - 1) == 0x2060) {
+    end--;
+  }
+  return fitted.substring(0, end);
+}
 
 /// 맞춘 글 끝에서 [tail] 글자들을(사이 이음 문자 · 너비 0 공백과 함께) 걷는다 — 끝 낱말 뒤 이음 문자도 걷는다(다음 조각과는
 /// U+00A0 이 붙인다).
@@ -271,16 +301,25 @@ String _keepAllFit(
   TextStyle style,
   TextScaler scaler,
   double maxWidth,
-  bool continued,
-) {
+  bool continued, {
+  TextStyle? tailStyle,
+}) {
   final painter = TextPainter(
     textDirection: TextDirection.ltr,
     textScaler: scaler,
     maxLines: 1,
   );
   double width(String t) {
+    final edge = tailStyle == null ? -1 : t.indexOf(_edgeMark);
     painter
-      ..text = TextSpan(text: t, style: style)
+      ..text = edge < 0
+          ? TextSpan(text: t, style: style)
+          : TextSpan(
+              children: [
+                TextSpan(text: t.substring(0, edge), style: style),
+                TextSpan(text: t.substring(edge + 1), style: tailStyle),
+              ],
+            )
       ..layout();
     return painter.width;
   }
@@ -319,6 +358,7 @@ String _keepAllFit(
                     scaler,
                     maxWidth,
                     false,
+                    tailStyle: tailStyle,
                   )
                 : keepAll(boxes[k]),
           );
@@ -329,7 +369,16 @@ String _keepAllFit(
       // U+00A0 으로 이은 상자 낱말([joinBox])이 칸보다 넓다 — 새 줄 맨 앞에서 시작해 안 띄어쓰기를 열고, 뒤 말도 새 줄에서
       if (!w.contains('\n') && _boxGlue.hasMatch(w) && width(w) > maxWidth) {
         if (i > 0 || continued) out.write('\n');
-        out.write(_keepAllFit(_unglueDate(w), style, scaler, maxWidth, false));
+        out.write(
+          _keepAllFit(
+            _unglueDate(w),
+            style,
+            scaler,
+            maxWidth,
+            false,
+            tailStyle: tailStyle,
+          ),
+        );
         breakAfter = true;
         continue;
       }

@@ -24,6 +24,7 @@ import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/menu_sheet/p_menu_sheet.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 
 const _tabular = [FontFeature.tabularFigures()];
 
@@ -315,7 +316,10 @@ class _RecurringDetailBodyState extends ConsumerState<RecurringDetailBody> {
         PSpacing.globalGutter,
         PSpacing.x2,
       ),
-      child: Text.rich(TextSpan(children: spans, style: base)),
+      // 다음 회차 덩어리가 칸보다 넓으면 글자 가운데가 아니라 안의 띄어쓰기에서 꺾는다. 굵은 시각과 뒤 "예요." 는 한 낱말이다
+      child: KeepAllFit(
+        child: Text.rich(TextSpan(children: spans, style: base)),
+      ),
     );
   }
 

@@ -22,6 +22,7 @@ import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/widgets/p_day_group.dart';
 import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
@@ -114,10 +115,14 @@ class TxDetailHead extends StatelessWidget {
           ),
           if (dateTime != null) ...[
             const SizedBox(height: PSpacing.x0_5),
-            Text(
-              dateTime!,
-              key: const ValueKey('tx-detail-datetime'),
-              style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
+            // 낱말 사이에서만 바뀐다 — "오 / 후 12:30" 으로 갈리지 않는다
+            KeepAllFit(
+              child: Text(
+                keepAll(dateTime!),
+                key: const ValueKey('tx-detail-datetime'),
+                semanticsLabel: dateTime,
+                style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
+              ),
             ),
           ],
         ],
