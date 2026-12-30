@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/l10n/ds_l10n.dart';
@@ -111,6 +112,10 @@ class PChartFrame extends StatelessWidget {
 
 /// 툴팁 줄 "■ 라벨 값" — 색 네모 8(모서리 2) ↔ 라벨 6 · 라벨 13 fg-neutral-muted ↔ 값(12 이상) · 값 13 · 700 · fg-neutral ·
 /// 고정폭 숫자(오른쪽).
+///
+/// 칸이 모자라면 **이름이 먼저 낱말 단위로 줄을 바꾸고 금액은 한 줄을 지킨다**. 금액 하나가 칸보다 길 때만 쉼표 뒤에서 꺾는다
+/// (DESIGN.md "줄바꿈" 의 금액 규칙, 디자인시스템 판정 12-30 9번) — 큰 글자에서 이름이 한 줄을 다 차지해 금액이 세 자리 묶음마다
+/// 쪼개지지 않게.
 class PChartTooltipRow extends StatelessWidget {
   const PChartTooltipRow({
     super.key,
@@ -127,45 +132,175 @@ class PChartTooltipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Row(
+    return _TooltipRowLayout(
       key: const ValueKey('chart-tooltip-row'),
-      children: [
-        if (swatch != null) ...[
-          Container(
-            key: const ValueKey('chart-tooltip-swatch'),
-            width: PSpacing.x2,
-            height: PSpacing.x2,
-            decoration: BoxDecoration(
-              color: swatch,
-              borderRadius: BorderRadius.circular(PRounded.r0_5),
+      name: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (swatch != null) ...[
+            Container(
+              key: const ValueKey('chart-tooltip-swatch'),
+              width: PSpacing.x2,
+              height: PSpacing.x2,
+              decoration: BoxDecoration(
+                color: swatch,
+                borderRadius: BorderRadius.circular(PRounded.r0_5),
+              ),
+            ),
+            const SizedBox(width: PSpacing.x1_5),
+          ],
+          // 이름은 낱말 단위로 줄을 바꾼다(낱말 안에서 끊지 않는다) — 읽는 이름은 원래 글
+          Flexible(
+            child: Text(
+              keepAll(name),
+              semanticsLabel: name,
+              key: const ValueKey('chart-tooltip-label'),
+              style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
             ),
           ),
-          const SizedBox(width: PSpacing.x1_5),
         ],
-        Text(
-          name,
-          key: const ValueKey('chart-tooltip-label'),
-          style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
+      ),
+      // 금액은 쉼표 뒤에서만 줄을 바꾼다(DESIGN.md "줄바꿈" 의 금액 예외) — 칸보다 긴 금액이 세 자리 묶음 가운데서 갈라지지
+      // 않게. 읽는 이름은 원래 글
+      value: Text(
+        keepAllAmount(value),
+        semanticsLabel: value,
+        key: const ValueKey('chart-tooltip-value'),
+        textAlign: TextAlign.end,
+        style: PTypography.t3.copyWith(
+          color: c.fgNeutral,
+          fontWeight: FontWeight.w700,
+          fontFeatures: _tabular,
         ),
-        const SizedBox(width: PSpacing.x3),
-        Expanded(
-          // 금액은 쉼표 뒤에서만 줄을 바꾼다(DESIGN.md "줄바꿈" 의 금액 예외) — 칸보다 긴 금액이 세 자리 묶음 가운데서 갈라지지
-          // 않게. 읽는 이름은 원래 글
-          child: Text(
-            keepAllAmount(value),
-            semanticsLabel: value,
-            key: const ValueKey('chart-tooltip-value'),
-            textAlign: TextAlign.end,
-            style: PTypography.t3.copyWith(
-              color: c.fgNeutral,
-              fontWeight: FontWeight.w700,
-              fontFeatures: _tabular,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
+}
+
+/// 툴팁 줄의 배치 — 앞(네모 + 이름) · 뒤(금액) 둘, 사이 12 이상. 금액이 먼저 한 줄 폭을 받고 이름이 남는 폭을 쓴다. 이름의 가장
+/// 긴 낱말조차 들지 않으면 금액 칸을 그만큼 줄인다(금액은 쉼표 뒤에서 꺾인다 — 줄의 절반보다는 좁히지 않는다). 둘은 세로
+/// 가운데다(예전 Row 와 같다). LayoutBuilder 를 쓰지 않아 툴팁의 IntrinsicWidth 질의에도 선다.
+class _TooltipRowLayout extends MultiChildRenderObjectWidget {
+  _TooltipRowLayout({super.key, required Widget name, required Widget value})
+    : super(children: [name, value]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTooltipRow();
+}
+
+class _TooltipRowParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTooltipRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _TooltipRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _TooltipRowParentData> {
+  // 라벨 ↔ 값 12
+  static const double _gap = PSpacing.x3;
+
+  RenderBox get _name => firstChild!;
+  RenderBox get _value => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _TooltipRowParentData) {
+      child.parentData = _TooltipRowParentData();
+    }
+  }
+
+  /// 폭 [width] 에서 금액 · 이름이 받는 폭.
+  ({double name, double value}) _split(double width) {
+    final valueMax = _value.getMaxIntrinsicWidth(double.infinity);
+    if (!width.isFinite) {
+      return (
+        name: _name.getMaxIntrinsicWidth(double.infinity),
+        value: valueMax,
+      );
+    }
+    // 금액의 최소 고유 폭(쉼표 사이 묶음)은 묻지 않는다 — 실제 글꼴(Pretendard)에서 줄바꿈 자리(U+200B)가 대체 글꼴로 그려져
+    // 최소 폭이 금액 전체로 나온다. 대신 이름의 가장 긴 낱말이 아무리 길어도 금액 칸은 줄의 절반 밑으로 줄이지 않는다
+    final valueFloor = math.min(valueMax, (width - _gap) / 2);
+    final nameMin = _name.getMinIntrinsicWidth(double.infinity);
+    final value = (width - _gap - nameMin).clamp(valueFloor, valueMax);
+    return (name: math.max(0.0, width - _gap - value), value: value);
+  }
+
+  double _naturalWidth() =>
+      _name.getMaxIntrinsicWidth(double.infinity) +
+      _gap +
+      _value.getMaxIntrinsicWidth(double.infinity);
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _name.getMinIntrinsicWidth(double.infinity) +
+      _gap +
+      _value.getMinIntrinsicWidth(double.infinity);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => _naturalWidth();
+
+  @override
+  double computeMinIntrinsicHeight(double width) {
+    final w = _split(width);
+    return math.max(
+      _name.getMinIntrinsicHeight(w.name),
+      _value.getMinIntrinsicHeight(w.value),
+    );
+  }
+
+  @override
+  double computeMaxIntrinsicHeight(double width) {
+    final w = _split(width);
+    return math.max(
+      _name.getMaxIntrinsicHeight(w.name),
+      _value.getMaxIntrinsicHeight(w.value),
+    );
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : _naturalWidth();
+    final w = _split(width);
+    final name = _name.getDryLayout(BoxConstraints(maxWidth: w.name));
+    final value = _value.getDryLayout(BoxConstraints(maxWidth: w.value));
+    return constraints.constrain(
+      Size(width, math.max(name.height, value.height)),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : _naturalWidth();
+    final w = _split(width);
+    _name.layout(BoxConstraints(maxWidth: w.name), parentUsesSize: true);
+    _value.layout(BoxConstraints(maxWidth: w.value), parentUsesSize: true);
+    size = constraints.constrain(
+      Size(width, math.max(_name.size.height, _value.size.height)),
+    );
+    (_name.parentData! as _TooltipRowParentData).offset = Offset(
+      0,
+      (size.height - _name.size.height) / 2,
+    );
+    (_value.parentData! as _TooltipRowParentData).offset = Offset(
+      size.width - _value.size.width,
+      (size.height - _value.size.height) / 2,
+    );
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToFirstActualBaseline(baseline);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// 툴팁 — 떠 있는 표면: bg-layer-floating · s3 · 모서리 12 · 위아래 10 · 좌우 12 · 최소 128 · 테두리 없음 · 머리 ↔ 줄 ·
