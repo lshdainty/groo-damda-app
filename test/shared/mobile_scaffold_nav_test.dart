@@ -102,6 +102,7 @@ void main() {
     WidgetTester tester,
     String initial, {
     int unread = 0,
+    ValueNotifier<Locale>? locale,
   }) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3.0;
@@ -111,12 +112,18 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [unreadCountProvider.overrideWith((ref) async => unread)],
-        child: MaterialApp.router(
-          routerConfig: router,
-          theme: GrooTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('ko'),
+        child: ValueListenableBuilder<Locale>(
+          valueListenable: locale ?? ValueNotifier(const Locale('ko')),
+          builder: (_, value, _) => MaterialApp.router(
+            routerConfig: router,
+            theme: GrooTheme.light(),
+            // 시스템 라이트 · 다크를 따른다(앱과 같다) — 시험은 platformBrightnessTestValue 로 바꾼다
+            darkTheme: GrooTheme.dark(),
+            themeMode: ThemeMode.system,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: value,
+          ),
         ),
       ),
     );
@@ -274,6 +281,46 @@ void main() {
       0,
     );
   });
+
+  // QA 12-25 fix785 N1 · fix30 — 언어를 바꾸거나 시스템 라이트 · 다크를 바꾼 뒤 지금 탭을 다시 눌러도 맨 위로 가지 않고
+  // "A ValueNotifier<bool> was used after being disposed" 가 났다(회전 · 글자 크기 뒤에는 정상). 물려받은 값이 바뀌면 Scrollable 이
+  // 위치(ScrollPosition)를 새로 만들고 옛 것을 버리는데(자리는 옮긴다), 셸은 마지막 스크롤 때 적어 둔 옛 위치에 animateTo 를 걸었다.
+  for (final change in const ['언어', '시스템 다크']) {
+    testWidgets('$change 전환 뒤에도 지금 탭을 다시 누르면 맨 위로 — 버린 위치를 쓰지 않는다', (
+      tester,
+    ) async {
+      final locale = ValueNotifier(const Locale('ko'));
+      addTearDown(locale.dispose);
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await pump(tester, '/home', locale: locale);
+      ScrollPosition position() =>
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      final before = position();
+      expect(before.pixels, greaterThan(0));
+
+      if (change == '언어') {
+        locale.value = const Locale('en');
+      } else {
+        tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      }
+      await tester.pumpAndSettle();
+      expect(
+        position(),
+        isNot(same(before)),
+        reason: '$change 전환이면 위치를 새로 만든다',
+      );
+      expect(position().pixels, greaterThan(0), reason: '스크롤한 자리는 그대로');
+
+      await tester.tap(
+        find.byKey(const ValueKey('bottom-navigation-item')).at(0),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(position().pixels, 0);
+    });
+  }
 
   testWidgets('다른 탭을 누르면 그 branch 로 간다', (tester) async {
     final router = await pump(tester, '/home');
