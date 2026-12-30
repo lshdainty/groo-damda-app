@@ -1,6 +1,7 @@
 // 메모 미리보기 글은 글자 크기 설정을 따라 커진다 — 메모는 읽는 내용이다(DESIGN.desk.md Typography "글자 크기 설정을 따르는 것과
 // 그대로 두는 것": 본문 · 상세 · 시트 내용은 커진다). 예전에는 제목만 커지고 본문 · 목록 · 인용은 13 그대로였다(RichText 는 배율을
-// 스스로 읽지 않는다). 체크 상자 · 글머리 점은 틀이라 크기 그대로 두고 글 첫 줄 가운데를 따라간다.
+// 스스로 읽지 않는다). 체크 상자는 틀이라 크기 그대로 두고 글 첫 줄 가운데를 따라간다. 글머리 점은 글의 일부라 본문과 같은 배율로
+// 커진다 — 점과 글의 사이 6 은 그대로다.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,37 +69,46 @@ void main() {
       }
     });
 
-    testWidgets('$name — 체크 상자 · 글머리 점은 크기 그대로, 글 첫 줄 가운데를 따라간다', (
-      tester,
-    ) async {
-      final checks = find.byType(Icon);
-      final dot = find.byWidgetPredicate(
-        (w) =>
-            w is Container &&
-            w.decoration is BoxDecoration &&
-            (w.decoration! as BoxDecoration).shape == BoxShape.circle,
-      );
-      await _pump(tester, TextScaler.noScaling);
-      final checkOff =
-          tester.getCenter(checks.first).dy -
-          _firstLineCenter(_paragraph(tester, '할 일 글'));
-      final dotOff =
-          tester.getCenter(dot).dy -
-          _firstLineCenter(_paragraph(tester, '글머리 글'));
+    testWidgets(
+      '$name — 체크 상자는 크기 그대로, 글머리 점은 본문 배율로 커지고, 둘 다 글 첫 줄 가운데를 따라간다',
+      (tester) async {
+        final checks = find.byType(Icon);
+        final dot = find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.decoration is BoxDecoration &&
+              (w.decoration! as BoxDecoration).shape == BoxShape.circle,
+        );
+        await _pump(tester, TextScaler.noScaling);
+        expect(tester.getSize(dot), const Size(4, 4));
+        final checkOff =
+            tester.getCenter(checks.first).dy -
+            _firstLineCenter(_paragraph(tester, '할 일 글'));
+        final dotOff =
+            tester.getCenter(dot).dy -
+            _firstLineCenter(_paragraph(tester, '글머리 글'));
 
-      await _pump(tester, scaler);
-      expect(tester.getSize(checks.first), const Size(14, 14));
-      expect(tester.getSize(dot), const Size(4, 4));
-      expect(
-        tester.getCenter(checks.first).dy -
-            _firstLineCenter(_paragraph(tester, '할 일 글')),
-        moreOrLessEquals(checkOff, epsilon: 2),
-      );
-      expect(
-        tester.getCenter(dot).dy -
-            _firstLineCenter(_paragraph(tester, '글머리 글')),
-        moreOrLessEquals(dotOff, epsilon: 2),
-      );
-    });
+        await _pump(tester, scaler);
+        expect(tester.getSize(checks.first), const Size(14, 14));
+        final grown = scaler.scale(13) / 13;
+        expect(tester.getSize(dot).width, moreOrLessEquals(4 * grown));
+        expect(tester.getSize(dot).height, moreOrLessEquals(4 * grown));
+        expect(
+          _paragraph(tester, '글머리 글').localToGlobal(Offset.zero).dx -
+              tester.getTopRight(dot).dx,
+          moreOrLessEquals(6),
+        );
+        expect(
+          tester.getCenter(checks.first).dy -
+              _firstLineCenter(_paragraph(tester, '할 일 글')),
+          moreOrLessEquals(checkOff, epsilon: 2),
+        );
+        expect(
+          tester.getCenter(dot).dy -
+              _firstLineCenter(_paragraph(tester, '글머리 글')),
+          moreOrLessEquals(dotOff, epsilon: 2),
+        );
+      },
+    );
   }
 }
