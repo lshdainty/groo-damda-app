@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -124,130 +126,181 @@ class NightSkyHero extends StatelessWidget {
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(PSpacing.x5),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: 168 - 2 * PSpacing.x5,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                LayoutBuilder(
+                  builder: (context, box) {
+                    // 큰 글자 — 왼쪽 글 칸(그림 84 + 사이 12 를 뺀 폭)에 가장 긴 낱말이 들지 않으면 그림을 글 아래 줄 오른쪽 끝으로
+                    // 내리고 글이 카드 안 폭을 다 쓴다(판정 18-가 · card.md 머리의 큰 글자 규칙과 같은 판정). 보통 글자는 그대로.
+                    final inner = box.maxWidth - 2 * PSpacing.x5;
+                    final beside =
+                        inner - (thumbSize - PSpacing.x1) - PSpacing.x3;
+                    final scaler = MediaQuery.textScalerOf(context);
+                    final direction = Directionality.of(context);
+                    double widthOf(String text, TextStyle style) {
+                      final painter = TextPainter(
+                        text: TextSpan(text: text, style: style),
+                        textDirection: direction,
+                        textScaler: scaler,
+                        maxLines: 1,
+                      )..layout();
+                      final w = painter.width;
+                      painter.dispose();
+                      return w;
+                    }
+
+                    double widestWord(String text, TextStyle style) => text
+                        .split(RegExp(r'\s+'))
+                        .where((w) => w.isNotEmpty)
+                        .fold(0.0, (m, w) => math.max(m, widthOf(w, style)));
+                    final title = done ? l.constHeroCollectedBang(name) : name;
+                    final titleWords = title.split(RegExp(r'\s+'));
+                    // 이름 마지막 낱말은 뒤 ›(사이 2 + 20)와 한 묶음이다
+                    final lastWithChevron =
+                        widthOf(titleWords.last, nameStyle) +
+                        _kNameChevron +
+                        PSpacing.x0_5;
+                    final count = l.constHeroStarlightCount(lit, today.goal);
+                    final longest = [
+                      widestWord(l.constHeroTodayTarget, smallStyle),
+                      widestWord(title, nameStyle),
+                      lastWithChevron,
+                      widestWord(count, countStyle),
+                    ].reduce(math.max);
+                    final stacked = longest > beside;
+                    final textWidth = stacked ? inner : beside;
+                    // 별빛 개수 덩어리는 한 줄에 들 때만 묶는다
+                    final bundleFits = widthOf(count, countStyle) <= textWidth;
+                    final textColumn = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          keepAll(l.constHeroTodayTarget),
+                          semanticsLabel: l.constHeroTodayTarget,
+                          style: smallStyle,
+                        ),
+                        const SizedBox(height: PSpacing.x0_5),
+                        Text.rich(
+                          TextSpan(
                             children: [
-                              Expanded(
-                                child: Column(
+                              TextSpan(
+                                text: keepAll(
+                                  done ? l.constHeroCollectedBang(name) : name,
+                                ),
+                                semanticsLabel: done
+                                    ? l.constHeroCollectedBang(name)
+                                    : name,
+                              ),
+                              // 이름 뒤 › — 마지막 글자와 한 묶음(U+2060), 크기는 글자 배율과 상관없이 20(WidgetSpan 이
+                              // 자식을 배율만큼 한 번 더 키우므로 나눠 둔다). 카드가 눌린다는 표시(그림 P2).
+                              const TextSpan(text: '\u2060'),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: _NameChevron(color: ink),
+                              ),
+                              TextSpan(
+                                // 개수 · 낱말을 한 덩어리로 — 자리가 모자라면 통째로 다음 줄("별|빛" 으로 꺾지 않는다).
+                                // 덩어리가 한 줄에 안 들면 띄어쓰기에서 넘긴다("3/5" / "starlight" — 판정 18-가)
+                                text:
+                                    ' ${keepAll(bundleFits ? count.replaceAll(' ', '\u00A0') : count)}',
+                                semanticsLabel:
+                                    ' ${l.constHeroStarlightCount(lit, today.goal)}',
+                                style: countStyle,
+                              ),
+                            ],
+                          ),
+                          style: nameStyle,
+                        ),
+                      ],
+                    );
+                    // 별자리 썸네일 88 — 켠 별 밝게 · 남은 별 고리, 오른쪽 위(안 여백에서 −4). 자리는 84 만 잡고
+                    // 위 · 오른쪽 4 는 자리 밖으로 나간다(웹 -mr-x1 -mt-x1 과 같게 — 글과 12, 카드 208).
+                    // 보조 기술에는 숨긴다(카드 이름이 읽는다).
+                    final thumbBox = ExcludeSemantics(
+                      child: SizedBox(
+                        width: thumbSize - PSpacing.x1,
+                        height: thumbSize - PSpacing.x1,
+                        child: OverflowBox(
+                          alignment: Alignment.bottomLeft,
+                          minWidth: thumbSize,
+                          maxWidth: thumbSize,
+                          minHeight: thumbSize,
+                          maxHeight: thumbSize,
+                          child: SizedBox(
+                            key: const ValueKey('night-sky-thumb'),
+                            width: thumbSize,
+                            height: thumbSize,
+                            child: CustomPaint(
+                              painter: _HeroFigurePainter(
+                                colors: c,
+                                map: today.constellation.starMap,
+                                lit: lit,
+                                done: done,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                    return Padding(
+                      padding: const EdgeInsets.all(PSpacing.x5),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: 168 - 2 * PSpacing.x5,
+                        ),
+                        child: IntrinsicHeight(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (stacked) ...[
+                                textColumn,
+                                const SizedBox(height: PSpacing.x3),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: thumbBox,
+                                ),
+                              ] else
+                                Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      keepAll(l.constHeroTodayTarget),
-                                      semanticsLabel: l.constHeroTodayTarget,
-                                      style: smallStyle,
-                                    ),
-                                    const SizedBox(height: PSpacing.x0_5),
-                                    Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text: keepAll(
-                                              done
-                                                  ? l.constHeroCollectedBang(
-                                                      name,
-                                                    )
-                                                  : name,
-                                            ),
-                                            semanticsLabel: done
-                                                ? l.constHeroCollectedBang(name)
-                                                : name,
-                                          ),
-                                          // 이름 뒤 › — 마지막 글자와 한 묶음(U+2060), 크기는 글자 배율과 상관없이 20(WidgetSpan 이
-                                          // 자식을 배율만큼 한 번 더 키우므로 나눠 둔다). 카드가 눌린다는 표시(그림 P2).
-                                          const TextSpan(text: '\u2060'),
-                                          WidgetSpan(
-                                            alignment:
-                                                PlaceholderAlignment.middle,
-                                            child: _NameChevron(color: ink),
-                                          ),
-                                          TextSpan(
-                                            // 개수 · 낱말을 한 덩어리로 — 자리가 모자라면 통째로 다음 줄("별|빛" 으로 꺾지 않는다)
-                                            text:
-                                                ' ${keepAll(l.constHeroStarlightCount(lit, today.goal).replaceAll(' ', '\u00A0'))}',
-                                            semanticsLabel:
-                                                ' ${l.constHeroStarlightCount(lit, today.goal)}',
-                                            style: countStyle,
-                                          ),
-                                        ],
-                                      ),
-                                      style: nameStyle,
-                                    ),
+                                    Expanded(child: textColumn),
+                                    const SizedBox(width: PSpacing.x3),
+                                    thumbBox,
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: PSpacing.x3),
-                              // 별자리 썸네일 88 — 켠 별 밝게 · 남은 별 고리, 오른쪽 위(안 여백에서 −4). 자리는 84 만 잡고
-                              // 위 · 오른쪽 4 는 자리 밖으로 나간다(웹 -mr-x1 -mt-x1 과 같게 — 글과 12, 카드 208).
-                              // 보조 기술에는 숨긴다(카드 이름이 읽는다).
-                              ExcludeSemantics(
-                                child: SizedBox(
-                                  width: thumbSize - PSpacing.x1,
-                                  height: thumbSize - PSpacing.x1,
-                                  child: OverflowBox(
-                                    alignment: Alignment.bottomLeft,
-                                    minWidth: thumbSize,
-                                    maxWidth: thumbSize,
-                                    minHeight: thumbSize,
-                                    maxHeight: thumbSize,
-                                    child: SizedBox(
-                                      key: const ValueKey('night-sky-thumb'),
-                                      width: thumbSize,
-                                      height: thumbSize,
-                                      child: CustomPaint(
-                                        painter: _HeroFigurePainter(
-                                          colors: c,
-                                          map: today.constellation.starMap,
-                                          lit: lit,
-                                          done: done,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Spacer(),
-                          const SizedBox(height: PSpacing.x4),
-                          Text(
-                            keepAll(caption),
-                            semanticsLabel: caption,
-                            style: smallStyle,
-                          ),
-                          const SizedBox(height: PSpacing.x2),
-                          Wrap(
-                            spacing: PSpacing.x3,
-                            runSpacing: PSpacing.x1_5,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              _Meta(
-                                icon: LucideIcons.sparkles,
-                                text: l.constHeroStreak(today.streak),
-                                style: smallStyle.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              _Meta(
-                                icon: LucideIcons.cloud,
-                                text: l.constHeroGuardInfo(today.guardCount),
+                              const Spacer(),
+                              const SizedBox(height: PSpacing.x4),
+                              Text(
+                                keepAll(caption),
+                                semanticsLabel: caption,
                                 style: smallStyle,
                               ),
+                              const SizedBox(height: PSpacing.x2),
+                              Wrap(
+                                spacing: PSpacing.x3,
+                                runSpacing: PSpacing.x1_5,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  _Meta(
+                                    icon: LucideIcons.sparkles,
+                                    text: l.constHeroStreak(today.streak),
+                                    style: smallStyle.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  _Meta(
+                                    icon: LucideIcons.cloud,
+                                    text: l.constHeroGuardInfo(
+                                      today.guardCount,
+                                    ),
+                                    style: smallStyle,
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -418,6 +471,9 @@ class _HeroFigurePainter extends CustomPainter {
 }
 
 /// 하늘 카드 이름 뒤 › — 20 · 앞 2. 글 흐름 안 [WidgetSpan] 이라 글자 배율이 한 번 더 곱해지므로 나눠 눈에 보이는 크기를 20 으로 둔다.
+/// 이름 뒤 › 크기 — 글자 배율과 상관없이 20.
+const double _kNameChevron = 20;
+
 class _NameChevron extends StatelessWidget {
   const _NameChevron({required this.color});
 
@@ -428,7 +484,11 @@ class _NameChevron extends StatelessWidget {
     final k = MediaQuery.textScalerOf(context).scale(1);
     return Padding(
       padding: EdgeInsets.only(left: PSpacing.x0_5 / k),
-      child: Icon(LucideIcons.chevronRight, size: 20 / k, color: color),
+      child: Icon(
+        LucideIcons.chevronRight,
+        size: _kNameChevron / k,
+        color: color,
+      ),
     );
   }
 }

@@ -853,7 +853,7 @@ void main() {
     });
 
     for (final scale in [1.0, 2.0]) {
-      testWidgets('하늘 카드 — 이름 뒤 › 20(배율 상관없이) · 글과 썸네일 12 x$scale', (
+      testWidgets('하늘 카드 — 이름 뒤 › 20(배율 상관없이) · 썸네일 자리 x$scale', (
         tester,
       ) async {
         await pumpApp(
@@ -870,18 +870,23 @@ void main() {
         expect(chev, findsOneWidget);
         // 눈에 보이는 크기(배율이 한 번 더 곱해진 뒤)가 20
         expect(tester.getRect(chev).width, closeTo(20, 0.6));
-        // 이름 글 칸 오른쪽 ↔ 썸네일 왼쪽 12
         final thumb = tester.getRect(
           find.byKey(const ValueKey('night-sky-thumb')),
         );
-        final nameBox = tester.getRect(
-          find.descendant(of: hero, matching: find.byType(Expanded)).first,
-        );
-        expect(thumb.left - nameBox.right, closeTo(12, 0.5));
-        // 카드 안 여백 20 에서 위 · 오른쪽으로 4 나간 썸네일(자리는 84)
+        // 카드 안 여백 20 에서 오른쪽으로 4 나간 썸네일(자리는 84) — 글 옆이든 글 아래든 같은 끝
         final card = tester.getRect(hero);
         expect(card.right - thumb.right, closeTo(20 - 4, 0.5));
-        expect(thumb.top - card.top, closeTo(20 - 4, 0.5));
+        if (scale == 1.0) {
+          // 이름 글 칸 오른쪽 ↔ 썸네일 왼쪽 12, 위로도 4 나간다
+          final nameBox = tester.getRect(
+            find.descendant(of: hero, matching: find.byType(Expanded)).first,
+          );
+          expect(thumb.left - nameBox.right, closeTo(12, 0.5));
+          expect(thumb.top - card.top, closeTo(20 - 4, 0.5));
+        } else {
+          // 200% — "켄타우루스자리" 가 그림 옆 글 칸에 안 들어 그림이 이름 아래 줄로 내려간다(판정 18-가)
+          expect(thumb.top, greaterThan(tester.getRect(chev).bottom));
+        }
       });
     }
 
