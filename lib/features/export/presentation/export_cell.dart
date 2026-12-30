@@ -39,3 +39,40 @@ String exportCellText(AppLocalizations l, String kind, String value) {
   };
   return text ?? value;
 }
+
+/// 줄 뒤 값이 되는 열 — 표마다 핵심 숫자 하나(거래의 금액 · 자산의 잔액 · 예산의 예산액). 이체의 수수료 · 받는 금액은 곁 숫자라 설명에 둔다.
+const Set<String> exportValueColumns = {'amount', 'balance', 'budgetAmount'};
+
+/// 설명 항목 글 — List 줄에는 열 머리가 없어, 이름 없이는 뜻을 알 수 없는 값(예 · 아니오 · 숫자 · 날짜)에 열 이름을 붙인다
+/// ("환불 아니오" · "마감일 2026-12-25"). [named] 는 이름을 붙였는지 — 붙인 값은 이름과 값을 한 덩어리로 묶는다.
+/// 이름을 붙이는 열은 웹(groo-damda-front `ExportPreviewList`)과 같다.
+({String text, bool named}) exportTagText(
+  AppLocalizations l,
+  String key,
+  String kind,
+  String value,
+) {
+  // 이체 줄의 수수료 · 받는 금액은 이체 화면과 같은 이름을 붙인다
+  if (key == 'fee') return (text: '${l.transferFeePrefix} $value', named: true);
+  if (key == 'receivedAmount') {
+    return (text: l.transferReceivedTag(value), named: true);
+  }
+  final text = exportCellText(l, kind, value);
+  final name = switch (key) {
+    'refunded' => l.exportColumnRefunded,
+    'includedInTotal' => l.exportColumnIncludedInTotal,
+    'amountHidden' => l.exportColumnAmountHidden,
+    'pinned' => l.exportColumnPinned,
+    'allDay' => l.exportColumnAllDay,
+    'sortOrder' => l.exportColumnSortOrder,
+    'createdAt' => l.exportColumnCreatedAt,
+    'start' => l.exportColumnStart,
+    'end' => l.exportColumnEnd,
+    'dueDate' => l.exportColumnDueDate,
+    'completedAt' => l.exportColumnCompletedAt,
+    _ => null,
+  };
+  return name == null
+      ? (text: text, named: false)
+      : (text: '$name $text', named: true);
+}

@@ -363,7 +363,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     if (active.rows.isEmpty || _rowKeys.length < active.rows.length) {
       return null;
     }
-    final amountAt = _amountColumn(active.columns);
+    final l = AppLocalizations.of(context);
     final rows = <({double height, bool detail})>[];
     var width = 0.0;
     for (final (i, row) in active.rows.indexed) {
@@ -372,9 +372,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       width = size.width;
       rows.add((
         height: size.height,
-        detail: row.indexed.any(
-          (cell) => cell.$1 > 0 && cell.$1 != amountAt && cell.$2.isNotEmpty,
-        ),
+        detail: _rowTags(l, active, row).isNotEmpty,
       ));
     }
     return _MeasuredRows(
@@ -801,23 +799,51 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   // ── 미리보기 — 폰이라 표가 아니라 List 줄(table.md "폰이라 List 줄로") ──
 
-  /// 금액 열 — 열 키가 amount 인 열(R13 줄 금액으로 뒤에 둔다). 없으면 -1.
-  int _amountColumn(List<ExportPreviewColumn> columns) =>
-      columns.indexWhere((c) => c.key == 'amount');
+  /// 줄 뒤 값이 되는 열([exportValueColumns], R13 줄 금액으로 뒤에 둔다). 없으면 -1, 첫 열이면 제목이라 뒤에 두지 않는다.
+  int _valueColumn(List<ExportPreviewColumn> columns) =>
+      columns.indexWhere((c) => exportValueColumns.contains(c.key));
 
-  /// 셀 값 — 열의 셀 종류로 키를 번역한다(글 칸은 그대로).
-  String _cell(AppLocalizations l, ExportPreviewTable t, int i, String v) =>
-      exportCellText(l, i < t.columns.length ? t.columns[i].kind : 'text', v);
+  /// 예산 표 — 첫 두 열이 연도 · 월이면 줄 제목은 둘을 합친 "2026-12"(내보낸 파일의 열은 그대로).
+  bool _hasYearMonth(ExportPreviewTable t) =>
+      t.columns.length > 1 &&
+      t.columns[0].key == 'year' &&
+      t.columns[1].key == 'month';
 
-  /// 줄 아래 태그 — 이체 줄의 수수료 · 받는 금액은 숫자만으로는 무엇인지 몰라 이체 화면과 같은
-  /// 이름을 붙인다(열 머리가 없는 List 줄이라). 나머지는 셀 값 그대로.
-  String _tag(AppLocalizations l, ExportPreviewTable t, int i, String v) {
-    final key = i < t.columns.length ? t.columns[i].key : '';
-    return switch (key) {
-      'fee' => '${l.transferFeePrefix} $v',
-      'receivedAmount' => l.transferReceivedTag(v),
-      _ => _cell(l, t, i, v),
-    };
+  /// 줄 제목 — 첫 칸(열의 셀 종류로 키를 번역한다, 글 칸은 그대로). 예산은 연-월.
+  String _rowTitle(AppLocalizations l, ExportPreviewTable t, List<String> row) {
+    if (row.isEmpty) return '';
+    if (_hasYearMonth(t) && row.length > 1) {
+      return '${row[0]}-${row[1].padLeft(2, '0')}';
+    }
+    return exportCellText(
+      l,
+      t.columns.isEmpty ? 'text' : t.columns.first.kind,
+      row.first,
+    );
+  }
+
+  /// 줄 아래 설명 — 제목 · 뒤 값으로 간 칸과 빈 칸은 뺀다. 이름을 붙인 값은 이름과 값을 한 덩어리로 묶어([joinBox]) 줄이
+  /// 구분 뒤에서만 바뀐다.
+  List<PTag> _rowTags(
+    AppLocalizations l,
+    ExportPreviewTable t,
+    List<String> row,
+  ) {
+    final valueAt = _valueColumn(t.columns);
+    final from = _hasYearMonth(t) ? 2 : 1;
+    return [
+      for (var i = from; i < row.length && i < t.columns.length; i++)
+        if (i != valueAt && row[i].isNotEmpty)
+          switch (exportTagText(
+            l,
+            t.columns[i].key,
+            t.columns[i].kind,
+            row[i],
+          )) {
+            (:final text, named: true) => PTag(joinBox(text), srLabel: text),
+            (:final text, named: false) => PTag(text),
+          },
+    ];
   }
 
   GlobalKey _rowKey(int i) {
@@ -841,7 +867,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
               totalCount: 0,
             ),
     );
-    final amountAt = _amountColumn(active.columns);
+    final valueAt = _valueColumn(active.columns);
     // 합계 = 고른 종류의 건수 합(빈 종류는 0) — 미리보기 표 건수가 아니다. 웹과 같은 셈
     final total = _selected.fold<int>(
       0,
@@ -880,7 +906,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             pending: _previewCleared,
             fallback: _PreviewRowsSkeleton(
               rows: active.rows.length,
-              amount: amountAt > 0,
+              amount: valueAt > 0,
               measured: _measuredRows?.type == active.type
                   ? _measuredRows
                   : null,
@@ -892,23 +918,20 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                       for (final (i, row) in active.rows.indexed)
                         PListItem(
                           key: _rowKey(i),
-                          title: row.isEmpty
-                              ? ''
-                              : _cell(l, active, 0, row.first),
-                          detailChild: PTagGroup(
-                            size: PTagGroupSize.t3,
-                            items: [
-                              for (var i = 1; i < row.length; i++)
-                                if (i != amountAt && row[i].isNotEmpty)
-                                  PTag(_tag(l, active, i, row[i])),
-                            ],
-                          ),
-                          // 뒤 금액(R13 줄 금액) — 금액 열이 있을 때
+                          title: _rowTitle(l, active, row),
+                          detailChild: switch (_rowTags(l, active, row)) {
+                            [] => null,
+                            final tags => PTagGroup(
+                              size: PTagGroupSize.t3,
+                              items: tags,
+                            ),
+                          },
+                          // 뒤 값(R13 줄 금액) — 핵심 숫자 열이 있을 때
                           suffix:
-                              amountAt > 0 &&
-                                  amountAt < row.length &&
-                                  row[amountAt].isNotEmpty
-                              ? PListValue.amount(row[amountAt])
+                              valueAt > 0 &&
+                                  valueAt < row.length &&
+                                  row[valueAt].isNotEmpty
+                              ? PListValue.amount(row[valueAt])
                               : null,
                         ),
                     ],

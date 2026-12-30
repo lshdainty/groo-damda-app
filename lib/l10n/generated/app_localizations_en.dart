@@ -6559,6 +6559,39 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get exportColumnRefunded => 'Refunded';
+
+  @override
+  String get exportColumnIncludedInTotal => 'Include in total assets';
+
+  @override
+  String get exportColumnAmountHidden => 'Amount hidden';
+
+  @override
+  String get exportColumnPinned => 'Pinned';
+
+  @override
+  String get exportColumnAllDay => 'All day';
+
+  @override
+  String get exportColumnSortOrder => 'Sort order';
+
+  @override
+  String get exportColumnCreatedAt => 'Created at';
+
+  @override
+  String get exportColumnStart => 'Start';
+
+  @override
+  String get exportColumnEnd => 'End';
+
+  @override
+  String get exportColumnDueDate => 'Due date';
+
+  @override
+  String get exportColumnCompletedAt => 'Completed at';
+
+  @override
   String get exportPreviewEmptyTitle => 'Nothing to preview';
 
   @override
