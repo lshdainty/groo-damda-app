@@ -6652,6 +6652,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importBadgeDup => 'Duplicate';
 
   @override
+  String get importBadgeTransferSkip => 'Transfer skipped';
+
+  @override
   String get importGoExpense => 'Go to Ledger';
 
   @override

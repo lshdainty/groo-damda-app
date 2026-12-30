@@ -24,6 +24,9 @@ class ImportColumn {
 }
 
 /// 미리보기 한 행(매핑·정규화 결과).
+/// 미리보기 줄의 `error` 가 이 값이면 이체 줄이다(서버 StandardRow.ERROR_TRANSFER).
+const importRowTransfer = 'transfer';
+
 class ImportPreviewRow {
   const ImportPreviewRow({
     required this.lineNo,
@@ -45,6 +48,10 @@ class ImportPreviewRow {
   final String? memo;
   final bool duplicate;
   final String? error;
+
+  /// 이체 줄 — 가계부 거래가 아니라 넣지 않고 건너뛸 뿐 오류가 아니다
+  /// (서버 StandardRow.ERROR_TRANSFER, 실행에서도 건너뜀으로 센다).
+  bool get isTransferSkip => error == importRowTransfer;
 
   factory ImportPreviewRow.fromJson(Map<String, dynamic> j) => ImportPreviewRow(
     lineNo: (j['lineNo'] as num?)?.toInt() ?? 0,

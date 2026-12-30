@@ -6225,6 +6225,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importBadgeDup => '중복';
 
   @override
+  String get importBadgeTransferSkip => '이체라 건너뜀';
+
+  @override
   String get importGoExpense => '가계부로 가기';
 
   @override

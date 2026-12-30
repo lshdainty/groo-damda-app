@@ -3657,6 +3657,7 @@
   "importAnalyzeFailed": "파일을 읽지 못했어요.",
   "importBadgeError": "오류",
   "importBadgeDup": "중복",
+  "importBadgeTransferSkip": "이체라 건너뜀",
   "importGoExpense": "가계부로 가기",
   "calDetailDday": "D-DAY",
   "calDetailDdayLeft": "D-{n}",
