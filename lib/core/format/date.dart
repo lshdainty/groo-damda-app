@@ -84,6 +84,13 @@ String dateRange(DateTime from, DateTime to, {bool? en}) {
   return '${r.start}${rangeSeparator(en: en)}${r.end}';
 }
 
+/// 구간의 양쪽 날짜에 연도를 적는가 — 올해(보는 날의 해)가 아닌 날이 하나라도 있으면 둘 다 적는다(date-picker.md "칸에 들어가는 값").
+/// 시각이 든 구간(일정 줄)도 이 한 자리를 본다.
+bool dateRangeNeedsYear(DateTime from, DateTime to) {
+  final thisYear = formatNow().year;
+  return from.year != thisYear || to.year != thisYear;
+}
+
 /// [dateRange] 의 두 끝 — 앞 날짜 · 뒤 날짜(구간 기호 없이). 같은 달 영어는 뒤 끝이 날만이다("Nov 2" · "8").
 ({String start, String end}) dateRangeEnds(
   DateTime from,
@@ -91,8 +98,7 @@ String dateRange(DateTime from, DateTime to, {bool? en}) {
   bool? en,
 }) {
   final isEn = en ?? localeIsEn();
-  final thisYear = formatNow().year;
-  final crossYear = from.year != thisYear || to.year != thisYear;
+  final crossYear = dateRangeNeedsYear(from, to);
   if (isEn && !crossYear && from.month == to.month) {
     // "Nov 2–8" — 같은 달은 뒤쪽 달 이름을 줄인다
     return (start: monthDay(from, en: isEn), end: '${to.day}');
