@@ -5,6 +5,8 @@
 // · M1: 복사 도중/다시 시도 때 달을 옮기면 다른 달에 썼다. → 시작할 때 달을 고정한다.
 // · M2: 띠는 앱 뿌리 호스트라 화면을 나가도 남는데, 액션이 죽은 context · ref 를 써서 아무 일도 안 했다.
 // · M5: 실패 때 (예전의) 전역 오류 토스트와 새 띠가 함께 떴다. → 이 화면의 쓰기는 모두 silent.
+// · [다시 시도]: 실패한 뒤 직접 넣거나 바꾼 예산까지 지난달 값으로 덮었다. → 그 달 예산을 새로 읽어, 처음 본 것과 달라진
+//   것은 건너뛴다.
 // · L1: 되돌리기가 첫 실패에서 멈췄다. → 나머지는 계속 지우고, 이미 없는 것(404)은 지운 것으로 친다.
 import 'dart:async';
 
@@ -22,6 +24,7 @@ import 'package:groo_damda_app/features/budget/application/budget_providers.dart
 import 'package:groo_damda_app/features/budget/data/budget_repository.dart';
 import 'package:groo_damda_app/features/budget/domain/budget.dart';
 import 'package:groo_damda_app/features/budget/domain/budget_compliance.dart';
+import 'package:groo_damda_app/features/budget/presentation/budget_edit_dialog.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_settings_screen.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
@@ -67,6 +70,36 @@ class _Repo extends BudgetRepository {
 
   int _nextId = 100;
 
+  /// 서버에 있는 이번 달 예산 — [다시 시도] 가 새로 읽는다. 쓰기가 성공하면 따라 바뀐다.
+  final server = <Budget>[];
+  bool failList = false;
+  int listCalls = 0;
+
+  @override
+  Future<List<Budget>> list({int? year, int? month}) async {
+    listCalls++;
+    if (failList) throw ApiException(code: 'X', message: 'boom');
+    return [...server];
+  }
+
+  /// 사용자가 예산 창에서 직접 넣거나 바꾼 것(다른 기기 포함).
+  void typeIn(int id, int? cat, int amount) {
+    server
+      ..removeWhere((b) => b.categoryRowId == cat)
+      ..add(
+        Budget(
+          rowId: id,
+          categoryRowId: cat,
+          budgetAmount: amount,
+          budgetYear: _now.year,
+          budgetMonth: _now.month,
+        ),
+      );
+  }
+
+  int? amountOf(int? cat) =>
+      server.where((b) => b.categoryRowId == cat).firstOrNull?.budgetAmount;
+
   /// 이 번째 create 가 돌려줄 id(서버 upsert 가 이미 있던 행의 id 를 돌려주는 경우).
   final Map<int, int> createReturns = {};
 
@@ -89,7 +122,9 @@ class _Repo extends BudgetRepository {
       throw ApiException(code: 'X', message: 'boom');
     }
     created.add((categoryRowId, budgetYear, budgetMonth));
-    return createReturns[call] ?? _nextId++;
+    final id = createReturns[call] ?? _nextId++;
+    typeIn(id, categoryRowId, budgetAmount);
+    return id;
   }
 
   @override
@@ -106,6 +141,8 @@ class _Repo extends BudgetRepository {
       throw ApiException(code: 'X', message: 'boom');
     }
     updated.add(id);
+    final i = server.indexWhere((b) => b.rowId == id);
+    if (i >= 0) server[i] = server[i].copyWith(budgetAmount: budgetAmount);
   }
 
   @override
@@ -116,6 +153,7 @@ class _Repo extends BudgetRepository {
       throw ApiException(code: 'X', message: 'boom', statusCode: code);
     }
     deleted.add(id);
+    server.removeWhere((b) => b.rowId == id);
   }
 }
 
@@ -521,6 +559,7 @@ void main() {
           budgetMonth: _now.month,
         ),
       ];
+      repo.server.addAll(cur);
       await _pump(
         tester,
         const BudgetSettingsScreen(),
@@ -593,6 +632,7 @@ void main() {
           budgetMonth: _now.month,
         ),
       ];
+      repo.server.addAll(cur);
       await _pump(
         tester,
         const BudgetSettingsScreen(),
@@ -746,6 +786,203 @@ void main() {
       await tester.tap(findText('삭제').last);
       await tester.pumpAndSettle();
       expect(repo.silents, [true]);
+    });
+  });
+
+  group('[다시 시도] 는 처음 본 것에만 듣는다', () {
+    Future<void> start(
+      WidgetTester tester,
+      _Repo repo, {
+      List<Budget> cur = const [],
+    }) async {
+      repo.server.addAll(cur);
+      await _pump(
+        tester,
+        const BudgetSettingsScreen(),
+        overrides: [budgetRepositoryProvider.overrideWith((ref) async => repo)],
+        budgets: _months(cur: cur),
+      );
+      await tester.tap(findText('지난달 복사'));
+      await tester.pumpAndSettle();
+      if (cur.isNotEmpty) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PAlertDialogView),
+            matching: findText('복사'),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(findPlain('가져오지 못한 예산이 1개 있어요.'), findsOneWidget);
+    }
+
+    Future<void> retry(WidgetTester tester) async {
+      await tester.tap(findText('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    Budget housing(int amount) => Budget(
+      rowId: 900,
+      categoryRowId: 7,
+      budgetAmount: amount,
+      budgetYear: _now.year,
+      budgetMonth: _now.month,
+    );
+
+    testWidgets('실패한 뒤 직접 넣은 예산은 덮지 않는다 — 되돌리기도 복사로 만든 것만', (tester) async {
+      final repo = _Repo()..failCreateCall = 1; // 주거(7)
+      await start(tester, repo);
+      repo.typeIn(500, 7, 1234);
+      await retry(tester);
+      expect(repo.amountOf(7), 1234);
+      expect(repo.created.length, 2);
+      expect(findPlain('지난달 예산을 가져왔어요.'), findsOneWidget);
+      await tester.tap(findText('되돌리기'));
+      await tester.pumpAndSettle();
+      expect(repo.deleted, [100, 101]);
+      expect(repo.amountOf(7), 1234);
+    });
+
+    testWidgets('덮어쓰기가 실패한 뒤 금액을 바꿨으면 그대로 둔다', (tester) async {
+      final repo = _Repo()..failUpdateCall = 0;
+      await start(tester, repo, cur: [housing(5)]);
+      repo.typeIn(900, 7, 1234);
+      await retry(tester);
+      expect(repo.amountOf(7), 1234);
+      expect(repo.updated, isEmpty);
+    });
+
+    testWidgets('덮어쓰기가 실패한 뒤 그 예산을 지웠으면 다시 만들거나 고치지 않는다', (tester) async {
+      final repo = _Repo()..failUpdateCall = 0;
+      await start(tester, repo, cur: [housing(5)]);
+      repo.server.removeWhere((b) => b.rowId == 900);
+      await retry(tester);
+      expect(repo.amountOf(7), isNull);
+      expect(repo.updated, isEmpty);
+      expect(findText('다시 시도'), findsNothing);
+    });
+
+    testWidgets('실패한 것 가운데 바뀌지 않은 것은 가져온다', (tester) async {
+      final repo = _Repo()
+        ..failCreateCall = 0
+        ..failUpdateCall = 0;
+      repo.server.add(housing(5));
+      await _pump(
+        tester,
+        const BudgetSettingsScreen(),
+        overrides: [budgetRepositoryProvider.overrideWith((ref) async => repo)],
+        budgets: _months(cur: [housing(5)]),
+      );
+      await tester.tap(findText('지난달 복사'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PAlertDialogView),
+          matching: findText('복사'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(findPlain('가져오지 못한 예산이 2개 있어요.'), findsOneWidget);
+      repo.typeIn(501, null, 4321); // 전체 예산만 직접 넣었다
+      await retry(tester);
+      expect(repo.amountOf(null), 4321);
+      expect(repo.amountOf(7), 800);
+    });
+
+    testWidgets('이번 달 예산을 못 읽으면 아무것도 쓰지 않고 실패 띠를 다시 띄운다', (tester) async {
+      final repo = _Repo()..failCreateCall = 1;
+      await start(tester, repo);
+      repo
+        ..typeIn(500, 7, 1234)
+        ..failList = true;
+      await retry(tester);
+      expect(repo.amountOf(7), 1234);
+      expect(findPlain('가져오지 못한 예산이 1개 있어요.'), findsOneWidget);
+      repo.failList = false;
+      await retry(tester);
+      expect(repo.amountOf(7), 1234);
+    });
+
+    testWidgets('가져온 것이 하나도 없으면 "가져왔어요" 라고 하지 않는다', (tester) async {
+      final repo = _Repo()..failCreateCall = 0;
+      await _pump(
+        tester,
+        const BudgetSettingsScreen(),
+        overrides: [budgetRepositoryProvider.overrideWith((ref) async => repo)],
+        budgets: (key) async => key.year == _now.year && key.month == _now.month
+            ? const []
+            : [_prev(key.year, key.month).first],
+      );
+      await tester.tap(findText('지난달 복사'));
+      await tester.pumpAndSettle();
+      repo.typeIn(500, null, 4321);
+      await retry(tester);
+      expect(repo.amountOf(null), 4321);
+      expect(findPlain('지난달 예산을 가져왔어요.'), findsNothing);
+      expect(findText('다시 시도'), findsNothing);
+    });
+
+    testWidgets('이미 지난달 값이면 요청 없이 가져온 것으로 보고, 되돌리기는 달지 않는다', (tester) async {
+      final repo = _Repo()..failCreateCall = 1;
+      await start(tester, repo);
+      repo.typeIn(500, 7, 800); // 응답만 끊기고 저장됐거나 같은 금액을 직접 넣었다
+      await retry(tester);
+      expect(repo.created.length, 2);
+      expect(findPlain('지난달 예산을 가져왔어요.'), findsOneWidget);
+      expect(findText('되돌리기'), findsNothing);
+    });
+
+    testWidgets('예산을 저장하는 중에 누르면 그 저장이 끝난 뒤에 견준다', (tester) async {
+      final repo = _Repo()..failCreateCall = 0; // 전체 예산
+      await start(tester, repo);
+      repo
+        ..holdCreateCall = 3
+        ..hold = Completer<void>();
+      // 예산 창으로 전체 예산을 직접 넣는다 — 저장이 끝나기 전에 [다시 시도]
+      showBudgetEditDialog(
+        tester.element(find.byType(BudgetSettingsScreen)),
+        year: _now.year,
+        month: _now.month,
+        overallNew: true,
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, '4321');
+      await tester.pumpAndSettle();
+      await tester.tap(findText('추가').last);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(findText('다시 시도'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(repo.listCalls, 0, reason: '저장이 끝나기 전에는 읽지 않는다');
+      repo.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.listCalls, 1);
+      expect(repo.created.length, 3, reason: '복사 둘 + 직접 넣은 하나');
+      expect(repo.amountOf(null), 4321);
+    });
+
+    testWidgets('되돌리기가 실패한 뒤 금액을 바꾼 예산은 되돌리기의 [다시 시도] 가 지우지 않는다', (
+      tester,
+    ) async {
+      final repo = _Repo()
+        ..deleteFailsWith[100] = 500
+        ..deleteFailsWith[101] = 500;
+      await _pump(
+        tester,
+        const BudgetSettingsScreen(),
+        overrides: [budgetRepositoryProvider.overrideWith((ref) async => repo)],
+        budgets: _months(),
+      );
+      await tester.tap(findText('지난달 복사'));
+      await tester.pumpAndSettle();
+      await tester.tap(findText('되돌리기'));
+      await tester.pumpAndSettle();
+      expect(findPlain('되돌리지 못한 예산이 2개 남았어요.'), findsOneWidget);
+      repo.deleteFailsWith.clear();
+      repo.typeIn(101, 7, 1234);
+      await retry(tester);
+      expect(repo.deleted, [102, 100]);
+      expect(repo.amountOf(7), 1234);
     });
   });
 

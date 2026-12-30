@@ -150,7 +150,7 @@ Future<void> _deleteBudget(
   Budget budget,
 ) async {
   final repo = await container.read(budgetRepositoryProvider.future);
-  await repo.delete(budget.rowId, silent: true);
+  await repo.whileWriting(() => repo.delete(budget.rowId, silent: true));
   container.invalidate(monthBudgetsProvider(key));
   // 준수율은 keepAlive — 지운 예산이 남아 있으면 달성률이 옛 값으로 굳는다.
   container.invalidate(budgetComplianceProvider);
@@ -328,18 +328,22 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
     try {
       final repo = await container.read(budgetRepositoryProvider.future);
       if (_isEdit) {
-        await repo.update(
-          id: widget.edit!.rowId,
-          budgetAmount: amount!,
-          silent: true,
+        await repo.whileWriting(
+          () => repo.update(
+            id: widget.edit!.rowId,
+            budgetAmount: amount!,
+            silent: true,
+          ),
         );
       } else {
-        await repo.create(
-          categoryRowId: _isOverall ? null : _categoryRowId!,
-          budgetAmount: amount!,
-          budgetYear: widget.year,
-          budgetMonth: widget.month,
-          silent: true,
+        await repo.whileWriting(
+          () => repo.create(
+            categoryRowId: _isOverall ? null : _categoryRowId!,
+            budgetAmount: amount!,
+            budgetYear: widget.year,
+            budgetMonth: widget.month,
+            silent: true,
+          ),
         );
       }
       container.invalidate(

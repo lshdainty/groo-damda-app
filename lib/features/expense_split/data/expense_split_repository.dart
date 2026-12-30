@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -9,6 +10,15 @@ import 'package:groo_damda_app/features/expense_split/domain/expense_split.dart'
 class ExpenseSplitRepository {
   ExpenseSplitRepository(this._dio);
   final Dio _dio;
+
+  final _writes = RunningById();
+
+  /// 이 거래의 분할을 저장하는 요청 [run] 을 한다 — 끝날 때까지 [writesSettled] 가 기다린다.
+  Future<T> whileWriting<T>(int expenseId, Future<T> Function() run) =>
+      _writes.run(expenseId, run);
+
+  /// 도는 저장이 끝날 때까지 기다린다 — 풀기의 [다시 시도] 가 방금 저장한 분할을 못 보고 풀지 않게 먼저 부른다.
+  Future<void> writesSettled(int expenseId) => _writes.settled(expenseId);
 
   /// [silent] 면 kSilentErrorToast 표식을 싣는다 — 화면이 자기 자리에서 고정 글로 알린다.
   static Options? _opts(bool silent) =>

@@ -54,6 +54,12 @@ class _FakeBudgetRepo extends BudgetRepository {
   final created = <int>[];
   final updated = <int>[];
 
+  /// 서버에 있는 이번 달 예산 — [다시 시도] 가 새로 읽어 그 뒤 바뀐 것이 있나 견준다.
+  final server = <Budget>[];
+
+  @override
+  Future<List<Budget>> list({int? year, int? month}) async => [...server];
+
   /// 다음 delete · update 한 번을 실패시킨다.
   bool failNext = false;
   int _nextId = 100;
@@ -96,7 +102,17 @@ class _FakeBudgetRepo extends BudgetRepository {
       throw ApiException(code: 'X', message: 'boom');
     }
     created.add(categoryRowId ?? 0);
-    return _nextId++;
+    final id = _nextId++;
+    server.add(
+      Budget(
+        rowId: id,
+        categoryRowId: categoryRowId,
+        budgetAmount: budgetAmount,
+        budgetYear: budgetYear,
+        budgetMonth: budgetMonth,
+      ),
+    );
+    return id;
   }
 
   @override
@@ -981,7 +997,10 @@ void main() {
     testWidgets(
       '지난달 복사 — 덮어쓰다 1개 실패하면 창을 닫고 N=1 알림, 다시 시도는 그 1개만 다시 하고 확인창은 없다',
       (tester) async {
-        final repo = _FakeBudgetRepo()..failNext = true;
+        final now = DateTime.now();
+        final repo = _FakeBudgetRepo()
+          ..failNext = true
+          ..server.addAll(_budgets(now.year, now.month));
         await pumpMonths(tester, repo, curEmpty: false);
         await tester.tap(findText('지난달 복사'));
         await tester.pumpAndSettle();
