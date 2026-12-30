@@ -618,6 +618,7 @@ class _ImportViewState extends ConsumerState<ImportView> {
                         ],
                       ),
                     PTagGroup(
+                      size: PTagGroupSize.t3,
                       items: [
                         PTag(_previewDate(r.date)),
                         if (r.type != null)
