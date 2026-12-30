@@ -59,6 +59,25 @@ String dutchFollowMessage(
   return paid > 0 ? '$body ${l.dutchFollowPaidNote(paid)}' : body;
 }
 
+/// 거래가 저장된 바로 뒤 부른다 — 금액이 바뀌었으면 더치페이 목록을 받기 시작한다. 돌려준 것을 [askDutchFollow] 의 `started` 로 넘긴다.
+///
+/// 상세에서 고치면 그 달 거래 목록을 다시 받은 다음에야 상세로 돌아가 묻는다. 더치페이 목록을 그 뒤에 요청하면 저장부터 최대
+/// 19.9초가 걸렸다 — 안내는 저장이 끝난 때부터 10초 안(연결 없음은 약 3초)이라 요청을 앞당긴다(디자인시스템 판정, 웹과 같게).
+Future<List<DutchPay>>? startDutchFollowList(
+  ProviderContainer c, {
+  required Expense before,
+  required Expense after,
+}) {
+  if (before.amount == after.amount) return null;
+  // 실패는 이어받은 askDutchFollow 가 말한다 — 그사이 시트가 사라져 이어받지 못하면 말할 자리가 없다
+  return _fetchList(c)..ignore();
+}
+
+Future<List<DutchPay>> _fetchList(ProviderContainer c) async {
+  final repo = await c.read(dutchPayRepositoryProvider.future);
+  return repo.list();
+}
+
 /// 거래 저장이 성공한 뒤 부른다 — [host] 는 시트가 닫혀도 남는 자리(`hostContextOf`).
 ///
 /// 더치페이 목록은 저장 뒤 다시 받아 본다(고쳐 쓰기는 서버가 더치페이를 새 거래로 옮긴 뒤라야 보인다). 저장소로 바로 받아
@@ -73,11 +92,15 @@ String dutchFollowMessage(
 /// [다시 시도]는 목록 받고 묻기부터, **거래의 지금 값으로** 한다 — 안내가 떠 있는 사이 같은 거래를 또 저장했으면 그 금액으로
 /// 묻고, 지웠으면(지우는 중이면 끝나기를 기다려) 묻지 않는다([ExpenseLatestWrite], QA 승인 9 후속 — 옛 금액으로 물어 거래와 더치페이 총액이 어긋났다).
 /// 거래는 이미 저장됐다.
+///
+/// [started] 는 저장 직후 받기 시작한 목록([startDutchFollowList]) — 첫 번은 또 요청하지 않고 그 결과를 이어받는다. [다시 시도]는
+/// 늘 새로 받는다.
 Future<void> askDutchFollow(
   BuildContext host,
   ProviderContainer c, {
   required Expense before,
   required Expense after,
+  Future<List<DutchPay>>? started,
 }) async {
   if (before.amount == after.amount) return;
   // 다시 시도는 host 가 다시 그려진 뒤일 수 있다 — 스낵바 길 · 글은 미리 쥔다
@@ -88,15 +111,14 @@ Future<void> askDutchFollow(
       ? c.read(dutchPayListProvider).value
       : null;
 
-  Future<void> look(int amount) async {
+  Future<void> look(int amount, {Future<List<DutchPay>>? started}) async {
     final to = amount.abs();
     final List<DutchPay> list;
     try {
       // 저장소로 바로 받는다 — 화면이 지켜보는 목록(dutchPayListProvider)을 다시 받게 하면 그 실패를 조회 실패 관찰자가
       // "새로 고치지 못했어요." 로 또 알렸다. 이 안내가 [다시 시도]로 떠 있는 동안 그 띠가 뒤에 줄 서 있다가, 다시 시도가
       // 성공한 뒤에 떴다(QA iOS). 못 받은 것은 아래 이 안내 하나로만 알린다
-      final repo = await c.read(dutchPayRepositoryProvider.future);
-      list = await repo.list();
+      list = await (started ?? _fetchList(c));
     } on Object catch (e) {
       throw _ListReadFailed(e);
     }
@@ -124,7 +146,7 @@ Future<void> askDutchFollow(
   }
 
   try {
-    await look(after.amount);
+    await look(after.amount, started: started);
   } on _ListReadFailed {
     final String message;
     if (held == null) {
