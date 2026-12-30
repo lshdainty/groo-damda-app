@@ -176,13 +176,20 @@ class NightSkyHero extends StatelessWidget {
                       alignment: PlaceholderAlignment.middle,
                       child: _NameChevron(color: ink),
                     );
+                    // 글 칸보다 긴 낱말은 새 줄 맨 앞에서 시작해 칸 끝에서 끊는다("Coma" / "Berenic" / "es ›").
+                    String fit(String text) => keepAllFit(
+                      text,
+                      style: nameStyle,
+                      scaler: scaler,
+                      maxWidth: textWidth,
+                    );
                     // 이음 문자(U+2060)는 › (위젯 조각)를 붙들지 못해, 그냥 두면 › 만 다음 줄 맨 앞에 설 수 있다.
                     final namePainter =
                         TextPainter(
                             text: TextSpan(
                               style: nameStyle,
                               children: [
-                                TextSpan(text: keepAll(title)),
+                                TextSpan(text: fit(title)),
                                 chevronSpan,
                               ],
                             ),
@@ -204,8 +211,8 @@ class NightSkyHero extends StatelessWidget {
                     final chevronAfterCount = chevronAlone && !wordDrops;
                     final nameSpan = TextSpan(
                       text: wordDrops
-                          ? '${keepAll(titleWords.take(titleWords.length - 1).join(' '))}\n${keepAll(titleWords.last)}'
-                          : keepAll(title),
+                          ? '${fit(titleWords.take(titleWords.length - 1).join(' '))}\n${keepAll(titleWords.last)}'
+                          : fit(title),
                       semanticsLabel: title,
                     );
                     // 별빛 개수 덩어리는 한 줄에 들 때만 묶는다
