@@ -25,7 +25,8 @@ typedef PScrollAutoHideBuilder =
 /// `src/shared/ds/scroll-auto-hide` 다 — 같은 규칙이다.
 ///
 ///   따라가기 — 스크롤 거리를 1:1 로(시간 · 곡선 없음). 맨 위 근처에서는 스크롤한 거리보다 더 숨지 않는다
-///   스냅 — 스크롤이 끝나면 영역 높이의 50% 를 기준으로 다 숨거나 다 드러난다(200ms [PEasing.enter])
+///   스냅 — 스크롤이 끝나면 영역 높이의 50% 를 기준으로 다 숨거나 다 드러난다(200ms [PEasing.enter]). 머리가 스크롤 상자보다
+///   크면 스냅하지 않고 손을 뗀 자리에 둔다(다 드러내도 아래가 보이지 않으므로)
 ///   높이 — 바꾸지 않고 위로 옮기기만 한다(레이아웃은 그대로). 영역은 스크롤 상자 위에 겹쳐 서고 목록은 [builder] 가 받은 높이만큼
 ///   위 여백을 둔다
 ///   모션 줄이기 — 자동 숨김을 끈다(늘 보인다)
@@ -189,9 +190,15 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
         .toDouble();
   }
 
+  /// 머리 전체가 스크롤 상자 안에 들어가야 스냅한다. 머리가 상자보다 크면(가장 큰 글자에서 펼친 밤하늘) 다 드러내도 아래가
+  /// 상자 밖이라, 스냅이 도로 다 드러내거나 다 숨겨 머리 아래쪽(관측 리포트 단추)에 멈출 수 없었다(QA 12-30 2). 그때는 손을 뗀
+  /// 자리에 둔다 — 따라가기는 그대로다.
+  bool _snaps(double viewport) => _total < viewport;
+
   // 스크롤이 끝남 — 50% 를 기준으로 다 숨거나 다 드러난다
   void _settle(ScrollMetrics metrics) {
     if (_reduceMotion || _height == 0) return;
+    if (!_snaps(metrics.viewportDimension)) return;
     final from = _translate.value;
     final visibleRatio = 1 + from / _height;
     final min = _minTranslate(_pixels(metrics));
@@ -223,13 +230,14 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
   }
 
   /// 목록을 [from] 에서 [to] 로 곧장 옮겨 멈췄을 때 숨는 영역이 옮겨진 거리(0 ~ −높이) — 따라가기와 스냅을 그대로 셈한다.
-  double _translateAfter(double from, double to) {
+  double _translateAfter(double from, double to, double viewport) {
     if (_reduceMotion || _height == 0) return 0;
     final lo = _minTranslate(to);
     final t = _translate.value;
     final follow = to >= from
         ? math.max(t - (to - from), lo)
         : math.max(math.min(0.0, t + (from - to)), lo);
+    if (!_snaps(viewport)) return follow;
     return 1 + follow / _height >= kScrollAutoHideSnapRatio ? 0.0 : lo;
   }
 
@@ -253,7 +261,7 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
     var to = from;
     // 맞출 선이 옮긴 거리에 따라 달라진다 — 몇 번 되풀이해 맞춘다
     for (var i = 0; i < 4; i++) {
-      final line = _total + _translateAfter(from, to);
+      final line = _total + _translateAfter(from, to, p.viewportDimension);
       to = (from + itemTop - line - gap)
           .clamp(p.minScrollExtent, p.maxScrollExtent)
           .toDouble();

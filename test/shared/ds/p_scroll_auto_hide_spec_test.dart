@@ -322,6 +322,51 @@ void main() {
     expect(tester.getTopLeft(findText('끝')).dy, 160);
   });
 
+  // QA 12-30 2 — 머리가 스크롤 상자보다 크면 다 드러내도 아래가 상자 밖이다. 스냅하면 도로 다 드러나거나 다 숨어 머리 아래쪽에
+  // 멈출 수 없었다 — 손을 뗀 자리에 둔다(따라가기는 그대로)
+  testWidgets('머리가 상자보다 크면 스냅하지 않는다 — 손을 뗀 자리에 남는다', (tester) async {
+    final controller = ScrollController();
+    await tester.pumpWidget(
+      _host(Brightness.light, controller, headerHeight: _boxHeight + 300),
+    );
+    await tester.pump();
+    await tester.pump();
+    // 절반보다 덜 숨었다 — 고치기 전에는 다 드러났다
+    var g = await tester.startGesture(const Offset(100, 300));
+    await g.moveBy(const Offset(0, -150));
+    await tester.pump();
+    expect(_dy(tester), closeTo(-150, 0.5));
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(_dy(tester), closeTo(-150, 0.5));
+    // 이어서 — 1:1 로 따라가고 그 자리에 남는다(고치기 전에는 다시 다 드러났다)
+    g = await tester.startGesture(const Offset(100, 300));
+    await g.moveBy(const Offset(0, -350));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(_dy(tester), closeTo(-500, 0.5));
+    // 맨 위로 올리면 다 드러난다
+    controller.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(_dy(tester), 0);
+  });
+
+  testWidgets('머리가 상자보다 작으면 그대로 스냅한다', (tester) async {
+    final controller = ScrollController();
+    await tester.pumpWidget(
+      _host(Brightness.light, controller, headerHeight: _boxHeight - 10),
+    );
+    await tester.pump();
+    await tester.pump();
+    final g = await tester.startGesture(const Offset(100, 300));
+    await g.moveBy(const Offset(0, -100));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(_dy(tester), 0);
+  });
+
   testWidgets('가장 나쁜 값 — 키 큰 머리 + 짧은 목록(스크롤이 거의 없다)에서도 넘치지 않는다', (
     tester,
   ) async {
