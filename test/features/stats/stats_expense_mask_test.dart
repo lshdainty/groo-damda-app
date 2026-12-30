@@ -129,9 +129,9 @@ final _won = RegExp(r'\d원');
 String _w(int n) => statsWon(n, false);
 
 /// 보이는 데카르트 차트 · 도넛이 모두 눈금 · 값을 가리는가.
-void _expectChartsMasked(WidgetTester tester) {
+void _expectChartsMasked(WidgetTester tester, {Finder? only}) {
   final carts = tester
-      .widgetList<PCartesianChart>(find.bySubtype<PCartesianChart>())
+      .widgetList<PCartesianChart>(only ?? find.bySubtype<PCartesianChart>())
       .toList();
   for (final ch in carts) {
     expect(ch.valueFormatter?.call(1234567), _mask, reason: ch.label);
@@ -158,13 +158,14 @@ void main() {
       });
     }
 
-    testWidgets('추이 탭 — 지출 · 순저축 · 두 계열 차트는 가리고, 수입 금액은 수입 카드를 따른다', (
+    testWidgets('추이 탭 — 지출 · 순저축은 가리고, 수입 금액 · 수입 축은 수입 카드를 따른다', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await _pump(tester, hidden: {'kind.expense'}, tab: StatsTab.trend);
 
-      // 수입 · 지출 추이 — 범례 합계 · 표의 지출 열은 점, 수입은 그대로. 한 차트에 두 계열이라 눈금 · 툴팁 값은 점
+      // 수입 · 지출 추이 — 범례 합계 · 표의 지출 열은 점, 수입은 그대로. 눈금 · 툴팁 값도 계열마다(이중 축 —
+      // stats_trend_axis_mask_test 가 그린 글까지 본다)
       final tiles = tester.widget<PChartLegendTiles>(
         find.byType(PChartLegendTiles).first,
       );
@@ -178,8 +179,18 @@ void main() {
         expect(row[2], _mask, reason: row.first);
         expect(row[1], isNot(_mask), reason: row.first);
       }
-      // 순저축 · 카테고리 추이 · 추이 선 — 모두 눈금 · 값이 점
-      _expectChartsMasked(tester);
+      // 추이 선 — 오른쪽(지출) 축 · 지출 값만 점, 왼쪽(수입) 축 · 수입 값은 금액
+      final line = tester.widget<PLineChart>(find.byType(PLineChart));
+      final bySeries = {for (final s in line.series) s.key: s};
+      expect(line.rightAxisFormatter?.call(1234567), _mask);
+      expect(bySeries['expense']!.valueFormatter?.call(1234567), _mask);
+      expect(line.axisFormatter, isNull);
+      expect(bySeries['income']!.valueFormatter, isNull);
+      // 순저축 · 카테고리 추이 — 눈금 · 값이 점
+      _expectChartsMasked(
+        tester,
+        only: find.byWidgetPredicate((w) => w is PBarChart),
+      );
       // 저축률 — 수입은 그대로, 지출 · 저축 금액은 점(퍼센트는 그대로)
       final legend = tester
           .widgetList<StatsSavingsLegendRow>(find.byType(StatsSavingsLegendRow))

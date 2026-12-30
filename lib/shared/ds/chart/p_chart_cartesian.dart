@@ -17,6 +17,7 @@ class PChartSeries {
     required this.values,
     this.onRight = false,
     this.weak = false,
+    this.valueFormatter,
   });
 
   final String key;
@@ -30,6 +31,10 @@ class PChartSeries {
 
   /// 같은 색의 옅은 단계로 그린다 — 강조하지 않는 비교 계열(지난 기간). 선 · 막대 · 툴팁 네모 모두.
   final bool weak;
+
+  /// 이 계열의 툴팁 값 — 주면 차트의 [PCartesianChart.valueFormatter] 대신 쓴다. 이중 축처럼 계열마다 단위 · 가림이 다를 때
+  /// (수입만 가림 → 수입 값만 점).
+  final String Function(double value)? valueFormatter;
 
   Color colorOf(PColors c) => weak ? color.weakOf(c) : color.of(c);
 }
@@ -73,6 +78,7 @@ abstract class PCartesianChart extends StatefulWidget {
     this.headFormatter,
     this.valueFormatter,
     this.axisFormatter,
+    this.rightAxisFormatter,
     this.xTicks,
     this.xTickPeers = const [],
   });
@@ -99,9 +105,13 @@ abstract class PCartesianChart extends StatefulWidget {
   /// 툴팁 값 — 기본 원까지(빼기 U+2212).
   final String Function(double value)? valueFormatter;
 
-  /// 세로축 눈금 글을 통째로 바꾼다(가림 점 [kHideMask] 등). 주지 않으면 ds 기본 [formatAxisWon] — 한 축은 한 단위라 그 축의
-  /// 눈금 묶음을 보고 만 단위 · 쉼표 정수를 정한다.
+  /// 세로축(이중 축이면 왼쪽 축) 눈금 글을 통째로 바꾼다(가림 점 [kHideMask] 등). 주지 않으면 ds 기본 [formatAxisWon] — 한 축은
+  /// 한 단위라 그 축의 눈금 묶음을 보고 만 단위 · 쉼표 정수를 정한다.
   final String Function(double value)? axisFormatter;
+
+  /// 오른쪽 축([PChartSeries.onRight]) 눈금 글 — [axisFormatter] 와 따로 본다(주지 않으면 ds 기본 [formatAxisWon]). 두 축은 다른
+  /// 계열을 맡아 가림도 축마다 다르다 — 둘 다 가리려면 두 축에 각각 넘긴다.
+  final String Function(double value)? rightAxisFormatter;
 
   /// 가로 눈금 글 — 주면 [categories] 대신 이 글로 눈금을 그리고, 연도는 **보이는 눈금** 기준으로 붙인다(해가 바뀌는 칸이
   /// 건너뛰기로 빠지면 다음 보이는 눈금이 이어받는다 — [chartXTickLabels]). 길이는 [categories] 와 같다. 툴팁 머리는 계속 [categories].
@@ -134,6 +144,7 @@ class PLineChart extends PCartesianChart {
     super.headFormatter,
     super.valueFormatter,
     super.axisFormatter,
+    super.rightAxisFormatter,
     super.xTicks,
     super.xTickPeers,
     this.area = true,
@@ -164,6 +175,7 @@ class PBarChart extends PCartesianChart {
     super.headFormatter,
     super.valueFormatter,
     super.axisFormatter,
+    super.rightAxisFormatter,
     super.xTicks,
     super.xTickPeers,
     this.barColor,
@@ -273,8 +285,14 @@ List<double> _ticksOf(int below, int above, double step) => [
   for (var t = -below; t <= above; t++) t * step,
 ];
 
-String _axisTextOf(PCartesianChart w, double v, List<double> ticks) =>
-    w.axisFormatter?.call(v) ?? formatAxisWon(v, ticks);
+String _axisTextOf(
+  PCartesianChart w,
+  double v,
+  List<double> ticks, {
+  bool right = false,
+}) =>
+    (right ? w.rightAxisFormatter : w.axisFormatter)?.call(v) ??
+    formatAxisWon(v, ticks);
 
 List<PChartXTick> _xTicksOf(PCartesianChart w) =>
     w.xTicks ??
@@ -381,15 +399,15 @@ _Measure _measure(PCartesianChart w, double width, PColors c) {
   final aboveFix = above == 0 && below == 0
       ? math.min(kChartAxisIntervals, maxIntervals)
       : above;
-  double axisWidth(double step) {
+  double axisWidth(double step, {bool right = false}) {
     final ticks = _ticksOf(below, aboveFix, step);
     return chartAxisWidth([
-      for (final v in ticks) _axisTextOf(w, v, ticks),
+      for (final v in ticks) _axisTextOf(w, v, ticks, right: right),
     ], tickStyle);
   }
 
   final leftW = w._hasValueAxis ? axisWidth(l.step) : 0.0;
-  final rightW = r == null ? 0.0 : axisWidth(r.step);
+  final rightW = r == null ? 0.0 : axisWidth(r.step, right: true);
   // 가장 긴 가로 눈금 글 — 그려질 수 있는 글 전부로 잰다. 건너뛰기로 해가 바뀌는 칸이 빠지면 뒤 눈금(끝 글 하나만 남으면 끝 글)이
   // 연도를 이어받아 길어진다("11월" → "2026. 11.") — 그 글까지 재야 끝 글 자리 · 글 상자가 모자라지 않는다
   var labelW = 0.0;
@@ -433,12 +451,13 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
   bool get _revealsLabels => false;
 
   /// 눈금 글 — [ticks] 는 그 축이 그리는 눈금 전부(한 축은 한 단위).
-  String _axisText(double v, List<double> ticks) =>
-      _axisTextOf(widget, v, ticks);
+  String _axisText(double v, List<double> ticks, {bool right = false}) =>
+      _axisTextOf(widget, v, ticks, right: right);
 
   /// 가로 눈금 — [PCartesianChart.xTicks] 가 없으면 [PCartesianChart.categories] 그대로(연도 없음).
   List<PChartXTick> get _xTicks => _xTicksOf(widget);
-  String _valueText(double v) => (widget.valueFormatter ?? formatWon)(v);
+  String _valueText(PChartSeries s, double v) =>
+      (s.valueFormatter ?? widget.valueFormatter ?? formatWon)(v);
 
   List<PChartSeries> get _visible => [
     for (final s in widget.series)
@@ -483,13 +502,19 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
     final rightColor = dual
         ? widget.series.firstWhere((s) => s.onRight).color
         : null;
-    Widget side(double v, TitleMeta meta, double? step, PChartColor? color) {
+    Widget side(
+      double v,
+      TitleMeta meta,
+      double? step,
+      PChartColor? color, {
+      bool right = false,
+    }) {
       if (v != v.roundToDouble() || step == null) return const SizedBox();
       return SideTitleWidget(
         meta: meta,
         space: kChartTickMargin,
         child: Text(
-          _axisText(v * step, _ticksOf(p.below, p.above, step)),
+          _axisText(v * step, _ticksOf(p.below, p.above, step), right: right),
           maxLines: 1,
           textScaler: TextScaler.noScaling,
           style: chartTickStyle(c, color: color),
@@ -514,7 +539,7 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
                 reservedSize: p.rightWidth,
                 interval: 1,
                 getTitlesWidget: (v, meta) =>
-                    side(v, meta, p.stepRight, rightColor),
+                    side(v, meta, p.stepRight, rightColor, right: true),
               ),
             )
           // 오른쪽 축이 없으면 끝 글 자리만 비운다
@@ -614,7 +639,7 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
           PChartTooltipRow(
             swatch: s.colorOf(c),
             name: s.label,
-            value: _valueText(s.values[i]!),
+            value: _valueText(s, s.values[i]!),
           ),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
