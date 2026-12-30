@@ -189,6 +189,7 @@ List<Override> todoOverrides({
   // 시험 도중 실패 ↔ 성공을 바꿀 때 — 부를 때마다 묻는다
   bool Function()? listFails,
   Future<ConstellationToday> Function()? loadToday,
+  Future<List<SkyDay>> Function()? loadSkyDays,
 }) {
   final r = repo ?? FakeTodoRepo();
   r.todos = todos;
@@ -222,7 +223,9 @@ List<Override> todoOverrides({
           : (skyError ? throw 'x' : (sky ?? constToday())),
     ),
     constellationSkyProvider.overrideWith(
-      (ref) async => skyDaysError ? throw 'x' : skyDays,
+      (ref) async => loadSkyDays != null
+          ? await loadSkyDays()
+          : (skyDaysError ? throw 'x' : skyDays),
     ),
   ];
 }

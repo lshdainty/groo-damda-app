@@ -14,6 +14,7 @@ import 'package:groo_damda_app/shared/ds/badge/p_badge.dart' as ds;
 import 'package:groo_damda_app/shared/ds/button/p_button.dart' as dsb;
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/pull_to_refresh/p_pull_to_refresh.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
@@ -71,23 +72,26 @@ class _CalendarShareScreenState extends ConsumerState<CalendarShareScreen> {
             padding: const EdgeInsets.only(bottom: PSpacing.x6),
             children: [
               CalendarSurfaceCallout(l.calShareIntro),
-              listAsync.when(
-                // 다시 받기가 실패해도 받아 둔 목록은 남긴다(웹과 같다)
-                skipError: true,
-                loading: () => loadingRegionWithText(
-                  _ShareSkeleton(
+              // 실패하면 목록 제목까지 사라지는 구역 — [다시 시도] 뒤 초점은 새로 나타난 제목으로
+              PFocusRegion(
+                child: listAsync.when(
+                  // 다시 받기가 실패해도 받아 둔 목록은 남긴다(웹과 같다)
+                  skipError: true,
+                  loading: () => loadingRegionWithText(
+                    _ShareSkeleton(
+                      onCreate: () => showCalendarCreateSheet(context),
+                    ),
+                    bleed: true,
+                  ),
+                  error: (e, _) => CalendarSurfaceFailure(
+                    title: l.calCalendarLoadError,
+                    retrying: listAsync.isLoading,
+                    onRetry: () => ref.invalidate(userCalendarListProvider),
+                  ),
+                  data: (calendars) => _CalendarSections(
+                    calendars: calendars,
                     onCreate: () => showCalendarCreateSheet(context),
                   ),
-                  bleed: true,
-                ),
-                error: (e, _) => CalendarSurfaceFailure(
-                  title: l.calCalendarLoadError,
-                  retrying: listAsync.isLoading,
-                  onRetry: () => ref.invalidate(userCalendarListProvider),
-                ),
-                data: (calendars) => _CalendarSections(
-                  calendars: calendars,
-                  onCreate: () => showCalendarCreateSheet(context),
                 ),
               ),
               PListHeader(

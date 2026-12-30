@@ -20,6 +20,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/async/load_failure.dart';
 import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/pull_to_refresh/p_pull_to_refresh.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
@@ -213,15 +214,17 @@ class _SkyBand extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          headingLevel: 2,
-          child: Text(
-            keepAll(l.constMySkyTitle),
-            semanticsLabel: l.constMySkyTitle,
-            style: PTypography.t5.copyWith(
-              color: c.fgNeutral,
-              fontWeight: FontWeight.w700,
+        PFocusPlace(
+          child: Semantics(
+            header: true,
+            headingLevel: 2,
+            child: Text(
+              keepAll(l.constMySkyTitle),
+              semanticsLabel: l.constMySkyTitle,
+              style: PTypography.t5.copyWith(
+                color: c.fgNeutral,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -291,15 +294,17 @@ class _CollectionBand extends StatelessWidget {
             PSpacing.x6,
             PSpacing.x1,
           ),
-          child: Semantics(
-            header: true,
-            headingLevel: 2,
-            child: Text(
-              keepAll(l.constCollectionTitle),
-              semanticsLabel: l.constCollectionTitle,
-              style: PTypography.t5.copyWith(
-                color: c.fgNeutral,
-                fontWeight: FontWeight.w700,
+          child: PFocusPlace(
+            child: Semantics(
+              header: true,
+              headingLevel: 2,
+              child: Text(
+                keepAll(l.constCollectionTitle),
+                semanticsLabel: l.constCollectionTitle,
+                style: PTypography.t5.copyWith(
+                  color: c.fgNeutral,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

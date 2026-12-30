@@ -32,6 +32,8 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations_en.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations_ko.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart_donut.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
@@ -40,6 +42,7 @@ import '../../support/overrides.dart';
 import '../../support/plain_text.dart';
 import '../../support/securities_fixtures.dart';
 import '../../support/semantics.dart';
+import '../../support/tab_to.dart';
 
 // ── 공용 ────────────────────────────────────────────────────────────────────
 String _plain(Text w) => (w.data ?? w.textSpan?.toPlainText() ?? '')
@@ -337,6 +340,42 @@ void main() {
       await _settle(tester);
       expect(_t('체결 내역을 불러오지 못했어요'), findsOneWidget);
       expect(_t('체결 내역이 없어요'), findsNothing);
+    });
+
+    // 통화는 기본 정보가 와야 안다 — 성공하면 앞에 투자자별 띠가 끼어 차례가 밀려도 초점은 제 띠의 제목으로 간다
+    testWidgets('기본 정보를 키보드로 다시 시도 → 앞에 투자자별 띠가 껴도 "기본 정보" 제목', (tester) async {
+      PFocusReturn.ensureInstalled();
+      PFocusReturn.debugReset();
+      await _tall(tester);
+      var fail = true;
+      await tester.pumpWidget(
+        _app(const TossStockDetailPage(symbol: 'A1'), [
+          ..._base(
+            info: () async => fail
+                ? throw StateError('x')
+                : const SecuritiesInstrument(symbol: 'A1', currency: 'KRW'),
+          ),
+          securitiesPricesProvider.overrideWith(
+            (ref, key) async => const <SecuritiesQuote>[],
+          ),
+        ]),
+      );
+      await _settle(tester);
+      expect(_t('투자자별 매매동향'), findsNothing);
+      fail = false;
+      await tabAndPress(
+        tester,
+        find.descendant(
+          of: find.ancestor(
+            of: _t('기본 정보를 불러오지 못했어요'),
+            matching: find.byType(PResultSection),
+          ),
+          matching: find.byType(PButton),
+        ),
+        settle: () => _settle(tester),
+      );
+      expect(_t('투자자별 매매동향'), findsOneWidget);
+      expect(focusedText(), '기본 정보');
     });
 
     testWidgets('M15 · M18 체결 가격은 원 · 시각은 12시간, 호가 줄은 한 줄로 읽는다', (

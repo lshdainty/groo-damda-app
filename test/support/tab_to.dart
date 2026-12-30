@@ -45,8 +45,12 @@ String focusedText() {
   return first ?? '(${node.debugLabel})';
 }
 
-/// Tab 만으로 [button] 에 가서 Enter — 앞 자리를 지나온다.
-Future<void> tabAndPress(WidgetTester tester, Finder button) async {
+/// Tab 만으로 [button] 에 가서 Enter — 앞 자리를 지나온다. 끝나지 않는 그림(스켈레톤)이 남는 화면은 [settle] 을 준다.
+Future<void> tabAndPress(
+  WidgetTester tester,
+  Finder button, {
+  Future<void> Function()? settle,
+}) async {
   final node = Focus.of(
     tester.element(
       find.descendant(of: button, matching: find.byType(Text)).first,
@@ -55,5 +59,5 @@ Future<void> tabAndPress(WidgetTester tester, Finder button) async {
   final passed = await tabTo(tester, () => node.hasPrimaryFocus);
   expect(passed, isNotEmpty, reason: '앞 자리를 지나왔다');
   await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-  await tester.pumpAndSettle();
+  await (settle?.call() ?? tester.pumpAndSettle());
 }

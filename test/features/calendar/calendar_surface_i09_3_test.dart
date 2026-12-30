@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import 'package:groo_damda_app/shared/ds/swipe_actions/p_swipe_actions.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +35,7 @@ import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart' as dsb;
 
 import '../../support/plain_text.dart';
+import '../../support/tab_to.dart';
 
 class _NoAuth extends AuthNotifier {
   @override
@@ -242,6 +245,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(calendarCalls, before.$1 + 1);
       expect(labelCalls, before.$2);
+    });
+
+    testWidgets('실패하면 목록 머리도 없다 — 키보드로 누른 다시 시도가 성공하면 새로 나타난 "내 캘린더" 머리로', (
+      tester,
+    ) async {
+      await size(tester);
+      PFocusReturn.ensureInstalled();
+      PFocusReturn.debugReset();
+      var fail = true;
+      await tester.pumpWidget(
+        app(const CalendarShareScreen(), [
+          userCalendarListProvider.overrideWith((ref) async {
+            if (fail) throw StateError('x');
+            return const [mine, family, editable];
+          }),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      fail = false;
+      await tabAndPress(tester, findWidgetWithText(PButton, '다시 시도'));
+      expect(find.byType(PResultSection), findsNothing);
+      expect(focusedText(), '내 캘린더 · 1');
     });
 
     testWidgets('다시 받기가 실패해도 받아 둔 목록이 남는다', (tester) async {

@@ -18,6 +18,7 @@ import 'package:groo_damda_app/shared/ds/chart/p_chart_values.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
@@ -44,14 +45,16 @@ class StocksBandTitle extends StatelessWidget {
         PSpacing.x6,
         PSpacing.x1,
       ),
-      child: Semantics(
-        header: true,
-        headingLevel: 2,
-        child: Text(
-          text,
-          style: PTypography.t5.copyWith(
-            fontWeight: FontWeight.w700,
-            color: context.colors.fgNeutral,
+      child: PFocusPlace(
+        child: Semantics(
+          header: true,
+          headingLevel: 2,
+          child: Text(
+            text,
+            style: PTypography.t5.copyWith(
+              fontWeight: FontWeight.w700,
+              color: context.colors.fgNeutral,
+            ),
           ),
         ),
       ),
