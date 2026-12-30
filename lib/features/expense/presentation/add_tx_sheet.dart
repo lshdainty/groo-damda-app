@@ -13,6 +13,7 @@ import 'package:groo_damda_app/core/format/amount_limits.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
+import 'package:groo_damda_app/features/dutch_pay/domain/dutch_pay.dart';
 import 'package:groo_damda_app/features/dutch_pay/presentation/dutch_follow.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -1315,6 +1316,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
     try {
       final repo = await container.read(expenseRepositoryProvider.future);
       Expense? savedEdit;
+      Future<List<DutchPay>>? followList;
       final edited = _edit;
       if (edited != null) {
         final locked = c.moneyLocked;
@@ -1341,6 +1343,12 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
           silent: true,
         );
         savedEdit = saved;
+        // 묻기는 아래에서 목록을 다 다시 받은 뒤지만, 더치페이 목록은 지금 받기 시작한다 — 안내는 저장부터 10초 안이다
+        followList = startDutchFollowList(
+          container,
+          before: edited,
+          after: saved,
+        );
         if (mounted) {
           showChangeResultToast(
             hostContextOf(context),
@@ -1428,6 +1436,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
             container,
             before: edited,
             after: savedEdit,
+            started: followList,
           ),
         );
       }
