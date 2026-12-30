@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
-import 'package:groo_damda_app/core/settings/settings_notifier.dart';
+import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/stats/application/stats_providers.dart';
@@ -137,7 +138,10 @@ class _CategoryTab extends ConsumerWidget {
     // 가맹점 대표 카테고리 아이콘 역산용 원시 거래 · 하루 평균 전월 대비용 이전 기간
     final expensesAsync = ref.watch(rangeExpensesProvider(range));
     final prevAsync = ref.watch(rangeSummaryProvider(period.prevRange));
-    final masked = ref.watch(hideCardProvider('stats.category'));
+    // 카테고리 탭은 모두 지출 금액(분류 · 가맹점 · 열지도 · 요약)이라 "지출 거래" 를 가려도 가린다(홈과 같은 규칙)
+    final masked = ref
+        .watch(maskFlagsProvider('stats.category'))
+        .of(MaskKind.expense);
 
     final rangeFailed = rangeAsync.hasError && rangeAsync.value == null;
     final merchantFailed =
@@ -245,7 +249,8 @@ class _TrendTab extends ConsumerWidget {
     final rangeAsync = ref.watch(rangeSummaryProvider(range));
     final expensesAsync = ref.watch(rangeExpensesProvider(range));
     final categoriesAsync = ref.watch(categoriesProvider);
-    final masked = ref.watch(hideCardProvider('stats.trend'));
+    // 수입 · 지출이 섞인 탭 — 금액마다 제 종류로 가린다(순저축 · 두 계열 차트는 둘 중 하나만 가려도)
+    final flags = ref.watch(maskFlagsProvider('stats.trend'));
 
     final summary = rangeAsync.value;
     final buckets = summary?.monthlyBuckets.length ?? 0;
@@ -268,7 +273,7 @@ class _TrendTab extends ConsumerWidget {
       daily: daily,
       catSummary: showCatTrend ? summary : null,
       categories: categoriesAsync.value,
-      masked: masked,
+      flags: flags,
     );
 
     final bands = <Widget>[
@@ -296,7 +301,7 @@ class _TrendTab extends ConsumerWidget {
                 onPickPeriod: onPickPeriod,
                 points: points,
                 daily: daily,
-                masked: masked,
+                flags: flags,
                 xTickPeers: peers.others(trend: false),
               ),
       ]),
@@ -305,7 +310,7 @@ class _TrendTab extends ConsumerWidget {
           StatsSavingsRateSection(
             period: period,
             buckets: summary?.monthlyBuckets,
-            masked: masked,
+            flags: flags,
           ),
         ]),
       if (!trendFailed)
@@ -314,7 +319,7 @@ class _TrendTab extends ConsumerWidget {
             period: period,
             points: points,
             daily: daily,
-            masked: masked,
+            masked: flags.of(MaskKind.net),
             xTickPeers: peers.others(savings: false),
           ),
         ]),
@@ -324,7 +329,7 @@ class _TrendTab extends ConsumerWidget {
             period: period,
             summary: summary,
             categories: categoriesAsync.value,
-            masked: masked,
+            masked: flags.of(MaskKind.expense),
             xTickPeers: peers.others(catTrend: false),
           ),
         ]),
@@ -363,7 +368,10 @@ class _CompareTab extends ConsumerWidget {
     // 지표 건수 · 요일별 지출 비교 — 이번/지난 기간 원시 거래
     final nowExpAsync = ref.watch(rangeExpensesProvider(range));
     final prevExpAsync = ref.watch(rangeExpensesProvider(prevRange));
-    final masked = ref.watch(hideCardProvider('stats.compare'));
+    // 비교 탭은 모두 지출 금액이라 "지출 거래" 를 가려도 가린다
+    final masked = ref
+        .watch(maskFlagsProvider('stats.compare'))
+        .of(MaskKind.expense);
 
     final rangeFailed = rangeAsync.hasError && rangeAsync.value == null;
     final prevFailed = prevAsync.hasError && prevAsync.value == null;

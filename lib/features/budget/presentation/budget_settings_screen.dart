@@ -11,7 +11,8 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
-import 'package:groo_damda_app/core/settings/settings_notifier.dart';
+import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/features/budget/application/budget_providers.dart';
 import 'package:groo_damda_app/features/budget/domain/budget.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_edit_dialog.dart';
@@ -207,7 +208,10 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
         !budgetsAsync.isLoading;
     final budgets = budgetsAsync.value;
     final summary = summaryAsync.value;
-    final masked = ref.watch(hideCardProvider('budget.manage'));
+    // 한도 · 쓴 돈은 지출 금액이라 "지출 거래" 를 가려도 가린다(예산 화면과 같은 규칙)
+    final masked = ref
+        .watch(maskFlagsProvider('budget.manage'))
+        .of(MaskKind.expense);
 
     void retry() {
       if (budgetsAsync.hasError) ref.invalidate(monthBudgetsProvider(_key));

@@ -7,6 +7,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/core/settings/mask_flags.dart';
+
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/stats/domain/stats_models.dart';
 import 'package:groo_damda_app/features/stats/presentation/stats_model.dart';
@@ -85,7 +87,7 @@ Future<void> _host(
                 daily: daily,
                 catSummary: catSummary,
                 categories: const [],
-                masked: false,
+                flags: const MaskFlags.cardOnly(false),
                 today: today,
               );
               return Column(
@@ -96,7 +98,7 @@ Future<void> _host(
                     onPickPeriod: () {},
                     points: points,
                     daily: daily,
-                    masked: false,
+                    flags: const MaskFlags.cardOnly(false),
                     xTickPeers: peers.others(trend: false),
                   ),
                   StatsSavingsBarsSection(
@@ -310,7 +312,7 @@ void main() {
         daily: true,
         catSummary: _yearSummary(),
         categories: const [],
-        masked: false,
+        flags: const MaskFlags.cardOnly(false),
         today: _yearToday,
       );
       expect(peers.catTrend, isNull);
