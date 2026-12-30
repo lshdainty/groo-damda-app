@@ -20,11 +20,13 @@ class MarkdownPreview extends StatelessWidget {
     final t = context.tokens;
     if (text.trim().isEmpty) return const SizedBox.shrink();
     final lines = text.split('\n');
-    // 체크 상자 · 글머리 점은 크기 그대로 — 글이 커진 만큼 내려 첫 줄 가운데를 따라간다(DESIGN.md "상자 · 아이콘 · 원은 px")
+    // 체크 상자는 크기 그대로 — 글이 커진 만큼 내려 첫 줄 가운데를 따라간다(DESIGN.md "상자 · 아이콘 · 원은 px")
     const body = PTypo.bodySm;
     final scaler = MediaQuery.textScalerOf(context);
     final grown =
         (scaler.scale(body.fontSize!) - body.fontSize!) * body.height! / 2;
+    // 글머리 점은 글의 일부 — 본문 글자와 같은 배율로 커진다(보통 글자 4). 가운데는 체크 상자처럼 첫 줄을 따라간다
+    final dot = 4 * scaler.scale(body.fontSize!) / body.fontSize!;
     final children = <Widget>[];
     for (final raw in lines) {
       final line = raw.trimRight();
@@ -134,10 +136,10 @@ class MarkdownPreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: EdgeInsets.only(top: 6 + grown, right: 6),
+                  padding: EdgeInsets.only(top: 8 + grown - dot / 2, right: 6),
                   child: Container(
-                    width: 4,
-                    height: 4,
+                    width: dot,
+                    height: dot,
                     decoration: BoxDecoration(
                       color: t.fgTertiary,
                       shape: BoxShape.circle,
