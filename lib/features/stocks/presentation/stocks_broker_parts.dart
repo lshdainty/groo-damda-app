@@ -434,7 +434,11 @@ class StocksMarketStatusLine extends StatelessWidget {
                     color: c.fgNeutral,
                   ),
                 ),
-                TextSpan(text: ' ${m.detail}'),
+                // 낱말 사이에서만 바뀐다. 읽는 이름은 원래 글
+                TextSpan(
+                  text: ' ${keepAll(m.detail)}',
+                  semanticsLabel: ' ${m.detail}',
+                ),
               ],
             ),
             style: PTypography.t4.copyWith(
