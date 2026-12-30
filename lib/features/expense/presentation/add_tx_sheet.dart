@@ -1764,6 +1764,14 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       // 실패 표시는 그 자리 실패 + [다시 시도] 그대로
       _splitsFailed = spAsync.hasError;
       _splitsRetrying = spAsync.hasError && spAsync.isLoading;
+      // [저장] 때 적은 나눈 내역 글은 지금 까닭을 따른다 — 다 받으면(다시 시도 성공 포함) 걷고, 받다 실패하면 실패 글로
+      if (_errs.splits != null) {
+        _errs.splits = _splitsFailed
+            ? l.expSplitLoadFailed
+            : _splitsPending
+            ? l.txfSplitsLoading
+            : null;
+      }
       final sp = spAsync.value;
       _serverSplits = sp == null
           ? const []

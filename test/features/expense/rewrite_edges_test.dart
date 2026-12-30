@@ -336,6 +336,67 @@ void main() {
       },
     );
 
+    // QA 12-30 8 — 거래 수정에서 나눈 내역을 못 받은 채 [저장] → [다시 시도] 성공. 실패 띠는 걷혔는데 저장 칸 아래 빨간
+    // "나눈 내역을 불러오지 못했어요" 가 남아 저장할 수 없는 것처럼 보였다. 까닭이 풀리는 순간 함께 걷는다
+    for (final rewrite in [false, true]) {
+      testWidgets(
+        '[다시 시도] 가 성공하면 저장 칸 아래 실패 글도 걷힌다 (${rewrite ? '고쳐 쓰기' : '수정'})',
+        (tester) async {
+          var down = true;
+          await _open(
+            tester,
+            rewrite ? _locked : _locked.copyWith(moneyLocked: false),
+            splits: () => down
+                ? Future.error(Exception('network'))
+                : Future.value(const <ExpenseSplit>[]),
+          );
+          if (rewrite) await _openRewrite(tester);
+          await tester.tap(_submit('저장'));
+          await tester.pumpAndSettle();
+          expect(findText('나눈 내역을 불러오지 못했어요'), findsNWidgets(2));
+
+          down = false;
+          final failure = find.byKey(const ValueKey('tx-detail-split-failure'));
+          await tester.tap(
+            find.descendant(of: failure, matching: findText('다시 시도')),
+          );
+          await tester.pumpAndSettle();
+          expect(failure, findsNothing);
+          expect(findText('나눈 내역을 불러오지 못했어요'), findsNothing);
+        },
+      );
+    }
+
+    testWidgets('불러오는 중에 [저장] 을 눌렀다가 다 받으면 "불러오는 중" 글도 걷힌다', (tester) async {
+      final pending = Completer<List<ExpenseSplit>>();
+      await _open(
+        tester,
+        _locked.copyWith(moneyLocked: false),
+        splits: () => pending.future,
+      );
+      await tester.tap(_submit('저장'));
+      await tester.pumpAndSettle();
+      expect(findText('나눈 내역을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요.'), findsOneWidget);
+      pending.complete(const <ExpenseSplit>[]);
+      await tester.pumpAndSettle();
+      expect(findText('나눈 내역을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요.'), findsNothing);
+    });
+
+    testWidgets('불러오는 중에 [저장] 을 눌렀다가 받기가 실패하면 글이 실패로 바뀐다', (tester) async {
+      final pending = Completer<List<ExpenseSplit>>();
+      await _open(
+        tester,
+        _locked.copyWith(moneyLocked: false),
+        splits: () => pending.future,
+      );
+      await tester.tap(_submit('저장'));
+      await tester.pumpAndSettle();
+      pending.completeError(Exception('network'));
+      await tester.pumpAndSettle();
+      expect(findText('나눈 내역을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요.'), findsNothing);
+      expect(findText('나눈 내역을 불러오지 못했어요'), findsNWidgets(2));
+    });
+
     testWidgets('못 불러온 자리의 [다시 시도] 는 나눈 내역을 다시 받는다', (tester) async {
       // riverpod 3 은 실패를 스스로 다시 받는다 — 망이 살아날 때까지 계속 실패시킨다
       var down = true;
