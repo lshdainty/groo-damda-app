@@ -1862,6 +1862,7 @@
   "dutchFollowKeep": "Keep as is",
   "dutchFollowUpdate": "Update",
   "dutchFollowFailed": "Couldn't update the Dutch pay.",
+  "dutchFollowLoadFailed": "Couldn't load Dutch pay.",
   "dutchToReceive": "To receive",
   "dutchToSend": "To send",
   "dutchFromPeople": "from {count, plural, =1{1 person} other{{count} people}}",

@@ -1,5 +1,8 @@
-// 거래 저장 뒤 "더치페이도 바꿀까요?" — 목록을 못 받으면 조용히 끝내지 않고 실패 스낵바 + [다시 시도],
-// 다시 시도는 목록 받고 묻기부터(정산 끝난 건 빼기 그대로) (QA 승인 9)
+// 거래 저장 뒤 "더치페이도 바꿀까요?" — 목록을 못 받으면 저장 전에 받아 둔 목록으로 세 경우를 나눈다(디자인시스템 판정):
+// 바꿀 것이 있으면 바꾸기 실패 글, 없으면 조용히, 받아 둔 목록이 없으면 불러오기 실패 글(둘 다 + [다시 시도]).
+// 다시 시도는 목록 받고 묻기부터, 거래의 지금 값으로 — 그 사이 다시 저장했으면 그 금액, 지웠으면 묻지 않는다(QA 승인 9 후속)
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +16,7 @@ import 'package:groo_damda_app/features/dutch_pay/application/dutch_pay_provider
 import 'package:groo_damda_app/features/dutch_pay/data/dutch_pay_repository.dart';
 import 'package:groo_damda_app/features/dutch_pay/domain/dutch_pay.dart';
 import 'package:groo_damda_app/features/dutch_pay/presentation/dutch_follow.dart';
+import 'package:groo_damda_app/features/expense/data/expense_latest_write.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -33,17 +37,17 @@ class _Repo extends DutchPayRepository {
 }
 
 // 지어낸 값
-DutchPay _d(int id, {bool settled = false}) => DutchPay(
+DutchPay _d(int id, {bool settled = false, int source = 50}) => DutchPay(
   rowId: id,
-  sourceExpenseRowId: 50,
+  sourceExpenseRowId: source,
   title: id == 1 ? '귀가 택시' : '금요일 저녁 회식',
   totalAmount: 30000,
   isSettled: settled,
   participants: const [],
 );
 
-Expense _tx(int amount) => Expense(
-  rowId: 50,
+Expense _tx(int amount, {int rowId = 50}) => Expense(
+  rowId: rowId,
   categoryRowId: 1,
   expenseType: 'EXPENSE',
   amount: amount,
@@ -53,7 +57,13 @@ Expense _tx(int amount) => Expense(
 
 final _action = find.byKey(const ValueKey('snackbar-action'));
 
-Future<ProviderContainer> _mount(WidgetTester tester, _Repo repo) async {
+/// [held] 면 저장 전에 거래 상세가 받아 둔 목록이 있다(저장소의 첫 응답을 먼저 한 번 읽는다)
+Future<ProviderContainer> _mount(
+  WidgetTester tester,
+  _Repo repo, {
+  bool held = false,
+  int beforeRowId = 50,
+}) async {
   final c = ProviderContainer(
     // 앱과 같게 Riverpod 재시도는 끈다(appProviderRetry) — 읽기 다시 시도는 네트워크 층이 맡는다
     retry: appProviderRetry,
@@ -84,7 +94,7 @@ Future<ProviderContainer> _mount(WidgetTester tester, _Repo repo) async {
               onPressed: () => askDutchFollow(
                 context,
                 c,
-                before: _tx(30000),
+                before: _tx(30000, rowId: beforeRowId),
                 after: _tx(45000),
               ),
               child: const Text('저장 뒤'),
@@ -94,41 +104,129 @@ Future<ProviderContainer> _mount(WidgetTester tester, _Repo repo) async {
       ),
     ),
   );
+  if (held) {
+    // 거래 상세가 열려 있던 동안 받은 목록
+    unawaited(c.read(dutchPayListProvider.future));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 1);
+  }
   return c;
 }
 
+Future<void> _save(WidgetTester tester) async {
+  await tester.tap(findText('저장 뒤'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('목록을 못 받으면 실패 스낵바 + [다시 시도] — 다시 시도는 목록 받고 묻기부터', (tester) async {
-    // 응답 전에 끊긴 읽기(NO_RESPONSE)도 "확인하지 못했어요" 가 아니다 — 읽기는 다시 해도 된다
-    final lost = ApiException(code: kApiNoResponseCode, message: 'raw');
+  final lost = ApiException(code: kApiNoResponseCode, message: 'raw');
+
+  testWidgets(
+    '목록을 못 받고 받아 둔 목록에 바꿀 것이 있으면 — 바꾸기 실패 글 + [다시 시도], 다시 시도는 목록 받고 묻기부터',
+    (tester) async {
+      // 응답 전에 끊긴 읽기(NO_RESPONSE)도 "확인하지 못했어요" 가 아니다 — 읽기는 다시 해도 된다
+      final repo = _Repo([
+        [_d(2)],
+        lost,
+        lost,
+        [_d(1, settled: true), _d(2)],
+      ]);
+      await _mount(tester, repo, held: true);
+
+      await _save(tester);
+      expect(repo.calls, 2);
+      expect(findText('더치페이를 바꾸지 못했어요.'), findsOneWidget);
+      expect(findTextContaining('확인하지 못했어요'), findsNothing);
+      expect(findText('더치페이도 바꿀까요?'), findsNothing);
+
+      // 다시 시도도 못 받으면 같은 스낵바가 다시 뜬다
+      await tester.tap(_action);
+      await tester.pumpAndSettle();
+      expect(repo.calls, 3);
+      expect(findText('더치페이를 바꾸지 못했어요.'), findsOneWidget);
+
+      // 받으면 정산 끝난 건은 빼고 묻는다
+      await tester.tap(_action);
+      await tester.pumpAndSettle();
+      expect(repo.calls, 4);
+      expect(findText('더치페이도 바꿀까요?'), findsOneWidget);
+      expect(findTextContaining('"금요일 저녁 회식"'), findsOneWidget);
+      expect(findTextContaining('귀가 택시'), findsNothing);
+    },
+  );
+
+  testWidgets('목록을 못 받았는데 받아 둔 목록에 바꿀 것이 없으면(없음 · 모두 냄) 아무것도 띄우지 않는다', (
+    tester,
+  ) async {
+    final repo = _Repo([
+      [_d(1, settled: true)],
+      lost,
+    ]);
+    await _mount(tester, repo, held: true);
+    await _save(tester);
+    expect(repo.calls, 2);
+    expect(findTextContaining('못했어요'), findsNothing);
+    expect(findText('더치페이도 바꿀까요?'), findsNothing);
+  });
+
+  testWidgets('목록을 못 받았고 받아 둔 목록도 없으면 — 불러오기 실패 글 + [다시 시도]', (tester) async {
     final repo = _Repo([
       lost,
-      lost,
-      [_d(1, settled: true), _d(2)],
+      [_d(2)],
     ]);
     await _mount(tester, repo);
-
-    await tester.tap(findText('저장 뒤'));
-    await tester.pumpAndSettle();
-    expect(repo.calls, 1);
-    expect(findText('더치페이를 바꾸지 못했어요.'), findsOneWidget);
-    expect(findTextContaining('확인하지 못했어요'), findsNothing);
-    expect(findText('더치페이도 바꿀까요?'), findsNothing);
-
-    // 다시 시도도 못 받으면 같은 스낵바가 다시 뜬다
+    await _save(tester);
+    expect(findText('더치페이를 불러오지 못했어요.'), findsOneWidget);
+    expect(findText('더치페이를 바꾸지 못했어요.'), findsNothing);
     await tester.tap(_action);
     await tester.pumpAndSettle();
-    expect(repo.calls, 2);
-    expect(findText('더치페이를 바꾸지 못했어요.'), findsOneWidget);
-    expect(findText('더치페이도 바꿀까요?'), findsNothing);
-
-    // 받으면 정산 끝난 건은 빼고 묻는다
-    await tester.tap(_action);
-    await tester.pumpAndSettle();
-    expect(repo.calls, 3);
     expect(findText('더치페이도 바꿀까요?'), findsOneWidget);
-    expect(findTextContaining('"금요일 저녁 회식"'), findsOneWidget);
-    expect(findTextContaining('귀가 택시'), findsNothing);
+  });
+
+  testWidgets('고쳐 쓰기(번호가 바뀜)는 받아 둔 목록에서 고치기 전 번호로 찾는다', (tester) async {
+    final repo = _Repo([
+      [_d(2, source: 49)],
+      lost,
+    ]);
+    await _mount(tester, repo, held: true, beforeRowId: 49);
+    await _save(tester);
+    expect(findText('더치페이를 바꾸지 못했어요.'), findsOneWidget);
+  });
+
+  testWidgets('안내가 떠 있는 사이 거래를 다시 저장했으면 옛 [다시 시도]는 지금 금액으로 묻는다', (
+    tester,
+  ) async {
+    final repo = _Repo([
+      [_d(2)],
+      lost,
+      [_d(2)],
+    ]);
+    await _mount(tester, repo, held: true);
+    ExpenseLatestWrite.noteSaved(50, 45000);
+    await _save(tester);
+    expect(findText('더치페이를 바꾸지 못했어요.'), findsOneWidget);
+    // 6초 안에 60,000 으로 다시 저장 — 새 물음은 [그대로 두기]
+    ExpenseLatestWrite.noteSaved(50, 60000);
+    await tester.tap(_action);
+    await tester.pumpAndSettle();
+    expect(findTextContaining('60,000원으로'), findsOneWidget);
+    expect(findTextContaining('45,000원으로'), findsNothing);
+  });
+
+  testWidgets('안내가 떠 있는 사이 거래를 지웠으면 옛 [다시 시도]는 묻지 않는다', (tester) async {
+    final repo = _Repo([
+      [_d(2)],
+      lost,
+      [_d(2)],
+    ]);
+    await _mount(tester, repo, held: true);
+    ExpenseLatestWrite.noteSaved(50, 45000);
+    await _save(tester);
+    ExpenseLatestWrite.noteDeleted(50);
+    await tester.tap(_action);
+    await tester.pumpAndSettle();
+    expect(repo.calls, 2, reason: '지운 거래는 목록도 다시 받지 않는다');
+    expect(findText('더치페이도 바꿀까요?'), findsNothing);
   });
 
   testWidgets('받은 목록에 물을 것이 없으면 스낵바도 확인창도 없다', (tester) async {
@@ -136,10 +234,9 @@ void main() {
       [_d(1, settled: true)],
     ]);
     await _mount(tester, repo);
-    await tester.tap(findText('저장 뒤'));
-    await tester.pumpAndSettle();
+    await _save(tester);
     expect(repo.calls, 1);
-    expect(findText('더치페이를 바꾸지 못했어요.'), findsNothing);
+    expect(findTextContaining('못했어요'), findsNothing);
     expect(findText('더치페이도 바꿀까요?'), findsNothing);
   });
 }
