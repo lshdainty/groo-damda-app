@@ -637,7 +637,7 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
       for (final s in _visible)
         if (i < s.values.length && s.values[i] != null)
           PChartTooltipRow(
-            swatch: s.colorOf(c),
+            swatch: _swatchOf(s, i, c),
             name: s.label,
             value: _valueText(s, s.values[i]!),
           ),
@@ -665,6 +665,11 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
     double h,
     double progress,
   );
+
+  /// 툴팁 줄 [series] 의 색 네모 — 짚은 자리 [index] 에 그린 색(디자인시스템 판정 17 — 열지도 네모가 그 칸 색인 것과 같다).
+  /// 선은 계열 색, 막대는 [PBarChart.barColor] 로 칠한 막대 색.
+  Color _swatchOf(PChartSeries series, int index, PColors c) =>
+      series.colorOf(c);
 
   /// 툴팁 덧줄 — 막대 차트만.
   List<PChartTooltipRow> _tipFooter(int index) => const [];
@@ -858,6 +863,12 @@ class _RevealClipper extends CustomClipper<Rect> {
 class _PBarChartState extends _CartesianState<PBarChart> {
   @override
   int? get _emphasized => widget.emphasizedIndex;
+
+  // 쌓은 막대는 계열 색으로 칠한다(barColor 는 쌓지 않은 막대만) — 네모도 그 색
+  @override
+  Color _swatchOf(PChartSeries series, int index, PColors c) =>
+      (widget.stacked ? null : widget.barColor?.call(index, c)) ??
+      series.colorOf(c);
 
   @override
   List<PChartTooltipRow> _tipFooter(int index) {
