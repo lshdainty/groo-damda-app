@@ -954,6 +954,133 @@ void main() {
 
   // QA 5차 관찰(2026-12-20) · 웹 #777 대응 — 가져오기 탭을 볼 때도 상단 바 제목이 "데이터 내보내기" 였다.
   // 머리 제목(= 낭독 머리말)은 탭을 따라간다: 가져오기 탭이면 "데이터 가져오기", 내보내기 탭은 그대로.
+  // QA 12-30 19 — 폰 높이에서 맨 위에 있을 때 [미리보기] 를 누르면 결과가 화면 아래 그대로였다. 목록이 아직 만들지 않은 자리라
+  // 결과로 내려갈 곳을 못 찾았다. 받은 뒤 결과로 내려간다
+  group('[미리보기] 를 누르면 결과로 내려간다', () {
+    List<ExportPreviewTable> table(String v) => [
+      ExportPreviewTable(
+        type: 'expense',
+        columns: const [
+          ExportPreviewColumn(key: 'date', kind: 'text'),
+          ExportPreviewColumn(key: 'amount', kind: 'text'),
+        ],
+        rows: [
+          ['2026-12-01 09:00', v],
+        ],
+        totalCount: 1,
+      ),
+    ];
+    // 금액은 천 단위 쉼표가 붙을 수 있다 — 숫자 사이에 쉼표를 허용한다
+    Finder value(String v) => findTextContaining(
+      RegExp(
+        RegExp.escape(
+          v,
+        ).replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},?'),
+      ),
+      findRichText: true,
+    );
+    ScrollableState list(WidgetTester tester) => tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(ExportScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    void expectShown(WidgetTester tester, Finder f) {
+      expect(f, findsWidgets);
+      final view = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(ExportScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      final r = tester.getRect(f.first);
+      expect(r.top, greaterThanOrEqualTo(view.top - 0.5));
+      expect(r.bottom, lessThanOrEqualTo(view.bottom + 0.5));
+    }
+
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('폰 높이 · 글자 ${scale * 100}% — 맨 위에서 누르면 결과가 화면 안', (
+        tester,
+      ) async {
+        final repo = _ExportRepo()..tablesFor = (m) => table('12000');
+        await _pump(
+          tester,
+          const ExportScreen(),
+          height: 800,
+          textScale: scale,
+          overrides: [
+            exportRepositoryProvider.overrideWith((ref) async => repo),
+          ],
+        );
+        await tester.pumpAndSettle();
+        expect(list(tester).position.pixels, 0);
+        await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+        await tester.pumpAndSettle();
+        expect(list(tester).position.pixels, greaterThan(0));
+        expectShown(tester, value('12000'));
+      });
+    }
+
+    testWidgets('처음 받는 중에 가리기를 바꿔 다시 받아도 받은 뒤 결과로 내려간다', (tester) async {
+      final repo = _ExportRepo()
+        ..tablesFor = (m) => table(m ? '****' : '12000');
+      await _pump(
+        tester,
+        const ExportScreen(),
+        height: 800,
+        overrides: [exportRepositoryProvider.overrideWith((ref) async => repo)],
+      );
+      await tester.pumpAndSettle();
+      final hold = Completer<void>();
+      repo.previewGate = hold;
+      await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+      await tester.pump();
+      repo.previewGate = null;
+      // 가리기 칸까지 손으로 조금 내린다(목록이 아직 만들지 않은 자리일 수 있다)
+      await tester.scrollUntilVisible(
+        find.byType(PCheckbox),
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byType(ExportScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(find.byType(PCheckbox));
+      await tester.pump();
+      expect(repo.previewMasks, [false, true]);
+      hold.complete();
+      await tester.pumpAndSettle();
+      expectShown(tester, value('****'));
+    });
+
+    testWidgets('결과가 있을 때 가리기만 바꾸면 보던 자리 그대로', (tester) async {
+      final repo = _ExportRepo()
+        ..tablesFor = (m) => table(m ? '****' : '12000');
+      await _pump(
+        tester,
+        const ExportScreen(),
+        height: 800,
+        overrides: [exportRepositoryProvider.overrideWith((ref) async => repo)],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(findWidgetWithText(PButton, _l.exportPreview));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(PCheckbox));
+      await tester.pumpAndSettle();
+      final before = list(tester).position.pixels;
+      await tester.tap(find.byType(PCheckbox));
+      await tester.pumpAndSettle();
+      expect(repo.previewMasks, [false, true]);
+      expect(list(tester).position.pixels, before);
+    });
+  });
+
   group('머리 제목이 탭을 따라간다', () {
     for (final (locale, exportTitle, importTitle) in [
       (const Locale('ko'), '데이터 내보내기', '데이터 가져오기'),

@@ -327,12 +327,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         if (!keep) _previewTab = tables.isNotEmpty ? tables.first.type : null;
       });
       if (reveal) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final ctx = _previewKey.currentContext;
-          if (ctx != null) {
-            Scrollable.ensureVisible(ctx, duration: PDuration.d4);
-          }
-        });
+        WidgetsBinding.instance.addPostFrameCallback((_) => _revealPreview());
       }
     } on ApiException {
       // 서버 글은 내지 않는다(요청은 silent) — 미리보기 자리에 고정 글 + [다시 시도]
@@ -344,6 +339,22 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       }
     } finally {
       if (mounted && seq == _previewSeq) setState(() => _previewing = false);
+    }
+  }
+
+  /// 받은 미리보기로 내려간다. 목록(ListView)은 화면 가까이만 만들어 두므로 맨 위에서는 미리보기 자리가 아직 없다 — 그때는
+  /// 목록 끝으로 옮겨 그 자리를 만들게 한 뒤 맞춘다(QA 12-30 19 — 폰 높이 맨 위에서 누르면 그대로였다).
+  Future<void> _revealPreview() async {
+    if (!mounted || !_scroll.hasClients) return;
+    var ctx = _previewKey.currentContext;
+    if (ctx == null) {
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      ctx = _previewKey.currentContext;
+    }
+    if (ctx != null && ctx.mounted) {
+      await Scrollable.ensureVisible(ctx, duration: PDuration.d4);
     }
   }
 
