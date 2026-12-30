@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:groo_damda_app/app/query_failure/failed_list_refetch.dart';
 import 'package:groo_damda_app/app/query_failure/query_failure_observer.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,9 +65,13 @@ class _SessionScopeState extends State<SessionScope> {
   /// (떠 있는 스낵바 · 모으는 시간을 이어 간다).
   final QueryFailureObserver _failureObserver = QueryFailureObserver();
 
+  /// 값 없이 실패한 목록을 시트를 열 때 · 망이 돌아왔을 때 다시 받는다.
+  final FailedListRefetch _failedLists = FailedListRefetch();
+
   @override
   void dispose() {
     _failureObserver.dispose();
+    _failedLists.dispose();
     super.dispose();
   }
 
@@ -79,6 +84,7 @@ class _SessionScopeState extends State<SessionScope> {
       if (!mounted) return;
       // 앞 컨테이너의 실패 · 타이머를 새 계정 화면으로 끌고 가지 않는다(검수 L5)
       _failureObserver.reset();
+      _failedLists.reset();
       setState(() => _generation++);
     });
   }
@@ -90,7 +96,7 @@ class _SessionScopeState extends State<SessionScope> {
       // Riverpod 의 기본 재시도(최대 10회)는 끈다 — 실패 화면이 열 번 다시 해 본 뒤에야 뜬다. 읽기의 10초 한도 · 1초 · 2초 뒤
       // 두 번 다시 시도는 dio 의 ReadRetryInterceptor 한 곳이 맡는다(skeleton.md "요청 제한 10초").
       retry: appProviderRetry,
-      observers: [_failureObserver],
+      observers: [_failureObserver, _failedLists],
       overrides: [
         ...widget.overrides,
         sessionRestartProvider.overrideWithValue(_restart),

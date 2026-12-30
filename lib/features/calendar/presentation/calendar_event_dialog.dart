@@ -14,6 +14,7 @@ import 'package:groo_damda_app/features/calendar/domain/calendar_clock.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event_form_rules.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_picker_options.dart';
+import 'package:groo_damda_app/features/calendar/domain/user_calendar.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_event_actions.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_event_form_rows.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_event_pickers.dart';
@@ -174,9 +175,11 @@ class _CalendarEventFormSheetState
       _end = DateTime(d.year, d.month, d.day, 10);
       _allDay = true; // 신규 일정 기본 종일 켬(웹 isAllDay default true 정합).
       // **고를 수 있는 것 중에서** 기본 캘린더를 잡는다 — 숨긴 캘린더가 선택된 채 저장하면 일정이 곧바로 사라진다.
-      ref.read(userCalendarListProvider.future).then((cals) {
-        if (!mounted || _calendarRowId != null) return;
-        final def = defaultCalendarRowId(selectableCalendars(cals));
+      // 목록이 늦게 와도(폼을 열 때 다시 받는 것 포함) 온 때에 잡는다.
+      _calendarRowId = _defaultCalendar(ref.read(userCalendarListProvider));
+      ref.listenManual(userCalendarListProvider, (_, next) {
+        if (_calendarRowId != null) return;
+        final def = _defaultCalendar(next);
         if (def == null) return;
         setState(() {
           _calendarRowId = def;
@@ -288,6 +291,9 @@ class _CalendarEventFormSheetState
     _askingStep = false;
     if (leave && mounted) _cancelStep();
   }
+
+  static int? _defaultCalendar(AsyncValue<List<UserCalendar>> calendars) =>
+      defaultCalendarRowId(selectableCalendars(calendars.value ?? const []));
 
   bool _interceptClose() {
     if (_step == _Step.list || !mounted) return false;
