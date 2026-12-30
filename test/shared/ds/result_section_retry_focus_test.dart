@@ -248,7 +248,7 @@ void main() {
     expect(_focusedAt(), '화면 제목');
   });
 
-  testWidgets('시트 안 — 영역 제목이 있으면 그 제목, 없으면 시트 표면', (tester) async {
+  testWidgets('시트 안 — 영역 제목이 있으면 그 제목, 없고 실패가 시트 내용 전체면 시트 제목', (tester) async {
     for (final head in [true, false]) {
       PFocusReturn.debugReset();
       await tester.pumpWidget(_screen(region: const SizedBox.shrink()));
@@ -277,7 +277,7 @@ void main() {
       if (head) {
         expect(_focusedAt(), '시트 구역');
       } else {
-        expect(FocusManager.instance.primaryFocus?.debugLabel, 'PBottomSheet');
+        expect(_focusedAt(), '시트 제목');
       }
       Navigator.of(tester.element(findText('받은 내용'))).pop();
       await tester.pumpAndSettle();

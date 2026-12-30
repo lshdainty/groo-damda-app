@@ -34,6 +34,7 @@ import 'package:groo_damda_app/features/recurring/application/recurring_provider
 import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_form.dart';
 import 'package:groo_damda_app/shared/async/load_failure.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/forms/step_probe.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -837,30 +838,37 @@ class _TxDetailFlowState extends ConsumerState<_TxDetailFlow> {
           ],
         ),
         TxMoreSection(rows: moreRows),
-        if (splitsAsync.hasError && splits.isEmpty)
-          TxSplitFailure(
-            retrying: splitsAsync.isLoading,
-            onRetry: () => ref.invalidate(expenseSplitsProvider(e.rowId)),
-          )
-        else if (splitsAsync.isLoading && splits.isEmpty)
-          loadingRegion(const TxSplitSkeleton())
-        else if (splits.isNotEmpty)
-          TxSplitSection(
-            splits: splits,
-            categories: categories,
-            total: e.amount.abs(),
-            isIncome: isIncome,
-            masked: masked,
-          ),
+        // 실패하면 제목("내역 분할 n개" · "이 가맹점 이번 달")까지 사라지는 구역 — [다시 시도] 뒤 초점은 앞 구역("더 하기")이 아니라 새로
+        // 나타난 그 제목으로 간다
+        PFocusRegion(
+          child: splitsAsync.hasError && splits.isEmpty
+              ? TxSplitFailure(
+                  retrying: splitsAsync.isLoading,
+                  onRetry: () => ref.invalidate(expenseSplitsProvider(e.rowId)),
+                )
+              : splitsAsync.isLoading && splits.isEmpty
+              ? loadingRegion(const TxSplitSkeleton())
+              : splits.isNotEmpty
+              ? TxSplitSection(
+                  splits: splits,
+                  categories: categories,
+                  total: e.amount.abs(),
+                  isIncome: isIncome,
+                  masked: masked,
+                )
+              : const SizedBox.shrink(),
+        ),
         if (merchant.isNotEmpty && dayParsed != null)
-          _HistoryHost(
-            expense: e,
-            merchant: merchant,
-            year: dayParsed.year,
-            month: dayParsed.month,
-            categories: categories,
-            flags: flags,
-            masked: masked,
+          PFocusRegion(
+            child: _HistoryHost(
+              expense: e,
+              merchant: merchant,
+              year: dayParsed.year,
+              month: dayParsed.month,
+              categories: categories,
+              flags: flags,
+              masked: masked,
+            ),
           ),
       ],
     );

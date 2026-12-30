@@ -44,6 +44,7 @@ import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import '../../support/plain_text.dart';
 import '../../support/step_focus.dart';
+import '../../support/tab_to.dart';
 
 const _card = Asset(
   rowId: 9,
@@ -223,6 +224,8 @@ Future<void> _pump(
   bool splitsFail = false,
   List<Expense> history = const [],
   bool historyFail = false,
+  // 시험 도중 실패 ↔ 성공을 바꿀 때 — 부를 때마다 묻는다
+  bool Function()? fails,
   List<RecurringTransaction> recurring = const [],
   double width = 390,
   double textScale = 1,
@@ -244,11 +247,13 @@ Future<void> _pump(
           (ref) async => const [_parent, _child, _income],
         ),
         expenseSplitsProvider.overrideWith((ref, id) async {
-          if (splitsFail) throw Exception('서버 원문 — 화면에 그리지 않는다');
+          if (splitsFail && (fails?.call() ?? true))
+            throw Exception('서버 원문 — 화면에 그리지 않는다');
           return splits;
         }),
         merchantMonthExpensesProvider.overrideWith((ref, key) async {
-          if (historyFail) throw Exception('서버 원문 — 화면에 그리지 않는다');
+          if (historyFail && (fails?.call() ?? true))
+            throw Exception('서버 원문 — 화면에 그리지 않는다');
           return history;
         }),
         recurringListProvider.overrideWith((ref) async => recurring),
@@ -500,6 +505,56 @@ void main() {
       expect(findText('이 가맹점 이번 달'), findsNothing);
       expect(findTextContaining('서버 원문'), findsNothing);
     });
+
+    // [다시 시도] 뒤 초점 — 실패하면 제목까지 사라지는 구역이다. 앞 구역 "더 하기" 도, Tab 으로 지나온 단추도 아니라 새로 나타난 그
+    // 제목으로, 0개라 아무것도 안 그리면 시트 표면으로(result-section.md Behavior)
+    const split = ExpenseSplit(
+      rowId: 1,
+      expenseRowId: 5,
+      categoryRowId: 11,
+      categoryName: '가전·가구',
+      amount: 12000,
+    );
+    for (final (name, tx, splits, history, to) in [
+      ('나눈 내역 1개', _plain, const [split], const <Expense>[], '내역 분할 1개'),
+      ('나눈 내역 0개', _plain, const <ExpenseSplit>[], const <Expense>[], null),
+      (
+        '이 가맹점 이번 달',
+        _worst,
+        const <ExpenseSplit>[],
+        [_worst, _other(0)],
+        '이 가맹점 이번 달',
+      ),
+      ('이 가맹점 — 이 거래뿐', _worst, const <ExpenseSplit>[], [_worst], null),
+    ]) {
+      testWidgets('[다시 시도] 성공 뒤 초점 — $name → ${to ?? '시트 표면'}', (tester) async {
+        var fail = true;
+        final isSplit = name.startsWith('나눈');
+        await _pump(
+          tester,
+          _opener((ctx) => showTxDetailDialog(ctx, tx)),
+          splits: splits,
+          history: history,
+          splitsFail: isSplit,
+          historyFail: !isSplit,
+          fails: () => fail,
+        );
+        await _openDetail(tester);
+        final box = find.byKey(
+          ValueKey(
+            isSplit ? 'tx-detail-split-failure' : 'tx-detail-history-failure',
+          ),
+        );
+        expect(box, findsOneWidget);
+        fail = false;
+        await tabAndPress(
+          tester,
+          find.descendant(of: box, matching: find.byType(PButton)),
+        );
+        expect(box, findsNothing);
+        expect(focusedText(), to ?? 'PBottomSheet');
+      });
+    }
 
     testWidgets('이 가맹점: 다른 거래 3건이면 보조 글 없음, 9건이면 줄 5 + "최근 5건만 보여요"', (
       tester,

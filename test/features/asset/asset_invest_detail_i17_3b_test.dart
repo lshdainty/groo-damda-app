@@ -16,6 +16,7 @@ import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import '../../support/plain_text.dart';
 import '../../support/pin_format_now.dart';
+import '../../support/tab_to.dart';
 
 const _holding = AssetHolding(
   linked: false,
@@ -45,6 +46,8 @@ const _trade = AssetTrade(
 Future<void> _open(
   WidgetTester tester, {
   bool tradesFail = false,
+  bool Function()? tradesFails,
+  List<AssetTrade> trades = const [_trade],
   bool transfersFail = false,
 }) async {
   tester.view.physicalSize = const Size(1200, 4000);
@@ -58,7 +61,9 @@ Future<void> _open(
           (ref, key) async => const <AssetBalancePoint>[],
         ),
         assetTradesProvider.overrideWith(
-          (ref, id) async => tradesFail ? throw Exception('서버 원문') : [_trade],
+          (ref, id) async => tradesFails?.call() ?? tradesFail
+              ? throw Exception('서버 원문')
+              : trades,
         ),
         assetTransfersProvider.overrideWith(
           (ref, key) async => transfersFail
@@ -99,6 +104,28 @@ void main() {
     expect(findText('거래 기록 정보를 불러오지 못했어요'), findsOneWidget);
     expect(findTextContaining('서버 원문'), findsNothing);
   });
+
+  // 실패하면 제목까지 사라지는 구역 — 앞 구역(평가액 추이)의 제목이 아니라 새로 나타난 "거래 기록 · 1" 로, 0개면 화면 제목으로
+  for (final empty in [false, true]) {
+    testWidgets('거래 기록 [다시 시도] 성공 뒤 초점 — ${empty ? '0개면 화면 제목' : '새 제목'}', (
+      tester,
+    ) async {
+      var fail = true;
+      await _open(
+        tester,
+        tradesFails: () => fail,
+        trades: empty ? const [] : const [_trade],
+      );
+      final box = find.byKey(const ValueKey('asset-detail-trades-failure'));
+      fail = false;
+      await tabAndPress(
+        tester,
+        find.descendant(of: box, matching: find.byType(dsb.PButton)),
+      );
+      expect(box, findsNothing);
+      expect(focusedText(), empty ? '투자 상세' : '거래 기록 · 1');
+    });
+  }
 
   testWidgets('이체를 처음 받지 못하면 최근 내역이 "이체 없음" 이 아니라 내역 실패 + 다시 시도', (
     tester,
