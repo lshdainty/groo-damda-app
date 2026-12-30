@@ -597,11 +597,17 @@ class PChartLegendTiles extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
+          // 타일 폭은 100 이상이고, 합계의 쉼표 묶음("₩234,") 하나가 한 줄에 드는 폭 이상이다 — 큰 글자에서 묶음이 반 폭 타일에
+          // 들지 않으면 쉼표 앞에서 꺾이므로("₩234" / ",567,") 타일이 줄을 바꾼다(chart.yaml legendTile "넘치면 줄바꿈" ·
+          // DESIGN.md "줄바꿈" — 금액은 쉼표 뒤에서만)
+          final tileMin = math.max(
+            kChartLegendTileMinWidth,
+            _widestTotalPiece(context) + 2 * PSpacing.x3,
+          );
           // 한 줄에 들어가는 개수 — 넘치면 줄바꿈하고, 줄마다 타일이 그 줄의 폭을 똑같이 나눈다(flex 1 1 0)
           final perLine = math.max(
             1,
-            ((width + PSpacing.x2) / (kChartLegendTileMinWidth + PSpacing.x2))
-                .floor(),
+            ((width + PSpacing.x2) / (tileMin + PSpacing.x2)).floor(),
           );
           final lines = <List<PChartLegendItem>>[];
           for (var i = 0; i < items.length; i += perLine) {
@@ -641,6 +647,29 @@ class PChartLegendTiles extends StatelessWidget {
         },
       ),
     );
+  }
+
+  /// 합계 글에서 줄을 바꿀 수 없는 가장 넓은 조각(쉼표 뒤 줄바꿈 자리 사이 — "₩234,")의 폭. 타일 글과 같은 글자 · 크기로 잰다.
+  double _widestTotalPiece(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    var widest = 0.0;
+    for (final item in items) {
+      for (final piece in keepAllAmount(
+        item.total,
+      ).split(String.fromCharCode(0x200B))) {
+        if (piece.isEmpty) continue;
+        final painter = TextPainter(
+          text: TextSpan(text: piece, style: _legendTotalStyle),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        widest = math.max(widest, painter.width);
+        painter.dispose();
+      }
+    }
+    return widest.ceilToDouble();
   }
 }
 
@@ -733,11 +762,7 @@ class _LegendTile extends StatelessWidget {
                 keepAllAmount(item.total),
                 semanticsLabel: item.total,
                 key: const ValueKey('chart-legend-total'),
-                style: PTypography.t5.copyWith(
-                  color: c.fgNeutral,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: _tabular,
-                ),
+                style: _legendTotalStyle.copyWith(color: c.fgNeutral),
               ),
             ],
           ),
@@ -746,6 +771,12 @@ class _LegendTile extends StatelessWidget {
     );
   }
 }
+
+/// 지표 타일 합계 글 — 16 / 22 · 700 · 고정폭 숫자(색은 그릴 때). 줄바꿈 폭을 잴 때도 같은 글자로 잰다.
+final TextStyle _legendTotalStyle = PTypography.t5.copyWith(
+  fontWeight: FontWeight.w700,
+  fontFeatures: _tabular,
+);
 
 // ── 도넛 범례 ─────────────────────────────────────────────────
 
