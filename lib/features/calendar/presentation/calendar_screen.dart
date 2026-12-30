@@ -87,10 +87,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     // 공휴일 · 라벨 질의가 실패하면 상자를 두지 않고 그 없이 격자를 그린다.
     final eventsFailed = eventsAsync.loadFailed;
 
-    // 첫 로딩(이벤트/캘린더 아직 없음) — 웹 CalendarMonthViewSkeleton 정합.
+    // 첫 로딩(이벤트/캘린더 아직 없음) — 웹 CalendarMonthViewSkeleton 정합. 캘린더 목록이 한 번 실패한 뒤 시트에서 다시 받는
+    // 동안은 첫 로딩이 아니다 — 이미 그려 둔 일정 격자를 스켈레톤으로 바꾸지 않는다(QA 12-30 15)
     final firstLoading =
         (eventsAsync.isLoading && !eventsAsync.hasValue) ||
-        (calendarsAsync.isLoading && !calendarsAsync.hasValue);
+        (calendarsAsync.isLoading &&
+            !calendarsAsync.hasValue &&
+            !calendarsAsync.hasError);
 
     // 띠 화면 — 달력 한 장이 머리 바로 아래부터 화면 폭 흰 면 하나다(02-005 / Q-019-3, I-05 74).
     // 달 줄 · 요일 줄 · 격자가 틈 0 으로 이어진다(조절하는 줄은 첫 내용과 한 덩어리, 10-23 기준).

@@ -387,6 +387,51 @@ void main() {
       );
     });
 
+    // QA 12-30 15 — 시트에서 캘린더 목록만 다시 받는 동안 이미 떠 있던 일정 격자가 스켈레톤으로 바뀌었다. 격자는 그대로 둔다
+    testWidgets('시트에서 캘린더 목록만 다시 받는 동안 뒤 격자는 그대로 — 스켈레톤으로 바뀌지 않는다', (
+      tester,
+    ) async {
+      var calls = 0;
+      final retry = Completer<List<UserCalendar>>();
+      await pump(tester, () {
+        calls++;
+        if (calls == 1) return Future.error(StateError('x'));
+        return retry.future;
+      });
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarMonthGrid), findsOneWidget);
+      await tester.tap(find.byType(CalendarFilterChip));
+      await tester.pumpAndSettle();
+      final failure = find.byKey(
+        const ValueKey('calendar-filter-mine-failure'),
+      );
+      await tester.tap(
+        find.descendant(of: failure, matching: findPlain('다시 시도')),
+      );
+      // 받는 동안(5초 글이 붙을 만큼 오래) — 격자 그대로, 격자 스켈레톤 0
+      for (final wait in const [100, 1200, 5200]) {
+        await tester.pump(Duration(milliseconds: wait));
+        expect(calls, 2);
+        expect(
+          find.byType(CalendarMonthGrid, skipOffstage: false),
+          findsOneWidget,
+          reason: '$wait ms',
+        );
+        expect(
+          find.descendant(
+            of: find.byType(CalendarScreen),
+            matching: find.byType(PSkeleton, skipOffstage: false),
+          ),
+          findsNothing,
+          reason: '$wait ms',
+        );
+      }
+      retry.complete(const [cal]);
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarMonthGrid), findsOneWidget);
+      expect(findPlain('2개'), findsOneWidget);
+    });
+
     testWidgets('캘린더가 정말 없으면 "캘린더가 없어요." — 실패 안내는 없다', (tester) async {
       await pump(tester, () async => const <UserCalendar>[]);
       await tester.pumpAndSettle();
