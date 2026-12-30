@@ -5,6 +5,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SemanticsNode;
+import 'package:fl_chart/fl_chart.dart' show PieChart;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -351,6 +353,90 @@ void main() {
         ),
       );
       expect(area.touchMin, 44);
+    });
+  });
+
+  // QA 웹 #855 — 지출을 가려도 예산 막대의 접근성 값(aria-valuenow · valuemax)에 진짜 금액이 남았다. 앱은 막대 · 범례 ·
+  // 툴팁 · 표의 읽는 글이 모두 가린 글을 쓰는지 의미 나무 전체로 본다(지출 분류 합 · 예산 한도 · 쓴 돈의 숫자가 없어야 한다)
+  group('지출을 가리면 읽는 글에도 금액이 없다', () {
+    List<String> readTexts(WidgetTester tester) {
+      final out = <String>[];
+      void walk(SemanticsNode n) {
+        final d = n.getSemanticsData();
+        out.addAll([
+          d.label,
+          d.value,
+          d.hint,
+          d.tooltip,
+          d.increasedValue,
+          d.decreasedValue,
+        ]);
+        n.visitChildren((c) {
+          walk(c);
+          return true;
+        });
+      }
+
+      walk(
+        tester
+            .binding
+            .renderViews
+            .first
+            .owner!
+            .semanticsOwner!
+            .rootSemanticsNode!,
+      );
+      return out.where((t) => t.isNotEmpty).toList();
+    }
+
+    // 분류 합(987,6xx,321) · 이번 달 지출 합 · 총 예산 한도(3,000,000) · 분류 예산 한도(100,000,000) · 초과 금액
+    final amounts = RegExp(
+      r'98765\d|987,65\d|4,938,261,605|4938261605|3,912,345,678|3912345678|'
+      r'3,000,000|3000000\b|100,000,000|100000000|3,909,345,678|887,654,321',
+    );
+
+    String bare(String t) =>
+        t.replaceAll('\u2068', '').replaceAll('\u2069', '');
+
+    for (final hidden in const [
+      // 지출 거래만 가림 — 세 카드가 모두 따라 가린다(#816)
+      {'kind.expense'},
+      // 카드 가림 — 이번 달 지출 카드도 함께(그 합계가 시험 자료에서 예산 쓴 돈과 같은 숫자다)
+      {'home.categoryDonut', 'home.budget', 'home.monthExpense'},
+    ]) {
+      testWidgets('${hidden.join(' + ')} — 도넛 · 범례 · 툴팁 · 예산 막대 읽는 글', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await _pump(tester, hidden: hidden);
+        // 도넛 조각(고리 12시 쪽 — 가운데 구멍은 조각이 아니다)을 눌러 툴팁도 띄운 채 본다. 지금은 차트 틀이 안쪽 글을
+        // 읽는 글에서 빼지만(PChartFrame — 값은 숨은 표가 읽는다) 그 틀이 바뀌어도 툴팁 금액이 새지 않게
+        final pie = tester.getRect(
+          find.descendant(
+            of: find.byType(PDonutChart),
+            matching: find.byType(PieChart),
+          ),
+        );
+        await tester.tapAt(pie.center - Offset(0, pie.height * 0.42));
+        await tester.pump();
+        expect(find.byType(PChartTooltip), findsOneWidget);
+        final leaked = readTexts(
+          tester,
+        ).where((t) => amounts.hasMatch(bare(t))).toList();
+        expect(leaked, isEmpty);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('가리지 않으면 같은 금액이 읽힌다 — 시험이 헛돌지 않는지', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester);
+      final read = readTexts(tester).map(bare).join('\n');
+      // 예산 막대(한도 · 쓴 돈) · 도넛 범례(분류 금액)가 실제로 읽는 글에 든다
+      expect(read, contains('3,000,000'));
+      expect(read, contains('100,000,000'));
+      expect(read, contains('987,654,321'));
+      handle.dispose();
     });
   });
 
