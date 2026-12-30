@@ -415,9 +415,9 @@ void main() {
   });
 
   group('12 내려도 달 줄 · 주 달력 · 꺾쇠는 남고 고른 날이 목록을 따라간다', () {
-    // 지난달(늘 다 지난 날) 1 ~ 28 일, 하루 두 건 — 여러 주에 걸친 긴 목록.
-    final now = DateTime.now();
-    final prev = DateTime(now.year, now.month - 1, 1);
+    // 다 지난 달(2026년 11월로 고정) 1 ~ 28 일, 하루 두 건 — 여러 주에 걸친 긴 목록. 달마다 요일 자리가 달라 지난달로 세면 내린
+    // 자리가 주의 첫날에 걸리는 달에 깨진다.
+    final prev = DateTime(2026, 11, 1);
     final prevQ = '${prev.year}-${prev.month.toString().padLeft(2, '0')}';
     Expense on(int id, int day) => Expense(
       rowId: id,

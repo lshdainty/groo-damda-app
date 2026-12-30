@@ -11,5 +11,5 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// 이 시계 위에 얹힌 것: `nowTickProvider`(주기 갱신 — 같은 시계를 눈금으로 내림).
 /// 따로 남긴 것: `calendarNow`(상태 없는 도메인 함수가 읽는 정적 이음매) ·
-/// `stocksNow`(증권 시간대 계산용 정적 이음매) — `ref` 가 없는 자리라 provider 로 못 바꾼다.
+/// `formatNow`(날짜 글의 올해 판정) · `stocksNow`(증권 시간대 계산용 정적 이음매) — `ref` 가 없는 자리라 provider 로 못 바꾼다.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

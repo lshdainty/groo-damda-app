@@ -13,6 +13,7 @@ import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
 import 'package:groo_damda_app/features/calendar/presentation/calendar_grid.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import '../../support/pin_format_now.dart';
 
 CalendarEvent _ev(int id, int day) => CalendarEvent(
   rowId: id,
@@ -58,6 +59,7 @@ String _cellLabel(WidgetTester tester, String datePrefix) => tester
     .label;
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   testWidgets('영어 — 0 "No events" · 1 "1 event" · 3 "3 events"', (
     tester,
   ) async {

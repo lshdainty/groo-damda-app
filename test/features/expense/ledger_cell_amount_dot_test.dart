@@ -6,6 +6,7 @@ import 'package:groo_damda_app/features/expense/presentation/widgets/ledger_head
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
 import '../../support/real_fonts.dart';
+import '../../support/pin_format_now.dart';
 
 const _flags = MaskFlags(
   card: false,
@@ -69,6 +70,7 @@ String? _labelOf(WidgetTester t, String start) {
 }
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   setUpAll(loadRealFonts);
   for (final w in [360.0, 390.0, 430.0]) {
     for (final s in [1.0, 2.0]) {

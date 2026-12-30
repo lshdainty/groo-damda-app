@@ -41,6 +41,7 @@ import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
+import '../../support/pin_format_now.dart';
 
 final _now = DateTime(2026, 10, 23, 12);
 
@@ -218,6 +219,7 @@ Future<void> _go(WidgetTester t) async {
 }
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   group('설정 메뉴', () {
     for (final dark in [false, true]) {
       testWidgets('${dark ? "다크" : "라이트"} 흰 면 하나 · 띠 0 · T1 0', (tester) async {

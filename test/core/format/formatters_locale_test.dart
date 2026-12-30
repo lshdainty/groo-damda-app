@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
+import '../../support/pin_format_now.dart';
 
 /// intl 로케일 포맷팅 회귀 게이트.
 ///
@@ -15,6 +16,7 @@ import 'package:groo_damda_app/core/format/krw.dart';
 final _wj = String.fromCharCode(0x2060);
 
 void main() {
+  pinFormatNow(DateTime(2026, 12, 15));
   // 요일 배열은 date.dart 의 private `_dows` 와 동일 — ko dow 기대값 산출용.
   const dows = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -152,8 +154,22 @@ void main() {
     test('formatDay · yearMonth: 수동 포맷', () {
       final d = DateTime(2026, 1, 1); // 목요일
       expect(formatDay(d).md, '1월 1일');
+      expect(formatDay(DateTime(2027, 1, 1)).md, '2027년 1월 1일');
       expect(formatDay(d).dow, dows[d.weekday % 7]);
       expect(yearMonth(DateTime(2026, 7, 1)), '2026년 7월');
+    });
+
+    test('해가 바뀌면 — 1월 1일부터 지난해 날짜에 연도가 붙고 새해 날짜에는 없다', () {
+      formatNow = () => DateTime(2026, 12, 31, 23, 59);
+      expect(monthDayDow(DateTime(2026, 12, 31)), '12월 31일 (목)');
+      expect(monthDayDow(DateTime(2027, 1, 1)), '2027년 1월 1일 (금)');
+      formatNow = () => DateTime(2027, 1, 1);
+      expect(monthDayDow(DateTime(2026, 12, 31)), '2026년 12월 31일 (목)');
+      expect(monthDayDow(DateTime(2027, 1, 1)), '1월 1일 (금)');
+      expect(
+        dateRange(DateTime(2026, 12, 28), DateTime(2027, 1, 3)),
+        '2026년 12월 28일~2027년 1월 3일',
+      );
     });
 
     test('weekdayLabels · yearOnly · monthOnly: 수동 포맷', () {
@@ -202,8 +218,15 @@ void main() {
     test('formatDay · yearMonth: DateFormat(en) 스켈레톤', () {
       final d = DateTime(2026, 1, 1); // Thursday
       expect(formatDay(d).md, 'Jan 1');
+      expect(formatDay(DateTime(2027, 1, 1)).md, 'Jan 1, 2027');
       expect(formatDay(d).dow, 'Thu');
       expect(yearMonth(DateTime(2026, 7, 1)), 'Jul 2026');
+    });
+
+    test('해가 바뀌면 — 지난해 날짜에 연도(en)', () {
+      formatNow = () => DateTime(2027, 1, 1);
+      expect(monthDayDow(DateTime(2026, 12, 31)), 'Thu, Dec 31, 2026');
+      expect(monthDayDow(DateTime(2027, 1, 1)), 'Fri, Jan 1');
     });
 
     test('weekdayLabels · yearOnly · monthOnly: DateFormat(en)', () {
