@@ -365,23 +365,45 @@ class PChartTooltip extends StatelessWidget {
 }
 
 /// 툴팁을 앵커 곁에 둔다 — [side] 가 [PChartTipSide.beside] 면 앵커 오른쪽 12(모자라면 왼쪽), [above] 면 앵커 위 8(모자라면
-/// 아래). 가장자리와 8 을 지킨다. 크기는 툴팁이 정하므로 배치는 크기를 안 뒤에 한다. [above] 는 Overlay(화면 기준)에서 쓴다.
+/// 아래). 가장자리와 8 을 지킨다. 크기는 툴팁이 정하므로 배치는 크기를 안 뒤에 한다. 둘 다 Overlay(떠 있는 층)에서 쓴다.
+///
+/// [area] 는 차트 상자(층 좌표)다 — 주면 [anchor] 는 상자 안 좌표이고, 폭 · 좌우 · 위아래 자리는 상자 기준으로 정한다. 툴팁이
+/// 상자보다 길면(큰 글자) 상자 밖으로 나가 차트 뒤 내용 위에 그려지고, 화면 끝과는 8 을 지킨다. [area] 가 없으면 층(화면)
+/// 기준이다(열지도).
 enum PChartTipSide { beside, above }
 
 class PChartTipLayout extends SingleChildLayoutDelegate {
-  PChartTipLayout({required this.anchor, required this.side});
+  PChartTipLayout({required this.anchor, required this.side, this.area});
 
   final Offset anchor;
   final PChartTipSide side;
+  final Rect? area;
 
   static const double _edge = PSpacing.x2;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints(maxWidth: math.max(0, constraints.maxWidth - 2 * _edge));
+      BoxConstraints(
+        maxWidth: math.max(
+          0,
+          (area?.width ?? constraints.maxWidth) - 2 * _edge,
+        ),
+      );
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    final box = area;
+    if (box == null) return _place(size, childSize);
+    final local = _place(box.size, childSize) + box.topLeft;
+    // 상자 밖으로 나간 툴팁도 화면 끝과 8 — 아래가 넘치면 올리고, 위는 8 아래로
+    final y = math.max(
+      _edge,
+      math.min(local.dy, size.height - _edge - childSize.height),
+    );
+    return Offset(local.dx, y);
+  }
+
+  Offset _place(Size size, Size childSize) {
     double clampX(double x) => math.max(
       _edge,
       math.min(x, math.max(_edge, size.width - _edge - childSize.width)),
@@ -410,11 +432,13 @@ class PChartTipLayout extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(PChartTipLayout old) =>
-      old.anchor != anchor || old.side != side;
+      old.anchor != anchor || old.side != side || old.area != area;
 }
 
-/// 툴팁 층 — 차트 상자 위에 겹쳐 띄운다(터치를 받지 않는다). 상자 밖으로 나가지 않는다.
-class PChartTipLayer extends StatelessWidget {
+/// 툴팁 층 — 차트 상자([Stack] 을 꽉 채운다) 위에 띄우되, 떠 있는 층(chart.yaml tooltip zIndex 200 — z-floating)이라
+/// Overlay 에 그린다. 큰 글자에서 툴팁이 상자보다 길어져도 차트 뒤 내용(다음 카드 · 구획)이 그 위에 그려지지 않는다. 자리는
+/// 상자 기준([PChartTipLayout.area])이고 화면이 밀리면 따라간다(터치를 받지 않는다).
+class PChartTipLayer extends StatefulWidget {
   const PChartTipLayer({
     super.key,
     required this.anchor,
@@ -427,12 +451,37 @@ class PChartTipLayer extends StatelessWidget {
   final Widget child;
 
   @override
+  State<PChartTipLayer> createState() => _PChartTipLayerState();
+}
+
+class _PChartTipLayerState extends State<PChartTipLayer> {
+  // 층은 이 위젯이 있는 동안 늘 떠 있다 — 툴팁을 닫으면 부르는 쪽이 이 위젯을 뺀다
+  final _portal = OverlayPortalController()..show();
+
+  @override
   Widget build(BuildContext context) => Positioned.fill(
-    child: IgnorePointer(
-      child: CustomSingleChildLayout(
-        delegate: PChartTipLayout(anchor: anchor, side: side),
-        child: child,
-      ),
+    child: OverlayPortal.overlayChildLayoutBuilder(
+      controller: _portal,
+      overlayChildBuilder: (context, info) {
+        final topLeft = MatrixUtils.transformPoint(
+          info.childPaintTransform,
+          Offset.zero,
+        );
+        // 보조 기술에는 숨긴다 — 같은 값을 표 · 범례가 준다(chart.md ARIA). 차트 상자 밖 층이라 상자의 숨김이 닿지 않는다
+        return ExcludeSemantics(
+          child: IgnorePointer(
+            child: CustomSingleChildLayout(
+              delegate: PChartTipLayout(
+                anchor: widget.anchor,
+                side: widget.side,
+                area: topLeft & info.childSize,
+              ),
+              child: widget.child,
+            ),
+          ),
+        );
+      },
+      child: const SizedBox.expand(),
     ),
   );
 }
