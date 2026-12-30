@@ -36,6 +36,12 @@ sealed class ExpenseLatestWrite {
   /// 도는 쓰기가 있으면 모두 끝날 때까지 기다린다 — 그 뒤 [of] 가 지금 상태다
   static Future<void> settled(int rowId) => _writes.settled(rowId);
 
+  /// 도는 쓰기가 끝난 뒤 보아 이 앱이 이미 지운 거래인가 — 나중에 눌린 [다시 시도] 가 없는 거래로 요청하지 않게 먼저 묻는다
+  static Future<bool> isDeleted(int rowId) async {
+    await settled(rowId);
+    return of(rowId) is ExpenseDeleted;
+  }
+
   static bool isWriting(int rowId) => _writes.contains(rowId);
 
   /// 마지막 쓰기 — 이 앱에서 쓴 적이 없으면 null

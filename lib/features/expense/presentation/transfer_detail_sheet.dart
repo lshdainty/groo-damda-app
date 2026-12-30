@@ -432,14 +432,20 @@ class _TransferDetailState extends ConsumerState<_TransferDetail> {
   }
 }
 
-/// 이체 삭제 요청 — 컨테이너로 한다(화면 State 와 무관). 서버가 양쪽 자산의 잔액 이력을 되돌리므로 자산 · 요약 · 통계를 모두 새로 받고
+/// 이 앱에서 지운 이체 — 실패 띠가 떠 있는 사이 [삭제] 로 다시 지운 뒤 눌린 [다시 시도] 가 없는 이체로 요청하지 않게 한다.
+final _deletedTransfers = Provider((_) => <int>{});
+
+/// 이체 삭제 요청 — 이미 지운 이체면 요청하지 않고 지운 것으로 돌아간다. 컨테이너로 한다(화면 State 와 무관). 서버가 양쪽 자산의 잔액 이력을 되돌리므로 자산 · 요약 · 통계를 모두 새로 받고
 /// 그 달 목록을 다시 받은 뒤 돌아온다(닫히며 옛 줄이 비치지 않게). 실패(`ApiException`)는 던진다.
 Future<void> deleteTransferRequest(
   ProviderContainer container,
   AssetTransfer t,
 ) async {
+  final deleted = container.read(_deletedTransfers);
+  if (deleted.contains(t.rowId)) return;
   final repo = await container.read(assetRepositoryProvider.future);
   await repo.deleteTransfer(t.rowId, silent: true);
+  deleted.add(t.rowId);
   invalidateAfterExpenseChangeIn(container);
   final d = t.transferDate;
   if (d != null && d.length >= 7) {

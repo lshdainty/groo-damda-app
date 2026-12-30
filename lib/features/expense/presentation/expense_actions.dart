@@ -7,6 +7,7 @@ import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
+import 'package:groo_damda_app/features/expense/data/expense_latest_write.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/presentation/add_tx_sheet.dart';
 import 'package:groo_damda_app/features/expense/presentation/closed_cycle_notice.dart';
@@ -325,6 +326,7 @@ Asset? assetOfExpenseIn(ProviderContainer container, Expense e) {
 }
 
 /// 거래 삭제 요청 — **컨테이너로** 한다(화면 State 와 무관하게 나간다 — 시트를 닫은 뒤 스낵바의 [다시 시도] 도 이걸 부른다).
+/// 이미 지운 거래면 요청하지 않고 지운 것으로 돌아간다 — 실패 띠가 떠 있는 사이 [삭제] 로 다시 지웠을 수 있다.
 /// 실패(`ApiException`)는 던진다 — 알리는 일은 부른 쪽 몫. 지운 뒤 바뀐 달 목록을 다시 받고, 결과 토스트는 오래 사는 [host] 에 띄운다.
 Future<void> deleteExpenseRequest(
   ProviderContainer container,
@@ -332,6 +334,7 @@ Future<void> deleteExpenseRequest(
   Expense e, {
   Asset? asset,
 }) async {
+  if (await ExpenseLatestWrite.isDeleted(e.rowId)) return;
   final target =
       asset ??
       (e.assetRowId == null

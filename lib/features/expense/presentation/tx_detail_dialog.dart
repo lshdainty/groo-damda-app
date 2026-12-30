@@ -18,6 +18,7 @@ import 'package:groo_damda_app/features/calendar/domain/calendar_clock.dart';
 import 'package:groo_damda_app/features/dutch_pay/application/dutch_pay_providers.dart';
 import 'package:groo_damda_app/features/dutch_pay/presentation/dutch_pay_step.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
+import 'package:groo_damda_app/features/expense/data/expense_latest_write.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/features/expense/presentation/add_tx_sheet.dart';
@@ -417,6 +418,8 @@ class _TxDetailFlowState extends ConsumerState<_TxDetailFlow> {
         label: l.actionRetry,
         onPressed: () async {
           if (mounted && _busy) return;
+          // 띠가 떠 있는 사이 거래를 지웠으면 풀 환불도 없다
+          if (await ExpenseLatestWrite.isDeleted(_e.rowId)) return;
           final err = await _requestCancelRefund(container);
           if (err != null && isUnconfirmedSave(err)) {
             _unconfirmed(snack, l, container, WriteKind.process);
