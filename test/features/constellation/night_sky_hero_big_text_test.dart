@@ -271,7 +271,7 @@ void main() {
           )
           .first
           .toRect();
-      final last = boxOf(_lastOf(text, name));
+      final last = boxOf(_lastOf(text, name.split(' ').last));
       final first = boxOf(count);
       if (beside) {
         expect(first.center.dy, lessThan(last.bottom));
@@ -281,6 +281,35 @@ void main() {
         expect(first.left, closeTo(0, 1));
       }
     });
+  }
+
+  // 낱말이 글 칸보다 넓어 끊긴 이름 — 마지막 조각 뒤에 자리가 있으면 그 줄 끝, 없으면 › 는 별빛 줄(두 줄이면 마지막 낱말) 끝.
+  for (final (loc, name, width, afterCount) in [
+    ('ko', '켄타우루스자리', 393.0, false),
+    ('en', 'Microscopium', 320.0, true),
+    ('en', 'Coma Berenices', 360.0, true),
+  ]) {
+    testWidgets(
+      '› 자리(끊긴 "$name" x3.1 · $width) — ${afterCount ? '별빛 줄 끝' : '이름 마지막 줄 끝'}',
+      (tester) async {
+        await _pump(tester, 3.1, locale: loc, name: name, width: width);
+        expect(tester.takeException(), isNull);
+        final p = _paragraph(tester, _title);
+        final text = p.text.toPlainText(includeSemanticsLabels: false);
+        Rect boxOf(int i) => p
+            .getBoxesForSelection(
+              TextSelection(baseOffset: i, extentOffset: i + 1),
+            )
+            .first
+            .toRect();
+        final chevron = boxOf(text.indexOf('\uFFFC'));
+        final tail = boxOf(
+          _lastOf(text, afterCount ? 'starlight' : name.split(' ').last),
+        );
+        expect(chevron.center.dy, inInclusiveRange(tail.top, tail.bottom));
+        expect(chevron.left, greaterThanOrEqualTo(tail.right - 0.5));
+      },
+    );
   }
 
   // 줄 앞 아이콘(반짝임 · 구름) — 글자가 커져도 첫 줄의 가운데에 선다(웹과 같게, 글이 두 줄이어도 첫 줄).
@@ -303,6 +332,45 @@ void main() {
         );
       }
     });
+  }
+
+  // › 가 혼자 별빛 앞에 서지 않는다(웹과 같은 조건) — 마지막 낱말 + › 가 한 줄에 들면 그 낱말과 함께 내려가고,
+  // 낱말은 드는데 › 까지는 안 들면 별빛 줄의 끝에 선다.
+  for (final (scale, loc, name, width, withWord) in [
+    (3.1, 'ko', '오리온자리', 393.0, false),
+    (3.1, 'en', 'Equuleus', 393.0, false),
+    (1.0, 'en', 'Triangulum Australe', 393.0, true),
+    (1.3, 'en', 'Big Dipper', 320.0, true),
+  ]) {
+    testWidgets(
+      '› 자리("$name" x$scale) — ${withWord ? '마지막 낱말과 함께 아랫줄' : '별빛 줄 끝'}',
+      (tester) async {
+        await _pump(tester, scale, locale: loc, name: name, width: width);
+        expect(tester.takeException(), isNull);
+        final p = _paragraph(tester, _title);
+        final text = p.text.toPlainText(includeSemanticsLabels: false);
+        Rect boxOf(int i) => p
+            .getBoxesForSelection(
+              TextSelection(baseOffset: i, extentOffset: i + 1),
+            )
+            .first
+            .toRect();
+        final chevron = boxOf(text.indexOf('\uFFFC'));
+        final word = name.split(' ').last;
+        final tail = boxOf(
+          _lastOf(text, withWord ? word : (loc == 'ko' ? '별빛' : 'starlight')),
+        );
+        expect(chevron.center.dy, inInclusiveRange(tail.top, tail.bottom));
+        expect(chevron.left, greaterThanOrEqualTo(tail.right - 0.5));
+        final wordTop = boxOf(_at(text, word)).center.dy;
+        // 마지막 낱말은 끊기지 않는다
+        expect(boxOf(_lastOf(text, word)).center.dy, closeTo(wordTop, 1));
+        if (withWord) {
+          expect(wordTop, greaterThan(boxOf(0).bottom));
+          expect(boxOf(_at(text, '12/16')).top, greaterThan(chevron.top));
+        }
+      },
+    );
   }
 
   for (final scale in [1.0, 1.3]) {
