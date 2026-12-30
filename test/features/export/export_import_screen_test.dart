@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/core/clock/clock.dart';
+import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/features/export/data/export_repository.dart';
 import 'package:groo_damda_app/features/export/presentation/export_screen.dart';
@@ -32,6 +34,7 @@ import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
 import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/widgets/p_busy_scrim.dart';
+import 'package:intl/intl.dart' show Intl;
 import '../../support/plain_text.dart';
 
 final _l = lookupAppLocalizations(const Locale('ko'));
@@ -199,6 +202,39 @@ Future<void> _pump(
 }
 
 void main() {
+  // 기간 고르기의 날짜 글 — 구간에 올해가 아닌 날이 하나라도 있으면 양쪽에 모두 연도(date-picker.md "칸에 들어가는 값").
+  // 1월에 보는 "최근 3개월" 은 늘 해를 걸친다.
+  for (final (locale, now, want) in [
+    ('ko', DateTime(2027, 1, 15), '2026년 11월 1일~2027년 1월 31일'),
+    ('en', DateTime(2027, 1, 15), 'Nov 1, 2026–Jan 31, 2027'),
+    ('ko', DateTime(2026, 12, 31), '10월 1일~12월 31일'),
+    ('en', DateTime(2026, 12, 31), 'Oct 1–Dec 31'),
+  ]) {
+    testWidgets('기간 고르기 "최근 3개월" — $locale · ${now.year}년 ${now.month}월에 봄', (
+      tester,
+    ) async {
+      formatNow = () => now;
+      addTearDown(() => formatNow = DateTime.now);
+      Intl.defaultLocale = locale;
+      addTearDown(() => Intl.defaultLocale = null);
+      await _pump(
+        tester,
+        const ExportScreen(),
+        locale: Locale(locale),
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          exportRepositoryProvider.overrideWith((ref) async => _ExportRepo()),
+        ],
+      );
+      final box = tester
+          .widgetList<PRadioSelectBox<String>>(
+            find.byType(PRadioSelectBox<String>),
+          )
+          .firstWhere((b) => b.value == 'LAST_3_MONTHS');
+      expect(box.description, want);
+    });
+  }
+
   group('내보내기 기간 계산 — 서버 PeriodResolver 와 같은 값', () {
     test('THIS_YEAR = 1/1 ~ 12/31 — 연초 · 연중 · 연말, 파일명도 같은 범위', () {
       for (final now in [
