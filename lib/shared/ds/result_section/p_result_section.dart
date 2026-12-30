@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/result_section/retry_on_reconnect.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text_button/p_text_button.dart';
@@ -266,7 +267,8 @@ class PResultSection extends StatelessWidget {
           if (primary != null || secondary != null)
             Padding(
               padding: EdgeInsets.only(top: s.actionsGap),
-              child: _actions(primary, secondary),
+              // 다시 시도에 성공해 결과 자리째 내용으로 바뀌면 — 초점이 단추에 있었으면 영역 제목 · 화면 제목 · 표면으로(Behavior)
+              child: _KeepFocusWhenGone(child: _actions(primary, secondary)),
             ),
         ],
       ),
@@ -377,6 +379,52 @@ class _FailureShownState extends State<_FailureShown> {
   @override
   void dispose() {
     _count(false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// 버튼 묶음이 사라질 때(다시 시도에 성공해 결과 자리째 내용으로 바뀜) 초점이 그 안에 있었으면 [PFocusReturn.keepFocusWhenGone] —
+/// 초점이 문서 맨 앞(라우트 범위)으로 빠지지 않게 영역 제목 · 화면 제목 · 표면으로 옮긴다(result-section.md Behavior).
+class _KeepFocusWhenGone extends StatefulWidget {
+  const _KeepFocusWhenGone({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepFocusWhenGone> createState() => _KeepFocusWhenGoneState();
+}
+
+class _KeepFocusWhenGoneState extends State<_KeepFocusWhenGone> {
+  // 갈 곳 — 초점이 단추에 들어온 순간 잡는다(떼어지는 중에는 위로 거슬러 올라 앞 제목을 찾을 수 없다)
+  FocusNode? _target;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocus);
+  }
+
+  void _onFocus() {
+    if (!mounted) return;
+    final element = context as Element;
+    if (PFocusReturn.focusInside(element)) {
+      _target = PFocusReturn.landingFor(element);
+    }
+  }
+
+  // 떼어지기 직전 — 초점이 아직 안의 단추에 있다(안의 단추 노드보다 먼저 불린다)
+  @override
+  void deactivate() {
+    PFocusReturn.keepFocusWhenGone(context as Element, _target);
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocus);
     super.dispose();
   }
 

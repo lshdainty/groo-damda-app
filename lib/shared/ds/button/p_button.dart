@@ -569,7 +569,9 @@ class _PButtonState extends State<PButton> {
               : const {},
           child: Focus(
             focusNode: _node,
-            canRequestFocus: _enabled && !widget.loading,
+            // 로딩 중에도 포커스는 그대로 둔다 — 누르기만 막는다(button.md "로딩"). 막으면 누른 단추에서 초점이 빠져, 다시 시도가
+            // 끝나 결과 자리가 바뀔 때 갈 곳을 잃는다(result-section.md Behavior)
+            canRequestFocus: _enabled,
             onFocusChange: (focused) {
               final next = focused && keyboardHighlight();
               if (next != _ringVisible) setState(() => _ringVisible = next);

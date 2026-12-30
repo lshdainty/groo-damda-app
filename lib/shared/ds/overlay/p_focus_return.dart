@@ -331,6 +331,119 @@ abstract final class PFocusReturn {
     return null;
   }
 
+  // ── 사라진 [다시 시도] 뒤 ───────────────────────────────────
+
+  /// 결과 자리([PResultSection])의 단추 묶음 [from] 이 사라진다(다시 시도에 성공해 내용으로 바뀜). 그때 초점이 그 안에 있었으면,
+  /// 사라진 뒤 초점이 떨어졌을 때(라우트 범위 · 시트 몸통 · 떨어져 나간 노드) [target] — **그 영역의 제목** → 없으면 **화면 제목**
+  /// (main), 시트 · 대화상자 안이면 화면 제목 대신 **그 표면**([landingFor]) — 으로 옮긴다. 그사이 초점이 다른 자리로 갔으면
+  /// 건드리지 않는다(result-section.md Behavior "다시 시도에 성공해 결과가 내용으로 바뀜", groo-design#351 — 웹
+  /// `keepFocusWhenGone` 과 같다).
+  static void keepFocusWhenGone(Element from, FocusNode? target) {
+    final primary = FocusManager.instance.primaryFocus;
+    if (target == null ||
+        primary == null ||
+        !_isPlace(primary) ||
+        !_inside(primary, from)) {
+      return;
+    }
+    void land() {
+      final now = FocusManager.instance.primaryFocus;
+      // 그사이 다른 자리로 갔다 — 사라진 단추가 아직 초점으로 남아 있는 것과 떨어진 것만 옮긴다
+      if (now != null && !identical(now, primary) && !_fallen(now)) return;
+      if (identical(now, target)) return;
+      final surface = _surfaceNodes[target] == true;
+      if (surface ? _live(target) && target.canRequestFocus : _usable(target)) {
+        target.requestFocus();
+      }
+    }
+
+    // 사라진 단추의 노드는 프레임 끝에 떼어지고, 초점은 그 뒤 microtask 에서 떨어진다 — 그 다음에 본다
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => scheduleMicrotask(() => scheduleMicrotask(land)),
+    );
+  }
+
+  /// 초점이 [from] 안에 있나 — 결과 자리가 초점이 들어온 순간 갈 곳을 잡아 둘 때 쓴다.
+  static bool focusInside(Element from) {
+    final primary = FocusManager.instance.primaryFocus;
+    return primary != null && _isPlace(primary) && _inside(primary, from);
+  }
+
+  static bool _inside(FocusNode node, Element root) {
+    final ctx = node.context;
+    if (ctx is! Element) return false;
+    if (identical(ctx, root)) return true;
+    var within = false;
+    ctx.visitAncestorElements((a) {
+      if (identical(a, root)) within = true;
+      return !within && a.widget is! Navigator && a.widget is! Overlay;
+    });
+    return within;
+  }
+
+  /// [from] 이 사라진 뒤 갈 곳 — 영역 제목 → (표면 안이면) 표면 · (화면이면) 화면 제목. 붙어 있는 동안 부른다(떼어지는 중에는
+  /// 위로 거슬러 오를 수 없다).
+  static FocusNode? landingFor(Element from) {
+    final head = _precedingPlace(from);
+    if (head != null) return head;
+    // 시트 · 대화상자 — 몸통 초점 노드(시트), 없으면 라우트 범위에 그대로 둔다(뒤 화면은 가려져 있다)
+    final near = Focus.maybeOf(from);
+    if (near != null) {
+      for (final n in [near, ...near.ancestors]) {
+        if (_surfaceNodes[n] == true) return n;
+      }
+    }
+    if (ModalRoute.of(from) is PopupRoute) return null;
+    return _screenTitleIn(from);
+  }
+
+  /// 결과 자리 앞의 제목 자리 — 품은 상자들을 거슬러 오르며 앞 형제(가까운 것부터)의 마지막 [PFocusPlace]. 라우트 밖으로는 나가지
+  /// 않는다.
+  static FocusNode? _precedingPlace(Element from) {
+    final chain = <Element>[from];
+    from.visitAncestorElements((a) {
+      chain.add(a);
+      return a.widget is! Navigator && a.widget is! Overlay;
+    });
+    for (var i = 0; i + 1 < chain.length; i++) {
+      final kids = <Element>[];
+      chain[i + 1].visitChildren(kids.add);
+      final at = kids.indexOf(chain[i]);
+      for (var j = at - 1; j >= 0; j--) {
+        final place = _lastPlaceIn(kids[j], screenTitle: false);
+        if (place != null) return place;
+      }
+    }
+    return null;
+  }
+
+  /// 같은 라우트의 화면 제목 자리([PFocusPlace.screenTitle]) — 상단 바 제목.
+  static FocusNode? _screenTitleIn(Element from) {
+    Element root = from;
+    from.visitAncestorElements((a) {
+      if (a.widget is Navigator || a.widget is Overlay) return false;
+      root = a;
+      return true;
+    });
+    return _lastPlaceIn(root, screenTitle: true);
+  }
+
+  static FocusNode? _lastPlaceIn(Element root, {required bool screenTitle}) {
+    FocusNode? found;
+    void visit(Element e) {
+      if (e is StatefulElement && e.state is _PFocusPlaceState) {
+        final place = e.state as _PFocusPlaceState;
+        if (place.widget.screenTitle == screenTitle && _usable(place._node)) {
+          found = place._node;
+        }
+      }
+      e.visitChildren(visit);
+    }
+
+    visit(root);
+    return found;
+  }
+
   // ── 두 단계 시트 ──────────────────────────────────────────────
 
   static final Expando<_StepTrail> _stepTrails = Expando('PSheetSteps');
@@ -601,10 +714,13 @@ abstract final class PFocusReturn {
 }
 
 /// 초점을 둘 수 있는 자리(탭 차례에는 들지 않는다) — 목록 머리처럼 스스로는 누르지 않는 곳. 표면이 닫히고 연 자리 · 줄이 모두
-/// 사라졌을 때 [PFocusReturn] 이 여기에 초점을 둔다(웹의 `tabindex="-1"`). 감싼 Semantics 노드의 플래그 · 동작은 바꾸지 않고,
+/// 사라졌을 때, 결과 자리의 [다시 시도] 가 성공해 사라졌을 때 [PFocusReturn] 이 여기에 초점을 둔다(웹의 `tabindex="-1"`). 감싼 Semantics 노드의 플래그 · 동작은 바꾸지 않고,
 /// 초점이 오면 그 노드로 focus 이벤트를 보낸다.
 class PFocusPlace extends StatefulWidget {
-  const PFocusPlace({super.key, required this.child});
+  const PFocusPlace({super.key, this.screenTitle = false, required this.child});
+
+  /// 화면 제목(상단 바) — 영역 제목이 없을 때 가는 자리(웹의 `main`). 영역 제목 찾기에는 들지 않는다.
+  final bool screenTitle;
 
   final Widget child;
 
