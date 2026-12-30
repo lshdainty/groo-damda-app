@@ -12,18 +12,23 @@ import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
 
 /// 거래 금액을 고친 뒤 "더치페이도 바꿀까요?" (QA 안드 판단 7 · 사용자 결정 5).
 ///
-/// 묻는 때는 거래 저장이 **성공한 뒤** — 금액이 바뀌었고 그 거래로 만든 더치페이의 총액이 새 금액과 다를 때만. 고쳐 쓰기로
+/// 묻는 때는 거래 저장이 **성공한 뒤** — 금액이 바뀌었고 그 거래로 만든 **정산이 안 끝난** 더치페이의 총액이 새 금액과 다를
+/// 때만. 정산이 끝난 건(완료)은 금액을 바꿔도 그대로 두고 묻지도 않는다 — 끝난 것뿐이면 확인창을 띄우지 않고, 섞였으면 문구의
+/// 건수 · 이미 낸 사람도 안 끝난 것 기준이다. 고쳐 쓰기로
 /// 저장한 때도 같다(서버가 더치페이를 새 거래로 옮겨 둔다, D13). [그대로 두기](neutralWeak) · [바꾸기](neutralSolid) —
 /// 지우는 일이 아니라 critical 이 아니다. 뒤로 가기 · `Esc` 는 그대로 두기. 바꾸기가 실패하면 확인창을 닫고 스낵바(거래는 이미 저장됐다).
 
-/// 물을 더치페이 — 이 거래로 만든 것 중 총액이 새 금액과 다른 것. 비면 묻지 않는다.
+/// 물을 더치페이 — 이 거래로 만든 것 중 정산이 안 끝났고 총액이 새 금액과 다른 것. 비면 묻지 않는다.
 List<DutchPay> dutchFollowTargets(
   List<DutchPay> list,
   int expenseRowId,
   int to,
 ) => [
   for (final d in list)
-    if (d.sourceExpenseRowId == expenseRowId && d.totalAmount != to) d,
+    if (d.sourceExpenseRowId == expenseRowId &&
+        !d.isSettled &&
+        d.totalAmount != to)
+      d,
 ];
 
 /// 이미 낸 사람 — 결제자는 빼고 센다(결제자는 갚을 게 없다). 여러 더치페이면 모두 더한다.

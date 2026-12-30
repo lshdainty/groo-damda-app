@@ -16,12 +16,14 @@ DutchPay _d(
   int id, {
   int? source = 50,
   int total = 30000,
+  bool settled = false,
   List<DutchPayParticipant> ps = const [],
 }) => DutchPay(
   rowId: id,
   sourceExpenseRowId: source,
   title: '저녁',
   totalAmount: total,
+  isSettled: settled,
   participants: ps,
 );
 
@@ -35,6 +37,12 @@ void main() {
     ];
     expect(dutchFollowTargets(list, 50, 45000).map((d) => d.rowId), [1]);
     expect(dutchFollowTargets([_d(2, total: 45000)], 50, 45000), isEmpty);
+  });
+
+  test('정산이 끝난 건은 빼고, 끝난 것뿐이면 묻지 않는다', () {
+    final list = [_d(1, settled: true), _d(2), _d(3, settled: true)];
+    expect(dutchFollowTargets(list, 50, 45000).map((d) => d.rowId), [2]);
+    expect(dutchFollowTargets([_d(1, settled: true)], 50, 45000), isEmpty);
   });
 
   test('이미 낸 사람은 결제자를 빼고 세고, 여러 더치페이는 더한다', () {
