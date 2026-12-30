@@ -10,6 +10,7 @@ import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/settings/mask_flags.dart';
 import 'package:groo_damda_app/features/stats/domain/stats_models.dart';
 import 'package:groo_damda_app/features/stats/presentation/stats_model.dart';
+import 'package:groo_damda_app/features/stats/presentation/stats_parts.dart';
 import 'package:groo_damda_app/features/stats/presentation/stats_trend_parts.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 
@@ -34,6 +35,7 @@ Future<AppLocalizations> _pump(
   WidgetTester tester,
   MaskFlags flags, {
   Locale locale = const Locale('ko'),
+  int income = 2000000,
 }) async {
   tester.view.physicalSize = const Size(360, 1200);
   tester.view.devicePixelRatio = 1.0;
@@ -49,11 +51,11 @@ Future<AppLocalizations> _pump(
           child: StatsSavingsRateSection(
             period: StatsPeriod.thisMonth(DateTime(2026, 11, 17)),
             // 수입 2,000,000 · 지출 700,000 → 저축률 65% · 지출 35%(금액 글과 겹치지 않는 숫자)
-            buckets: const [
+            buckets: [
               RangeMonthlyBucket(
                 year: 2026,
                 month: 11,
-                totalIncome: 2000000,
+                totalIncome: income,
                 totalExpense: 700000,
               ),
             ],
@@ -164,6 +166,40 @@ void main() {
       final l = await _pump(tester, _incomeOnly, locale: locale);
       _expectRatesHidden(tester, l);
       expect(_amountsMasked(tester), [true, false, true]);
+      handle.dispose();
+    });
+  }
+
+  // 수입 0 도 예외가 없다(디자인시스템 판정 2026-12-30) — "수입이 없어 …" · "—" 는 가린 수입이 0 임을 드러낸다
+  for (final locale in const [Locale('ko'), Locale('en')]) {
+    final lc = locale.languageCode;
+    testWidgets('수입 0 · 수입 가림($lc) — 가린 문장 · 고리 가운데 점, 수입 없음을 말하지 않는다', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final l = await _pump(tester, _incomeOnly, locale: locale, income: 0);
+      _expectRatesHidden(tester, l);
+      expect(_amountsMasked(tester), [true, false, true]);
+      for (final t in [..._texts(tester), ..._semantics(tester)]) {
+        expect(t, isNot(contains(plainOf(l.statsSavingsNoIncome))));
+        expect(t, isNot(contains(kNoRate)));
+      }
+      handle.dispose();
+    });
+
+    testWidgets('수입 0 · 지출 가림($lc) — 비율은 가리고 수입 줄의 0 은 그대로', (tester) async {
+      final handle = tester.ensureSemantics();
+      final l = await _pump(tester, _expenseOnly, locale: locale, income: 0);
+      _expectRatesHidden(tester, l);
+      expect(_amountsMasked(tester), [false, true, true]);
+      expect(
+        tester
+            .widget<StatsSavingsLegendRow>(
+              find.byType(StatsSavingsLegendRow).first,
+            )
+            .amount,
+        statsWon(0, false),
+      );
       handle.dispose();
     });
   }
