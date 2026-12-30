@@ -169,6 +169,49 @@ class NightSkyHero extends StatelessWidget {
                     final textWidth = stacked ? inner : beside;
                     // 별빛 개수 덩어리는 한 줄에 들 때만 묶는다
                     final bundleFits = widthOf(count, countStyle) <= textWidth;
+                    final countText = keepAll(
+                      bundleFits ? count.replaceAll(' ', '\u00A0') : count,
+                    );
+                    final nameSpans = <InlineSpan>[
+                      TextSpan(text: keepAll(title), semanticsLabel: title),
+                      // 이름 뒤 › — 마지막 글자와 한 묶음(U+2060), 크기는 글자 배율과 상관없이 20(WidgetSpan 이
+                      // 자식을 배율만큼 한 번 더 키우므로 나눠 둔다). 카드가 눌린다는 표시(그림 P2).
+                      const TextSpan(text: '\u2060'),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: _NameChevron(color: ink),
+                      ),
+                    ];
+                    // 별빛 개수 자리(웹과 같은 조건, 글자 크기와 상관없다) — 이름 전체 + › + 별빛이 한 줄에 들면 이름 옆,
+                    // 안 들면 아랫줄. 이름이 두 줄이 되면 끝줄 옆에 자리가 남아도 아랫줄이다.
+                    final linePainter =
+                        TextPainter(
+                            text: TextSpan(
+                              style: nameStyle,
+                              children: [
+                                ...nameSpans,
+                                TextSpan(
+                                  text: ' $countText',
+                                  style: countStyle,
+                                ),
+                              ],
+                            ),
+                            textDirection: direction,
+                            textScaler: scaler,
+                          )
+                          ..setPlaceholderDimensions(const [
+                            PlaceholderDimensions(
+                              size: Size(
+                                _kNameChevron + PSpacing.x0_5,
+                                _kNameChevron,
+                              ),
+                              alignment: PlaceholderAlignment.middle,
+                            ),
+                          ])
+                          ..layout(maxWidth: textWidth);
+                    final oneLine =
+                        linePainter.computeLineMetrics().length == 1;
+                    linePainter.dispose();
                     final textColumn = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -181,28 +224,11 @@ class NightSkyHero extends StatelessWidget {
                         Text.rich(
                           TextSpan(
                             children: [
+                              ...nameSpans,
                               TextSpan(
-                                text: keepAll(
-                                  done ? l.constHeroCollectedBang(name) : name,
-                                ),
-                                semanticsLabel: done
-                                    ? l.constHeroCollectedBang(name)
-                                    : name,
-                              ),
-                              // 이름 뒤 › — 마지막 글자와 한 묶음(U+2060), 크기는 글자 배율과 상관없이 20(WidgetSpan 이
-                              // 자식을 배율만큼 한 번 더 키우므로 나눠 둔다). 카드가 눌린다는 표시(그림 P2).
-                              const TextSpan(text: '\u2060'),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: _NameChevron(color: ink),
-                              ),
-                              TextSpan(
-                                // 개수 · 낱말을 한 덩어리로 — 자리가 모자라면 통째로 다음 줄("별|빛" 으로 꺾지 않는다).
-                                // 덩어리가 한 줄에 안 들면 띄어쓰기에서 넘긴다("3/5" / "starlight" — 판정 18-가)
-                                text:
-                                    ' ${keepAll(bundleFits ? count.replaceAll(' ', '\u00A0') : count)}',
-                                semanticsLabel:
-                                    ' ${l.constHeroStarlightCount(lit, today.goal)}',
+                                // 개수 · 낱말은 한 덩어리 — 한 줄에 안 들 때만 띄어쓰기에서 넘긴다("3/5" / "starlight" — 판정 18-가)
+                                text: '${oneLine ? ' ' : '\n'}$countText',
+                                semanticsLabel: ' $count',
                                 style: countStyle,
                               ),
                             ],

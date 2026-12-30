@@ -249,6 +249,39 @@ void main() {
     });
   }
 
+  // 별빛 개수 자리(웹과 같은 조건) — 이름 전체 + › + 별빛이 한 줄에 들면 옆, 이름이 두 줄이 되면 아랫줄. 글자 크기와 상관없이 같다.
+  for (final (label, scale, loc, name, width, beside) in [
+    ('보통 글자 · 한 줄 이름', 1.0, 'ko', '오리온자리', 393.0, true),
+    ('보통 글자 · 두 줄 이름', 1.0, 'en', 'Triangulum Australe', 393.0, false),
+    ('글자 최대 · 두 줄 이름', 3.1, 'ko', '켄타우루스자리', 393.0, false),
+  ]) {
+    testWidgets('별빛 개수 자리 — $label("$name")은 ${beside ? '이름 옆' : '아랫줄'}', (
+      tester,
+    ) async {
+      await _pump(tester, scale, locale: loc, name: name, width: width);
+      expect(tester.takeException(), isNull);
+      final p = _paragraph(tester, _title);
+      final text = p.text.toPlainText(includeSemanticsLabels: false);
+      final count = _at(text, '12/16');
+      // 글자 상자로 본다 — 같은 줄이면 이름 끝 글자의 위아래 안에 든다
+      Rect boxOf(int i) => p
+          .getBoxesForSelection(
+            TextSelection(baseOffset: i, extentOffset: i + 1),
+          )
+          .first
+          .toRect();
+      final last = boxOf(_lastOf(text, name));
+      final first = boxOf(count);
+      if (beside) {
+        expect(first.center.dy, lessThan(last.bottom));
+        expect(first.left, greaterThan(last.right));
+      } else {
+        expect(first.center.dy, greaterThan(last.bottom));
+        expect(first.left, closeTo(0, 1));
+      }
+    });
+  }
+
   for (final scale in [1.0, 1.3]) {
     for (final (loc, name) in [('en', 'Lyra'), ('ko', '거문고자리')]) {
       testWidgets('보통 글자($scale · $loc) — 그림은 글 오른쪽 위(지금 모양 그대로)', (
