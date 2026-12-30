@@ -882,6 +882,13 @@ class _PBarChartState extends _CartesianState<PBarChart> {
   double _xOf(int index, _Plan p) =>
       p.plotLeft + (index + 0.5) / widget.categories.length * p.plotWidth;
 
+  /// 그리는 자리 안의 x → 그 x 가 든 칸. 끌다가 그리는 자리를 벗어나면 끝 칸이다. 칸이 없으면 null.
+  int? _slotAt(double x, _Plan p) {
+    final n = widget.categories.length;
+    if (n == 0) return null;
+    return (x / p.plotWidth * n).floor().clamp(0, n - 1);
+  }
+
   double _barWidth(_Plan p, int count) {
     final slot = p.plotWidth / math.max(1, widget.categories.length);
     final room = slot * 0.8 - kChartBarGap * (count - 1);
@@ -997,7 +1004,6 @@ class _PBarChartState extends _CartesianState<PBarChart> {
     final visible = _visible;
     if (visible.isEmpty) return const SizedBox.shrink();
     final width = _barWidth(p, widget.stacked ? 1 : visible.length);
-    final slot = p.plotWidth / math.max(1, widget.categories.length);
     final chart = BarChart(
       BarChartData(
         alignment: BarChartAlignment.spaceAround,
@@ -1050,16 +1056,12 @@ class _PBarChartState extends _CartesianState<PBarChart> {
         ),
         barTouchData: BarTouchData(
           handleBuiltInTouches: false,
-          // 막대 위 · 아래 빈자리와 묶음 사이도 그 칸으로 친다
-          touchExtraThreshold: EdgeInsets.symmetric(
-            horizontal: math.max(0, slot / 2),
-            vertical: 4000,
-          ),
-          touchCallback: (event, response) {
+          // 짚는 자리는 막대가 아니라 그 칸 전체다(chart.md 동작 표) — 라이브러리가 고른 막대를 쓰지 않고 누른 x 로 칸을 센다
+          touchCallback: (event, _) {
             if (!event.isInterestedForInteractions) return;
-            final spot = response?.spot;
-            if (spot == null) return;
-            _setActive(spot.touchedBarGroupIndex, event.localPosition);
+            final at = event.localPosition;
+            if (at == null) return;
+            _setActive(_slotAt(at.dx, p), at);
           },
         ),
       ),
