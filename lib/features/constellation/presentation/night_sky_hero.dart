@@ -154,10 +154,9 @@ class NightSkyHero extends StatelessWidget {
                     final title = done ? l.constHeroCollectedBang(name) : name;
                     final titleWords = title.split(RegExp(r'\s+'));
                     // 이름 마지막 낱말은 뒤 ›(사이 2 + 20)와 한 묶음이다
+                    const chevronWidth = _kNameChevron + PSpacing.x0_5;
                     final lastWithChevron =
-                        widthOf(titleWords.last, nameStyle) +
-                        _kNameChevron +
-                        PSpacing.x0_5;
+                        widthOf(titleWords.last, nameStyle) + chevronWidth;
                     final count = l.constHeroStarlightCount(lit, today.goal);
                     final longest = [
                       widestWord(l.constHeroTodayTarget, smallStyle),
@@ -167,8 +166,84 @@ class NightSkyHero extends StatelessWidget {
                     ].reduce(math.max);
                     final stacked = longest > beside;
                     final textWidth = stacked ? inner : beside;
+                    // 이름(또는 별빛) 뒤 › — 크기는 글자 배율과 상관없이 20(WidgetSpan 이 자식을 배율만큼 한 번 더
+                    // 키우므로 나눠 둔다). 카드가 눌린다는 표시(그림 P2).
+                    const chevronBox = PlaceholderDimensions(
+                      size: Size(chevronWidth, _kNameChevron),
+                      alignment: PlaceholderAlignment.middle,
+                    );
+                    final chevronSpan = WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: _NameChevron(color: ink),
+                    );
+                    // 이음 문자(U+2060)는 › (위젯 조각)를 붙들지 못해, 그냥 두면 › 만 다음 줄 맨 앞에 설 수 있다.
+                    final namePainter =
+                        TextPainter(
+                            text: TextSpan(
+                              style: nameStyle,
+                              children: [
+                                TextSpan(text: keepAll(title)),
+                                chevronSpan,
+                              ],
+                            ),
+                            textDirection: direction,
+                            textScaler: scaler,
+                          )
+                          ..setPlaceholderDimensions(const [chevronBox])
+                          ..layout(maxWidth: textWidth);
+                    final chevronAlone =
+                        namePainter.inlinePlaceholderBoxes!.single.left < 0.5;
+                    namePainter.dispose();
+                    // › 의 자리(웹과 같은 순서) — ① 이름 마지막 줄에 자리가 남으면 그 줄 끝(낱말이 끊긴 이름도 같다),
+                    // ② 안 남으면 마지막 낱말을 › 와 함께 다음 줄로, 둘이 한 줄에 들 때만("Triangulum" / "Australe ›"),
+                    // ③ 그것도 안 되면 별빛 줄 끝("오리온자리" / "3/5 별빛 ›").
+                    final wordDrops =
+                        chevronAlone &&
+                        titleWords.length > 1 &&
+                        lastWithChevron <= textWidth;
+                    final chevronAfterCount = chevronAlone && !wordDrops;
+                    final nameSpan = TextSpan(
+                      text: wordDrops
+                          ? '${keepAll(titleWords.take(titleWords.length - 1).join(' '))}\n${keepAll(titleWords.last)}'
+                          : keepAll(title),
+                      semanticsLabel: title,
+                    );
                     // 별빛 개수 덩어리는 한 줄에 들 때만 묶는다
-                    final bundleFits = widthOf(count, countStyle) <= textWidth;
+                    final bundleFits =
+                        widthOf(count, countStyle) +
+                            (chevronAfterCount ? chevronWidth : 0) <=
+                        textWidth;
+                    // › 까지 안 들면 띄어쓰기에서 줄을 바꿔 › 를 마지막 낱말 옆에 둔다 — 저절로 넘기면 › 만 떨어진다.
+                    final countText = keepAll(
+                      bundleFits
+                          ? count.replaceAll(' ', '\u00A0')
+                          : chevronAfterCount
+                          ? count.replaceAll(' ', '\n')
+                          : count,
+                    );
+                    // 별빛 개수 자리(웹과 같은 조건, 글자 크기와 상관없다) — 이름 전체 + › + 별빛이 한 줄에 들면 이름 옆,
+                    // 안 들면 아랫줄. 이름이 두 줄이 되면 끝줄 옆에 자리가 남아도 아랫줄이다.
+                    final linePainter =
+                        TextPainter(
+                            text: TextSpan(
+                              style: nameStyle,
+                              children: [
+                                nameSpan,
+                                chevronSpan,
+                                TextSpan(
+                                  text: ' $countText',
+                                  style: countStyle,
+                                ),
+                              ],
+                            ),
+                            textDirection: direction,
+                            textScaler: scaler,
+                          )
+                          ..setPlaceholderDimensions(const [chevronBox])
+                          ..layout(maxWidth: textWidth);
+                    final oneLine =
+                        linePainter.computeLineMetrics().length == 1;
+                    linePainter.dispose();
                     final textColumn = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -181,30 +256,20 @@ class NightSkyHero extends StatelessWidget {
                         Text.rich(
                           TextSpan(
                             children: [
+                              nameSpan,
+                              if (!chevronAfterCount) chevronSpan,
                               TextSpan(
-                                text: keepAll(
-                                  done ? l.constHeroCollectedBang(name) : name,
-                                ),
-                                semanticsLabel: done
-                                    ? l.constHeroCollectedBang(name)
-                                    : name,
-                              ),
-                              // 이름 뒤 › — 마지막 글자와 한 묶음(U+2060), 크기는 글자 배율과 상관없이 20(WidgetSpan 이
-                              // 자식을 배율만큼 한 번 더 키우므로 나눠 둔다). 카드가 눌린다는 표시(그림 P2).
-                              const TextSpan(text: '\u2060'),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: _NameChevron(color: ink),
-                              ),
-                              TextSpan(
-                                // 개수 · 낱말을 한 덩어리로 — 자리가 모자라면 통째로 다음 줄("별|빛" 으로 꺾지 않는다).
-                                // 덩어리가 한 줄에 안 들면 띄어쓰기에서 넘긴다("3/5" / "starlight" — 판정 18-가)
-                                text:
-                                    ' ${keepAll(bundleFits ? count.replaceAll(' ', '\u00A0') : count)}',
-                                semanticsLabel:
-                                    ' ${l.constHeroStarlightCount(lit, today.goal)}',
+                                // 개수 · 낱말은 한 덩어리 — 한 줄에 안 들 때만 띄어쓰기에서 넘긴다("3/5" / "starlight" — 판정 18-가)
+                                text: '${oneLine ? ' ' : '\n'}$countText',
+                                semanticsLabel: ' $count',
                                 style: countStyle,
                               ),
+                              // 별빛 글의 줄 가운데에 선다(이름 글자 크기로 맞추면 위로 뜬다)
+                              if (chevronAfterCount)
+                                TextSpan(
+                                  style: countStyle,
+                                  children: [chevronSpan],
+                                ),
                             ],
                           ),
                           style: nameStyle,
@@ -320,13 +385,16 @@ class _Meta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 글이 두 줄이 되어도 아이콘은 첫 줄에 맞춘다(줄 높이 18 − 아이콘 14 의 절반 2).
+    // 글이 두 줄이 되어도 아이콘은 첫 줄 가운데 — 글자 배율을 곱한 첫 줄 높이에서 아이콘 14 를 뺀 절반(보통 글자는 2).
+    final firstLine =
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    final iconTop = math.max(0.0, (firstLine - PSpacing.x3_5) / 2);
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: PSpacing.x0_5),
+          padding: EdgeInsets.only(top: iconTop),
           child: Icon(icon, size: PSpacing.x3_5, color: style.color),
         ),
         const SizedBox(width: PSpacing.x1),

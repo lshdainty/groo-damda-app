@@ -280,8 +280,8 @@ void main() {
         );
         // 그리는 글 그대로(읽는 이름으로 바꾸지 않는다 — 자리 계산이 어긋난다)
         final plain = box.text.toPlainText(includeSemanticsLabels: false);
-        // 개수 글 안 띄어쓰기는 U+00A0 — 마지막 보통 띄어쓰기 뒤가 개수 글이다
-        final start = plain.lastIndexOf(' ') + 1;
+        // 개수 글 안 띄어쓰기는 U+00A0 — 마지막 보통 띄어쓰기(이름 옆) · 줄바꿈(아랫줄) 뒤가 개수 글이다
+        final start = plain.lastIndexOf(RegExp(r'[ \n]')) + 1;
         expect(plainOf(plain.substring(start)), startsWith('4/4'));
         // 개수 글의 글자 상자가 모두 한 줄에 있다(이음 문자 · 줄 끝 띄어쓰기는 너비 0 이라 뺀다)
         final rows = box
