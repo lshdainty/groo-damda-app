@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/patch.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
@@ -253,6 +254,27 @@ void main() {
       expect(_t(l.expPaymentMethod), findsOneWidget);
       expect(_t(l.presetAssetCard), findsOneWidget);
       expect(_t(l.expIncomeMethod), findsNothing);
+    });
+
+    // QA 12-30 12 — 수입이면 스위치 이름은 "고정 수입으로 기록" 인데 묶음의 읽는 이름은 늘 "고정 지출로 기록" 이었다
+    testWidgets('고정 스위치 묶음의 읽는 이름도 종류를 따라간다', (tester) async {
+      String? groupLabel() => tester
+          .widgetList<PList>(find.byType(PList))
+          .map((x) => x.semanticLabel)
+          .firstWhere(
+            (x) =>
+                x == l.presetFixedTitleExpense || x == l.presetFixedTitleIncome,
+            orElse: () => null,
+          );
+      await _open(tester, null);
+      expect(groupLabel(), l.presetFixedTitleExpense);
+      await tester.tap(_t('수입').first);
+      await tester.pumpAndSettle();
+      expect(groupLabel(), l.presetFixedTitleIncome);
+      expect(_t(l.presetFixedTitleIncome), findsOneWidget);
+      await tester.tap(_t('지출').first);
+      await tester.pumpAndSettle();
+      expect(groupLabel(), l.presetFixedTitleExpense);
     });
 
     testWidgets('수입 — 고르기 시트 제목과 "없음" 항목도 수입 말이다', (tester) async {
