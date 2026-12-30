@@ -9,6 +9,8 @@ import 'package:groo_damda_app/features/constellation/presentation/sky_colors.da
 import 'package:groo_damda_app/features/constellation/domain/constellation.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
+import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
@@ -96,19 +98,33 @@ class NightSkyHero extends StatelessWidget {
 
     // 읽는 이름은 단추 하나 — 이름(목표 · 별자리 · 별빛) + 설명(캡션 · 연속 · 보호). 그림 안 글은 한 번 더 읽히지 않게 가린다
     // (keepAll 의 U+2060 도 읽는 글에 안 들어간다). 웹 aria-label + aria-describedby 와 같다.
-    return Semantics(
-      container: true,
-      button: onOpen != null,
+    // 누름 — card.yaml hero 규칙: 그라디언트 면에는 색 짝이 없어 눌린 동안 2px 거리 축소만(모션 줄이기면 안 한다).
+    // 누르는 자리(손가락 · Tab · Enter · Space · 카드 바깥 초점 링)는 PressArea 가 맡는다.
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return PressArea(
+      enabled: onOpen != null,
       onTap: onOpen,
-      label: l.constHeroLabel(name, lit, today.goal),
-      hint: [
-        caption,
-        l.constHeroStreak(today.streak),
-        l.constHeroGuardInfo(today.guardCount),
-      ].join(', '),
-      child: ExcludeSemantics(
-        child: _HeroPress(
-          onTap: onOpen,
+      touchMin: 0,
+      focusRing: const PFocusRingStyle(radius: PRounded.r4),
+      semantics: (child, enabled, onTap) => Semantics(
+        container: true,
+        button: enabled,
+        onTap: onTap,
+        label: l.constHeroLabel(name, lit, today.goal),
+        hint: [
+          caption,
+          l.constHeroStreak(today.streak),
+          l.constHeroGuardInfo(today.guardCount),
+        ].join(', '),
+        child: child,
+      ),
+      builder: (context, pressed, size) => ExcludeSemantics(
+        child: AnimatedScale(
+          scale: pressed && !reduce
+              ? (cardPressBasis(size) - 2) / cardPressBasis(size)
+              : 1,
+          duration: PDuration.pressedScale,
+          curve: PEasing.pressedScale,
           child: Container(
             key: const ValueKey('night-sky-hero'),
             clipBehavior: Clip.antiAlias,
@@ -563,50 +579,6 @@ class _NameChevron extends StatelessWidget {
         LucideIcons.chevronRight,
         size: _kNameChevron / k,
         color: color,
-      ),
-    );
-  }
-}
-
-/// 하늘 카드 누름 — card.yaml hero 규칙: 그라디언트 면에는 색 짝이 없어 눌린 동안 2px 거리 축소만(모션 줄이기면 안 한다).
-class _HeroPress extends StatefulWidget {
-  const _HeroPress({required this.onTap, required this.child});
-
-  final VoidCallback? onTap;
-  final Widget child;
-
-  @override
-  State<_HeroPress> createState() => _HeroPressState();
-}
-
-class _HeroPressState extends State<_HeroPress> {
-  bool _pressed = false;
-  double _basis = 24;
-
-  void _set(bool v) {
-    if (_pressed == v) return;
-    if (v) {
-      final size = context.size;
-      if (size != null) _basis = cardPressBasis(size);
-    }
-    setState(() => _pressed = v);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final enabled = widget.onTap != null;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onTap,
-      onTapDown: enabled ? (_) => _set(true) : null,
-      onTapUp: enabled ? (_) => _set(false) : null,
-      onTapCancel: enabled ? () => _set(false) : null,
-      child: AnimatedScale(
-        scale: _pressed && !reduce ? (_basis - 2) / _basis : 1,
-        duration: PDuration.pressedScale,
-        curve: PEasing.pressedScale,
-        child: widget.child,
       ),
     );
   }
