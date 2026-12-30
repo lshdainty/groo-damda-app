@@ -987,8 +987,70 @@ class PChartDataColumn {
   final TextAlign? align;
 }
 
+/// 숨은 표의 의미 상자 — 눈에는 자리도 그림도 없고(크기 0) 의미 트리에만 있다. [label] 을 주면 읽는 줄 하나([order] 차례), 주지
+/// 않으면 그 줄들을 담는 묶음이다.
+///
+/// Flutter 는 넓이나 높이가 0 인 의미 노드를 보조 기술에 보내지 않는다. 배치 크기는 0 으로 두고 의미 테두리만 1 로 내민다(웹의
+/// 1px 숨김 상자와 같다). 줄이 몇이든 같은 1px 띠에 겹쳐 둬 아래 글이나 차트를 덮지 않고, 차례는 자리가 아니라 [order] 가 정한다.
+/// 테두리는 아래로 내민다(위로 내밀면 앞 글과 겹쳐 읽는 순서가 바뀐다) — 자르는 상자의 맨 끝에 두면 다시 빠지니 뒤에 여백을 둔다.
+class _SpokenBox extends SingleChildRenderObjectWidget {
+  const _SpokenBox.group({super.key, required super.child})
+    : label = null,
+      order = null;
+  const _SpokenBox.line(String this.label, {required int this.order});
+
+  final String? label;
+  final int? order;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSpokenBox(label, order, Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSpokenBox ro) =>
+      ro.update(label, order, Directionality.of(context));
+}
+
+class _RenderSpokenBox extends RenderProxyBox {
+  _RenderSpokenBox(this._label, this._order, this._textDirection);
+
+  String? _label;
+  int? _order;
+  TextDirection _textDirection;
+
+  void update(String? label, int? order, TextDirection textDirection) {
+    if (label == _label && order == _order && textDirection == _textDirection) {
+      return;
+    }
+    _label = label;
+    _order = order;
+    _textDirection = textDirection;
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  Rect get semanticBounds =>
+      Rect.fromLTWH(0, 0, math.max(1, size.width), math.max(1, size.height));
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.isSemanticBoundary = true;
+    if (_label case final label?) {
+      config
+        ..textDirection = _textDirection
+        ..label = label
+        ..sortKey = OrdinalSortKey(_order!.toDouble());
+    } else {
+      config.explicitChildNodes = true;
+    }
+  }
+}
+
 /// 표로 보기 — 날짜마다 값을 읽어야 하는 차트의 대체(앱은 단순한 표다 — Table 은 768 이상 전용). [visuallyHidden] 이 true(기본)
-/// 면 눈에는 보이지 않고 보조 기술에만 줄마다 한 문장("이름, 열 값 …")으로 읽힌다. false 면 차트 아래 펼친 표다.
+/// 면 눈에는 보이지 않고 보조 기술에만 읽힌다 — 표 이름 한 번, 이어서 줄마다 한 번씩 따로 넘긴다("10월 2일, 수입 4,200,000원, 지출
+/// 36,000원"). 열 이름은 줄에 들어 있어 머리 줄은 따로 읽지 않고, 줄이 없으면 아무것도 내지 않는다. 읽는 차례가 차트 · 범례 다음이
+/// 되게 **범례 뒤에** 둔다. false 면 차트 아래 펼친 표다.
 /// 첫 열은 그 줄의 이름(날짜), 돈은 원까지 만든 글을 넘긴다.
 class PChartDataTable extends StatelessWidget {
   const PChartDataTable({
@@ -1011,20 +1073,26 @@ class PChartDataTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (visuallyHidden) {
-      // 줄마다 "이름, 열 이름 값, …" — 표가 아니라 읽을 글로 준다
-      final lines = [
-        for (final row in rows)
-          [
-            row.first,
-            for (var i = 1; i < row.length; i++)
-              '${columns[i].label} ${row[i]}',
-          ].join(', '),
-      ];
-      return Semantics(
-        container: true,
-        label: caption,
-        value: lines.join('\n'),
-        child: const SizedBox.shrink(key: ValueKey('chart-data-table')),
+      const key = ValueKey('chart-data-table');
+      if (rows.isEmpty) return const SizedBox.shrink(key: key);
+      return _SpokenBox.group(
+        key: key,
+        child: Stack(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            _SpokenBox.line(caption, order: 0),
+            for (final (i, row) in rows.indexed)
+              _SpokenBox.line(
+                [
+                  row.first,
+                  for (var c = 1; c < row.length; c++)
+                    '${columns[c].label} ${row[c]}',
+                ].join(', '),
+                order: i + 1,
+              ),
+          ],
+        ),
       );
     }
     final c = context.colors;

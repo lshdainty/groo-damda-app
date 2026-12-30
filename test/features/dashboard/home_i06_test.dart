@@ -43,6 +43,7 @@ import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import '../../support/hide_cards_fake.dart';
 import '../../support/plain_text.dart';
+import '../../support/semantics.dart';
 
 String _monthStart() {
   final n = DateTime.now();
@@ -424,6 +425,11 @@ void main() {
           tester,
         ).where((t) => amounts.hasMatch(bare(t))).toList();
         expect(leaked, isEmpty);
+        // 도넛의 숨은 표 — 읽히되 금액은 점
+        expect(
+          expectChartTablesSpoken(tester, count: 1).single,
+          contains('••••'),
+        );
         handle.dispose();
       });
     }
@@ -436,6 +442,17 @@ void main() {
       expect(read, contains('3,000,000'));
       expect(read, contains('100,000,000'));
       expect(read, contains('987,654,321'));
+      expect(
+        bare(expectChartTablesSpoken(tester, count: 1).single),
+        contains('987,654,321원'),
+      );
+      // 표는 범례 다음에 읽힌다
+      expect(
+        tester.getRect(find.byType(PChartDataTable)).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(PChartDonutLegend)).bottom,
+        ),
+      );
       handle.dispose();
     });
   });

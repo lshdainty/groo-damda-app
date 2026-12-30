@@ -1065,18 +1065,6 @@ class _CategorySection extends StatelessWidget {
             ],
             valueFormatter: masked ? (_) => kHideMask : null,
           ),
-          PChartDataTable(
-            caption: label,
-            columns: [
-              PChartDataColumn(l.expCategory),
-              PChartDataColumn(l.dashTableShare),
-              PChartDataColumn(l.dashTableAmount),
-            ],
-            rows: [
-              for (final s in colored)
-                [s.item.name, pct(s.item.amount), money(s.item.amount)],
-            ],
-          ),
           const SizedBox(height: PSpacing.x4),
           // 합계 줄 — 폰은 값과 상관없이 늘 목록 위 한 줄(가운데 글 없음). 라벨 옆에 금액이 한 줄로 들지 않으면 금액을
           // 통째로 아래 줄 오른쪽 끝으로 내린다 — 쉼표 뒤 꺾기는 금액 하나가 줄보다 길 때만(Typography v114, 통계 합계 줄과 같은 부품)
@@ -1096,6 +1084,18 @@ class _CategorySection extends StatelessWidget {
                   percent: pct(colored[i].item.amount),
                   amount: money(colored[i].item.amount),
                 ),
+            ],
+          ),
+          PChartDataTable(
+            caption: label,
+            columns: [
+              PChartDataColumn(l.expCategory),
+              PChartDataColumn(l.dashTableShare),
+              PChartDataColumn(l.dashTableAmount),
+            ],
+            rows: [
+              for (final s in colored)
+                [s.item.name, pct(s.item.amount), money(s.item.amount)],
             ],
           ),
         ],
