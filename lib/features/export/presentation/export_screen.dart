@@ -98,13 +98,6 @@ String _periodLabel(AppLocalizations l, String value) => switch (value) {
 
 String _two(int n) => n.toString().padLeft(2, '0');
 String _iso(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
-String _krLabel(String isoDate) {
-  final parts = isoDate.split('-');
-  if (parts.length < 3) return isoDate;
-  return formatDay(
-    DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2])),
-  ).md;
-}
 
 /// 기간 이름 → 시작 · 끝(ISO). 서버 `PeriodResolver` 와 **같은 값**이다 — 특히 THIS_YEAR 는
 /// 1월 1일 ~ 12월 31일(끝이 이번 달 말일이 아니다, 2026-11-07 결정 4A). 안내 글과 파일명이 이 값을 쓴다.
@@ -654,8 +647,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   String _shareRangeText(({String start, String end}) r) =>
       exportShareRange(r.start, r.end) ?? _rangeText(r);
 
-  String _rangeText(({String start, String end}) r) =>
-      '${_krLabel(r.start)}${rangeSeparator()}${_krLabel(r.end)}';
+  /// 기간 고르기의 날짜 글 — 공용 구간 글. 1월의 "최근 3개월" 처럼 해를 걸치면 양쪽에 모두 연도가 붙는다.
+  String _rangeText(({String start, String end}) r) {
+    final a = DateTime.tryParse(r.start);
+    final b = DateTime.tryParse(r.end);
+    if (a == null || b == null) return '${r.start}${rangeSeparator()}${r.end}';
+    return dateRange(a, b);
+  }
 
   Widget _customBody(AppLocalizations l, DateTime today) {
     return PField(
