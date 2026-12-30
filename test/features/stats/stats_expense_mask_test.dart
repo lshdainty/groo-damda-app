@@ -191,12 +191,13 @@ void main() {
         tester,
         only: find.byWidgetPredicate((w) => w is PBarChart),
       );
-      // 저축률 — 수입은 그대로, 지출 · 저축 금액은 점(퍼센트는 그대로)
+      // 저축률 — 수입은 그대로, 지출 · 저축 금액은 점. 비율도 가린다(줄 이름에 % 없음 — groo-design #352,
+      // stats_savings_rate_mask_test 가 고리 · 문장 · 막대까지 본다)
       final legend = tester
           .widgetList<StatsSavingsLegendRow>(find.byType(StatsSavingsLegendRow))
           .toList();
       expect(legend.map((r) => r.amount == _mask), [false, true, true]);
-      expect(legend[1].name, contains('%'));
+      expect(legend[1].name, isNot(contains('%')));
       handle.dispose();
     });
 
