@@ -281,21 +281,22 @@ class ExpenseRepository {
   ///
   /// 열린 회차에서 미리 낸 돈이 남아 결제계좌로 돌려줬다면 그 금액이 함께 온다
   /// (없으면 null, D3·D4). 옛 서버는 본문 없이 200 을 주므로 그때도 null 이다.
-  Future<int?> delete(int id, {bool silent = false}) async {
-    try {
-      final res = await _dio.delete<Map<String, dynamic>>(
-        '/expense/$id',
-        options: _quiet(silent),
-      );
-      ExpenseLatestWrite.noteDeleted(id);
-      final data = res.data?['data'];
-      return data is Map<String, dynamic>
-          ? data['refundedAmount'] as int?
-          : null;
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<int?> delete(int id, {bool silent = false}) =>
+      ExpenseLatestWrite.whileDeleting(id, () async {
+        try {
+          final res = await _dio.delete<Map<String, dynamic>>(
+            '/expense/$id',
+            options: _quiet(silent),
+          );
+          ExpenseLatestWrite.noteDeleted(id);
+          final data = res.data?['data'];
+          return data is Map<String, dynamic>
+              ? data['refundedAmount'] as int?
+              : null;
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// /expenses/search — 키워드/카테고리/자산/기간/금액 범위 등 멀티 조건 검색.
   Future<List<Expense>> search({

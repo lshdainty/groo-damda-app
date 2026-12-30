@@ -1,5 +1,5 @@
 // 거래 저장 뒤 "더치페이도 바꿀까요?" — 목록을 못 받으면 저장 전에 받아 둔 목록으로 세 경우를 나눈다(디자인시스템 판정):
-// 바꿀 것이 있으면 바꾸기 실패 글, 없으면 조용히, 받아 둔 목록이 없으면 불러오기 실패 글(둘 다 + [다시 시도]).
+// 바꿀 것이 있으면 바꾸기 실패 글, 없으면 이 안내는 띄우지 않고(화면이 그 목록을 그리면 공통 안내), 받아 둔 목록이 없으면 불러오기 실패 글(둘 다 + [다시 시도]).
 // 다시 시도는 목록 받고 묻기부터, 거래의 지금 값으로 — 그 사이 다시 저장했으면 그 금액, 지웠으면 묻지 않는다(QA 승인 9 후속)
 import 'dart:async';
 
@@ -140,6 +140,8 @@ Future<void> _save(WidgetTester tester) async {
 }
 
 void main() {
+  // 앞 시험이 남긴 기록(지움)을 덮는다 — 이 저장이 마지막 쓰기다
+  setUp(() => ExpenseLatestWrite.noteSaved(50, 45000));
   final lost = ApiException(code: kApiNoResponseCode, message: 'raw');
 
   testWidgets(
@@ -176,18 +178,54 @@ void main() {
     },
   );
 
-  testWidgets('목록을 못 받았는데 받아 둔 목록에 바꿀 것이 없으면(없음 · 모두 냄) 아무것도 띄우지 않는다', (
-    tester,
-  ) async {
+  testWidgets(
+    '목록을 못 받았는데 받아 둔 목록에 바꿀 것이 없으면(없음 · 모두 냄) — 그 목록을 그리는 화면이 없으면 아무것도 띄우지 않는다',
+    (tester) async {
+      final repo = _Repo([
+        [_d(1, settled: true)],
+        lost,
+      ]);
+      await _mount(tester, repo, held: true);
+      await _save(tester);
+      expect(repo.calls, 2);
+      expect(findTextContaining('못했어요'), findsNothing);
+      expect(findText('더치페이도 바꿀까요?'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    '바꿀 것이 없어 더치페이 안내를 띄우지 않으면 화면의 목록도 다시 받는다 — 또 실패하면 공통 안내가 한 번 뜬다(디자인시스템 판정, 웹과 같게)',
+    (tester) async {
+      final repo = _Repo([
+        [_d(1, settled: true)],
+        lost,
+        lost,
+      ]);
+      await _mount(tester, repo, watched: true);
+      await _save(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(repo.calls, 3);
+      expect(findText('새로 고치지 못했어요.'), findsOneWidget);
+      expect(findTextContaining('더치페이를'), findsNothing);
+      // 알림이 닫힐 때까지(남은 타이머)
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('바꿀 것이 없고 다시 받아 성공하면 아무 안내도 없다', (tester) async {
     final repo = _Repo([
       [_d(1, settled: true)],
       lost,
+      [_d(1, settled: true)],
     ]);
-    await _mount(tester, repo, held: true);
+    await _mount(tester, repo, watched: true);
     await _save(tester);
-    expect(repo.calls, 2);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 3);
     expect(findTextContaining('못했어요'), findsNothing);
-    expect(findText('더치페이도 바꿀까요?'), findsNothing);
   });
 
   testWidgets('목록을 못 받았고 받아 둔 목록도 없으면 — 불러오기 실패 글 + [다시 시도]', (tester) async {
@@ -299,6 +337,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(findText('새로 고치지 못했어요.'), findsNothing);
   });
+
+  for (final fails in [false, true]) {
+    testWidgets(
+      '거래를 지우는 요청이 도는 중의 [다시 시도]는 끝나기를 기다린다 — ${fails ? '지우지 못했으면 묻는다' : '지웠으면 묻지 않는다'}(QA iOS)',
+      (tester) async {
+        final repo = _Repo([
+          [_d(2)],
+          lost,
+          [_d(2)],
+        ]);
+        await _mount(tester, repo, held: true);
+        ExpenseLatestWrite.noteSaved(50, 45000);
+        await _save(tester);
+        final request = Completer<void>();
+        final deleting = ExpenseLatestWrite.whileDeleting(50, () async {
+          await request.future;
+          // 저장소가 성공한 뒤 남긴다
+          ExpenseLatestWrite.noteDeleted(50);
+        }).then((_) => true, onError: (_) => false);
+        await tester.tap(_action);
+        await tester.pumpAndSettle();
+        expect(findText('더치페이도 바꿀까요?'), findsNothing);
+        if (fails) {
+          request.completeError(StateError('못 지움'));
+        } else {
+          request.complete();
+        }
+        expect(await deleting, !fails);
+        await tester.pumpAndSettle();
+        expect(findText('더치페이도 바꿀까요?'), fails ? findsOneWidget : findsNothing);
+      },
+    );
+  }
 
   testWidgets('받은 목록에 물을 것이 없으면 스낵바도 확인창도 없다', (tester) async {
     final repo = _Repo([
