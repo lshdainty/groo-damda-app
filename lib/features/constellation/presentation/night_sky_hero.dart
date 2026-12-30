@@ -346,13 +346,16 @@ class _Meta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 글이 두 줄이 되어도 아이콘은 첫 줄에 맞춘다(줄 높이 18 − 아이콘 14 의 절반 2).
+    // 글이 두 줄이 되어도 아이콘은 첫 줄 가운데 — 글자 배율을 곱한 첫 줄 높이에서 아이콘 14 를 뺀 절반(보통 글자는 2).
+    final firstLine =
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    final iconTop = math.max(0.0, (firstLine - PSpacing.x3_5) / 2);
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: PSpacing.x0_5),
+          padding: EdgeInsets.only(top: iconTop),
           child: Icon(icon, size: PSpacing.x3_5, color: style.color),
         ),
         const SizedBox(width: PSpacing.x1),

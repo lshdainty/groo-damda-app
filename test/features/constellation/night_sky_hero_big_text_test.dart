@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/constellation/domain/constellation.dart';
@@ -278,6 +279,28 @@ void main() {
       } else {
         expect(first.center.dy, greaterThan(last.bottom));
         expect(first.left, closeTo(0, 1));
+      }
+    });
+  }
+
+  // 줄 앞 아이콘(반짝임 · 구름) — 글자가 커져도 첫 줄의 가운데에 선다(웹과 같게, 글이 두 줄이어도 첫 줄).
+  for (final scale in [1.0, 1.3, 2.0, 3.1]) {
+    testWidgets('줄 앞 아이콘은 첫 줄 가운데 — 글자 $scale', (tester) async {
+      await _pump(tester, scale, locale: 'ko', name: '오리온자리');
+      for (final icon in [LucideIcons.sparkles, LucideIcons.cloud]) {
+        final row = find.ancestor(
+          of: find.byIcon(icon),
+          matching: find.byType(Row),
+        );
+        final text = find.descendant(
+          of: row.first,
+          matching: find.byWidgetPredicate((w) => w is Text),
+        );
+        final firstLine = 18 * scale;
+        expect(
+          tester.getRect(find.byIcon(icon)).center.dy,
+          closeTo(tester.getRect(text).top + firstLine / 2, 0.5),
+        );
       }
     });
   }
