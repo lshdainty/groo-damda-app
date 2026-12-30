@@ -238,7 +238,7 @@ void main() {
   });
 
   // QA 12-25 F11 — 캘린더 목록을 받는 중에 칩이 공휴일 하나만 센 "1개" 를 보였다. 받기 전에는 개수를 모른다 — 칩 자리에 칩
-  // 모양 스켈레톤(0 ~ 1초 빈 자리), 받으면 칩. 값 없이 실패하면 칩을 걷는다(content-placeholder.md 114 · 115).
+  // 모양 스켈레톤(0 ~ 1초 빈 자리), 받으면 칩(content-placeholder.md 114).
   group('캘린더 목록 받는 중 칩 개수', () {
     Future<void> pump(
       WidgetTester tester,
@@ -285,15 +285,94 @@ void main() {
       );
     });
 
-    testWidgets('캘린더 목록을 값 없이 못 받으면 칩을 걷는다 — 스켈레톤도 없다', (tester) async {
-      await pump(tester, () async => throw StateError('x'));
+    // 디자인시스템 판정(12-30 8번) — 칩이 여는 시트에는 공휴일 · 캘린더 관리도 있어 "그 내용에만 딸린 버튼" 이 아니다. 칩은
+    // 개수 없이 남기고, 시트의 "내 캘린더" 자리에만 실패 안내 + [다시 시도]. 목록이 비었을 때의 "캘린더가 없어요." 와 가른다
+    testWidgets('캘린더 목록을 값 없이 못 받으면 칩은 개수 없이 남는다 — 시트 "내 캘린더" 자리에 실패 · 다시 시도', (
+      tester,
+    ) async {
+      var calls = 0;
+      await pump(tester, () async {
+        calls++;
+        if (calls == 1) throw StateError('x');
+        return const [cal];
+      });
       await tester.pumpAndSettle();
-      expect(find.byType(CalendarFilterChip), findsNothing);
+      final chip = find.byType(CalendarFilterChip);
+      expect(chip, findsOneWidget);
+      expect(findTextContaining('개'), findsNothing, reason: '개수를 모른다');
+      expect(findPlain('캘린더'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('calendar-filter-skeleton')),
         findsNothing,
       );
-      expect(findTextContaining('1개'), findsNothing);
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      final failure = find.byKey(
+        const ValueKey('calendar-filter-mine-failure'),
+      );
+      expect(failure, findsOneWidget);
+      expect(findPlain('캘린더를 불러오지 못했어요'), findsOneWidget);
+      expect(findPlain('캘린더가 없어요.'), findsNothing, reason: '실패는 "없음" 이 아니다');
+      // 시트의 다른 줄(공휴일 · 캘린더 관리)은 그대로
+      expect(findPlain('공휴일'), findsOneWidget);
+      expect(findPlain('캘린더 관리 · 공유 설정'), findsOneWidget);
+      // 안내는 "내 캘린더" 머리 아래 · "기타 소스" 머리 위
+      expect(
+        tester.getTopLeft(failure).dy,
+        greaterThan(tester.getTopLeft(findPlain('내 캘린더')).dy),
+      );
+      expect(
+        tester.getTopLeft(failure).dy,
+        lessThan(tester.getTopLeft(findPlain('기타 소스')).dy),
+      );
+
+      await tester.tap(
+        find.descendant(of: failure, matching: findPlain('다시 시도')),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      expect(failure, findsNothing);
+      expect(findPlain('개인'), findsOneWidget, reason: '받은 캘린더가 시트에 선다');
+      expect(
+        findPlain('2개'),
+        findsOneWidget,
+        reason: '칩도 개수가 돌아온다(캘린더 하나 + 공휴일)',
+      );
+    });
+
+    testWidgets('캘린더가 정말 없으면 "캘린더가 없어요." — 실패 안내는 없다', (tester) async {
+      await pump(tester, () async => const <UserCalendar>[]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CalendarFilterChip));
+      await tester.pumpAndSettle();
+      expect(findPlain('캘린더가 없어요.'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('calendar-filter-mine-failure')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('일정까지 못 받아 실패 상자가 서면 칩을 걷는다', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        app([
+          userCalendarListProvider.overrideWith(
+            (ref) async => throw StateError('x'),
+          ),
+          monthEventsProvider.overrideWith(
+            (ref, key) async => throw StateError('x'),
+          ),
+          holidayListProvider.overrideWith(
+            (ref, key) async => const <Holiday>[],
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PResultSection), findsOneWidget);
+      expect(find.byType(CalendarFilterChip), findsNothing);
     });
   });
 }

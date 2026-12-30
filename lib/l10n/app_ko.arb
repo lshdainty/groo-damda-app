@@ -994,6 +994,7 @@
       }
     }
   },
+  "calCalendarsLoadFailed": "캘린더를 불러오지 못했어요",
   "calEventsLoadFailed": "일정을 불러오지 못했어요",
   "calCalendarChipCount": "{count}개",
   "@calCalendarChipCount": {

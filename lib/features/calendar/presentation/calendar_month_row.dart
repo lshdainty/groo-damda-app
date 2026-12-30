@@ -13,6 +13,9 @@ import 'package:groo_damda_app/shared/forms/month_row.dart';
 /// 캘린더 목록을 받는 중이면 칩 자리에 칩 모양 스켈레톤([calendarCount] null — 0 ~ 1초 빈 자리, 1초부터 스켈레톤). 받기 전 개수를
 /// 공휴일 하나만 센 "1개" 로 두지 않는다(content-placeholder.md "숫자 자리를 대체값으로 채우지 않습니다", QA 12-25 F11).
 ///
+/// 캘린더 목록만 값 없이 못 받았으면([calendarsFailed]) 칩은 개수 없이 남는다 — 칩이 여는 시트에 공휴일 · 캘린더 관리도 있어
+/// "그 내용에만 딸린 버튼" 이 아니다. 실패 안내 + [다시 시도] 는 시트의 "내 캘린더" 자리에 선다(디자인시스템 판정 12-30 8번).
+///
 /// 일정을 못 받았으면 칩을 걷는다([showFilter] false) — 칩 안 토글(캘린더 표시 · 공휴일)은 받아 둔 일정을 화면에서 거르기만 해
 /// 실패한 그 질의를 피해 가지 못한다(content-placeholder.md "실패하면 그 내용에만 딸린 버튼은 함께 걷습니다").
 class CalendarMonthRow extends StatelessWidget {
@@ -23,14 +26,18 @@ class CalendarMonthRow extends StatelessWidget {
     required this.calendarCount,
     required this.dotColors,
     required this.onFilterTap,
+    this.calendarsFailed = false,
     this.showFilter = true,
   });
 
   final DateTime month;
   final VoidCallback onPick;
 
-  /// 보이는 캘린더 + 켠 공휴일 수 — 캘린더 목록을 아직 못 받았으면 null(칩 자리 스켈레톤).
+  /// 보이는 캘린더 + 켠 공휴일 수 — 캘린더 목록을 아직 못 받았으면 null(칩 자리 스켈레톤, 못 받았으면 개수 없는 칩).
   final int? calendarCount;
+
+  /// 캘린더 목록을 값 없이 못 받았다 — 칩을 개수 없이 둔다.
+  final bool calendarsFailed;
   final List<Color> dotColors;
   final VoidCallback onFilterTap;
 
@@ -57,7 +64,7 @@ class CalendarMonthRow extends StatelessWidget {
       labelStyle: PTypography.t6,
       trailing: !showFilter
           ? const SizedBox.shrink()
-          : calendarCount == null
+          : calendarCount == null && !calendarsFailed
           // 칩 크기의 알약 — 높이는 칩과 같이 글자를 따라 늘어난다
           ? loadingInline(
               PSkeleton(
@@ -71,7 +78,7 @@ class CalendarMonthRow extends StatelessWidget {
               ),
             )
           : CalendarFilterChip(
-              count: calendarCount!,
+              count: calendarCount,
               dotColors: dotColors,
               onPressed: onFilterTap,
             ),
@@ -88,7 +95,8 @@ class CalendarFilterChip extends StatelessWidget {
     required this.onPressed,
   });
 
-  final int count;
+  /// 보는 캘린더 수 — 모르면(목록을 못 받음) null, 칩은 개수 없이 "캘린더".
+  final int? count;
   final List<Color> dotColors;
   final VoidCallback onPressed;
 
@@ -99,9 +107,12 @@ class CalendarFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final dots = dotColors.take(3).toList();
+    final count = this.count;
     return PChip(
-      label: l.calCalendarChipCount(count),
-      semanticLabel: l.calFilterChipName(count),
+      label: count == null ? l.calFieldCalendar : l.calCalendarChipCount(count),
+      semanticLabel: count == null
+          ? l.calFieldCalendar
+          : l.calFilterChipName(count),
       onPressed: onPressed,
       suffixIcon: LucideIcons.chevronDown,
       leading: dots.isEmpty

@@ -934,6 +934,7 @@
       }
     }
   },
+  "calCalendarsLoadFailed": "Couldn't load calendars",
   "calEventsLoadFailed": "Couldn't load events",
   "calCalendarChipCount": "{count}",
   "@calCalendarChipCount": {

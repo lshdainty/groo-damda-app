@@ -1664,6 +1664,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get calCalendarsLoadFailed => '캘린더를 불러오지 못했어요';
+
+  @override
   String get calEventsLoadFailed => '일정을 불러오지 못했어요';
 
   @override

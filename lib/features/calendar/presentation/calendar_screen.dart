@@ -107,9 +107,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               calendarCount: visibleCount,
               dotColors: dotColors,
               onFilterTap: _showFilterSheet,
-              // 일정을 못 받았으면 칩을 걷는다 — 받는 중(스켈레톤)에는 둔다. 캘린더 목록을 값 없이 못 받았으면 칩이 거를 캘린더도
-              // 개수도 없다 — 함께 걷는다(content-placeholder.md "실패하면 그 내용에만 딸린 버튼은 함께 걷습니다")
-              showFilter: !eventsFailed && !calendarsAsync.loadFailed,
+              // 캘린더 목록만 못 받았으면 칩은 개수 없이 남는다 — 시트에 공휴일 · 캘린더 관리도 있다. 실패 안내는 시트의
+              // "내 캘린더" 자리(디자인시스템 판정 12-30 8번)
+              calendarsFailed: calendarsAsync.loadFailed,
+              // 일정을 못 받았으면 칩을 걷는다 — 받는 중(스켈레톤)에는 둔다
+              showFilter: !eventsFailed,
             ),
             const CalendarWeekdayRow(),
             Expanded(

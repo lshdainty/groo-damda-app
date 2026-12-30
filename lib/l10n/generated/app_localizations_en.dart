@@ -1752,6 +1752,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calCalendarsLoadFailed => 'Couldn\'t load calendars';
+
+  @override
   String get calEventsLoadFailed => 'Couldn\'t load events';
 
   @override
