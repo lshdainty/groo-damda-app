@@ -182,8 +182,11 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
         (s, b) => s + b.budgetAmount,
       );
       final overallLimit = overallBudget?.budgetAmount ?? 0;
-      final pct = overallLimit > 0
-          ? budgetUsedPercent(totalExpense, overallLimit)
+      // 이번 달 한도 — 총 예산이 없으면(정하지 않았거나 지웠으면) 카테고리 한도 합을 대신 쓴다. 페이스 막대 · 쓴 % ·
+      // 하루 권장이 이 값을 본다(웹 budget-model totalLimit 과 같다). 총 예산 칸 · 할당 셈은 총 예산 그대로다
+      final totalLimit = overallBudget?.budgetAmount ?? categoryLimitSum;
+      final pct = totalLimit > 0
+          ? budgetUsedPercent(totalExpense, totalLimit)
           : 0.0;
       final allocable = overallLimit - categoryLimitSum;
       final overAllocated =
@@ -207,7 +210,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
         today,
       );
       final dailyTarget =
-          ((overallLimit - totalExpense).clamp(0, double.infinity).toDouble() /
+          ((totalLimit - totalExpense).clamp(0, double.infinity).toDouble() /
                   daysRemaining)
               .round();
       final onTrack = pct <= daysElapsedPct + 5;
