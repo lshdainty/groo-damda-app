@@ -10,10 +10,12 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/dio_provider.dart';
 import 'package:groo_damda_app/features/assistant/data/assistant_chat_repository.dart';
 import 'package:groo_damda_app/features/assistant/domain/assistant_chat.dart';
+import 'package:groo_damda_app/shared/forms/save_failure.dart';
 
 final assistantChatRepositoryProvider = FutureProvider<AssistantChatRepository>(
   (ref) async {
@@ -131,6 +133,9 @@ class AssistantChatController extends Notifier<AssistantChatState> {
       state = const AssistantChatState();
     }
     final conversation = state.conversation;
+    if (conversation != null) {
+      ref.read(assistantDeleteGuardProvider).asked.add(conversation);
+    }
     state = state.copyWith(
       pending: () => AssistantPending(q),
       failure: () => null,
@@ -345,9 +350,144 @@ class AssistantHistoryController extends AsyncNotifier<AssistantHistory> {
     if (ref.mounted) ref.invalidateSelf();
   }
 
+  /// 지금 있는 대화를 전부 — 확인창에서 바로 누른 때만. 실패한 뒤의 다시 시도는 [AssistantShownConversations.delete] 다.
   Future<void> deleteAll() async {
+    final guard = ref.read(assistantDeleteGuardProvider);
     final repo = await ref.read(assistantChatRepositoryProvider.future);
     await repo.deleteAllConversations();
+    guard.allDeleted++;
     if (ref.mounted) ref.invalidateSelf();
+  }
+}
+
+/// 전체 지우기의 다시 시도가 보는 것 — 시트를 닫아도(대화 · 목록이 버려져도) 남아야 해서 따로 둔다. 계정이 바뀌면 컨테이너째 새것이다.
+class AssistantDeleteGuard {
+  /// 전체 지우기가 성공한 횟수.
+  int allDeleted = 0;
+
+  /// 이어 물은 대화의 id, 물은 차례대로 — 답이 오기 전에는 서버의 시각 · 물음 수가 그대로라 목록만으로는 모른다.
+  final List<String> asked = [];
+}
+
+final assistantDeleteGuardProvider = Provider<AssistantDeleteGuard>(
+  (ref) => AssistantDeleteGuard(),
+);
+
+/// 전체 지우기의 다시 시도가 한 일 — 알림 글을 고른다.
+enum AssistantShownDeleted {
+  /// 할 일이 없었다 — 그 뒤 전체 지우기가 이미 성공했다(그때 알렸다).
+  nothing,
+
+  /// 있던 대화를 전부 지웠다.
+  all,
+
+  /// 그 뒤 시작했거나 이어 말한 대화는 남겼다 — "전부" 라 말하지 않는다.
+  keptSome,
+}
+
+/// [전체 지우기] 를 누를 때 보이던 대화 — 실패한 띠의 [다시 시도] 는 여기까지만 지운다.
+///
+/// 서버의 전체 지우기는 "지금 있는 전부" 라, 다시 부르면 그 사이 시작한 대화까지 묻지 않고 지운다(되살릴 수 없다).
+/// 웹 `deleteShownConversations` 와 같은 규칙이다.
+class AssistantShownConversations {
+  AssistantShownConversations._(
+    this._container,
+    this._shown,
+    this._allDeleted,
+    this._asked,
+  );
+
+  /// 지금 보이는 목록을 쥔다 — 확인창을 띄우기 전에 부른다.
+  factory AssistantShownConversations.capture(ProviderContainer container) {
+    final guard = container.read(assistantDeleteGuardProvider);
+    return AssistantShownConversations._(
+      container,
+      container.read(assistantHistoryProvider).value?.items ?? const [],
+      guard.allDeleted,
+      guard.asked.length,
+    );
+  }
+
+  final ProviderContainer _container;
+  final List<AssistantConversationSummary> _shown;
+  final int _allDeleted;
+  final int _asked;
+
+  /// 그 뒤 시작했거나 이어 말한 대화는 남기고 하나씩 지운다. 할 일이 없으면(그 뒤 전체 지우기가 이미 성공했다) 요청 없이
+  /// [AssistantShownDeleted.nothing].
+  ///
+  /// 목록을 끝까지 못 받으면 하나도 지우지 않고, 하나라도 못 지우면 거기서 멈춰 던진다. 이미 없는 대화(404)는 지운 것으로 본다.
+  /// 지우기를 보냈으면 끝이 어떻든 목록을 다시 받는다(일부만 지웠을 때 실제와 맞게).
+  Future<AssistantShownDeleted> delete() async {
+    final guard = _container.read(assistantDeleteGuardProvider);
+    if (guard.allDeleted != _allDeleted) return AssistantShownDeleted.nothing;
+    final repo = await _container.read(assistantChatRepositoryProvider.future);
+    var (:targets, :kept) = await _targets(repo);
+    try {
+      for (final id in targets) {
+        if (guard.allDeleted != _allDeleted) {
+          return AssistantShownDeleted.nothing;
+        }
+        if (guard.asked.skip(_asked).contains(id)) {
+          kept = true;
+          continue;
+        }
+        try {
+          await repo.deleteConversation(id);
+        } on ApiException catch (e) {
+          if (e.statusCode != 404) rethrow;
+        }
+      }
+    } finally {
+      _container.invalidate(assistantHistoryProvider);
+    }
+    return kept ? AssistantShownDeleted.keptSome : AssistantShownDeleted.all;
+  }
+
+  /// 지울 대화들과 남길 것이 있는지.
+  Future<({Set<String> targets, bool kept})> _targets(
+    AssistantChatRepository repo,
+  ) async {
+    final targets = <String>{};
+    var kept = false;
+    try {
+      for (var page = 0, more = true; more; page++) {
+        final p = await repo.listConversations(
+          page: page,
+          size: AssistantHistoryController.pageSize,
+        );
+        for (final c in p.items) {
+          if (_wasThere(c)) {
+            targets.add(c.id);
+          } else {
+            kept = true;
+          }
+        }
+        more = p.hasNext;
+      }
+    } on ApiException catch (e) {
+      // 읽기의 응답을 못 받았다 — 지우기는 보낸 적이 없으니 "지워졌는지 모름" 이 아니라 실패다
+      if (!isUnconfirmedSave(e)) rethrow;
+      throw ApiException(
+        code: 'NETWORK',
+        message: e.message,
+        statusCode: e.statusCode,
+      );
+    }
+    return (targets: targets, kept: kept);
+  }
+
+  /// 누를 때 이미 있었고 그 뒤 이어 말하지 않은 대화인가 — 시각은 서버가 준 값끼리만 견준다(기기 시계를 쓰지 않는다).
+  /// 보이던 줄은 마지막 시각 · 물음 수가 그대로일 때, 안 받았던 쪽의 줄은 보이던 가장 최근 줄보다 먼저일 때만이다.
+  /// 같은 시각이거나 시각을 모르면 남긴다.
+  bool _wasThere(AssistantConversationSummary c) {
+    for (final s in _shown) {
+      if (s.id == c.id) {
+        return s.lastTurnAt == c.lastTurnAt && s.turnCount == c.turnCount;
+      }
+    }
+    final newest = parseServerUtc(_shown.firstOrNull?.lastTurnAt);
+    final at = parseServerUtc(c.lastTurnAt);
+    return newest != null && at != null && at.isBefore(newest);
   }
 }

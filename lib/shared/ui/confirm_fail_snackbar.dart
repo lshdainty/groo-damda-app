@@ -20,6 +20,8 @@ import 'package:groo_damda_app/shared/forms/save_failure.dart';
 ///   성공하면 [onRetried] 로 한다. 둘 다 같은 일을 해야 지운 항목을 그린 시트가 남지 않는다.
 ///   [onRetried] 는 시트가 이미 닫힌 뒤에 불릴 수 있다 — 그 안에서 `context` 에 기대지 말고 `ProviderContainer` ·
 ///   미리 쥔 값을 쓴다(`mounted` 확인).
+/// - [retry] 는 [다시 시도] 가 [request] 와 다른 일을 해야 할 때만 준다 — "지금 있는 전부" 를 지우는 요청처럼 나중에 다시 보내면
+///   대상이 달라지는 것. 없으면 [request] 를 그대로 다시 한다.
 ///
 /// 응답을 읽지 못했거나 받지 못한 실패([isUnconfirmedSave])는 실패가 아니다 — 서버가 처리했을 수 있어 [다시 시도] 없이
 /// [kind] 에 맞는 한 문장([unconfirmedWriteText] — "저장됐는지 · 삭제됐는지 · 처리됐는지 확인하지 못했어요.")을 띄우고
@@ -53,6 +55,7 @@ Future<bool> askConfirmThenRequest(
   required String actionLabel,
   bool destructive = true,
   required Future<void> Function() request,
+  Future<void> Function()? retry,
   required String failedMessage,
   required String retryLabel,
   VoidCallback? onRetried,
@@ -90,7 +93,7 @@ Future<bool> askConfirmThenRequest(
       error: failure,
       message: failedMessage,
       retryLabel: retryLabel,
-      retry: request,
+      retry: retry ?? request,
       onRetried: onRetried,
       unconfirmedMessage: unconfirmedMessage ?? unconfirmedWriteText(l, kind),
       onUnconfirmed: onUnconfirmed,
