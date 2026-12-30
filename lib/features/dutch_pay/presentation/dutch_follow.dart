@@ -7,6 +7,7 @@ import 'package:groo_damda_app/features/dutch_pay/application/dutch_pay_provider
 import 'package:groo_damda_app/features/dutch_pay/domain/dutch_pay.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
 
@@ -59,8 +60,9 @@ String dutchFollowMessage(
 
 /// 거래 저장이 성공한 뒤 부른다 — [host] 는 시트가 닫혀도 남는 자리(`hostContextOf`).
 ///
-/// 더치페이 목록은 저장 뒤 다시 받아 본다(고쳐 쓰기는 서버가 더치페이를 새 거래로 옮긴 뒤라야 보인다). 목록을 못 받으면 묻지
-/// 않는다 — 거래는 이미 저장됐고 물을 근거가 없다.
+/// 더치페이 목록은 저장 뒤 다시 받아 본다(고쳐 쓰기는 서버가 더치페이를 새 거래로 옮긴 뒤라야 보인다). 목록을 못 받으면 조용히
+/// 끝내지 않는다 — 더치페이가 옛 금액으로 남으니 바꾸기 실패와 같은 스낵바 + [다시 시도]를 띄우고, 다시 시도는 목록 받고
+/// 묻기부터 한다(QA 승인 9). 거래는 이미 저장됐다.
 Future<void> askDutchFollow(
   BuildContext host,
   ProviderContainer c, {
@@ -69,15 +71,52 @@ Future<void> askDutchFollow(
 }) async {
   if (before.amount == after.amount) return;
   final to = after.amount.abs();
-  List<DutchPay> list;
-  try {
-    c.invalidate(dutchPayListProvider);
-    list = await c.read(dutchPayListProvider.future);
-  } on Object {
-    return;
+  // 다시 시도는 host 가 다시 그려진 뒤일 수 있다 — 스낵바 길 · 글은 미리 쥔다
+  final snack = PSnackbar.maybeOf(host);
+  final l = AppLocalizations.of(host);
+
+  Future<void> look() async {
+    final List<DutchPay> list;
+    try {
+      c.invalidate(dutchPayListProvider);
+      list = await c.read(dutchPayListProvider.future);
+    } on Object catch (e) {
+      throw _ListReadFailed(e);
+    }
+    final targets = dutchFollowTargets(list, after.rowId, to);
+    if (targets.isEmpty || !host.mounted) return;
+    await _ask(host, c, after: after, to: to, targets: targets);
   }
-  final targets = dutchFollowTargets(list, after.rowId, to);
-  if (targets.isEmpty || !host.mounted) return;
+
+  try {
+    await look();
+  } on _ListReadFailed {
+    showConfirmFailSnackbar(
+      snack,
+      message: l.dutchFollowFailed,
+      retryLabel: l.actionRetry,
+      retry: look,
+      // 읽기 실패는 "확인하지 못했어요" 가 아니다(_ListReadFailed 는 응답 못 받은 쓰기가 아니다) — 글은 자리만 채운다
+      unconfirmedMessage: unconfirmedWriteText(l, WriteKind.save),
+      onUnconfirmed: () => c.invalidate(dutchPayListProvider),
+    );
+  }
+}
+
+/// 더치페이 목록을 못 받았다 — 읽기라 다시 해도 되므로, 응답을 못 받은 쓰기([isUnconfirmedSave])와 갈라 늘 [다시 시도] 를 준다
+class _ListReadFailed implements Exception {
+  const _ListReadFailed(this.cause);
+  final Object cause;
+}
+
+/// 물을 것이 있을 때의 확인창 — [바꾸기] 는 그 거래로 만든 안 끝난 더치페이의 총액을 새 금액으로 바꾼다
+Future<void> _ask(
+  BuildContext host,
+  ProviderContainer c, {
+  required Expense after,
+  required int to,
+  required List<DutchPay> targets,
+}) async {
   final l = AppLocalizations.of(host);
   final masked = c
       .read(maskFlagsProvider('ledger.txDetail'))
