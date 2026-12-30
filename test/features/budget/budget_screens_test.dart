@@ -1182,6 +1182,47 @@ void main() {
     });
   });
 
+  // 총 예산이 없는 달(정하지 않았거나 수정 시트에서 지운 뒤, 결정 1) — 페이스는 카테고리 한도 합을 이번 달 한도로 쓴다(웹
+  // budget-model totalLimit). 예전 앱은 총 예산만 보아 막대 0% · "정상 속도" · 하루 권장 0원이었다.
+  group('총 예산 없음 — 페이스는 카테고리 한도 합으로', () {
+    testWidgets(
+      '한도 합 1,800,000 · 쓴 돈 900,000 · 11월 11일 → 50% · 하루 권장 47,368원',
+      (tester) async {
+        await _pump(
+          tester,
+          const BudgetScreen(),
+          overrides: [
+            clockProvider.overrideWithValue(() => DateTime(2026, 11, 11)),
+          ],
+          budgets: (key) async => _budgets(
+            key.year,
+            key.month,
+          ).where((b) => b.categoryRowId != null).toList(),
+          summaryOf: (r) async => RangeSummary(
+            startDate: r.startDate,
+            endDate: r.endDate,
+            totalExpense: 900000,
+          ),
+        );
+        final pace = tester
+            .widgetList<BudgetBar>(find.byType(BudgetBar))
+            .singleWhere((b) => b.label == '이번 달 지출 페이스');
+        expect(pace.value, 50);
+        // 남은 날 19(30 − 11) — (1,800,000 − 900,000) ÷ 19 = 47,368.4 → 47,368
+        final row = find.ancestor(
+          of: findText('남은 일 권장 지출'),
+          matching: find.byType(PListItem),
+        );
+        expect(
+          find.descendant(of: row, matching: findText('47,368원')),
+          findsOneWidget,
+        );
+        // 지난 날 36.7% 에 쓴 돈 50% — 빠른 속도
+        expect(findText('빠른 속도'), findsOneWidget);
+      },
+    );
+  });
+
   // 일평균 지출 — 홈 · 통계와 같은 함수(DESIGN.md "하루 평균", groo-design #259). 오늘을 품은 달이면 첫날부터 오늘까지 지난
   // 날수, half-up. 29,430 · 오늘 18일 → 1,635(18로) · 오늘 1일 → 29,430(1로)
   group('일평균 지출 — 오늘까지 지난 날수', () {
