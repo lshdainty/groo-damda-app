@@ -41,12 +41,15 @@ class _CounterState extends State<_Counter> {
 
   @override
   Widget build(BuildContext context) => ListView(
+    key: ValueKey('list-${widget.name}'),
     children: [
       TextButton(
         key: ValueKey('inc-${widget.name}'),
         onPressed: () => setState(() => n++),
         child: Text('${widget.name}:$n'),
       ),
+      for (var i = 0; i < 40; i++)
+        SizedBox(height: 60, child: Text('${widget.name}-row$i')),
     ],
   );
 }
@@ -321,6 +324,76 @@ void main() {
       expect(position().pixels, 0);
     });
   }
+
+  // QA 12-30 5 — 가계부 목록을 내리고 자산(또는 통계)도 내린 뒤 [가계부]를 다시 누르면 첫 탭으로는 가지만 목록은 내려간
+  // 자리 그대로였다(iOS · 안드 2/2). 셸이 묶음마다 마지막에 움직인 스크롤 하나(자산)만 적어 그것만 맨 위로 보냈다
+  for (final other in const ['자산', '통계']) {
+    testWidgets('가계부 묶음 — 가계부 · $other 를 다 내린 뒤 [가계부]를 다시 누르면 가계부 목록이 맨 위', (
+      tester,
+    ) async {
+      final router = await pump(tester, '/expense');
+      Finder list(String name) => find.descendant(
+        of: find.byKey(ValueKey('list-$name')),
+        matching: find.byType(Scrollable),
+      );
+      double pixels(String name) =>
+          tester.state<ScrollableState>(list(name).first).position.pixels;
+      await tester.drag(list('expense').first, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(pixels('expense'), greaterThan(0));
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PTabs<MoneyTab>),
+          matching: findText(other),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final name = other == '자산' ? 'assets' : 'stats';
+      await tester.drag(list(name).first, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(pixels(name), greaterThan(0));
+
+      await tester.tap(
+        find.byKey(const ValueKey('bottom-navigation-item')).at(1),
+      );
+      await tester.pumpAndSettle();
+      expect(router.state.uri.toString(), '/expense');
+      expect(pixels('expense'), 0, reason: '첫 탭 목록이 맨 위');
+      // 몇 번을 눌러도 그대로 맨 위
+      await tester.tap(
+        find.byKey(const ValueKey('bottom-navigation-item')).at(1),
+      );
+      await tester.pumpAndSettle();
+      expect(pixels('expense'), 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('가계부 묶음 — 첫 탭만 내렸다가 다른 탭을 보고 [가계부]를 다시 누르면 맨 위', (tester) async {
+    await pump(tester, '/expense');
+    Finder list(String name) => find.descendant(
+      of: find.byKey(ValueKey('list-$name')),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(list('expense').first, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PTabs<MoneyTab>),
+        matching: findText('예산'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('bottom-navigation-item')).at(1),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.state<ScrollableState>(list('expense').first).position.pixels,
+      0,
+    );
+  });
 
   testWidgets('다른 탭을 누르면 그 branch 로 간다', (tester) async {
     final router = await pump(tester, '/home');
