@@ -81,6 +81,9 @@ class _Repo extends AssetRepository {
 
   /// 거래일시를 실은 미리보기를 AST_046 으로 거절한다
   bool previewFloorError = false;
+
+  /// 거래일시를 실은 미리보기를 거절할 코드(AST_047)
+  String? previewErrorCode;
   String? saveErrorCode;
 
   final previews = <_Call>[];
@@ -140,9 +143,9 @@ class _Repo extends AssetRepository {
     TradeFxSettlement? fx,
   }) async {
     previews.add((quantity: quantity, amount: amount, tradeDate: tradeDate));
-    if (previewFloorError && tradeDate != null) {
+    if ((previewFloorError || previewErrorCode != null) && tradeDate != null) {
       throw ApiException(
-        code: kTradeBeforeInitCode,
+        code: previewErrorCode ?? kTradeBeforeInitCode,
         message: _serverMsg,
         statusCode: 400,
       );
@@ -366,6 +369,87 @@ void main() {
         findsNothing,
         reason: '걷은 뒤 우리 실패 글이 대신 서지 않는다',
       );
+    });
+  });
+
+  // 기기 시계가 5분 넘게 빠르면 폼의 "지금" 을 서버가 나중 시각으로 거절한다 — 046 과 같은 자리(디자인시스템 판정 2026-12-30)
+  group('②-b AST_047 — 지금보다 늦은 매매', () {
+    testWidgets('미리보기 — 화면이 쓴 글이 짝 아래 한 줄, 서버 글 · Callout 은 없다', (
+      tester,
+    ) async {
+      await _open(tester, _Repo()..previewErrorCode = 'AST_047');
+      await _fill(tester);
+      await _pickTime(tester, const PTimeValue(9, 50));
+      expect(
+        find.descendant(
+          of: find.byType(DateTimeFields),
+          matching: findPlain(l.tradeFutureError),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(FormErrorCallout), findsNothing);
+      expect(findTextContaining('2026-12-02 19:13'), findsNothing);
+    });
+
+    testWidgets('저장 — 맨 위 Callout 이 아니라 짝 아래, 시각을 바꾸면 걷힌다', (tester) async {
+      await _open(tester, _Repo()..saveErrorCode = 'AST_047');
+      await _fill(tester);
+      await tester.tap(
+        find
+            .ancestor(
+              of: findText(l.tradeRecordBuy),
+              matching: find.byType(PButton),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(DateTimeFields),
+          matching: findPlain(l.tradeFutureError),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(FormErrorCallout), findsNothing);
+      expect(findPlain(l.tradeSaveFailed), findsNothing);
+      await _pickTime(tester, const PTimeValue(9, 50));
+      expect(findPlain(l.tradeFutureError), findsNothing);
+      expect(find.byType(FormErrorCallout), findsNothing);
+    });
+  });
+
+  group('②-c 고른 뒤 초점 — 연 칸으로 돌아가고 바뀐 값으로 읽는다', () {
+    bool focused(WidgetTester tester, Finder box) {
+      final node = FocusManager.instance.primaryFocus?.context;
+      if (node == null) return false;
+      return find
+          .descendant(
+            of: box,
+            matching: find.byElementPredicate((e) => e == node),
+          )
+          .evaluate()
+          .isNotEmpty;
+    }
+
+    testWidgets('시각 — 지금 뒤를 골라 지금으로 바뀌어도', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, _Repo());
+      await _pickTime(tester, const PTimeValue(9, 50));
+      expect(focused(tester, _time), isTrue);
+      expect(focused(tester, _date), isFalse);
+      await _pickTime(tester, const PTimeValue(23, 6)); // 지금(오전 10:00) 뒤
+      expect(focused(tester, _time), isTrue);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(l.tradeTimeFieldName)).value,
+        '오전 10:00',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('날짜', (tester) async {
+      await _open(tester, _Repo());
+      await _pickDay(tester, DateTime(2026, 12, 3));
+      expect(focused(tester, _date), isTrue);
     });
   });
 
