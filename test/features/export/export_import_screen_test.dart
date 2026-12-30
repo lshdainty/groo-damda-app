@@ -19,6 +19,7 @@ import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/attachment_input/p_attachment_input.dart';
+import 'package:groo_damda_app/shared/ds/badge/p_badge.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/checkbox/p_checkbox.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -91,32 +92,49 @@ class _ImportRepo extends ImportRepository {
   Completer<ImportExecuteResult>? execGate;
   ImportExecuteResult? result;
 
+  /// 미리보기 줄 — 주지 않으면 중복 줄 + 날짜 오류 줄
+  List<ImportPreviewRow>? preview;
+
   @override
   Future<ImportAnalyzeResult> analyze(File file, String source) async =>
-      const ImportAnalyzeResult(
-        fileName: 'sample.csv',
-        totalRows: 12,
-        validRows: 10,
-        duplicateCount: 2,
-        columns: [
-          ImportColumn(index: 0, name: '일자'),
-          ImportColumn(index: 1, name: '금액'),
-        ],
-        suggestedMapping: {'DATE': 0, 'AMOUNT': 1},
-        preview: [
-          ImportPreviewRow(
-            lineNo: 1,
-            date: '2026-10-01',
-            type: 'EXPENSE',
-            amount: 12000,
-            category: '식비',
-            memo: '점심',
-            duplicate: true,
-          ),
-          ImportPreviewRow(lineNo: 2, error: '날짜 형식', duplicate: false),
-        ],
-        blockedParents: [],
-      );
+      preview != null
+      ? ImportAnalyzeResult(
+          fileName: 'sample.csv',
+          totalRows: preview!.length,
+          validRows: preview!.where((r) => r.error == null).length,
+          duplicateCount: preview!.where((r) => r.duplicate).length,
+          columns: const [
+            ImportColumn(index: 0, name: '일자'),
+            ImportColumn(index: 1, name: '금액'),
+          ],
+          suggestedMapping: const {'DATE': 0, 'AMOUNT': 1},
+          preview: preview!,
+          blockedParents: const [],
+        )
+      : const ImportAnalyzeResult(
+          fileName: 'sample.csv',
+          totalRows: 12,
+          validRows: 10,
+          duplicateCount: 2,
+          columns: [
+            ImportColumn(index: 0, name: '일자'),
+            ImportColumn(index: 1, name: '금액'),
+          ],
+          suggestedMapping: {'DATE': 0, 'AMOUNT': 1},
+          preview: [
+            ImportPreviewRow(
+              lineNo: 1,
+              date: '2026-10-01',
+              type: 'EXPENSE',
+              amount: 12000,
+              category: '식비',
+              memo: '점심',
+              duplicate: true,
+            ),
+            ImportPreviewRow(lineNo: 2, error: '날짜 형식', duplicate: false),
+          ],
+          blockedParents: [],
+        );
 
   @override
   Future<ImportExecuteResult> execute(
@@ -807,6 +825,74 @@ void main() {
       expect(findText(keepAll(_l.importFileTooLarge)), findsOneWidget);
       expect(findText(_l.importStepMeta(2, 3)), findsNothing);
     });
+
+    testWidgets(
+      '이체 줄(error "transfer")은 빨간 "오류" 가 아니라 중립 "이체라 건너뜀" 하나 — 중복이어도 "중복" 을 달지 않는다',
+      (tester) async {
+        final repo = _ImportRepo()
+          ..preview = const [
+            ImportPreviewRow(
+              lineNo: 2,
+              date: '2026-12-03',
+              amount: 300000,
+              asset: '생활 통장',
+              memo: '생활 통장 → 저축 통장',
+              duplicate: false,
+              error: 'transfer',
+            ),
+            ImportPreviewRow(
+              lineNo: 3,
+              date: '2026-12-05',
+              amount: 50000,
+              asset: '저축 통장',
+              memo: '저축 통장 → 생활 통장',
+              duplicate: true,
+              error: 'transfer',
+            ),
+            ImportPreviewRow(
+              lineNo: 4,
+              date: '2026-12-04',
+              type: 'EXPENSE',
+              amount: 4500,
+              category: '카페',
+              memo: '커피',
+              duplicate: true,
+            ),
+            ImportPreviewRow(
+              lineNo: 5,
+              memo: '날짜 없음',
+              duplicate: false,
+              error: 'date',
+            ),
+          ];
+        await _pump(
+          tester,
+          Scaffold(body: ImportView(pickFiles: pick(2048))),
+          overrides: [
+            importRepositoryProvider.overrideWith((ref) async => repo),
+          ],
+        );
+        await tester.tap(find.byKey(const ValueKey('attachment-pick')));
+        await tester.pumpAndSettle();
+
+        PBadge badge(String label) => tester.widget<PBadge>(
+          find.byWidgetPredicate((w) => w is PBadge && w.label == label).first,
+        );
+        final badges = tester
+            .widgetList<PBadge>(find.byType(PBadge))
+            .map((b) => b.label)
+            .toList();
+        // 이체 둘 → 이체라 건너뜀 둘, 중복 줄 → 중복 하나, 날짜 오류 → 오류 하나
+        expect(
+          badges.where((x) => x == _l.importBadgeTransferSkip),
+          hasLength(2),
+        );
+        expect(badges.where((x) => x == _l.importBadgeDup), hasLength(1));
+        expect(badges.where((x) => x == _l.importBadgeError), hasLength(1));
+        expect(badge(_l.importBadgeTransferSkip).tone, PBadgeTone.neutral);
+        expect(badge(_l.importBadgeError).tone, PBadgeTone.critical);
+      },
+    );
 
     testWidgets('분석 → 2단계 머리 · 매핑 · 옵션 Checkbox · 확정 덮개 → 완료 CTA', (
       tester,

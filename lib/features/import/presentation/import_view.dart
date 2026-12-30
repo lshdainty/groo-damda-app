@@ -600,7 +600,13 @@ class _ImportViewState extends ConsumerState<ImportView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: PSpacing.x1,
                   children: [
-                    if (r.error != null || r.duplicate)
+                    // 이체 줄(서버 error "transfer")은 오류가 아니라 정해진 건너뜀 — 중립 "이체라 건너뜀" 하나만,
+                    // 중복이어도 "중복" 을 달지 않는다(디자인시스템 판정 2026-12-30 20번 · 웹과 같다)
+                    if (r.isTransferSkip)
+                      PBadgeGroup(
+                        children: [PBadge(label: l.importBadgeTransferSkip)],
+                      )
+                    else if (r.error != null || r.duplicate)
                       PBadgeGroup(
                         children: [
                           if (r.error != null)

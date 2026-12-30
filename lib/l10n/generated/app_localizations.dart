@@ -11209,6 +11209,12 @@ abstract class AppLocalizations {
   /// **'중복'**
   String get importBadgeDup;
 
+  /// No description provided for @importBadgeTransferSkip.
+  ///
+  /// In ko, this message translates to:
+  /// **'이체라 건너뜀'**
+  String get importBadgeTransferSkip;
+
   /// No description provided for @importGoExpense.
   ///
   /// In ko, this message translates to:

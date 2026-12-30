@@ -3490,6 +3490,7 @@
   "importAnalyzeFailed": "Couldn't read the file.",
   "importBadgeError": "Error",
   "importBadgeDup": "Duplicate",
+  "importBadgeTransferSkip": "Transfer skipped",
   "importGoExpense": "Go to Ledger",
   "calDetailDday": "D-DAY",
   "calDetailDdayLeft": "D-{n}",
