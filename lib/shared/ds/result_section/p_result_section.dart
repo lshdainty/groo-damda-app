@@ -286,10 +286,12 @@ class PResultSection extends StatelessWidget {
       );
     }
 
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: Center(child: content),
+    return PFocusContent(
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        child: Center(child: content),
+      ),
     );
   }
 
@@ -399,7 +401,10 @@ class _KeepFocusWhenGone extends StatefulWidget {
 
 class _KeepFocusWhenGoneState extends State<_KeepFocusWhenGone> {
   // 갈 곳 — 초점이 단추에 들어온 순간 잡는다(떼어지는 중에는 위로 거슬러 올라 앞 제목을 찾을 수 없다)
-  FocusNode? _target;
+  PFocusLanding? _target;
+
+  // 지금 초점이 든 안의 단추 — 초점이 밖에 있으면 null
+  FocusNode? _held;
 
   @override
   void initState() {
@@ -410,15 +415,14 @@ class _KeepFocusWhenGoneState extends State<_KeepFocusWhenGone> {
   void _onFocus() {
     if (!mounted) return;
     final element = context as Element;
-    if (PFocusReturn.focusInside(element)) {
-      _target = PFocusReturn.landingFor(element);
-    }
+    _held = PFocusReturn.focusedIn(element);
+    if (_held != null) _target = PFocusReturn.landingFor(element);
   }
 
   // 떼어지기 직전 — 초점이 아직 안의 단추에 있다(안의 단추 노드보다 먼저 불린다)
   @override
   void deactivate() {
-    PFocusReturn.keepFocusWhenGone(context as Element, _target);
+    PFocusReturn.keepFocusWhenGone(_held, _target);
     super.deactivate();
   }
 

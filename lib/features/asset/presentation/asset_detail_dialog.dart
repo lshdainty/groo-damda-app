@@ -19,6 +19,7 @@ import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart' as dsb;
 import 'package:groo_damda_app/shared/ds/header_row/p_header_row.dart';
 import 'package:groo_damda_app/shared/ds/menu_sheet/p_menu_sheet.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart' as dsk;
@@ -586,7 +587,10 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
           ],
 
           // 거래 기록(50) — 차례는 평가액 → 보유 종목 → 추이 → 거래 기록 → 최근 거래
-          if (isInv) _TradeHistory(assetRowId: asset.rowId, masked: masked),
+          if (isInv)
+            PFocusRegion(
+              child: _TradeHistory(assetRowId: asset.rowId, masked: masked),
+            ),
 
           // 최근 거래 · 이번 달 내역(49) — 목록 제목 + 오른쪽 글 버튼 "전체 보기" + 가계부 공용 줄
           PListHeader(

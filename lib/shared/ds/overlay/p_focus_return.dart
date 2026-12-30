@@ -333,28 +333,38 @@ abstract final class PFocusReturn {
 
   // ── 사라진 [다시 시도] 뒤 ───────────────────────────────────
 
-  /// 결과 자리([PResultSection])의 단추 묶음 [from] 이 사라진다(다시 시도에 성공해 내용으로 바뀜). 그때 초점이 그 안에 있었으면,
-  /// 사라진 뒤 초점이 떨어졌을 때(라우트 범위 · 시트 몸통 · 떨어져 나간 노드) [target] — **그 영역의 제목** → 없으면 **화면 제목**
+  /// 결과 자리([PResultSection])의 단추 묶음이 사라진다(다시 시도에 성공해 내용으로 바뀜). 그때 초점이 그 안의 [held] 에 있었으면,
+  /// 사라진 뒤 초점이 떨어졌을 때(라우트 범위 · 시트 몸통 · 떨어져 나간 노드) [to] — **그 영역의 제목** → 없으면 **화면 제목**
   /// (main), 시트 · 대화상자 안이면 화면 제목 대신 **그 표면**([landingFor]) — 으로 옮긴다. 그사이 초점이 다른 자리로 갔으면
   /// 건드리지 않는다(result-section.md Behavior "다시 시도에 성공해 결과가 내용으로 바뀜", groo-design#351 — 웹
   /// `keepFocusWhenGone` 과 같다).
-  static void keepFocusWhenGone(Element from, FocusNode? target) {
+  ///
+  /// 떼어지기 직전(단추 노드가 아직 붙어 있을 때) 부른다. 그대로 두면 Flutter 가 노드를 떼며 그 범위의 바로 앞 초점(Tab 으로 지나온
+  /// 단추)을 되살려, 사용자가 옮긴 초점과 가를 수 없고 이어 누른 Enter 가 그 단추를 누른다. 그래서 먼저 범위로 초점을 내려놓는다 —
+  /// 앞 초점 기록이 비어 되살릴 것이 없고, 그 뒤에 다른 자리에 있는 초점은 누군가(새 내용의 autofocus 등) 일부러 둔 것이다.
+  ///
+  /// [held] 는 초점이 들어온 순간 [focusedIn] 으로 적어 둔 노드다 — 떼어지는 중에는 초점이 든 다른 자리(함께 떼어진 검색칸)의 위를
+  /// 거슬러 오를 수 없어 안인지 다시 묻지 않는다.
+  static void keepFocusWhenGone(FocusNode? held, PFocusLanding? to) {
     final primary = FocusManager.instance.primaryFocus;
-    if (target == null ||
-        primary == null ||
-        !_isPlace(primary) ||
-        !_inside(primary, from)) {
-      return;
-    }
+    if (primary == null || !identical(primary, held)) return;
+    // 같은 그림에서 이미 다른 자리에 초점을 청했으면(범위의 마지막 초점이 이 단추가 아니다) 그 청을 지우지 않는다
+    final scope = primary.enclosingScope;
+    if (identical(scope?.focusedChild, primary)) primary.unfocus();
     void land() {
       final now = FocusManager.instance.primaryFocus;
       // 그사이 다른 자리로 갔다 — 사라진 단추가 아직 초점으로 남아 있는 것과 떨어진 것만 옮긴다
       if (now != null && !identical(now, primary) && !_fallen(now)) return;
-      if (identical(now, target)) return;
-      final surface = _surfaceNodes[target] == true;
-      if (surface ? _live(target) && target.canRequestFocus : _usable(target)) {
-        target.requestFocus();
+      final target = _landIn(to);
+      if (target != null) {
+        if (!identical(now, target)) target.requestFocus();
+        return;
       }
+      // 성공하며 화면이 상단 바째 새로 그려져 잡아 둔 제목도 사라졌다(증권 연동 문) — 새 화면 제목으로. 그것도 없으면(표면 노드 없는
+      // 대화상자 · 제목 없는 화면) 내려놓은 범위에 그대로 둔다
+      final root = scope?.context;
+      if (root is! Element || !root.mounted) return;
+      _placeIn(root, screenTitle: true)?.requestFocus();
     }
 
     // 사라진 단추의 노드는 프레임 끝에 떼어지고, 초점은 그 뒤 microtask 에서 떨어진다 — 그 다음에 본다
@@ -363,10 +373,12 @@ abstract final class PFocusReturn {
     );
   }
 
-  /// 초점이 [from] 안에 있나 — 결과 자리가 초점이 들어온 순간 갈 곳을 잡아 둘 때 쓴다.
-  static bool focusInside(Element from) {
+  /// [from] 안에 있는 지금 초점(밖이면 null) — 결과 자리가 초점이 들어온 순간 그 노드와 갈 곳을 잡아 둘 때 쓴다.
+  static FocusNode? focusedIn(Element from) {
     final primary = FocusManager.instance.primaryFocus;
-    return primary != null && _isPlace(primary) && _inside(primary, from);
+    return primary != null && _isPlace(primary) && _inside(primary, from)
+        ? primary
+        : null;
   }
 
   static bool _inside(FocusNode node, Element root) {
@@ -381,36 +393,136 @@ abstract final class PFocusReturn {
     return within;
   }
 
-  /// [from] 이 사라진 뒤 갈 곳 — 영역 제목 → (표면 안이면) 표면 · (화면이면) 화면 제목. 붙어 있는 동안 부른다(떼어지는 중에는
-  /// 위로 거슬러 오를 수 없다).
-  static FocusNode? landingFor(Element from) {
-    final head = _precedingPlace(from);
-    if (head != null) return head;
+  /// 갈 곳 — 구역 제목 → 성공하며 구역에 새로 나타난 제목 → 그 밖(창 제목 · 표면 · 화면 제목).
+  static FocusNode? _landIn(PFocusLanding? to) {
+    if (to == null) return null;
+    if (_usable(to.heading)) return to.heading;
+    final region = to.region;
+    if (region != null && region.mounted) {
+      final heading = _placeIn(region, screenTitle: false, last: false);
+      if (heading != null) return heading;
+    }
+    final node = to.fallback;
+    if (node == null) return null;
+    final ok = _surfaceNodes[node] == true
+        ? _live(node) && node.canRequestFocus
+        : _usable(node);
+    return ok ? node : null;
+  }
+
+  /// [from] 이 사라진 뒤 갈 곳 — 세 갈래다(웹과 같다). 붙어 있는 동안 부른다(떼어지는 중에는 위로 거슬러 오를 수 없다).
+  ///
+  /// 1. 그 구역의 제목 — 결과 자리 앞의 제목, 실패 동안 제목이 함께 사라지는 구역([PFocusRegion])이면 성공 뒤 새로 나타난 제목.
+  ///    시트 내용 전체가 실패면 시트 제목이 그 구역의 제목이다(일부 구역만 실패면 아니다).
+  /// 2. 제목이 없으면 시트 · 대화상자는 그 표면.
+  /// 3. 그 밖은 화면 본문 — 앱은 화면 제목 자리(상단 바)가 그 몫이다.
+  static PFocusLanding landingFor(Element from) {
+    Element? region;
+    from.visitAncestorElements((a) {
+      if (a.widget is PFocusRegion) region = a;
+      return region == null && a.widget is! Navigator && a.widget is! Overlay;
+    });
+    return PFocusLanding(
+      heading: _precedingPlace(from, region),
+      region: region,
+      fallback: _fallbackFor(from),
+    );
+  }
+
+  static FocusNode? _fallbackFor(Element from) {
     // 시트 · 대화상자 — 몸통 초점 노드(시트), 없으면 라우트 범위에 그대로 둔다(뒤 화면은 가려져 있다)
     final near = Focus.maybeOf(from);
     if (near != null) {
       for (final n in [near, ...near.ancestors]) {
-        if (_surfaceNodes[n] == true) return n;
+        if (_surfaceNodes[n] == true) return _wholeSheetTitle(from) ?? n;
       }
     }
     if (ModalRoute.of(from) is PopupRoute) return null;
     return _screenTitleIn(from);
   }
 
-  /// 결과 자리 앞의 제목 자리 — 품은 상자들을 거슬러 오르며 앞 형제(가까운 것부터)의 마지막 [PFocusPlace]. 라우트 밖으로는 나가지
-  /// 않는다.
-  static FocusNode? _precedingPlace(Element from) {
+  /// [from] 이 시트 내용의 전부면 그 시트의 제목 자리([PStepFocus]) — 거슬러 오르며 시트 머리를 만날 때까지 다른 내용(글 · 단추 ·
+  /// 입력)이 하나도 없을 때만이다.
+  static FocusNode? _wholeSheetTitle(Element from) {
+    // 결과 자리 자신의 글(제목 · 설명)은 다른 내용이 아니다 — 부르는 쪽 단추 묶음에서 그 결과 자리까지 올라가 센다
+    var at = from;
+    from.visitAncestorElements((a) {
+      if (a.widget is PFocusContent) {
+        at = a;
+        return false;
+      }
+      return a.widget is! Navigator && a.widget is! Overlay;
+    });
+    FocusNode? title;
+    var child = at;
+    at.visitAncestorElements((a) {
+      var other = false;
+      a.visitChildren((kid) {
+        if (identical(kid, child)) return;
+        final step = _stepTitleIn(kid);
+        if (step != null) {
+          title = step;
+        } else if (_hasContent(kid)) {
+          other = true;
+        }
+      });
+      child = a;
+      return title == null &&
+          !other &&
+          a.widget is! Navigator &&
+          a.widget is! Overlay;
+    });
+    return title;
+  }
+
+  static FocusNode? _stepTitleIn(Element root) {
+    FocusNode? found;
+    void visit(Element e) {
+      if (found != null) return;
+      if (e is StatefulElement && e.state is _PStepFocusState) {
+        final node = (e.state as _PStepFocusState)._node;
+        if (_usable(node)) found = node;
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    visit(root);
+    return found;
+  }
+
+  static bool _hasContent(Element root) {
+    var found = false;
+    void visit(Element e) {
+      if (found) return;
+      final w = e.widget;
+      if (w is RichText || w is EditableText || w is Focus) {
+        found = true;
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    visit(root);
+    return found;
+  }
+
+  /// 결과 자리 앞의 제목 자리 — 품은 상자들을 거슬러 오르며 앞 형제(가까운 것부터)의 마지막 [PFocusPlace]. [region] 이 있으면 그
+  /// 안에서만 찾는다(앞 구역의 제목을 집지 않는다). 라우트 밖으로는 나가지 않는다.
+  static FocusNode? _precedingPlace(Element from, Element? region) {
     final chain = <Element>[from];
     from.visitAncestorElements((a) {
       chain.add(a);
-      return a.widget is! Navigator && a.widget is! Overlay;
+      return !identical(a, region) &&
+          a.widget is! Navigator &&
+          a.widget is! Overlay;
     });
     for (var i = 0; i + 1 < chain.length; i++) {
       final kids = <Element>[];
       chain[i + 1].visitChildren(kids.add);
       final at = kids.indexOf(chain[i]);
       for (var j = at - 1; j >= 0; j--) {
-        final place = _lastPlaceIn(kids[j], screenTitle: false);
+        final place = _placeIn(kids[j], screenTitle: false);
         if (place != null) return place;
       }
     }
@@ -425,12 +537,18 @@ abstract final class PFocusReturn {
       root = a;
       return true;
     });
-    return _lastPlaceIn(root, screenTitle: true);
+    return _placeIn(root, screenTitle: true);
   }
 
-  static FocusNode? _lastPlaceIn(Element root, {required bool screenTitle}) {
+  /// [root] 안의 제목 자리 — 마지막 것([last]) 또는 첫 것.
+  static FocusNode? _placeIn(
+    Element root, {
+    required bool screenTitle,
+    bool last = true,
+  }) {
     FocusNode? found;
     void visit(Element e) {
+      if (!last && found != null) return;
       if (e is StatefulElement && e.state is _PFocusPlaceState) {
         final place = e.state as _PFocusPlaceState;
         if (place.widget.screenTitle == screenTitle && _usable(place._node)) {
@@ -711,6 +829,43 @@ abstract final class PFocusReturn {
     visit(head);
     return _usable(found) ? found : null;
   }
+}
+
+/// [다시 시도] 가 성공해 사라진 뒤 초점이 갈 곳 — [PFocusReturn.landingFor] 가 잡는다.
+@immutable
+class PFocusLanding {
+  const PFocusLanding({this.heading, this.region, this.fallback});
+
+  /// 실패 동안에도 서 있는 그 구역의 제목.
+  final FocusNode? heading;
+
+  /// 실패 동안 제목이 없는 구역([PFocusRegion]) — 성공 뒤 이 안에 새로 나타난 첫 제목으로 간다.
+  final Element? region;
+
+  /// 구역에 제목이 없을 때 — 창 전체면 창 제목 · 시트 표면 · 화면 제목.
+  final FocusNode? fallback;
+}
+
+/// 한 구역 — 실패하면 제목까지 함께 [PResultSection] 으로 바뀌는 자리를 감싼다(거래 상세의 나눈 내역 · 이 가맹점 이번 달). 결과 자리
+/// 앞의 제목은 앞 구역의 것이므로, [다시 시도] 가 성공하면 이 안에 새로 나타난 제목으로 간다. 0개라 아무것도 그리지 않으면 표면 · 화면으로
+/// 간다. 성공 · 실패 어느 쪽을 그리든 늘 이 위젯이 남도록 갈림 바깥에 둔다.
+class PFocusRegion extends StatelessWidget {
+  const PFocusRegion({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// 결과 자리 하나의 바깥 — 시트 내용이 이것뿐인지 셀 때 그 안의 글은 세지 않는다.
+class PFocusContent extends StatelessWidget {
+  const PFocusContent({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 /// 초점을 둘 수 있는 자리(탭 차례에는 들지 않는다) — 목록 머리처럼 스스로는 누르지 않는 곳. 표면이 닫히고 연 자리 · 줄이 모두

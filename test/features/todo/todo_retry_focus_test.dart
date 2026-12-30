@@ -9,6 +9,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/tab_to.dart';
 import 'todo_test_support.dart';
 
 String _focusedAt() {
@@ -31,11 +32,13 @@ String _focusedAt() {
   return texts.isEmpty ? '(${node.debugLabel})' : texts.first;
 }
 
+/// Tab 으로 앞 단추들을 지나 [button] 에 가서 Enter(QA e7f063e5 — 바로 앞 단추가 초점 기록에 남는다).
 Future<void> _pressByKeyboard(WidgetTester tester, Finder button) async {
-  Focus.of(
+  final node = Focus.of(
     tester.element(find.descendant(of: button, matching: find.byType(Text))),
-  ).requestFocus();
-  await tester.pump();
+  );
+  final passed = await tabTo(tester, () => node.hasPrimaryFocus);
+  expect(passed, isNotEmpty, reason: '앞 단추를 지나왔다');
   expect(_focusedAt(), '다시 시도');
   await tester.sendKeyEvent(LogicalKeyboardKey.enter);
   await tester.pumpAndSettle();
