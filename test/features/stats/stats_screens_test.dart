@@ -480,9 +480,13 @@ void main() {
   group('가림 — 차트 눈금도 점', () {
     testWidgets('추이 탭: 눈금 · 툴팁 값 포맷터가 점을 낸다', (tester) async {
       await _pump(tester, tab: StatsTab.trend, masked: {'stats.trend'});
+      // 이중 축 — 두 축 · 두 계열 값 모두 점(화면 카드는 금액 종류와 상관없이 다 가린다)
       final line = tester.widget<PLineChart>(find.byType(PLineChart));
       expect(line.axisFormatter!(5000000), '••••');
-      expect(line.valueFormatter!(5000000), '••••');
+      expect(line.rightAxisFormatter!(5000000), '••••');
+      for (final s in line.series) {
+        expect(s.valueFormatter!(5000000), '••••', reason: s.key);
+      }
       final bar = tester.widget<PBarChart>(find.byType(PBarChart).first);
       expect(bar.axisFormatter!(-5000000), '••••');
       expect(bar.valueFormatter!(-5000000), '••••');
@@ -492,7 +496,11 @@ void main() {
       await _pump(tester, tab: StatsTab.trend);
       final line = tester.widget<PLineChart>(find.byType(PLineChart));
       expect(line.axisFormatter, isNull);
+      expect(line.rightAxisFormatter, isNull);
       expect(line.valueFormatter, isNull);
+      for (final s in line.series) {
+        expect(s.valueFormatter, isNull, reason: s.key);
+      }
     });
   });
 

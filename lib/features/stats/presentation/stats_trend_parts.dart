@@ -119,7 +119,7 @@ class _StatsTrendSectionState extends State<StatsTrendSection> {
         _trendChart(
           l,
           data,
-          masked: flags.of(MaskKind.net),
+          flags: flags,
           label: name,
           hidden: _hidden,
           xTickPeers: widget.xTickPeers,
@@ -173,7 +173,7 @@ StatsTrendPeers statsTrendPeers(
       : _catTrendOf(l, catSummary, categories, today: today);
   return (
     trend: points != null && _trendChartShown(points)
-        ? _trendChart(l, points, masked: flags.of(MaskKind.net))
+        ? _trendChart(l, points, flags: flags)
         : null,
     savings: points != null && points.isNotEmpty
         ? _savingsChart(l, points, masked: flags.of(MaskKind.net))
@@ -198,10 +198,12 @@ extension StatsTrendPeersOthers on StatsTrendPeers {
 }
 
 /// 수입 · 지출 추이 — 선(영역) 이중 축(왼쪽 수입 · 오른쪽 지출).
+/// 수입 · 지출 이중 축 — 금액마다 제 종류를 따른다: 왼쪽 축 · 수입 툴팁 값은 수입 가림, 오른쪽 축 · 지출 툴팁 값은 지출 가림
+/// (화면 카드를 가리면 둘 다). 지출만 가려도 수입 눈금은 범례의 수입 금액과 같이 보인다.
 PLineChart _trendChart(
   AppLocalizations l,
   List<TrendPoint> data, {
-  required bool masked,
+  required MaskFlags flags,
   String label = '',
   Set<String> hidden = const {},
   List<PCartesianChart> xTickPeers = const [],
@@ -219,6 +221,7 @@ PLineChart _trendChart(
       label: l.expTypeIncome,
       color: PChartColor.blue,
       values: [for (final d in data) d.income.toDouble()],
+      valueFormatter: maskFormatter(flags.of(MaskKind.income)),
     ),
     PChartSeries(
       key: 'expense',
@@ -226,10 +229,11 @@ PLineChart _trendChart(
       color: PChartColor.red,
       onRight: true,
       values: [for (final d in data) d.expense.toDouble()],
+      valueFormatter: maskFormatter(flags.of(MaskKind.expense)),
     ),
   ],
-  axisFormatter: maskFormatter(masked),
-  valueFormatter: maskFormatter(masked),
+  axisFormatter: maskFormatter(flags.of(MaskKind.income)),
+  rightAxisFormatter: maskFormatter(flags.of(MaskKind.expense)),
 );
 
 /// 월별 · 일별 순저축 — 막대(음수는 아래로 · 빨강).
