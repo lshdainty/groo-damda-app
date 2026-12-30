@@ -2,12 +2,15 @@
 // "constellatio / n" · "starlig / ht"). 왼쪽 글 칸에서 가장 긴 낱말이 한 줄에 들지 않으면 별자리 그림을 글 아래 줄 오른쪽 끝으로
 // 내리고 글이 카드 안 폭을 다 쓴다(카드 머리의 큰 글자 규칙 card.md 와 같은 판정). 별빛 개수 덩어리("12/16 starlight")는 한 줄에
 // 들 때만 묶고, 안 들면 띄어쓰기에서 넘긴다. 보통 글자에서는 지금 모양 그대로.
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/constellation/domain/constellation.dart';
 import 'package:groo_damda_app/features/constellation/presentation/night_sky_hero.dart';
 
@@ -207,6 +210,44 @@ void main() {
       );
     },
   );
+
+  // 한국어 이름 전부 — 웹에서 "오리온자 / 리" 로 꺾였다. 카드 안 폭에 드는 이름은 한 줄로 서고, 폭보다 넓은 이름만 칸 끝에서 끊긴다.
+  for (final width in [360.0, 393.0, 430.0]) {
+    testWidgets('글자 최대(3.1 · ko · $width) — 카드 안 폭에 드는 별자리 이름은 하나도 끊기지 않는다', (
+      tester,
+    ) async {
+      final names = [
+        for (final c
+            in (jsonDecode(
+                  File('test/fixtures/i11_1_star_map.json').readAsStringSync(),
+                )['constellations']
+                as List))
+          (c as Map<String, dynamic>)['name'] as String,
+      ];
+      final inner = width - 2 * 20 - 2 * PSpacing.x5;
+      final broken = <String>[];
+      var fits = 0;
+      for (final name in names) {
+        await _pump(tester, 3.1, locale: 'ko', name: name, width: width);
+        expect(tester.takeException(), isNull, reason: name);
+        final painter = TextPainter(
+          text: TextSpan(
+            text: name,
+            style: PTypography.t8.copyWith(fontWeight: FontWeight.w700),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: const TextScaler.linear(3.1),
+        )..layout();
+        final wide = painter.width > inner;
+        painter.dispose();
+        if (wide) continue;
+        fits++;
+        if (_midWordBreaks(tester, _title).isNotEmpty) broken.add(name);
+      }
+      expect(fits, greaterThan(0));
+      expect(broken, isEmpty);
+    });
+  }
 
   for (final scale in [1.0, 1.3]) {
     for (final (loc, name) in [('en', 'Lyra'), ('ko', '거문고자리')]) {
