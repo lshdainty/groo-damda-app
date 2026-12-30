@@ -707,6 +707,17 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   String _cell(AppLocalizations l, ExportPreviewTable t, int i, String v) =>
       exportCellText(l, i < t.columns.length ? t.columns[i].kind : 'text', v);
 
+  /// 줄 아래 태그 — 이체 줄의 수수료 · 받는 금액은 숫자만으로는 무엇인지 몰라 이체 화면과 같은
+  /// 이름을 붙인다(열 머리가 없는 List 줄이라). 나머지는 셀 값 그대로.
+  String _tag(AppLocalizations l, ExportPreviewTable t, int i, String v) {
+    final key = i < t.columns.length ? t.columns[i].key : '';
+    return switch (key) {
+      'fee' => '${l.transferFeePrefix} $v',
+      'receivedAmount' => l.transferReceivedTag(v),
+      _ => _cell(l, t, i, v),
+    };
+  }
+
   Widget _previewBody(AppLocalizations l) {
     final c = context.colors;
     final tables = _preview!;
@@ -763,7 +774,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                     items: [
                       for (var i = 1; i < row.length; i++)
                         if (i != amountAt && row[i].isNotEmpty)
-                          PTag(_cell(l, active, i, row[i])),
+                          PTag(_tag(l, active, i, row[i])),
                     ],
                   ),
                   // 뒤 금액(R13 줄 금액) — 금액 열이 있을 때

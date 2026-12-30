@@ -470,11 +470,22 @@ void main() {
               ExportPreviewColumn(key: 'amount', kind: 'text'),
               ExportPreviewColumn(key: 'paymentMethod', kind: 'paymentMethod'),
               ExportPreviewColumn(key: 'refunded', kind: 'boolean'),
+              ExportPreviewColumn(key: 'fee', kind: 'text'),
+              ExportPreviewColumn(key: 'receivedAmount', kind: 'text'),
             ],
             rows: [
-              ['2026-12-01 09:00', 'EXPENSE', '12000', 'CARD', 'false'],
+              ['2026-12-01 09:00', 'EXPENSE', '12000', 'CARD', 'false', '', ''],
+              [
+                '2026-12-02 10:00',
+                'TRANSFER',
+                '1300000',
+                '',
+                '',
+                '500',
+                '1000',
+              ],
             ],
-            totalCount: 1,
+            totalCount: 2,
           ),
           ExportPreviewTable(
             type: 'asset',
@@ -518,6 +529,16 @@ void main() {
       // 셀 — 유형 · 결제수단 · 예/아니오는 키를 번역(다른 화면과 같은 이름)
       expect(tagsOf(item), [en.expTypeExpense, en.expPayCard, en.commonNo]);
       expect(tagsOf(item).join(' '), isNot(contains(hangul)));
+      // 이체 줄 — 수수료 · 받는 금액은 이체 화면과 같은 이름을 붙인다(빈 칸은 태그 없음)
+      final transfer = tester
+          .widgetList<PListItem>(find.byType(PListItem))
+          .firstWhere((i) => i.title == '2026-12-02 10:00');
+      expect(tagsOf(transfer), [
+        en.expTypeTransfer,
+        '${en.transferFeePrefix} 500',
+        en.transferReceivedTag('1000'),
+      ]);
+      expect(tagsOf(transfer).join(' '), isNot(contains(hangul)));
       // 자산 탭 — 금액 숨김(amountHidden) 열을 금액으로 잘못 잡지 않는다(머리 글에 '금액' 이 든 열)
       await tester.tap(
         find.descendant(
