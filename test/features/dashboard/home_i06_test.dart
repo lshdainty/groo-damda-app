@@ -583,6 +583,24 @@ void main() {
       }
     });
 
+    // "지출 거래" 를 가리면 지출 분류 합인 도넛 금액도 가린다(웹과 같은 규칙). 수입만 가리면 그대로
+    testWidgets('지출 거래만 가려도 합계 · 범례 금액 •••• · 수입만 가리면 보인다', (tester) async {
+      await _pump(tester, hidden: {'kind.expense'});
+      final legend = tester.widgetList<Text>(
+        find.byKey(const ValueKey('chart-donut-amount')),
+      );
+      expect(legend, isNotEmpty);
+      for (final t in legend) {
+        expect(plainOf(t.data!), '••••');
+      }
+      await _pump(tester, hidden: {'kind.income'});
+      for (final t in tester.widgetList<Text>(
+        find.byKey(const ValueKey('chart-donut-amount')),
+      )) {
+        expect(plainOf(t.data!), isNot('••••'));
+      }
+    });
+
     testWidgets('200% 에서도 넘침 없음 · 범례 % · 금액이 이름 아래로', (tester) async {
       await _pump(tester, textScale: 2, categories: 5);
       expect(tester.takeException(), isNull);
@@ -637,6 +655,23 @@ void main() {
     testWidgets('빈 예산 글', (tester) async {
       await _pump(tester, budgets: const []);
       expect(findPlain('등록된 예산이 없어요'), findsOneWidget);
+    });
+
+    testWidgets('지출 거래만 가려도 예산 금액 •••• · 수입만 가리면 보인다', (tester) async {
+      await _pump(tester, hidden: {'kind.expense'});
+      expect(
+        tester
+            .widgetList<PProgress>(find.byType(PProgress))
+            .every((p) => p.formatValue!(1) == '••••'),
+        isTrue,
+      );
+      await _pump(tester, hidden: {'kind.income'});
+      expect(
+        tester
+            .widgetList<PProgress>(find.byType(PProgress))
+            .any((p) => p.formatValue!(1) == '••••'),
+        isFalse,
+      );
     });
 
     testWidgets('가림 시 금액 줄 · 초과 글 · 막대 이름이 ••••', (tester) async {
