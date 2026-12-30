@@ -196,6 +196,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   /// 마지막으로 보낸 미리보기 요청 번호 — 가리기를 빨리 바꿔 응답이 거꾸로 와도 마지막 것만 그린다
   int _previewSeq = 0;
 
+  /// 가리기를 바꿔 다시 받는 중 — 옛 값은 지웠고 줄 수만 남았다(skeleton.md "다른 내용을 받을 때")
+  bool _previewCleared = false;
+
   @override
   void initState() {
     super.initState();
@@ -288,12 +291,27 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   /// 미리보기 — 가리기는 파일과 같은 값으로 보낸다. 서버가 파일과 같은 표 경로로 가린다(QA 12-30 3).
   /// [reveal] 은 [미리보기] 를 눌렀을 때만 — 가리기만 바꿔 다시 받을 때는 보던 자리 · 탭을 지킨다.
-  Future<void> _loadPreview({required bool reveal}) async {
+  /// [clear] 는 다른 내용을 받을 때 — 그 순간 모든 표(숨은 탭 포함)의 칸 값을 지우고 줄 수만 남긴다. 목록 자리는 새 값이
+  /// 올 때까지 같은 줄 수의 스켈레톤으로 기다린다.
+  Future<void> _loadPreview({required bool reveal, bool clear = false}) async {
     if (_selected.isEmpty || _customInvalid) return;
     final seq = ++_previewSeq;
     setState(() {
       _previewing = true;
       _previewFailed = false;
+      final shown = _preview;
+      if (clear && shown != null) {
+        _preview = [
+          for (final t in shown)
+            ExportPreviewTable(
+              type: t.type,
+              columns: t.columns,
+              rows: [for (final _ in t.rows) const <String>[]],
+              totalCount: t.totalCount,
+            ),
+        ];
+        _previewCleared = true;
+      }
     });
     try {
       final repo = await ref.read(exportRepositoryProvider.future);
@@ -304,6 +322,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       if (!mounted || seq != _previewSeq) return;
       setState(() {
         _preview = tables;
+        _previewCleared = false;
         final keep = !reveal && tables.any((t) => t.type == _previewTab);
         if (!keep) _previewTab = tables.isNotEmpty ? tables.first.type : null;
       });
@@ -317,16 +336,25 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       }
     } on ApiException {
       // 서버 글은 내지 않는다(요청은 silent) — 미리보기 자리에 고정 글 + [다시 시도]
-      if (mounted && seq == _previewSeq) setState(() => _previewFailed = true);
+      if (mounted && seq == _previewSeq) {
+        setState(() {
+          _previewFailed = true;
+          _previewCleared = false;
+        });
+      }
     } finally {
       if (mounted && seq == _previewSeq) setState(() => _previewing = false);
     }
   }
 
-  /// 미리보기가 떠 있으면(실패 자리 포함) 가리기를 바꾸는 즉시 다시 받는다 — 보이는 값이 파일과 어긋나지 않게
+  /// 미리보기가 떠 있거나 받는 중이면(실패 자리 포함) 가리기를 바꾸는 즉시 다시 받는다 — 보이는 값이 파일과 어긋나지 않게.
+  /// 켤 때 · 끌 때 같다 — 떠 있던 값은 그 순간 지우고 새 값을 기다린다(디자인시스템 판정: 옛 값을 남기지 않는다).
+  /// 처음 받는 중이면 [미리보기] 를 누른 그 받기이므로 받은 뒤 미리보기로 내려간다.
   void _changeMask(bool v) {
     setState(() => _mask = v);
-    if (_preview != null || _previewFailed) _loadPreview(reveal: false);
+    if (_preview != null || _previewFailed || _previewing) {
+      _loadPreview(reveal: _preview == null && !_previewFailed, clear: true);
+    }
   }
 
   Future<void> _runExport() async {
@@ -785,27 +813,40 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             description: l.exportEmpty,
           )
         else
-          PList(
-            children: [
-              for (final row in active.rows)
-                PListItem(
-                  title: row.isEmpty ? '' : _cell(l, active, 0, row.first),
-                  detailChild: PTagGroup(
-                    items: [
-                      for (var i = 1; i < row.length; i++)
-                        if (i != amountAt && row[i].isNotEmpty)
-                          PTag(_tag(l, active, i, row[i])),
+          // 가리기를 바꿔 다시 받는 동안 — 같은 자리에 지금 줄 수의 목록 줄 스켈레톤(0 ~ 1초는 보이지 않게, 높이 유지).
+          // 영역이 보조 기술 알림(1초 "불러오는 중…")을 맡고, 새 값이 오면 투명도로 나타난다
+          PLoadingRegion(
+            pending: _previewCleared,
+            fallback: _PreviewRowsSkeleton(
+              rows: active.rows.length,
+              amount: amountAt > 0,
+            ),
+            child: _previewCleared
+                ? const SizedBox.shrink()
+                : PList(
+                    children: [
+                      for (final row in active.rows)
+                        PListItem(
+                          title: row.isEmpty
+                              ? ''
+                              : _cell(l, active, 0, row.first),
+                          detailChild: PTagGroup(
+                            items: [
+                              for (var i = 1; i < row.length; i++)
+                                if (i != amountAt && row[i].isNotEmpty)
+                                  PTag(_tag(l, active, i, row[i])),
+                            ],
+                          ),
+                          // 뒤 금액(R13 줄 금액) — 금액 열이 있을 때
+                          suffix:
+                              amountAt > 0 &&
+                                  amountAt < row.length &&
+                                  row[amountAt].isNotEmpty
+                              ? PListValue.amount(row[amountAt])
+                              : null,
+                        ),
                     ],
                   ),
-                  // 뒤 금액(R13 줄 금액) — 금액 열이 있을 때
-                  suffix:
-                      amountAt > 0 &&
-                          amountAt < row.length &&
-                          row[amountAt].isNotEmpty
-                      ? PListValue.amount(row[amountAt])
-                      : null,
-                ),
-            ],
           ),
         Padding(
           padding: _gutter,
@@ -814,6 +855,51 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             style: PTypography.t4.copyWith(color: c.fgNeutralSubtle),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// 미리보기 목록 줄의 기다리는 모습 — 줄 껍데기는 미리보기 줄([PListItem])과 같은 자리: 첫 칸 제목(t5) · 아래 태그 줄(t3) ·
+/// 금액 열이 있으면 뒤 값(t5). 줄 수는 지금 보이던 줄 수 그대로다.
+class _PreviewRowsSkeleton extends StatelessWidget {
+  const _PreviewRowsSkeleton({required this.rows, required this.amount});
+
+  final int rows;
+  final bool amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < rows; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PSpacing.globalGutter,
+              vertical: PSpacing.x3,
+            ),
+            // 줄마다 하나 — 형제가 아닌 자리(Padding 안)에 두어 키가 겹치지 않는다
+            child: Row(
+              key: const ValueKey('export-preview-skeleton-row'),
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: PSpacing.x0_5,
+                    children: [
+                      PSkeleton.text(PTypography.t5, width: 120),
+                      PSkeleton.text(PTypography.t3, width: 160),
+                    ],
+                  ),
+                ),
+                if (amount) ...[
+                  const SizedBox(width: PSpacing.x2),
+                  PSkeleton.text(PTypography.t5, width: 56),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }
