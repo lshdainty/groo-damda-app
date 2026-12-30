@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,7 @@ import 'package:groo_damda_app/features/calendar/presentation/calendar_month_row
 import 'package:groo_damda_app/features/calendar/presentation/calendar_screen.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_navigation/p_bottom_navigation.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 
@@ -338,6 +340,50 @@ void main() {
         findPlain('2개'),
         findsOneWidget,
         reason: '칩도 개수가 돌아온다(캘린더 하나 + 공휴일)',
+      );
+    });
+
+    // [다시 시도] 를 키보드로 눌러 성공하면 초점은 그 영역의 제목 "내 캘린더" 로(result-section.md Behavior — 시트 표면이 아니라)
+    testWidgets('시트 "내 캘린더" 실패의 [다시 시도] 성공 → 초점은 "내 캘린더" 머리', (tester) async {
+      PFocusReturn.ensureInstalled();
+      PFocusReturn.debugReset();
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      var calls = 0;
+      await pump(tester, () async {
+        calls++;
+        if (calls == 1) throw StateError('x');
+        return const [cal];
+      });
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CalendarFilterChip));
+      await tester.pumpAndSettle();
+      final failure = find.byKey(
+        const ValueKey('calendar-filter-mine-failure'),
+      );
+      Focus.of(
+        tester.element(
+          find.descendant(of: failure, matching: findPlain('다시 시도')),
+        ),
+      ).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(failure, findsNothing);
+      final node = FocusManager.instance.primaryFocus!;
+      expect(node.debugLabel, 'PFocusPlace');
+      expect(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is Focus && identical(w.focusNode, node),
+          ),
+          matching: findPlain('내 캘린더'),
+        ),
+        findsOneWidget,
       );
     });
 

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart'
+    show PFocusPlace;
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
@@ -150,20 +152,24 @@ class PTopNavigation extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(left: titleLeft),
-                  child: Semantics(
-                    header: true,
-                    // 안드로이드는 headingLevel > 0 일 때만 머리말로 잡는다(제목 이동) — 화면 제목은 1단계
-                    headingLevel: 1,
-                    // 화면이 바뀔 때 안드로이드가 화면 이름으로 읽는다(AppBar 를 걷은 화면)
-                    namesRoute: true,
-                    child: Text(
-                      title,
-                      key: const ValueKey('top-navigation-title'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                      textScaler: _scaler(context),
-                      style: topNavigationTitleStyle(type, c.fgNeutral),
+                  // 화면 제목 — [다시 시도] 가 사라진 뒤 영역 제목이 없을 때 초점이 오는 자리(웹 main, 탭 차례에는 들지 않는다)
+                  child: PFocusPlace(
+                    screenTitle: true,
+                    child: Semantics(
+                      header: true,
+                      // 안드로이드는 headingLevel > 0 일 때만 머리말로 잡는다(제목 이동) — 화면 제목은 1단계
+                      headingLevel: 1,
+                      // 화면이 바뀔 때 안드로이드가 화면 이름으로 읽는다(AppBar 를 걷은 화면)
+                      namesRoute: true,
+                      child: Text(
+                        title,
+                        key: const ValueKey('top-navigation-title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
+                        textScaler: _scaler(context),
+                        style: topNavigationTitleStyle(type, c.fgNeutral),
+                      ),
                     ),
                   ),
                 ),
@@ -193,14 +199,17 @@ class _SearchSlot extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         Positioned.fill(
-          child: Semantics(
-            key: const ValueKey('top-navigation-search-heading'),
-            container: true,
-            header: true,
-            headingLevel: 1,
-            namesRoute: true,
-            label: heading,
-            child: const SizedBox.expand(),
+          child: PFocusPlace(
+            screenTitle: true,
+            child: Semantics(
+              key: const ValueKey('top-navigation-search-heading'),
+              container: true,
+              header: true,
+              headingLevel: 1,
+              namesRoute: true,
+              label: heading,
+              child: const SizedBox.expand(),
+            ),
           ),
         ),
         // 바의 제목 · 글 버튼과 같은 1.0 ~ 1.2 — 글자를 줄인 설정에서도 칸 글만 작아지지 않는다

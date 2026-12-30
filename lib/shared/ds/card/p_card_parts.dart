@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart'
+    show PFocusPlace;
 import 'package:groo_damda_app/l10n/ds_l10n.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -249,7 +251,14 @@ class PCardHeader extends StatelessWidget {
     final titleNode = scope?.titleNamedByCard == true
         // 카드 링크가 이 제목을 이름으로 갖는다 — 같은 글을 두 번 읽지 않는다
         ? ExcludeSemantics(child: titleText)
-        : Semantics(header: true, headingLevel: headingLevel, child: titleText);
+        // 영역 제목 — [다시 시도] 가 사라진 뒤 초점이 오는 자리(탭 차례에는 들지 않는다, 읽는 나무는 그대로)
+        : PFocusPlace(
+            child: Semantics(
+              header: true,
+              headingLevel: headingLevel,
+              child: titleText,
+            ),
+          );
     return Padding(
       key: const ValueKey('card-header'),
       padding: padding,
