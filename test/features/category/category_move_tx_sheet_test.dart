@@ -11,6 +11,7 @@ import 'package:groo_damda_app/features/expense/data/expense_repository.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import '../../support/plain_text.dart';
 
@@ -178,6 +179,72 @@ void main() {
     await tester.pumpAndSettle();
     await _submit(tester);
     expect(repo.calls, ['move:2:5']);
+  });
+
+  testWidgets('기존 카테고리로 — 목록은 카테고리 관리 차례(최상위 차례, 그 안에 하위 차례) 그대로', (
+    tester,
+  ) async {
+    // 서버는 순서 번호만으로 한데 늘어놓는다 — 선물0 · 점심0 · 식비1 · 여행2 · 교통3 · 배달5
+    const gift = ExpenseCategory(
+      rowId: 11,
+      categoryName: '선물',
+      expenseType: 'EXPENSE',
+      sortOrder: 0,
+    );
+    const food = ExpenseCategory(
+      rowId: 12,
+      categoryName: '식비',
+      expenseType: 'EXPENSE',
+      sortOrder: 1,
+    );
+    const lunch = ExpenseCategory(
+      rowId: 13,
+      categoryName: '점심',
+      expenseType: 'EXPENSE',
+      parentRowId: 12,
+      sortOrder: 0,
+    );
+    const delivery = ExpenseCategory(
+      rowId: 14,
+      categoryName: '배달',
+      expenseType: 'EXPENSE',
+      parentRowId: 12,
+      sortOrder: 5,
+    );
+    const trip = ExpenseCategory(
+      rowId: 15,
+      categoryName: '여행',
+      expenseType: 'EXPENSE',
+      sortOrder: 2,
+    );
+    const bus = ExpenseCategory(
+      rowId: 16,
+      categoryName: '교통',
+      expenseType: 'EXPENSE',
+      sortOrder: 3,
+    );
+    await _open(
+      tester,
+      source: bus,
+      categories: const [gift, lunch, food, trip, bus, delivery, _income],
+    );
+    await tester.tap(_t('기존 카테고리로'));
+    await tester.pumpAndSettle();
+    await tester.tap(_t('카테고리 고르기'));
+    await tester.pumpAndSettle();
+    final names = ['선물', '점심', '배달', '여행'];
+    final tops = [
+      for (final n in names)
+        tester
+            .getTopLeft(
+              find.ancestor(of: _t(n), matching: find.byType(PListButtonItem)),
+            )
+            .dy,
+    ];
+    final sorted = [...tops]..sort();
+    expect(tops, sorted, reason: '보이는 차례가 $names 이어야 한다');
+    // 같은 상위의 점심 · 배달은 이어 붙고, 상위(식비)는 줄이 아니라 설명으로만 보인다
+    expect(_t('식비'), findsNWidgets(2));
   });
 
   testWidgets('하위 카테고리 — 갈래 고르기 없이 기존 카테고리로만', (tester) async {
