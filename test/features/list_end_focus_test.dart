@@ -1,5 +1,6 @@
 // 목록 끝 [다시 시도] 와 줄 하나가 실패 자리인 곳(표시 설정)의 초점 — 단추가 남는 동안(로딩 · 또 실패)은 그 단추, 받으면 새로 받은 첫 줄,
-// 새 줄 없이 끝났으면 받아 둔 마지막 줄, 줄이 초점을 받지 않는 목록이면 목록의 제목. 줄 하나가 실패 자리면 되살아난 그 줄(여럿이면 앞의 줄).
+// 새 줄 없이 끝났으면 받아 둔 마지막 줄, 줄이 초점을 받지 않는 목록이면 목록의 제목. 줄 하나가 실패 자리면 되살아난 그 줄(다른 줄이
+// 함께 돌아와도 누른 줄, 누른 줄이 사라졌을 때만 돌아온 앞의 줄).
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -124,6 +125,14 @@ class _RowsState extends State<_Rows> {
   /// 한 줄을 눌렀을 때 함께 돌아오는 줄들.
   Set<int> back = {};
 
+  /// 그때 목록에서 사라지는 줄들.
+  Set<int> leave = {};
+  Set<int> gone = {};
+
+  /// 누른 뒤 늦게 온 응답.
+  void settle(Set<int> rows) =>
+      setState(() => failed = failed.difference(rows));
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: ListView(
@@ -132,25 +141,27 @@ class _RowsState extends State<_Rows> {
         PList(
           children: [
             for (var i = 0; i < 4; i++)
-              PFocusRow(
-                child: failed.contains(i)
-                    ? PListItem(
-                        title: '줄 $i',
-                        suffix: PListAction(
-                          child: PKeepFocusWhenGone(
-                            to: PFocusGoneTo.ownRow,
-                            child: PButton(
-                              key: ValueKey('retry-$i'),
-                              label: '다시 시도',
-                              onPressed: () => setState(
-                                () => failed = failed.difference(back),
+              if (!gone.contains(i))
+                PFocusRow(
+                  child: failed.contains(i)
+                      ? PListItem(
+                          title: '줄 $i',
+                          suffix: PListAction(
+                            child: PKeepFocusWhenGone(
+                              to: PFocusGoneTo.ownRow,
+                              child: PButton(
+                                key: ValueKey('retry-$i'),
+                                label: '다시 시도',
+                                onPressed: () => setState(() {
+                                  failed = failed.difference(back);
+                                  gone = leave;
+                                }),
                               ),
                             ),
                           ),
-                        ),
-                      )
-                    : PListButtonItem(title: '줄 $i', onTap: () {}),
-              ),
+                        )
+                      : PListButtonItem(title: '줄 $i', onTap: () {}),
+                ),
           ],
         ),
       ],
@@ -425,7 +436,8 @@ void main() {
   group('줄 하나가 실패 자리', () {
     for (final (name, failed, press, back, want) in [
       ('한 줄 실패 — 되살아난 그 줄', {2}, 2, {2}, '줄 2'),
-      ('두 줄이 한 번에 돌아옴 — 앞의 줄', {1, 3}, 3, {1, 3}, '줄 1'),
+      ('두 줄이 한 번에 돌아옴 — 누른 줄(뒤)', {1, 3}, 3, {1, 3}, '줄 3'),
+      ('두 줄이 한 번에 돌아옴 — 누른 줄(앞)', {1, 3}, 1, {1, 3}, '줄 1'),
       ('두 줄 중 누른 줄만 돌아옴 — 그 줄', {1, 3}, 3, {3}, '줄 3'),
     ]) {
       testWidgets(name, (tester) async {
@@ -435,5 +447,35 @@ void main() {
         expect(focusedText(), want);
       });
     }
+
+    testWidgets('누른 줄이 또 실패하고 다른 줄만 돌아옴 — 초점은 누른 단추에 그대로', (tester) async {
+      await _pump(tester, const _Rows({1, 3}));
+      tester.state<_RowsState>(find.byType(_Rows)).back = {1};
+      final retry = find.byKey(const ValueKey('retry-3'));
+      await tabAndPress(tester, retry);
+      expect(find.byKey(const ValueKey('retry-1')), findsNothing);
+      expect(PFocusReturn.focusedIn(tester.element(retry)), isNotNull);
+    });
+
+    testWidgets('누른 줄이 사라짐 — 돌아온 줄 가운데 앞의 줄', (tester) async {
+      await _pump(tester, const _Rows({1, 2, 3}));
+      tester.state<_RowsState>(find.byType(_Rows))
+        ..back = {1, 2}
+        ..leave = {3};
+      await tabAndPress(tester, find.byKey(const ValueKey('retry-3')));
+      expect(focusedText(), '줄 1');
+    });
+
+    testWidgets('그사이 초점이 다른 곳으로 갔으면 옮기지 않는다', (tester) async {
+      await _pump(tester, const _Rows({1, 3}));
+      final state = tester.state<_RowsState>(find.byType(_Rows));
+      await tabAndPress(tester, find.byKey(const ValueKey('retry-3')));
+      Focus.of(tester.element(findText('줄 0'))).requestFocus();
+      await tester.pumpAndSettle();
+      state.settle({1, 3});
+      await tester.pumpAndSettle();
+      expect(findText('다시 시도'), findsNothing);
+      expect(focusedText(), '줄 0');
+    });
   });
 }

@@ -515,7 +515,7 @@ void main() {
 
     for (final first in [true, false]) {
       testWidgets(
-        '표시 설정 ${first ? '기준 지역' : '기본 통화'}의 [다시 시도] — 두 줄이 함께 돌아와 앞의 "기준 지역" 줄',
+        '표시 설정 ${first ? '기준 지역' : '기본 통화'}의 [다시 시도] — 두 줄이 함께 돌아와도 누른 줄',
         (tester) async {
           final repo = _PrefsRepo()..fail = true;
           await _pump(
@@ -531,7 +531,7 @@ void main() {
           final retry = findWidgetWithText(PButton, '다시 시도');
           await _press(tester, first ? retry.first : retry.last);
           expect(findText('다시 시도'), findsNothing);
-          expect(focusedText(), '기준 지역');
+          expect(focusedText(), first ? '기준 지역' : '기본 통화');
           expect(FocusManager.instance.primaryFocus!.debugLabel, 'PListRow');
         },
       );

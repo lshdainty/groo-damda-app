@@ -478,8 +478,13 @@ abstract final class PFocusReturn {
   /// 줄로 가는 자리([PFocusGoneTo.nextRow] · [PFocusGoneTo.ownRow]) — 갈 줄이 없으면(줄이 초점을 받지 않는 목록) null 이고, 그 목록의
   /// 제목([_landIn])으로 간다.
   static FocusNode? _landRow(PFocusLanding? to) {
-    // 되살아난 줄 — 한 번에 여럿이 돌아왔으면 앞의 줄. 아직 실패인 줄은 건너뛴다
-    for (final row in to?.failedRows ?? const <Element>[]) {
+    // 되살아난 줄 — 누른 줄이 남아 있으면 그 줄만 본다(다른 줄이 함께 돌아와도 같다). 누른 줄이 사라졌을 때만 함께 실패했던 줄 가운데
+    // 돌아온 앞의 줄이다
+    final own = to?.ownRow;
+    for (final row
+        in own != null && own.mounted
+            ? [own]
+            : to?.failedRows ?? const <Element>[]) {
       if (!row.mounted || _hasRetryIn(row)) continue;
       final node = _rowFocus(row);
       if (node != null) return node;
@@ -559,6 +564,16 @@ abstract final class PFocusReturn {
     return found;
   }
 
+  /// [from] 이 든 줄([PFocusRow]).
+  static Element? _ownRowOf(Element from) {
+    Element? row;
+    _climb(from, (a) {
+      if (a.widget is PFocusRow) row = a;
+      return row == null;
+    });
+    return row;
+  }
+
   /// [from] 이 든 줄과 같은 목록에서 지금 함께 실패한 줄들([PFocusRow]) — 위에서 아래.
   static List<Element> _failedRowsOf(Element from) {
     Element? list;
@@ -621,6 +636,7 @@ abstract final class PFocusReturn {
       region: region,
       fallback: _fallbackFor(from),
       listEnd: to == PFocusGoneTo.nextRow ? _listEndOf(from) : null,
+      ownRow: to == PFocusGoneTo.ownRow ? _ownRowOf(from) : null,
       failedRows: to == PFocusGoneTo.ownRow ? _failedRowsOf(from) : const [],
     );
   }
@@ -1028,6 +1044,7 @@ class PFocusLanding {
     this.region,
     this.fallback,
     this.listEnd,
+    this.ownRow,
     this.failedRows = const [],
   });
 
@@ -1046,7 +1063,10 @@ class PFocusLanding {
   /// 목록 끝 자리 — 새로 붙은 첫 줄 · 받아 둔 마지막 줄로 간다.
   final PFocusListEnd? listEnd;
 
-  /// 함께 실패한 줄들 — 되살아난 앞의 줄로 간다.
+  /// 누른 줄 — 돌아왔으면 이 줄로 간다.
+  final Element? ownRow;
+
+  /// 함께 실패한 줄들 — 누른 줄이 사라졌을 때만 돌아온 앞의 줄로 간다.
   final List<Element> failedRows;
 }
 
@@ -1067,7 +1087,7 @@ enum PFocusGoneTo {
   /// 목록 끝 — 새로 받은 첫 줄. 새 줄이 없으면 받아 둔 마지막 줄, 줄이 초점을 받지 않는 목록이면 목록의 제목([heading] 의 차례).
   nextRow,
 
-  /// 실패 자리가 줄 하나 — 그 자리에 되살아난 줄([PFocusRow]). 여럿이 한 번에 돌아왔으면 앞의 줄.
+  /// 실패 자리가 줄 하나 — 그 자리에 되살아난 줄([PFocusRow]). 다른 줄이 함께 돌아와도 누른 줄이다. 그 줄이 사라졌을 때만 돌아온 앞의 줄.
   ownRow,
 }
 
