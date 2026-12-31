@@ -702,7 +702,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       child: PInputButton(
         semanticLabel: l.exportPeriodTitle,
         placeholder: l.exportRangePlaceholder,
-        prefixIcon: LucideIcons.calendar,
+        suffixIcon: LucideIcons.calendarDays,
         value: formatRangeValue(
           PDateRange(start: _customFrom, end: _customTo),
           today,

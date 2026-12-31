@@ -409,6 +409,7 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
             label: l.dutchDateLabel,
             child: PInputButton(
               value: monthDayDow(_date),
+              suffixIcon: LucideIcons.calendarDays,
               placeholder: l.dutchDateLabel,
               semanticLabel: l.dutchDateLabel,
               onPressed: _pickDate,

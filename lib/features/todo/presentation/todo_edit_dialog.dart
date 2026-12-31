@@ -289,7 +289,7 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
               child: PInputButton(
                 value: _due == null ? null : monthDayDow(_due!),
                 placeholder: l.todoDueDatePlaceholder,
-                suffixIcon: LucideIcons.calendar,
+                suffixIcon: LucideIcons.calendarDays,
                 clearLabel: l.todoDueClear,
                 onPressed: _pickDate,
                 onClear: _due == null
