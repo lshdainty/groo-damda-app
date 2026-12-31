@@ -20,14 +20,22 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/swipe_actions/p_swipe_actions.dart';
+import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
 import 'package:groo_damda_app/shared/forms/form_delete_footer.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../support/plain_text.dart';
+import '../../support/tab_to.dart';
 
 /// 머리 + 줄 셋. 줄을 누르면 수정 시트(바닥 왼쪽 [삭제]), 밀면 트레이 [수정] · [삭제]. 확정하면 20ms 뒤 줄이 빠진다.
 class _Manager extends StatefulWidget {
-  const _Manager({this.removeAfter = const Duration(milliseconds: 20)});
+  const _Manager({
+    this.removeAfter = const Duration(milliseconds: 20),
+    this.head = true,
+  });
+
+  /// 목록 머리 — 없으면 화면 본문(상단 바 제목 자리)으로 간다.
+  final bool head;
 
   /// 확정 뒤 줄이 빠지기까지 — 목록을 다시 받는 시간. 확인창 닫힘(100ms)보다 길면 줄이 남아 있는 동안 닫힌다.
   final Duration removeAfter;
@@ -83,10 +91,16 @@ class _ManagerState extends State<_Manager> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: widget.head
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(56),
+              child: PTopNavigation(title: '예산 관리'),
+            ),
       body: PSwipeActionsProvider(
         child: ListView(
           children: [
-            const PListHeader(title: '카테고리별 예산'),
+            if (widget.head) const PListHeader(title: '카테고리별 예산'),
             PList(
               children: [
                 for (final name in _rows)
@@ -133,14 +147,16 @@ class _ManagerState extends State<_Manager> {
   }
 }
 
-Widget _app({Duration removeAfter = const Duration(milliseconds: 20)}) =>
-    MaterialApp(
-      theme: GrooTheme.light(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('ko'),
-      home: _Manager(removeAfter: removeAfter),
-    );
+Widget _app({
+  Duration removeAfter = const Duration(milliseconds: 20),
+  bool head = true,
+}) => MaterialApp(
+  theme: GrooTheme.light(),
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  locale: const Locale('ko'),
+  home: _Manager(removeAfter: removeAfter, head: head),
+);
 
 /// 지금 초점이 있는 곳 — 그 자리의 글(줄 제목 · 단추 글 · 머리 제목)로 말한다. 범위(라우트 · 시트 몸통)면 그 이름.
 String _focusedAt() {
@@ -369,6 +385,69 @@ void main() {
       expect(findText('교통'), findsNothing);
       expect(_focusedAt(), isNot('카테고리별 예산'));
     });
+  });
+
+  // 키보드로만 — Tab 으로 앞 줄들을 지나온다. 줄이 빠질 때 Flutter 가 바로 앞 단추를 되살리면 이어 누른 Enter 가 엉뚱한 줄을 연다
+  group('키보드로 지우기', () {
+    for (final (wait, name) in [
+      (const Duration(milliseconds: 20), '바로'),
+      (const Duration(milliseconds: 600), '늦게'),
+    ]) {
+      for (final head in [true, false]) {
+        final to = head ? '카테고리별 예산' : '예산 관리';
+
+        testWidgets('⋮ → [삭제] — 줄이 $name 빠지면 $to', (tester) async {
+          await tester.pumpWidget(_app(removeAfter: wait, head: head));
+          final more = find.byType(PSwipeActionsMore).at(1);
+          await tabTo(
+            tester,
+            () => find
+                .descendant(
+                  of: more,
+                  matching: find.byWidget(
+                    FocusManager.instance.primaryFocus!.context!.widget,
+                  ),
+                )
+                .evaluate()
+                .isNotEmpty,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          await tabTo(tester, () => focusedText() == '삭제');
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(find.byType(PAlertDialogView), findsOneWidget);
+          if (focusedText() != '삭제') {
+            await tabTo(tester, () => focusedText() == '삭제');
+          }
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await _frames(tester, const Duration(milliseconds: 1200));
+          expect(find.byType(PAlertDialogView), findsNothing);
+          expect(findText('교통'), findsNothing);
+          expect(_focusedAt(), to);
+        });
+
+        testWidgets('줄 → 수정 시트 [삭제] — 줄이 $name 빠지면 $to', (tester) async {
+          await tester.pumpWidget(_app(removeAfter: wait, head: head));
+          await tabTo(tester, () => focusedText() == '교통');
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          await tabTo(tester, () => focusedText() == '삭제');
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(find.byType(PAlertDialogView), findsOneWidget);
+          if (focusedText() != '삭제') {
+            await tabTo(tester, () => focusedText() == '삭제');
+          }
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await _frames(tester, const Duration(milliseconds: 1200));
+          expect(find.byType(PAlertDialogView), findsNothing);
+          expect(findText('교통 수정'), findsNothing);
+          expect(findText('교통'), findsNothing);
+          expect(_focusedAt(), to);
+        });
+      }
+    }
   });
 
   testWidgets('누른 지 1초가 지났으면 그 둘레를 쓰지 않는다', (tester) async {

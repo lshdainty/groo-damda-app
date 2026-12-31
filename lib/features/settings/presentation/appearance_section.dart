@@ -9,6 +9,7 @@ import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/features/notification/application/user_preferences_providers.dart';
 import 'package:groo_damda_app/features/notification/data/user_preferences_repository.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
@@ -387,11 +388,13 @@ class _ChoiceRow extends StatelessWidget {
                 excludeSemantics: true,
                 label: retryLabel,
                 onTap: onRetry,
-                child: PButton(
-                  label: retryLabel!,
-                  variant: PButtonVariant.neutralWeak,
-                  size: PButtonSize.small,
-                  onPressed: onRetry,
+                child: PKeepFocusWhenGone(
+                  child: PButton(
+                    label: retryLabel!,
+                    variant: PButtonVariant.neutralWeak,
+                    size: PButtonSize.small,
+                    onPressed: onRetry,
+                  ),
                 ),
               ),
             ),

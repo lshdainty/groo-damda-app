@@ -2451,8 +2451,17 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
     setState(() => _stIdx = picked);
   }
 
+  // 한 구역 — [다시 시도] 가 성공하면 맨 위 이름 글("이번 달 결제 예정")로 간다. 회차가 있으면 맨 위가 누르는 단추라 이름 글이 없다 —
+  // 아래 "이용 내역" 으로 새지 않고 화면 본문으로 간다(웹 CardBilling 과 같다)
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PFocusRegion(
+    named: _statements(
+      ref.watch(cardBillingProvider(widget.asset.rowId)).value,
+    ).isEmpty,
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final c = context.colors;
     final l = AppLocalizations.of(context);
     final masked = widget.masked;
@@ -2657,11 +2666,13 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
         if (st == null)
           Padding(
             padding: const EdgeInsets.fromLTRB(gutter, PSpacing.x3, gutter, 0),
-            child: PText(
-              l.assetDueThisMonth,
-              style: PTypography.t3.copyWith(
-                color: c.fgNeutralSubtle,
-                fontWeight: FontWeight.w500,
+            child: PFocusPlace(
+              child: PText(
+                l.assetDueThisMonth,
+                style: PTypography.t3.copyWith(
+                  color: c.fgNeutralSubtle,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           )

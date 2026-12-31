@@ -268,7 +268,7 @@ class PResultSection extends StatelessWidget {
             Padding(
               padding: EdgeInsets.only(top: s.actionsGap),
               // 다시 시도에 성공해 결과 자리째 내용으로 바뀌면 — 초점이 단추에 있었으면 영역 제목 · 화면 제목 · 표면으로(Behavior)
-              child: _KeepFocusWhenGone(child: _actions(primary, secondary)),
+              child: PKeepFocusWhenGone(child: _actions(primary, secondary)),
             ),
         ],
       ),
@@ -381,54 +381,6 @@ class _FailureShownState extends State<_FailureShown> {
   @override
   void dispose() {
     _count(false);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
-}
-
-/// 버튼 묶음이 사라질 때(다시 시도에 성공해 결과 자리째 내용으로 바뀜) 초점이 그 안에 있었으면 [PFocusReturn.keepFocusWhenGone] —
-/// 초점이 문서 맨 앞(라우트 범위)으로 빠지지 않게 영역 제목 · 화면 제목 · 표면으로 옮긴다(result-section.md Behavior).
-class _KeepFocusWhenGone extends StatefulWidget {
-  const _KeepFocusWhenGone({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_KeepFocusWhenGone> createState() => _KeepFocusWhenGoneState();
-}
-
-class _KeepFocusWhenGoneState extends State<_KeepFocusWhenGone> {
-  // 갈 곳 — 초점이 단추에 들어온 순간 잡는다(떼어지는 중에는 위로 거슬러 올라 앞 제목을 찾을 수 없다)
-  PFocusLanding? _target;
-
-  // 지금 초점이 든 안의 단추 — 초점이 밖에 있으면 null
-  FocusNode? _held;
-
-  @override
-  void initState() {
-    super.initState();
-    FocusManager.instance.addListener(_onFocus);
-  }
-
-  void _onFocus() {
-    if (!mounted) return;
-    final element = context as Element;
-    _held = PFocusReturn.focusedIn(element);
-    if (_held != null) _target = PFocusReturn.landingFor(element);
-  }
-
-  // 떼어지기 직전 — 초점이 아직 안의 단추에 있다(안의 단추 노드보다 먼저 불린다)
-  @override
-  void deactivate() {
-    PFocusReturn.keepFocusWhenGone(_held, _target);
-    super.deactivate();
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeListener(_onFocus);
     super.dispose();
   }
 

@@ -64,10 +64,14 @@ class PScreenSection extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(PSpacing.x6),
+    this.focusRegion = true,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+
+  /// 이 띠가 [PFocusRegion] 인가 — 성공하면 띠째 다른 면으로 바뀌는 자리(홈 순자산)는 끄고 바깥에서 감싼다.
+  final bool focusRegion;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +84,7 @@ class PScreenSection extends StatelessWidget {
           // 띠 하나 = 구역 하나 — [다시 시도] 뒤 초점이 앞 띠의 제목을 집지 않는다
           child: Padding(
             padding: padding,
-            child: PFocusRegion(child: child),
+            child: focusRegion ? PFocusRegion(child: child) : child,
           ),
         ),
       ),

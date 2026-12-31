@@ -20,6 +20,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -369,20 +370,22 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
     if (s == null) {
       if (async.hasError && !async.isLoading) {
         final e = async.error;
-        return PCallout(
-          key: const ValueKey('assistant-status-error'),
-          tone: PCalloutTone.critical,
-          description: e is ApiException && e.code == 'NETWORK'
-              ? networkErrorText(l)
-              : l.assistantSettingsLoadError,
-          actions: [
-            PButton(
-              label: l.actionRetry,
-              variant: PButtonVariant.neutralOutline,
-              size: PButtonSize.small,
-              onPressed: () => ref.invalidate(assistantStatusProvider),
-            ),
-          ],
+        return PKeepFocusWhenGone(
+          child: PCallout(
+            key: const ValueKey('assistant-status-error'),
+            tone: PCalloutTone.critical,
+            description: e is ApiException && e.code == 'NETWORK'
+                ? networkErrorText(l)
+                : l.assistantSettingsLoadError,
+            actions: [
+              PButton(
+                label: l.actionRetry,
+                variant: PButtonVariant.neutralOutline,
+                size: PButtonSize.small,
+                onPressed: () => ref.invalidate(assistantStatusProvider),
+              ),
+            ],
+          ),
         );
       }
       return Center(

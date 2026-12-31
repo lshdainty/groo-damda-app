@@ -31,6 +31,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card.dart';
 import 'package:groo_damda_app/shared/ds/card/p_card_parts.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress/p_progress.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
@@ -248,7 +249,8 @@ class AssetSummarySection extends StatelessWidget {
                   const SizedBox(height: PSpacing.x2),
                   delta,
                   const SizedBox(height: PSpacing.x4),
-                  const NetWorthChart(height: 140),
+                  // 보이는 이름이 없는 구역 — [다시 시도] 뒤 위의 "총 순자산"이 아니라 화면 본문으로 간다
+                  const PFocusRegion(child: NetWorthChart(height: 140)),
                 ],
               ),
             ),
@@ -259,12 +261,14 @@ class AssetSummarySection extends StatelessWidget {
               child: Row(
                 children: [
                   Flexible(
-                    child: Text(
-                      keepAll(l.assetTotalNetWorth),
-                      semanticsLabel: l.assetTotalNetWorth,
-                      style: PTypography.t3.copyWith(
-                        color: c.fgNeutralSubtle,
-                        fontWeight: FontWeight.w500,
+                    child: PFocusPlace(
+                      child: Text(
+                        keepAll(l.assetTotalNetWorth),
+                        semanticsLabel: l.assetTotalNetWorth,
+                        style: PTypography.t3.copyWith(
+                          color: c.fgNeutralSubtle,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),

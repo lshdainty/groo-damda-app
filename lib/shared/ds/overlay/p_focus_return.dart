@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_text_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_parent_item.dart';
@@ -75,6 +77,7 @@ abstract final class PFocusReturn {
   static void debugReset() {
     _lastPress = null;
     _watch = null;
+    _keyedAt = null;
   }
 
   /// 시험이 시각을 옮긴다.
@@ -87,8 +90,16 @@ abstract final class PFocusReturn {
   static const Duration pressFresh = Duration(seconds: 1);
   static ({PFocusAnchor anchor, DateTime at, _StepSig sig})? _lastPress;
 
+  // 마지막으로 누른 것이 하드웨어 키보드였는가 · 그 시각
+  static DateTime? _keyedAt;
+
+  /// 지금 옮기는 초점이 키보드로 누른 뒤의 것인가 — 글(제목 · 이름)의 링은 이때만 그린다. 마우스 · 손가락 · 화면 낭독기로 눌렀으면 초점만
+  /// 옮긴다(마우스도 [FocusHighlightMode.traditional] 이라 그것만으로는 가르지 못한다).
+  static bool get byKeyboard => _keyedAt != null && keyboardHighlight();
+
   static void _onPointer(PointerEvent event) {
     if (event is! PointerDownEvent) return;
+    _keyedAt = null;
     // 사용자가 다른 곳을 눌렀다 — 둔 자리를 더 지켜보지 않는다
     _watch = null;
     final node = _pressedNode(event);
@@ -105,6 +116,9 @@ abstract final class PFocusReturn {
   static void notePress(FocusNode node) {
     ensureInstalled();
     if (!_live(node)) return;
+    // 화면 낭독기의 누름은 포인터도 키도 지나지 않는다 — 한참 전의 키를 이번 누름으로 보지 않는다
+    final keyed = _keyedAt;
+    if (keyed != null && now().difference(keyed) > pressFresh) _keyedAt = null;
     _watch = null;
     _clearStepBack(node);
     _lastPress = (anchor: _anchorOf(node), at: now(), sig: _sigOf(node));
@@ -113,6 +127,7 @@ abstract final class PFocusReturn {
   static bool _onKey(KeyEvent event) {
     // 확정을 누른 키를 떼는 것(KeyUp)은 새 동작이 아니다 — 누를 때만
     if (event is KeyDownEvent) {
+      _keyedAt = now();
       _watch = null;
       // 키보드로 누른 단추(Enter · Space) — 누르는 순간 그 자리의 표지를 잡는다. 단계가 바뀌며 다음 단계가 같은 자리를 다른
       // 단추로 고쳐 쓰기 전이다(두 단계 시트)
@@ -201,11 +216,22 @@ abstract final class PFocusReturn {
       return press.anchor;
     }
     if (primary != null && _isPlace(primary) && !primary.skipTraversal) {
+      _forgetPassed(primary);
       return _anchorOf(primary);
     }
     if (pressed) return press.anchor;
     if (primary != null && _isPlace(primary)) return _anchorOf(primary);
     return PFocusAnchor.empty;
+  }
+
+  /// 연 자리만 남기고 그 범위의 앞 초점 기록(Tab 으로 지나온 단추)을 비운다 — 연 자리가 줄째 지워지면 Flutter 가 바로 앞 단추(윗줄의
+  /// ⋮)를 되살려, 부른 쪽이 옮긴 초점과 가를 수 없고 이어 누른 Enter 가 그 줄을 연다. 비워 두면 범위로 떨어져 그 줄 → 목록 머리로
+  /// 옮긴다. 내려놓고 곧바로 다시 청하므로 초점은 바뀌지 않는다(알림도 가지 않는다).
+  static void _forgetPassed(FocusNode opener) {
+    if (!identical(opener.enclosingScope?.focusedChild, opener)) return;
+    opener
+      ..unfocus()
+      ..requestFocus();
   }
 
   /// 열린 표면(라우트)의 둘레를 맡겨 둔다 — 그 안에서 연 확인창이 [PFocusAnchor.parent] 로 잇는다.
@@ -325,10 +351,21 @@ abstract final class PFocusReturn {
       // 연 자리를 품은 표면이 아직 열려 있다 — 그 표면 밖으로 빠지지 않게 표면에 맡긴다
       final surface = cur.surface;
       if (surface != null && surface.isActive && surface.isCurrent) {
-        return null;
+        return _screenBody(a.opener, surface);
       }
     }
     return null;
+  }
+
+  /// 줄 · 목록 머리도 없으면 화면 본문 — 앱은 화면 제목 자리(상단 바)다(alert-dialog.md 닫힌 뒤 "→ `main`"). 연 자리가 사라졌을 때만이다
+  /// (잠깐 막힌 단추면 그대로). 시트 · 대화상자 안이거나 제목 자리가 없으면 범위에 맡긴다.
+  static FocusNode? _screenBody(FocusNode? opener, Route<dynamic> surface) {
+    if (opener == null || _live(opener)) return null;
+    if (surface is! ModalRoute || surface is PopupRoute) return null;
+    final root = surface.subtreeContext;
+    return root is Element && root.mounted
+        ? _placeIn(root, screenTitle: true)
+        : null;
   }
 
   // ── 사라진 [다시 시도] 뒤 ───────────────────────────────────
@@ -398,7 +435,9 @@ abstract final class PFocusReturn {
     if (to == null) return null;
     if (_usable(to.heading)) return to.heading;
     final region = to.region;
-    if (region != null && region.mounted) {
+    if (region != null &&
+        region.mounted &&
+        (region.widget as PFocusRegion).named) {
       final heading = _placeIn(region, screenTitle: false, last: false);
       if (heading != null) return heading;
     }
@@ -850,7 +889,11 @@ class PFocusLanding {
 /// 앞의 제목은 앞 구역의 것이므로, [다시 시도] 가 성공하면 이 안에 새로 나타난 제목으로 간다. 0개라 아무것도 그리지 않으면 표면 · 화면으로
 /// 간다. 성공 · 실패 어느 쪽을 그리든 늘 이 위젯이 남도록 갈림 바깥에 둔다.
 class PFocusRegion extends StatelessWidget {
-  const PFocusRegion({super.key, required this.child});
+  const PFocusRegion({super.key, this.named = true, required this.child});
+
+  /// 이 구역에 이름 글이 있는가 — 거짓이면 안의 제목을 찾지 않고 표면 · 화면 본문으로 간다. 맨 위가 누르는 단추인 구역(회차가 있는 카드
+  /// 결제)은 아래쪽 다른 목록의 제목이 이 구역의 이름이 아니다.
+  final bool named;
 
   final Widget child;
 
@@ -872,10 +915,18 @@ class PFocusContent extends StatelessWidget {
 /// 사라졌을 때, 결과 자리의 [다시 시도] 가 성공해 사라졌을 때 [PFocusReturn] 이 여기에 초점을 둔다(웹의 `tabindex="-1"`). 감싼 Semantics 노드의 플래그 · 동작은 바꾸지 않고,
 /// 초점이 오면 그 노드로 focus 이벤트를 보낸다.
 class PFocusPlace extends StatefulWidget {
-  const PFocusPlace({super.key, this.screenTitle = false, required this.child});
+  const PFocusPlace({
+    super.key,
+    this.screenTitle = false,
+    this.ringColor,
+    required this.child,
+  });
 
   /// 화면 제목(상단 바) — 영역 제목이 없을 때 가는 자리(웹의 `main`). 영역 제목 찾기에는 들지 않는다.
   final bool screenTitle;
+
+  /// 초점 링의 색 — 비우면 `stroke-focus-ring`. 브랜드 채움 위(홈 순자산)는 흰색.
+  final Color? ringColor;
 
   final Widget child;
 
@@ -899,17 +950,115 @@ class _PFocusPlaceState extends State<PFocusPlace> {
   // 없어야 하고, 화면 낭독이 목록 머리마다 포커스 자리로 멈추지 않게). 키보드 초점은 여기 두고(웹 `tabindex="-1"` 과 같다), 초점이
   // 오면 화면 낭독에 그 머리 노드로 초점 알림(focus 이벤트 — 안드로이드 TYPE_VIEW_FOCUSED)을 보낸다.
   @override
+  Widget build(BuildContext context) =>
+      _FocusText(node: _node, ringColor: widget.ringColor, child: widget.child);
+}
+
+/// [다시 시도] 단추를 감싼다 — 성공해 단추째 사라질 때 초점이 그 안에 있었으면 [PFocusReturn.keepFocusWhenGone]. 영역 제목 → 시트 ·
+/// 대화상자의 표면 → 화면 본문으로 옮긴다(result-section.md Behavior). 결과 자리(PResultSection)는 스스로 감싸고, 그 밖의 [다시 시도]
+/// (Callout · 줄 · 글 단추)는 놓는 쪽이 감싼다.
+class PKeepFocusWhenGone extends StatefulWidget {
+  const PKeepFocusWhenGone({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PKeepFocusWhenGone> createState() => _PKeepFocusWhenGoneState();
+}
+
+class _PKeepFocusWhenGoneState extends State<PKeepFocusWhenGone> {
+  // 갈 곳 — 초점이 단추에 들어온 순간 잡는다(떼어지는 중에는 위로 거슬러 올라 앞 제목을 찾을 수 없다)
+  PFocusLanding? _target;
+
+  // 지금 초점이 든 안의 단추 — 초점이 밖에 있으면 null
+  FocusNode? _held;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocus);
+  }
+
+  void _onFocus() {
+    if (!mounted) return;
+    final element = context as Element;
+    _held = PFocusReturn.focusedIn(element);
+    if (_held != null) _target = PFocusReturn.landingFor(element);
+  }
+
+  // 떼어지기 직전 — 초점이 아직 안의 단추에 있다(안의 단추 노드보다 먼저 불린다)
+  @override
+  void deactivate() {
+    PFocusReturn.keepFocusWhenGone(_held, _target);
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocus);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// 초점을 받는 글 — 초점이 오면 화면 낭독에 focus 이벤트를 보내고, 키보드로 왔으면 링을 두른다([PTextFocusRing]). 제목 · 이름 글 자리
+/// ([PFocusPlace])와 시트 제목([PStepFocus])이 같은 모양이다.
+class _FocusText extends StatefulWidget {
+  const _FocusText({required this.node, this.ringColor, required this.child});
+
+  final FocusNode node;
+  final Color? ringColor;
+  final Widget child;
+
+  @override
+  State<_FocusText> createState() => _FocusTextState();
+}
+
+class _FocusTextState extends State<_FocusText> {
+  bool _ring = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addHighlightModeListener(_onMode);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_onMode);
+    super.dispose();
+  }
+
+  // 손가락으로 만지기 시작하면 링을 걷는다 — 단추의 링과 같다
+  void _onMode(FocusHighlightMode mode) {
+    if (_ring && mode == FocusHighlightMode.touch) {
+      setState(() => _ring = false);
+    }
+  }
+
+  void _onFocus(bool focused) {
+    final ring = focused && PFocusReturn.byKeyboard;
+    if (ring != _ring) setState(() => _ring = ring);
+    if (!focused) return;
+    // 링은 읽기 노드가 없다 — 그 안(머리 제목)에서 보내야 그 제목의 노드로 간다. 안에 노드가 없으면 위로 거슬러 오른다
+    final box = context.findRenderObject();
+    (box is RenderPTextFocusRing ? box.child : box)?.sendSemanticsEvent(
+      const FocusSemanticEvent(),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) => Focus(
-    focusNode: _node,
+    focusNode: widget.node,
     includeSemantics: false,
-    onFocusChange: (focused) {
-      if (focused) {
-        context.findRenderObject()?.sendSemanticsEvent(
-          const FocusSemanticEvent(),
-        );
-      }
-    },
-    child: widget.child,
+    onFocusChange: _onFocus,
+    child: PTextFocusRing(
+      visible: _ring,
+      color: widget.ringColor,
+      child: widget.child,
+    ),
   );
 }
 
@@ -1010,16 +1159,6 @@ class _PStepFocusState extends State<PStepFocus> {
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
-    focusNode: _node,
-    includeSemantics: false,
-    onFocusChange: (focused) {
-      if (focused) {
-        context.findRenderObject()?.sendSemanticsEvent(
-          const FocusSemanticEvent(),
-        );
-      }
-    },
-    child: widget.child,
-  );
+  Widget build(BuildContext context) =>
+      _FocusText(node: _node, child: widget.child);
 }

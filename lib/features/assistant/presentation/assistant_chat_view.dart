@@ -14,6 +14,7 @@ import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/divider/p_divider.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
@@ -90,22 +91,24 @@ class AssistantChatView extends StatelessWidget {
     if (s.loadError != null) {
       final notFound = s.loadError == 'unknown_conversation';
       children.add(
-        PCallout(
-          key: const ValueKey('assistant-chat-load-error'),
-          tone: notFound ? PCalloutTone.informative : PCalloutTone.critical,
-          description: notFound
-              ? l.assistantChatErrUnknownConversation
-              : l.assistantChatLoadError,
-          actions: [
-            PButton(
-              label: notFound
-                  ? l.assistantChatNewChat
-                  : l.assistantChatRetryLoad,
-              variant: PButtonVariant.neutralOutline,
-              size: PButtonSize.small,
-              onPressed: notFound ? onNewChat : onReload,
-            ),
-          ],
+        PKeepFocusWhenGone(
+          child: PCallout(
+            key: const ValueKey('assistant-chat-load-error'),
+            tone: notFound ? PCalloutTone.informative : PCalloutTone.critical,
+            description: notFound
+                ? l.assistantChatErrUnknownConversation
+                : l.assistantChatLoadError,
+            actions: [
+              PButton(
+                label: notFound
+                    ? l.assistantChatNewChat
+                    : l.assistantChatRetryLoad,
+                variant: PButtonVariant.neutralOutline,
+                size: PButtonSize.small,
+                onPressed: notFound ? onNewChat : onReload,
+              ),
+            ],
+          ),
         ),
       );
       return _column(children);
@@ -137,13 +140,15 @@ class AssistantChatView extends StatelessWidget {
             if (pending != null)
               _Progress(text: assistantStepText(l, pending.step))
             else if (failure!.code != 'ASSIST_013')
-              _FailureCallout(
-                code: failure.code,
-                dailyLimit: dailyLimit,
-                onRetry: onRetry,
-                onReKey: onReKey,
-                onSettings: onSettings,
-                onNewChat: onNewChat,
+              PKeepFocusWhenGone(
+                child: _FailureCallout(
+                  code: failure.code,
+                  dailyLimit: dailyLimit,
+                  onRetry: onRetry,
+                  onReKey: onReKey,
+                  onSettings: onSettings,
+                  onNewChat: onNewChat,
+                ),
               ),
           ],
         ),
