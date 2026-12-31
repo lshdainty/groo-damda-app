@@ -220,14 +220,13 @@ class _CategoryTab extends ConsumerWidget {
       storageKey: 'stats-category',
       bands: bands,
       onRefresh: () async {
-        ref.invalidate(rangeSummaryProvider(range));
-        ref.invalidate(merchantSummaryProvider(merchantKey));
-        ref.invalidate(heatmapProvider(range));
-        ref.invalidate(rangeExpensesProvider(range));
-        await Future.wait([
-          ref.read(rangeSummaryProvider(range).future),
-          ref.read(heatmapProvider(range).future),
-          ref.read(rangeExpensesProvider(range).future),
+        await Future.wait<Object?>([
+          ref.refresh(categoriesProvider.future),
+          ref.refresh(rangeSummaryProvider(range).future),
+          ref.refresh(rangeSummaryProvider(period.prevRange).future),
+          ref.refresh(merchantSummaryProvider(merchantKey).future),
+          ref.refresh(heatmapProvider(range).future),
+          ref.refresh(rangeExpensesProvider(range).future),
         ]);
       },
     );
@@ -339,11 +338,10 @@ class _TrendTab extends ConsumerWidget {
       storageKey: 'stats-trend',
       bands: bands,
       onRefresh: () async {
-        ref.invalidate(rangeSummaryProvider(range));
-        ref.invalidate(rangeExpensesProvider(range));
-        await Future.wait([
-          ref.read(rangeSummaryProvider(range).future),
-          ref.read(rangeExpensesProvider(range).future),
+        await Future.wait<Object?>([
+          ref.refresh(categoriesProvider.future),
+          ref.refresh(rangeSummaryProvider(range).future),
+          ref.refresh(rangeExpensesProvider(range).future),
         ]);
       },
     );
@@ -448,15 +446,12 @@ class _CompareTab extends ConsumerWidget {
       storageKey: 'stats-compare',
       bands: bands,
       onRefresh: () async {
-        ref.invalidate(rangeSummaryProvider(range));
-        ref.invalidate(rangeSummaryProvider(prevRange));
-        ref.invalidate(rangeExpensesProvider(range));
-        ref.invalidate(rangeExpensesProvider(prevRange));
-        await Future.wait([
-          ref.read(rangeSummaryProvider(range).future),
-          ref.read(rangeSummaryProvider(prevRange).future),
-          ref.read(rangeExpensesProvider(range).future),
-          ref.read(rangeExpensesProvider(prevRange).future),
+        await Future.wait<Object?>([
+          ref.refresh(categoriesProvider.future),
+          ref.refresh(rangeSummaryProvider(range).future),
+          ref.refresh(rangeSummaryProvider(prevRange).future),
+          ref.refresh(rangeExpensesProvider(range).future),
+          ref.refresh(rangeExpensesProvider(prevRange).future),
         ]);
       },
     );

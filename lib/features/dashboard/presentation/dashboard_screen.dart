@@ -132,12 +132,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final dashboardAsync = ref.watch(dashboardSummaryProvider);
     final summaryRangeAsync = ref.watch(rangeSummaryProvider(rangeKey));
     final prevRange = _prevMonthRange();
-    final prevSummaryAsync = ref.watch(
-      rangeSummaryProvider((
-        startDate: prevRange.start,
-        endDate: prevRange.end,
-      )),
-    );
+    final prevRangeKey = (startDate: prevRange.start, endDate: prevRange.end);
+    final prevSummaryAsync = ref.watch(rangeSummaryProvider(prevRangeKey));
     final budgetsAsync = ref.watch(monthBudgetsProvider(monthKey));
     final l = AppLocalizations.of(context);
 
@@ -257,17 +253,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     return PPullToRefresh(
       onRefresh: () async {
-        ref.invalidate(assetSummaryProvider(summaryKey));
-        ref.invalidate(monthExpensesProvider(monthKey));
-        ref.invalidate(dashboardSummaryProvider);
-        ref.invalidate(rangeSummaryProvider(rangeKey));
-        ref.invalidate(monthBudgetsProvider(monthKey));
-        await Future.wait([
-          ref.read(assetSummaryProvider(summaryKey).future),
-          ref.read(monthExpensesProvider(monthKey).future),
-          ref.read(dashboardSummaryProvider.future),
-          ref.read(rangeSummaryProvider(rangeKey).future),
-          ref.read(monthBudgetsProvider(monthKey).future),
+        // 홈이 그리는 자료 모두 — 지난달 견줌 · 카테고리 이름까지
+        await Future.wait<Object?>([
+          ref.refresh(categoriesProvider.future),
+          ref.refresh(assetSummaryProvider(summaryKey).future),
+          ref.refresh(monthExpensesProvider(monthKey).future),
+          ref.refresh(dashboardSummaryProvider.future),
+          ref.refresh(rangeSummaryProvider(rangeKey).future),
+          ref.refresh(rangeSummaryProvider(prevRangeKey).future),
+          ref.refresh(monthBudgetsProvider(monthKey).future),
         ]);
       },
       child: ListView(

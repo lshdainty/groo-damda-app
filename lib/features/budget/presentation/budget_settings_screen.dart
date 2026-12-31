@@ -194,9 +194,8 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
     final categoriesAsync = ref.watch(categoriesProvider);
     // 지난달 복사 버튼 사전 비활성 — 전월 예산이 없거나 로딩 중이면 끈다 (웹 정합).
     final prevMonth = DateTime(_month.year, _month.month - 1, 1);
-    final prevBudgetsAsync = ref.watch(
-      monthBudgetsProvider((year: prevMonth.year, month: prevMonth.month)),
-    );
+    final prevKey = (year: prevMonth.year, month: prevMonth.month);
+    final prevBudgetsAsync = ref.watch(monthBudgetsProvider(prevKey));
     final prevBudgets = prevBudgetsAsync.value ?? const <Budget>[];
     final curBudgets = budgetsAsync.value ?? const <Budget>[];
     // 겹침 판정은 이번 달 목록으로 한다 — 아직 못 읽었거나(로딩) 실패했거나 새로 읽는 중이면 켜지 않는다.
@@ -385,14 +384,18 @@ class _BudgetSettingsScreenState extends ConsumerState<BudgetSettingsScreen> {
         child: PScreenBandBody(
           child: PPullToRefresh(
             onRefresh: () async {
-              ref.invalidate(monthBudgetsProvider(_key));
-              ref.invalidate(
-                rangeSummaryProvider((
-                  startDate: _monthStartStr,
-                  endDate: _monthEndStr,
-                )),
-              );
-              await ref.read(monthBudgetsProvider(_key).future);
+              // 지난달 예산도 — [지난달 복사] 를 켤지 이 값으로 정한다
+              await Future.wait<Object?>([
+                ref.refresh(categoriesProvider.future),
+                ref.refresh(monthBudgetsProvider(_key).future),
+                ref.refresh(monthBudgetsProvider(prevKey).future),
+                ref.refresh(
+                  rangeSummaryProvider((
+                    startDate: _monthStartStr,
+                    endDate: _monthEndStr,
+                  )).future,
+                ),
+              ]);
             },
             child: failed
                 // 실패 한 벌만 남는다(달 줄 아래) — 남은 본문의 세로 가운데(메모 화면 실패와 같다, result-section.md

@@ -12,6 +12,7 @@ import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_krw.dart';
 import 'package:groo_damda_app/features/asset/presentation/asset_parts.dart';
+import 'package:groo_damda_app/features/asset/presentation/widgets/net_worth_chart.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart';
 import 'package:groo_damda_app/features/saving_goal/application/saving_goal_providers.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -256,11 +257,9 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
       // FAB 미사용 — 계좌·카드 추가는 관리 화면(설정 > 계좌·카드 관리)에서.
       body: PPullToRefresh(
         onRefresh: () async {
-          ref.invalidate(assetsProvider);
           ref.invalidate(assetSummaryProvider);
           ref.invalidate(netWorthTrendProvider);
           refreshLiveValuation(ref.invalidate); // 당겨서 새로고침도 시세까지 다시 받는다
-          ref.invalidate(savingGoalListProvider);
           // 상세의 자산별 조회(거래 기록 · 잔액 추이 · 최근 내역 …)도 — 목록만 비우면 웹 · API 로 바꾼 거래가 상세에서는
           // 앱을 다시 켤 때까지 옛 값이었다(2-C QA)
           invalidateAssetDetailQueries(ref.invalidate);
@@ -270,9 +269,16 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
           // 비운 것을 모두 기다린다 — 하나만 기다리면 늦게 실패한 것이 당겨서 새로 고침이 끝난 뒤 와서 같은 글이 한 번 더
           // 뜬다(검수 L2). 하나라도 실패하면 던져 그 자리가 한 번 알린다
           await Future.wait<Object?>([
-            ref.read(assetsProvider.future),
+            ref.refresh(assetsProvider.future),
             ref.read(assetSummaryProvider((year: null, month: null)).future),
-            ref.read(savingGoalListProvider.future),
+            // 자산이 하나도 없는 화면은 추이를 그리지 않는다 — 안 보이는 것의 실패를 알리지 않는다
+            if (!empty)
+              ref.read(
+                netWorthTrendProvider(NetWorthChart.defaultMonths).future,
+              ),
+            // 시세를 못 받으면 직전 시세로 계산을 마친다 — 그 실패는 평가액 자리의 띠가 말한다
+            ref.read(investmentValuationMapProvider.future),
+            ref.refresh(savingGoalListProvider.future),
           ]);
         },
         child: empty

@@ -152,11 +152,12 @@ class FixedVariableTab extends ConsumerWidget {
 
     return PPullToRefresh(
       onRefresh: () async {
-        ref.invalidate(rangeSummaryProvider(range));
-        ref.invalidate(monthlyTrendProvider(6));
-        await Future.wait([
-          ref.read(rangeSummaryProvider(range).future),
-          ref.read(monthlyTrendProvider(6).future),
+        await Future.wait<Object?>([
+          ref.refresh(categoriesProvider.future),
+          ref.refresh(rangeSummaryProvider(range).future),
+          // 두 달 넘게 고른 기간은 최근 6개월 추이를 그리지 않는다(_MonthlyStack) — 안 보이는 것은 받지 않는다
+          if (summary != null && summary.monthlyBuckets.length < 2)
+            ref.refresh(monthlyTrendProvider(6).future),
         ]);
       },
       child: ListView(

@@ -675,8 +675,15 @@ class _ExpenseScreenState extends ConsumerState<ExpenseScreen> {
         // 머리가 목록 위에 겹쳐 서 있다 — 지시자 칸을 머리 아래에서 시작해야 가려지지 않는다(DA-27)
         indicatorTopInset: headerHeight,
         onRefresh: () async {
-          ref.invalidate(monthExpensesProvider(_key));
-          await ref.read(monthExpensesProvider(_key).future);
+          // 가계부가 그리는 자료 모두 — 거래만 다시 받으면 웹에서 넣은 이체가 당겨도 보이지 않는다(QA 2027-01-01).
+          // 지난달 거래는 "지난달 대비", 카테고리 · 자산은 줄의 이름이 읽는다
+          await Future.wait<Object?>([
+            ref.refresh(categoriesProvider.future),
+            ref.refresh(assetsProvider.future),
+            ref.refresh(monthExpensesProvider(_key).future),
+            ref.refresh(monthExpensesProvider(_prevKey).future),
+            ref.refresh(assetTransfersProvider(_transfersKey).future),
+          ]);
         },
         child: result == null
             ? ListView(
