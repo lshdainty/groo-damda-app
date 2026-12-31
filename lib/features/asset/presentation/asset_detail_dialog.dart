@@ -450,7 +450,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
     final trendAsync = ref.watch(
       assetBalanceTrendProvider((assetId: asset.rowId, weeks: _period.weeks)),
     );
-    // recent tx — web 와 동일 12건. 연결계좌형 체크카드는 "이번 달 뭐 썼나" 가 목적이라
+    // 최근 내역 — 거래 · 이체를 합쳐 최근 [_kRecentCount] 건(웹과 같다). 연결계좌형 체크카드는 "이번 달 뭐 썼나" 가 목적이라
     // 당월(1일~말일) 전체를 다 가져온다 — 12건 컷을 두면 월말엔 월초 내역이 잘린다.
     final now = ref.read(clockProvider)();
     String ymd(DateTime d) =>
@@ -469,7 +469,12 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                 (list) =>
                     list.where((e) => !isScheduledTx(e.expenseDate)).toList(),
               )
-        : ref.watch(expensesByAssetProvider((assetId: asset.rowId, limit: 12)));
+        : ref.watch(
+            expensesByAssetProvider((
+              assetId: asset.rowId,
+              limit: _kRecentCount,
+            )),
+          );
     // 이체는 expense 가 아니라 asset_transfer — 따로 받아 이 자산에 걸린 것만 추린다.
     // 한 건이 자산 두 개에 걸치므로 보내는 쪽·받는 쪽 둘 다 확인한다(서버 필터는 기간만 지원).
     final monthPrefix =
@@ -491,8 +496,14 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
         .toList();
     // 머리 수 · 빈 판정은 이체까지 센다(웹 relatedItems). 거래 · 이체를 둘 다 받은 뒤에만 센다 — 한쪽을 받는 중 · 못 받음이면
     // 그쪽을 0 으로 쳐 모자란 수를 말하게 된다(content-placeholder.md "숫자 자리를 0 으로 채우지 않는다"). 그동안은 이름만.
+    // 수는 아래에 보이는 줄 수다(웹 relatedItems.length).
+    final recentLimit = isCheckLinked ? null : _kRecentCount;
     final relatedCount = recentAsync.hasValue && transfersAsync.hasValue
-        ? recentAsync.requireValue.length + assetTransfers.length
+        ? _recentItems(
+            recentAsync.requireValue,
+            assetTransfers,
+            recentLimit,
+          ).length
         : 0;
     // CREDIT_CARD 는 신판 카드 상세 본문(_CardDetailBody) — 회차 히어로가 금액 담당.
     final isCredit = asset.assetType == 'CREDIT_CARD';
@@ -628,6 +639,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
               },
               emptyText: l.assetNoLinkedTx,
               transfers: assetTransfers,
+              limit: recentLimit,
               perspectiveAssetRowId: asset.rowId,
               currencyOf: (id) => liveAssets?.byRowId(id)?.currency,
               flags: _assetMaskFlags(ref, asset),
@@ -1608,6 +1620,19 @@ class _BalanceTrendChart extends StatelessWidget {
   }
 }
 
+/// 계좌 상세의 최근 내역에 보이는 줄 수 — 거래와 이체를 합쳐 센다(웹 `relatedItems`). 나머지는 [전체 보기] 에서 본다.
+const _kRecentCount = 12;
+
+/// 거래와 이체를 최근 시각부터 한 줄기로 — [limit] 이 있으면 합쳐서 그만큼만. 머리의 수와 목록이 같은 이것을 센다 · 그린다.
+List<LedgerItem> _recentItems(
+  List<Expense> expenses,
+  List<AssetTransfer> transfers,
+  int? limit,
+) {
+  final items = ledgerItems(expenses, transfers);
+  return limit == null ? items : items.take(limit).toList();
+}
+
 class _RecentExpenses extends StatelessWidget {
   const _RecentExpenses({
     required this.async,
@@ -1617,6 +1642,7 @@ class _RecentExpenses extends StatelessWidget {
     required this.emptyText,
     this.transfersAsync,
     this.transfers = const [],
+    this.limit,
     this.perspectiveAssetRowId,
     this.currencyOf,
   });
@@ -1636,8 +1662,11 @@ class _RecentExpenses extends StatelessWidget {
   final MaskFlags flags;
   final GrooTokens tokens;
 
-  /// 이 자산에 걸린 이체. 지출/수입 일 합계에는 넣지 않고 그날 거래와 시각 차례로 섞는다([ledgerItems]).
+  /// 이 자산에 걸린 이체. 지출/수입 일 합계에는 넣지 않고 그날 거래와 시각 차례로 섞는다([_recentItems]).
   final List<AssetTransfer> transfers;
+
+  /// 거래 · 이체를 합쳐 보일 줄 수 — 없으면 모두(카드 이용 내역 · 연결계좌형 체크카드의 이번 달).
+  final int? limit;
 
   /// 부호 기준 자산 — 출금이면 -(금액+수수료), 입금이면 +금액.
   final int? perspectiveAssetRowId;
@@ -1699,17 +1728,13 @@ class _RecentExpenses extends StatelessWidget {
 
     // 가계부 메인 리스트 미러 — 카드 제거, 날짜 그룹 헤더(웹 DateGroupHeader
     // 정합: 날짜 primary/bold + 요일 tertiary + 우측 일 지출/수입 합계) + 플랫 행.
-    final dayGroups = <String, List<Expense>>{};
-    for (final e in list) {
-      dayGroups.putIfAbsent(e.expenseDateOnly ?? '', () => <Expense>[]).add(e);
+    // 이체만 있는 날도 한 묶음이다(웹 relatedItems).
+    final dayGroups = <String, List<LedgerItem>>{};
+    for (final item in _recentItems(list, transfers, limit)) {
+      final day = item.at.length >= 10 ? item.at.substring(0, 10) : '';
+      dayGroups.putIfAbsent(day, () => []).add(item);
     }
-    // 이체만 있는 날도 한 묶음이다(웹 relatedItems) — 이체는 지출이 있는 날에만 붙던 것을 고쳤다.
-    for (final tr in transfers) {
-      final d = tr.transferDate ?? '';
-      if (d.length >= 10) dayGroups.putIfAbsent(d.substring(0, 10), () => []);
-    }
-    final entries = dayGroups.entries.toList()
-      ..sort((a, b) => b.key.compareTo(a.key));
+    final entries = dayGroups.entries.toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1719,21 +1744,17 @@ class _RecentExpenses extends StatelessWidget {
             padding: EdgeInsets.only(top: gi == 0 ? 0 : PSpacing.x4),
             child: _DayGroupHeader(
               dayKey: entries[gi].key,
-              items: entries[gi].value,
+              items: [
+                for (final item in entries[gi].value)
+                  if (item is LedgerExpense) item.expense,
+              ],
               flags: flags,
               tokens: tokens,
             ),
           ),
           // 가계부와 같은 행이다 — "환불됨"·"기록만" 배지·취소선·예정 흐림을 그대로
           // 가진다(A3). 여기서 따로 그리면 그 표시가 이 화면에서만 빠진다.
-          for (final item in ledgerItems(
-            entries[gi].value,
-            transfers.where(
-              (x) =>
-                  (x.transferDate ?? '').length >= 10 &&
-                  x.transferDate!.substring(0, 10) == entries[gi].key,
-            ),
-          ))
+          for (final item in entries[gi].value)
             switch (item) {
               LedgerExpense(:final expense) => ExpenseRow(
                 gutter: 0,
