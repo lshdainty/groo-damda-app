@@ -1,6 +1,5 @@
 import 'package:groo_damda_app/features/money/presentation/money_bundle_screen.dart';
 import 'package:groo_damda_app/shared/ds/bottom_navigation/p_bottom_navigation.dart';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +12,8 @@ import 'package:groo_damda_app/features/assistant/presentation/assistant_chat_sh
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/features/sms/data/sms_android.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
+import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
@@ -347,70 +348,48 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 }
 
 /// 2열 격자의 칸 — 글 t5 · 400, 줄바꿈(말줄임 없음). 누르면 칸 전체가 눌림 바탕(모서리 10)이 되고 내용이 2px 줄어든다.
-/// 불투명도로 누름을 알리지 않는다.
-class _GridCell extends StatefulWidget {
+/// 불투명도로 누름을 알리지 않는다. 키보드 초점은 안쪽 링 · Enter · Space.
+class _GridCell extends StatelessWidget {
   const _GridCell({required this.item});
   final _NavItem item;
 
   @override
-  State<_GridCell> createState() => _GridCellState();
-}
-
-class _GridCellState extends State<_GridCell> {
-  bool _pressed = false;
-  double _basis = 24;
-
-  void _set(bool v) {
-    if (_pressed == v) return;
-    if (v) {
-      final size = context.size;
-      if (size != null) {
-        _basis = math.max(size.height, math.max(size.width / 4, 24));
-      }
-    }
-    setState(() => _pressed = v);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    return Semantics(
-      button: true,
-      container: true,
-      label: widget.item.label,
-      onTap: () => widget.item.onTap(context),
-      child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => _set(true),
-          onTapUp: (_) => _set(false),
-          onTapCancel: () => _set(false),
-          onTap: () => widget.item.onTap(context),
-          child: AnimatedContainer(
-            duration: PDuration.colorTransition,
-            curve: PEasing.easing,
-            decoration: BoxDecoration(
-              color: _pressed
-                  ? c.bgLayerDefaultPressed
-                  : const Color(0x00000000),
-              borderRadius: BorderRadius.circular(PRounded.r2_5),
-            ),
-            child: AnimatedScale(
-              scale: _pressed && !reduce ? (_basis - 2) / _basis : 1,
-              duration: PDuration.pressedScale,
-              curve: PEasing.pressedScale,
-              child: Padding(
-                padding: const EdgeInsets.all(PSpacing.x3),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    keepAll(widget.item.label),
-                    semanticsLabel: widget.item.label,
-                    style: PTypography.t5.copyWith(
-                      color: c.fgNeutral,
-                      fontWeight: FontWeight.w400,
-                    ),
+    return PressArea(
+      // 칸이 서로 붙어 있어 링은 안쪽에 그린다(웹과 같다)
+      focusRing: const PFocusRingStyle(radius: PRounded.r2_5, inset: true),
+      enabled: true,
+      touchMin: 0,
+      onTap: () => item.onTap(context),
+      semantics: (child, enabled, tap) => Semantics(
+        button: true,
+        container: true,
+        label: item.label,
+        onTap: tap,
+        child: child,
+      ),
+      builder: (context, pressed, size) => AnimatedContainer(
+        duration: PDuration.colorTransition,
+        curve: PEasing.easing,
+        decoration: BoxDecoration(
+          color: pressed ? c.bgLayerDefaultPressed : const Color(0x00000000),
+          borderRadius: BorderRadius.circular(PRounded.r2_5),
+        ),
+        child: PressScale(
+          pressed: pressed,
+          size: size,
+          child: Padding(
+            padding: const EdgeInsets.all(PSpacing.x3),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ExcludeSemantics(
+                child: Text(
+                  keepAll(item.label),
+                  semanticsLabel: item.label,
+                  style: PTypography.t5.copyWith(
+                    color: c.fgNeutral,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ),
