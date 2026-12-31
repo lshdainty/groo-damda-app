@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -674,6 +675,9 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
   /// 툴팁 덧줄 — 막대 차트만.
   List<PChartTooltipRow> _tipFooter(int index) => const [];
 
+  /// 그리는 자리 둘레로 누르는 자리를 넓히는 폭 — 선 차트만.
+  double get _touchSlop => 0;
+
   /// 막대는 그림 위에 가리킴 선을 따로 그린다.
   Widget? _overlay(PColors c, _Plan p, double h) => null;
 
@@ -697,29 +701,87 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
             return TapRegion(
               // 다른 곳을 누르면 닫는다 — 손을 떼도 남는다
               onTapOutside: (_) => _close(),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(
-                    top: p.topPad,
-                    child: _chart(context, c, p, h, progress),
-                  ),
-                  // 선은 그려짐과 함께 왼쪽에서 드러난다(가로 눈금 글도 그림과 같이)
-                  Positioned.fill(
-                    child: progress < 1 && _revealsLabels
-                        ? ClipRect(
-                            clipper: _RevealClipper(progress),
-                            child: _bottomLabels(c, p, h),
-                          )
-                        : _bottomLabels(c, p, h),
-                  ),
-                  ?overlay,
-                  if (_active != null) _tip(c, p, h),
-                ],
+              child: _PlotTouch(
+                plot: Rect.fromLTWH(
+                  p.plotLeft,
+                  p.topPad,
+                  p.plotWidth,
+                  math.max(1.0, h - p.bottomReserved),
+                ),
+                slop: _touchSlop,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      top: p.topPad,
+                      child: _chart(context, c, p, h, progress),
+                    ),
+                    // 선은 그려짐과 함께 왼쪽에서 드러난다(가로 눈금 글도 그림과 같이)
+                    Positioned.fill(
+                      child: progress < 1 && _revealsLabels
+                          ? ClipRect(
+                              clipper: _RevealClipper(progress),
+                              child: _bottomLabels(c, p, h),
+                            )
+                          : _bottomLabels(c, p, h),
+                    ),
+                    ?overlay,
+                    if (_active != null) _tip(c, p, h),
+                  ],
+                ),
               ),
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// 그리는 자리([plot]) 둘레 [slop] 까지 누른 것을 그리는 자리 끝을 누른 것으로 넘긴다 — 그림 · 배치는 그대로다.
+///
+/// 선 차트의 첫 점 · 끝 점은 그리는 자리의 끝에 걸쳐 서 바깥쪽 절반이 밖이고, fl_chart 는 그리는 자리 안만 짚은 것으로 받는다.
+/// 고치는 것은 "누구에게 넘기나" 뿐이다 — 누른 자리의 좌표는 손가락 그대로 가므로, 밖에서 눌러 안으로 끌어도 손가락 아래 점을
+/// 짚는다.
+class _PlotTouch extends SingleChildRenderObjectWidget {
+  const _PlotTouch({required this.plot, required this.slop, super.child});
+
+  final Rect plot;
+  final double slop;
+
+  @override
+  _RenderPlotTouch createRenderObject(BuildContext context) =>
+      _RenderPlotTouch(plot, slop);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPlotTouch renderObject) {
+    renderObject
+      ..plot = plot
+      ..slop = slop;
+  }
+}
+
+class _RenderPlotTouch extends RenderProxyBox {
+  _RenderPlotTouch(this.plot, this.slop);
+
+  Rect plot;
+  double slop;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final near =
+        slop > 0 &&
+        size.contains(position) &&
+        !plot.contains(position) &&
+        plot.inflate(slop).contains(position);
+    if (!near) return super.hitTest(result, position: position);
+    // 오른쪽 끝 · 아래 끝은 자리에 들지 않는다(`Rect.contains`) — 한 뼘 안쪽으로
+    const inside = 0.01;
+    return super.hitTest(
+      result,
+      position: Offset(
+        position.dx.clamp(plot.left, plot.right - inside),
+        position.dy.clamp(plot.top, plot.bottom - inside),
       ),
     );
   }
@@ -730,6 +792,10 @@ abstract class _CartesianState<W extends PCartesianChart> extends State<W> {
 class _PLineChartState extends _CartesianState<PLineChart> {
   @override
   bool get _revealsLabels => true;
+
+  /// 끝에 걸친 점을 가운데로 누르는 자리 44 가 되게 — 그 절반.
+  @override
+  double get _touchSlop => PTouch.min / 2;
 
   double get _minX => widget.categories.length <= 1 ? -0.5 : 0;
   double get _maxX => widget.categories.length <= 1
