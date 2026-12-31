@@ -141,8 +141,8 @@ class _DetailSheetState extends ConsumerState<_DetailSheet> {
         detail = l.dutchShareDue(txMoney(p.amount, masked));
         suffix = PListAction(
           child: OverflowBar(
-            spacing: PSpacing.x1,
-            overflowSpacing: PSpacing.x1,
+            spacing: PSpacing.x2,
+            overflowSpacing: PSpacing.x2,
             overflowAlignment: OverflowBarAlignment.end,
             children: [
               // 송금 요청은 아직 열리지 않았다 — 단추는 남기고 막는다(10-30 결정). 이유는 위 Callout.
