@@ -8,6 +8,7 @@ library;
 import 'package:dio/dio.dart';
 
 import 'package:groo_damda_app/core/async/deleted_rows.dart';
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
@@ -17,6 +18,11 @@ import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 class StocksRepository {
   StocksRepository(this._dio);
   final Dio _dio;
+
+  final _writes = RunningById();
+
+  /// 도는 종목 담기가 끝날 때까지 기다린다 — 그룹을 지우기 전에 담긴 종목을 다시 볼 때 먼저 부른다
+  Future<void> writesSettled() => _writes.settled(0);
 
   /// ApiResponse envelope({success, code, message, data})에서 data 추출.
   dynamic _payload(Response<dynamic> res) {
@@ -209,7 +215,7 @@ class StocksRepository {
     String symbol, {
     String? marketCode,
     bool silent = false,
-  }) async {
+  }) => _writes.run(0, () async {
     try {
       final res = await _dio.post<dynamic>(
         '/stock-watch/groups/$groupId/items',
@@ -220,7 +226,7 @@ class StocksRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   Future<void> removeWatchItem(int itemId, {bool silent = false}) async {
     try {

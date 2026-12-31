@@ -33,6 +33,9 @@ class _Repo extends StocksRepository {
   Never _fail() => throw ApiException(code: 'X', message: '서버 원문');
 
   @override
+  Future<List<StockWatchGroup>> getWatchGroups() async => [_group];
+
+  @override
   Future<StockWatchGroup> createWatchGroup(
     String groupName, {
     bool silent = false,

@@ -5306,6 +5306,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stocksWatchGroupDeleteFail => '그룹을 삭제하지 못했어요.';
 
   @override
+  String get stocksWatchGroupDeleteFailNoRetry =>
+      '그룹을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
   String get stocksWatchRemoveFail => '관심 종목에서 빼지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
@@ -5651,10 +5655,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mtagDeleteFailed => '태그를 삭제하지 못했어요.';
 
   @override
+  String get mtagDeleteFailedNoRetry => '태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
   String get ttagSaveFailed => '저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
   String get ttagDeleteFailed => '태그를 삭제하지 못했어요.';
+
+  @override
+  String get ttagDeleteFailedNoRetry => '태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
   String get memoNewTag => '태그 추가';

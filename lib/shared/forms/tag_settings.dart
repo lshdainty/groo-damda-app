@@ -67,6 +67,7 @@ class TagSettingsCopy {
     required this.deleteConfirm,
     required this.saveFailed,
     required this.deleteFailed,
+    required this.deleteFailedNoRetry,
     required this.editTitle,
     required this.newPlaceholder,
     required this.namePlaceholder,
@@ -88,6 +89,9 @@ class TagSettingsCopy {
   final String Function(String name, int count) deleteConfirm;
   final String saveFailed;
   final String deleteFailed;
+
+  /// 화면을 떠나 [다시 시도] 를 줄 수 없을 때 — 두 문장
+  final String deleteFailedNoRetry;
   final String editTitle;
 
   /// 미리보기에서 이름을 아직 안 쳤을 때 보이는 글.
@@ -109,6 +113,7 @@ class TagSettings extends StatefulWidget {
     required this.create,
     required this.update,
     required this.remove,
+    required this.reread,
     this.bodyKey,
     this.controller,
   });
@@ -129,6 +134,9 @@ class TagSettings extends StatefulWidget {
   final Future<void> Function(String name, String color) create;
   final Future<void> Function(int id, String name, String color) update;
   final Future<void> Function(int id) remove;
+
+  /// 도는 저장이 끝난 뒤의 태그를 서버에서 새로 받는다 — 삭제의 [다시 시도] 가 쓰는 수를 다시 본다. 못 받으면 던진다.
+  final Future<List<TagItem>> Function() reread;
 
   final Key? bodyKey;
   final ScrollController? controller;
@@ -170,14 +178,30 @@ class _TagSettingsState extends State<TagSettings> {
   }
 
   /// 삭제 — 확인은 한 번만 묻는다(밀기 · 수정 시트의 [삭제] 둘 다 이 길이다). 실패하면 확인창을 닫고 스낵바 + [다시 시도].
-  Future<void> _confirmDelete(
+  /// [다시 시도] 를 누른 때 태그를 쓰는 수가 확인창이 말한 것보다 늘었으면 새 수로 다시 묻는다. 바로 지웠으면 true.
+  Future<bool> _confirmDelete(
     TagItem tag, [
     PSnackbarApi? snackApi,
     AppLocalizations? loc,
   ]) async {
-    if (_busy) return;
+    if (_busy) return false;
     final l = loc ?? AppLocalizations.of(context);
     final snack = snackApi ?? PSnackbar.maybeOf(context);
+    final reread = widget.reread;
+    var latest = tag;
+    // 지우는 사이 화면이 닫혀도 실패 띠는 띄운다 — 닫힌 뒤에는 `context` 를 꺼낼 수 없어 미리 만든다
+    final recheck = RetryRecheck(
+      context: context,
+      grew: () async {
+        latest = (await reread()).firstWhere(
+          (t) => t.rowId == tag.rowId,
+          orElse: () => tag,
+        );
+        return latest.usageCount > tag.usageCount;
+      },
+      askAgain: () => _confirmDelete(latest),
+      leftMessage: widget.copy.deleteFailedNoRetry,
+    );
     Object? failure;
     setState(() => _busy = true);
     final ok = await PAlertDialog.show(
@@ -196,7 +220,8 @@ class _TagSettingsState extends State<TagSettings> {
       },
     );
     if (mounted) setState(() => _busy = false);
-    if (!ok || failure == null) return;
+    if (!ok) return false;
+    if (failure == null) return true;
     final remove = widget.remove;
     showConfirmFailSnackbar(
       snack,
@@ -205,9 +230,11 @@ class _TagSettingsState extends State<TagSettings> {
       retryLabel: l.actionRetry,
       rows: [(widget.rowKind, tag.rowId)],
       retry: () => remove(tag.rowId),
+      recheck: recheck,
       unconfirmedMessage: unconfirmedWriteText(l, WriteKind.delete),
       onUnconfirmed: widget.onRetry,
     );
+    return false;
   }
 
   @override

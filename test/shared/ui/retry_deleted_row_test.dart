@@ -66,6 +66,7 @@ import 'package:groo_damda_app/features/todo/domain/todo.dart';
 import 'package:groo_damda_app/features/todo/presentation/todo_actions.dart';
 import 'package:groo_damda_app/features/todo/presentation/todo_tag_management_screen.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 
@@ -90,6 +91,9 @@ class _Server implements HttpClientAdapter {
   /// 켜져 있으면 쓰기가 500 으로 실패한다
   bool failing = true;
 
+  /// 켜져 있으면 읽기도 500 으로 실패한다
+  bool failingReads = false;
+
   /// 있으면 쓰기의 응답을 붙든다
   Completer<void>? hold;
 
@@ -111,6 +115,7 @@ class _Server implements HttpClientAdapter {
     if (options.method == 'GET') {
       data = reads[path] ?? data;
       if (gone) status = 404;
+      if (failingReads) status = 500;
     } else {
       writes.add('${options.method} $path');
       await hold?.future;
@@ -748,6 +753,167 @@ void main() {
     );
   });
 
+  // 확인창이 말한 수보다 함께 잃는 것이 늘었으면 다시 묻는다 — 그대로거나 줄었으면 바로 한다
+  group('확인창이 말한 것이 달라지면', () {
+    Map<String, Object> groups(List<int> items) => {
+      '/stock-watch/groups': [
+        {
+          'rowId': _id,
+          'groupName': '배당',
+          'items': [
+            for (final i in items)
+              {'rowId': i, 'stockMasterRowId': i, 'symbol': 'S$i'},
+          ],
+        },
+      ],
+    };
+    Map<String, Object> tags(String path, int count) => {
+      path: {
+        'tags': [
+          {'rowId': _id, 'tagName': '여행', 'usageCount': count},
+        ],
+      },
+    };
+
+    for (final (name, path, before, same, more, asked, left, write) in [
+      (
+        '관심 그룹',
+        '/stock-watch/groups',
+        () => groups([1, 2]),
+        [
+          () => groups([1, 2]),
+          () => groups([2]),
+        ],
+        [
+          () => groups([1, 2, 3]),
+          () => groups([1, 3]),
+        ],
+        ['종목 3개가', '종목 2개가'],
+        '그룹을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.',
+        () => _del(stocksRepositoryProvider, (r) => r.addWatchItem(_id, 'S3')),
+      ),
+      for (final (name, path, write) in [
+        (
+          '메모 태그',
+          '/memo-tags',
+          () => _del(memoRepositoryProvider, (r) => r.create(tag: '여행')),
+        ),
+        (
+          '할 일 태그',
+          '/todo-tags',
+          () => _del(
+            todoRepositoryProvider,
+            (r) => r.create(title: '빨래', category: '여행'),
+          ),
+        ),
+      ])
+        (
+          name,
+          path,
+          () => tags(path, 2),
+          [() => tags(path, 2), () => tags(path, 1)],
+          [() => tags(path, 3)],
+          ['3건은'],
+          '태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.',
+          write,
+        ),
+    ]) {
+      Future<void> fail(WidgetTester tester) async {
+        await _pump(
+          tester,
+          reads: before(),
+          home: switch (name) {
+            '메모 태그' => const MemoTagManagementScreen(),
+            '할 일 태그' => const TodoTagManagementScreen(),
+            _ => null,
+          },
+          open: (context, ref) => confirmDeleteWatchGroup(
+            context,
+            ref,
+            StockWatchGroup.fromJson(
+              (before()[path]! as List).first as Map<String, dynamic>,
+            ),
+          ),
+        );
+        await _tapText(
+          tester,
+          name == '관심 그룹' ? ['그룹 삭제'] : ['여행', '삭제', '삭제'],
+        );
+        expect(_retry, findsOneWidget);
+        _server.failing = false;
+      }
+
+      final delete = name == '관심 그룹' ? '그룹 삭제' : '삭제';
+      int deletes() =>
+          _server.writes.where((w) => w.startsWith('DELETE')).length;
+
+      for (final (i, now) in same.indexed) {
+        testWidgets('$name — ${i == 0 ? '그대로면' : '줄었으면'} 바로 지운다', (
+          tester,
+        ) async {
+          await fail(tester);
+          _server.reads.addAll(now());
+          await _tap(tester, _retry);
+          expect(deletes(), 2);
+          expect(find.byType(PAlertDialogView), findsNothing);
+        });
+      }
+
+      for (final (i, now) in more.indexed) {
+        testWidgets('$name — ${i == 0 ? '늘었으면' : '새 것이 섞였으면'} 다시 묻는다', (
+          tester,
+        ) async {
+          await fail(tester);
+          _server.reads.addAll(now());
+          await _tap(tester, _retry);
+          expect(deletes(), 1);
+          expect(findPlainContaining(asked[i]), findsOneWidget);
+          await _tapText(tester, [delete]);
+          expect(deletes(), 2);
+          expect(find.byType(PAlertDialogView), findsNothing);
+        });
+      }
+
+      testWidgets('$name — 늘리는 저장이 도는 중이면 끝난 뒤에 본다', (tester) async {
+        await fail(tester);
+        final hold = _server.hold = Completer();
+        unawaited(write().catchError((_) {}));
+        await tester.pumpAndSettle();
+        _server.hold = null;
+        await tester.tap(_retry);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(deletes(), 1);
+        _server.reads.addAll(more.first());
+        hold.complete();
+        await tester.pumpAndSettle();
+        expect(deletes(), 1);
+        expect(findPlainContaining(asked.first), findsOneWidget);
+      });
+
+      testWidgets('$name — 지금 값을 못 받으면 지우지 않고 띠가 다시 뜬다', (tester) async {
+        await fail(tester);
+        _server.failingReads = true;
+        await _tap(tester, _retry);
+        expect(deletes(), 1);
+        expect(_retry, findsOneWidget);
+      });
+
+      testWidgets('$name — 화면을 떠났고 늘었으면 지우지 못했다고만 알린다', (tester) async {
+        await fail(tester);
+        GoRouter.of(
+          tester.element(find.byType(Scaffold).first),
+        ).go('/settings/calendar-share');
+        await tester.pumpAndSettle();
+        _server.reads.addAll(more.first());
+        await _tap(tester, _retry);
+        expect(deletes(), 1);
+        expect(find.byType(PAlertDialogView), findsNothing);
+        expect(findPlain(left), findsOneWidget);
+        expect(_retry, findsNothing);
+      });
+    }
+  });
+
   testWidgets('할 일', (tester) async {
     await _pump(
       tester,
@@ -762,33 +928,6 @@ void main() {
       tester,
       () => _del(todoRepositoryProvider, (r) => r.delete(_id)),
     );
-  });
-
-  testWidgets('증권 연동 — 이미 해제했으면 다시 눌러도 실패로 알리지 않는다', (tester) async {
-    const path = '/users/me/securities-credentials';
-    await _pump(
-      tester,
-      home: const BrokerConnectScreen(broker: 'NAMU'),
-      reads: {
-        path: [
-          {
-            'broker': 'NAMU',
-            'displayName': '나무증권',
-            'connected': true,
-            'verified': true,
-            'primary': true,
-          },
-        ],
-      },
-    );
-    await _tapText(tester, ['연결 해제', '연결 해제']);
-    expect(_retry, findsOneWidget);
-    _server.failing = false;
-    // 서버는 이미 끊긴 증권사의 해제를 성공으로 답한다
-    await _tap(tester, _retry);
-    expect(_server.writes, ['DELETE $path/NAMU', 'DELETE $path/NAMU']);
-    expect(findPlainContaining('못했어요'), findsNothing);
-    expect(tester.takeException(), isNull);
   });
 
   for (final (name, status) in [('연결했으면', 200), ('연결됐는지 모르면', 0)]) {

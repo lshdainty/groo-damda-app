@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
+import 'package:groo_damda_app/features/todo/domain/todo_tag.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/async/load_failure.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
@@ -65,6 +66,13 @@ class _TodoTagManagementScreenState
     }
   }
 
+  TagItem _item(TodoTag t) => TagItem(
+    rowId: t.rowId,
+    name: t.tagName,
+    color: t.color,
+    usageCount: t.usageCount,
+  );
+
   TagSettingsCopy _copy(AppLocalizations l) => TagSettingsCopy(
     title: l.ttagTitle,
     desc: l.ttagDesc,
@@ -78,6 +86,7 @@ class _TodoTagManagementScreenState
     deleteConfirm: l.todoDeleteTagConfirm,
     saveFailed: l.ttagSaveFailed,
     deleteFailed: l.ttagDeleteFailed,
+    deleteFailedNoRetry: l.ttagDeleteFailedNoRetry,
     editTitle: l.ttagEditTitle,
     newPlaceholder: l.todoNewTag,
     namePlaceholder: l.todoTagNamePlaceholder,
@@ -108,17 +117,7 @@ class _TodoTagManagementScreenState
           bodyKey: const ValueKey('todo-tags-body'),
           controller: _scrollCtrl,
           copy: _copy(l),
-          tags: list == null
-              ? null
-              : [
-                  for (final t in list)
-                    TagItem(
-                      rowId: t.rowId,
-                      name: t.tagName,
-                      color: t.color,
-                      usageCount: t.usageCount,
-                    ),
-                ],
+          tags: list == null ? null : [for (final t in list) _item(t)],
           failed: list == null && async.loadFailed,
           retrying: async.loadRetrying,
           onRetry: () => _container.invalidate(todoTagListProvider),
@@ -135,6 +134,15 @@ class _TodoTagManagementScreenState
             );
             await repo.update(id: id, tagName: name, color: color);
             await _changed();
+          },
+          reread: () async {
+            await (await _container.read(
+              todoRepositoryProvider.future,
+            )).writesSettled();
+            final repo = await _container.read(
+              todoTagRepositoryProvider.future,
+            );
+            return [for (final t in await repo.list()) _item(t)];
           },
           remove: (id) async {
             final repo = await _container.read(
