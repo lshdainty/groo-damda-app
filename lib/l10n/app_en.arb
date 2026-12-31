@@ -2317,7 +2317,7 @@
   },
   "devicesLogoutFailed": "Couldn't log out.",
   "devicesLogout": "Log out",
-  "devicesLogoutTitle": "Log out of {device}?",
+  "devicesLogoutTitle": "Log out of {device}",
   "@devicesLogoutTitle": {
     "placeholders": {
       "device": {
@@ -2327,7 +2327,7 @@
   },
   "devicesLogoutConfirm": "It will need to sign in again.",
   "devicesLogoutAll": "Log out all devices",
-  "devicesLogoutAllTitle": "Log out of all devices?",
+  "devicesLogoutAllTitle": "Log out of all devices",
   "devicesLogoutAllConfirm": "This device will be logged out too. You'll need to sign in again.",
   "accountConnected": "Linked accounts",
   "accountNotConnected": "Not connected",
@@ -3068,7 +3068,7 @@
   "subFeatSecurities": "Securities link · real-time quotes · real-time asset value",
   "subStarted": "Your Pro subscription has started.",
   "subFailed": "Couldn't start the subscription.",
-  "subCancelConfirmTitle": "Cancel subscription",
+  "subCancelConfirmTitle": "Cancel Pro plan",
   "subCancelConfirmMsg": "If you cancel, you will switch to the Free plan from {date} and the Stocks tab will lock. You can keep using Pro features until then.",
   "@subCancelConfirmMsg": {
     "placeholders": {

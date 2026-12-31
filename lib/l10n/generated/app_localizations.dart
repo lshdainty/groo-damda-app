@@ -7372,7 +7372,7 @@ abstract class AppLocalizations {
   /// No description provided for @devicesLogoutTitle.
   ///
   /// In ko, this message translates to:
-  /// **'{device}에서 로그아웃할까요?'**
+  /// **'{device} 로그아웃'**
   String devicesLogoutTitle(String device);
 
   /// No description provided for @devicesLogoutConfirm.
@@ -7390,7 +7390,7 @@ abstract class AppLocalizations {
   /// No description provided for @devicesLogoutAllTitle.
   ///
   /// In ko, this message translates to:
-  /// **'모든 기기에서 로그아웃할까요?'**
+  /// **'모든 기기 로그아웃'**
   String get devicesLogoutAllTitle;
 
   /// No description provided for @devicesLogoutAllConfirm.

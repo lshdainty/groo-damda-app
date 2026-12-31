@@ -4037,7 +4037,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String devicesLogoutTitle(String device) {
-    return '$device에서 로그아웃할까요?';
+    return '$device 로그아웃';
   }
 
   @override
@@ -4047,7 +4047,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get devicesLogoutAll => '모든 기기에서 로그아웃';
 
   @override
-  String get devicesLogoutAllTitle => '모든 기기에서 로그아웃할까요?';
+  String get devicesLogoutAllTitle => '모든 기기 로그아웃';
 
   @override
   String get devicesLogoutAllConfirm => '지금 쓰는 기기도 로그아웃돼요. 다시 로그인해야 해요.';

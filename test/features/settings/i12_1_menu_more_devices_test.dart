@@ -625,7 +625,7 @@ void main() {
           findsOneWidget,
           reason: '${e.key} ${e.value}',
         );
-        expect(findPlain('Windows 11 · Chrome에서 로그아웃할까요?'), findsOneWidget);
+        expect(findPlain('Windows 11 · Chrome 로그아웃'), findsOneWidget);
         await tester.tap(findWidgetWithText(PButton, '취소'));
         await _go(tester);
         await _go(tester);
@@ -656,7 +656,7 @@ void main() {
       );
       await tester.tapAt(Offset(next.center.dx, next.top - 3.5));
       await _go(tester);
-      expect(findPlain('macOS 15 · Firefox에서 로그아웃할까요?'), findsOneWidget);
+      expect(findPlain('macOS 15 · Firefox 로그아웃'), findsOneWidget);
       await tester.tap(findWidgetWithText(PButton, '취소'));
       await _go(tester);
     });
@@ -727,7 +727,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Windows 11 · Chrome 로그아웃'));
       await _go(tester);
       expect(find.byType(PAlertDialogView), findsOneWidget);
-      expect(findPlain('Windows 11 · Chrome에서 로그아웃할까요?'), findsOneWidget);
+      expect(findPlain('Windows 11 · Chrome 로그아웃'), findsOneWidget);
       expect(findPlain('그 기기는 다시 로그인해야 해요.'), findsOneWidget);
       final confirm = tester.widget<PButton>(
         find.descendant(
@@ -799,7 +799,7 @@ void main() {
       await _pump(tester, const DevicesScreen(), repo: repo);
       await tester.tap(findWidgetWithText(PButton, '모든 기기에서 로그아웃'));
       await _go(tester);
-      expect(findPlain('모든 기기에서 로그아웃할까요?'), findsOneWidget);
+      expect(findPlain('모든 기기 로그아웃'), findsOneWidget);
       expect(findPlain('지금 쓰는 기기도 로그아웃돼요. 다시 로그인해야 해요.'), findsOneWidget);
       await tester.tap(
         find.descendant(

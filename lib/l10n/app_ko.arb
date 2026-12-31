@@ -2384,7 +2384,7 @@
   },
   "devicesLogoutFailed": "로그아웃하지 못했어요.",
   "devicesLogout": "로그아웃",
-  "devicesLogoutTitle": "{device}에서 로그아웃할까요?",
+  "devicesLogoutTitle": "{device} 로그아웃",
   "@devicesLogoutTitle": {
     "placeholders": {
       "device": {
@@ -2394,7 +2394,7 @@
   },
   "devicesLogoutConfirm": "그 기기는 다시 로그인해야 해요.",
   "devicesLogoutAll": "모든 기기에서 로그아웃",
-  "devicesLogoutAllTitle": "모든 기기에서 로그아웃할까요?",
+  "devicesLogoutAllTitle": "모든 기기 로그아웃",
   "devicesLogoutAllConfirm": "지금 쓰는 기기도 로그아웃돼요. 다시 로그인해야 해요.",
   "accountConnected": "연결된 계정",
   "accountNotConnected": "연결 안 됨",
