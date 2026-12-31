@@ -19,7 +19,14 @@ import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 /// 눈금 글자는 "400만" 로 줄이고 툴팁은 원까지(빼기 U+2212). 접근성은 차트 이름 + 표로 보기(03E-004b).
 /// 이 차트만 제 쿼리로 불러오고 제 자리에서 실패한다(62) — 실패하면 이 자리에서 다시 시도한다.
 class NetWorthChart extends ConsumerWidget {
-  const NetWorthChart({super.key, this.height = 140, this.months = 12});
+  const NetWorthChart({
+    super.key,
+    this.height = 140,
+    this.months = defaultMonths,
+  });
+
+  /// 자산 화면이 그리는 개월 수 — 당겨서 새로 고침이 같은 추이를 기다린다.
+  static const int defaultMonths = 12;
 
   final double height;
   final int months;
