@@ -65,6 +65,7 @@ import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/card/application/card_providers.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
+import 'package:groo_damda_app/features/expense/domain/ledger_order.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_aggregates.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/data/asset_repository.dart';
@@ -1635,7 +1636,7 @@ class _RecentExpenses extends StatelessWidget {
   final MaskFlags flags;
   final GrooTokens tokens;
 
-  /// 이 자산에 걸린 이체. 지출/수입 일 합계에는 넣지 않고 그날 행 뒤에만 붙인다.
+  /// 이 자산에 걸린 이체. 지출/수입 일 합계에는 넣지 않고 그날 거래와 시각 차례로 섞는다([ledgerItems]).
   final List<AssetTransfer> transfers;
 
   /// 부호 기준 자산 — 출금이면 -(금액+수수료), 입금이면 +금액.
@@ -1725,30 +1726,33 @@ class _RecentExpenses extends StatelessWidget {
           ),
           // 가계부와 같은 행이다 — "환불됨"·"기록만" 배지·취소선·예정 흐림을 그대로
           // 가진다(A3). 여기서 따로 그리면 그 표시가 이 화면에서만 빠진다.
-          for (final e in entries[gi].value)
-            ExpenseRow(
-              gutter: 0,
-              expense: e,
-              category: null,
-              flags: flags,
-              showInstallment: true,
+          for (final item in ledgerItems(
+            entries[gi].value,
+            transfers.where(
+              (x) =>
+                  (x.transferDate ?? '').length >= 10 &&
+                  x.transferDate!.substring(0, 10) == entries[gi].key,
             ),
-          // 이체는 시각이 없어(LocalDate) 그날의 맨 뒤 — web 정렬과 같은 자리.
-          for (final tr in transfers.where(
-            (x) =>
-                (x.transferDate ?? '').length >= 10 &&
-                x.transferDate!.substring(0, 10) == entries[gi].key,
           ))
-            TransferRow(
-              key: ValueKey('t${tr.rowId}'),
-              transfer: tr,
-              flags: flags,
-              perspectiveAssetRowId: perspectiveAssetRowId,
-              currencyOf: currencyOf,
-              // 이 화면이 아직 좌우 24 를 쥔다 — 글자 자리가 24 로 같게 줄의 24 는 끈다.
-              gutter: 0,
-              onTap: () => showTransferDetailSheet(context, tr),
-            ),
+            switch (item) {
+              LedgerExpense(:final expense) => ExpenseRow(
+                gutter: 0,
+                expense: expense,
+                category: null,
+                flags: flags,
+                showInstallment: true,
+              ),
+              LedgerTransfer(transfer: final tr) => TransferRow(
+                key: ValueKey('t${tr.rowId}'),
+                transfer: tr,
+                flags: flags,
+                perspectiveAssetRowId: perspectiveAssetRowId,
+                currencyOf: currencyOf,
+                // 이 화면이 아직 좌우 24 를 쥔다 — 글자 자리가 24 로 같게 줄의 24 는 끈다.
+                gutter: 0,
+                onTap: () => showTransferDetailSheet(context, tr),
+              ),
+            },
         ],
       ],
     );

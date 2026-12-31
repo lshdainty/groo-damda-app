@@ -9,6 +9,7 @@ import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
+import 'package:groo_damda_app/features/expense/domain/ledger_order.dart';
 import 'package:groo_damda_app/features/expense/presentation/expense_actions.dart';
 import 'package:groo_damda_app/features/expense/presentation/transfer_detail_sheet.dart';
 import 'package:groo_damda_app/features/expense/presentation/widgets/expense_row.dart';
@@ -17,7 +18,7 @@ import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/swipe_actions/p_swipe_actions.dart';
 import 'package:groo_damda_app/shared/widgets/p_day_group.dart';
 
-/// 날짜 묶음 하나 — 머리 + 거래 줄 + 이체 줄. 묶음 위 12 · 첫 묶음 4.
+/// 날짜 묶음 하나 — 머리 + 거래 · 이체 줄(최근 시각부터 섞는다, [ledgerItems]). 묶음 위 12 · 첫 묶음 4.
 ///
 /// 거래 줄은 밀기(ds Swipe Actions)로 [수정, 삭제] 를 하고, 줄을 누르면 상세 시트가 열린다. 시스템이 만든 거래는 동작이 없어 밀기가 없다.
 /// 이체 줄은 감싸지 않는다. 알림 · 검색에서 들어온 줄은 `bg-brand-weak` 로 강조한다.
@@ -55,49 +56,50 @@ class LedgerDayGroup extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PDayHeader(date: date, items: items, flags: flags),
-          for (final e in items)
-            Builder(
-              builder: (_) {
-                final isFocus = focusTxId == e.rowId;
-                final k = isFocus
-                    ? (rowKeys?.putIfAbsent(e.rowId, () => GlobalKey()))
-                    : null;
-                final actions = expenseActions.dsSwipeActions(
-                  context,
-                  ref,
-                  e,
-                  asset: e.assetRowId == null
-                      ? null
-                      : assets?.byRowId(e.assetRowId!),
-                );
-                final name = expenseActions.displayNameOf(context, e);
-                // 거래 줄은 ds List 줄(제 좌우 24)이다 — 바깥 24 는 없다(I-07 4).
-                final row = ExpenseRow(
-                  expense: e,
-                  category: e.categoryRowId == null
-                      ? null
-                      : categories.byRowId(e.categoryRowId!),
-                  flags: flags,
-                  highlighted: isFocus,
-                );
-                final line = PSwipeActions(
-                  actions: actions,
-                  rowLabel: name,
-                  child: row,
-                );
-                return KeyedSubtree(key: k, child: line);
-              },
-            ),
-          // 이체는 시각이 없어(LocalDate) 그날의 맨 뒤 — web 정렬(내림차순)과 동일한 자리.
-          for (final tr in transfers)
-            TransferRow(
-              key: ValueKey('t${tr.rowId}'),
-              transfer: tr,
-              flags: flags,
-              // 금액 · 수수료는 보내는 계좌 통화, 받는 금액은 받는 계좌 통화(I-13) — 통화는 이미 받은 자산 목록에서 읽는다
-              currencyOf: (id) => assets?.byRowId(id)?.currency,
-              onTap: () => showTransferDetailSheet(context, tr),
-            ),
+          for (final item in ledgerItems(items, transfers))
+            switch (item) {
+              LedgerExpense(expense: final e) => Builder(
+                key: ValueKey('e${e.rowId}'),
+                builder: (_) {
+                  final isFocus = focusTxId == e.rowId;
+                  final k = isFocus
+                      ? (rowKeys?.putIfAbsent(e.rowId, () => GlobalKey()))
+                      : null;
+                  final actions = expenseActions.dsSwipeActions(
+                    context,
+                    ref,
+                    e,
+                    asset: e.assetRowId == null
+                        ? null
+                        : assets?.byRowId(e.assetRowId!),
+                  );
+                  final name = expenseActions.displayNameOf(context, e);
+                  // 거래 줄은 ds List 줄(제 좌우 24)이다 — 바깥 24 는 없다(I-07 4).
+                  final row = ExpenseRow(
+                    expense: e,
+                    category: e.categoryRowId == null
+                        ? null
+                        : categories.byRowId(e.categoryRowId!),
+                    flags: flags,
+                    highlighted: isFocus,
+                  );
+                  final line = PSwipeActions(
+                    actions: actions,
+                    rowLabel: name,
+                    child: row,
+                  );
+                  return KeyedSubtree(key: k, child: line);
+                },
+              ),
+              LedgerTransfer(transfer: final tr) => TransferRow(
+                key: ValueKey('t${tr.rowId}'),
+                transfer: tr,
+                flags: flags,
+                // 금액 · 수수료는 보내는 계좌 통화, 받는 금액은 받는 계좌 통화(I-13) — 통화는 이미 받은 자산 목록에서 읽는다
+                currencyOf: (id) => assets?.byRowId(id)?.currency,
+                onTap: () => showTransferDetailSheet(context, tr),
+              ),
+            },
         ],
       ),
     );

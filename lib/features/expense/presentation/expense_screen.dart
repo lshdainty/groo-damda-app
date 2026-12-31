@@ -367,33 +367,29 @@ class _ExpenseScreenState extends ConsumerState<ExpenseScreen> {
         ),
       );
 
-      filtered =
-          raw
-              .where(
-                (e) => matchesFilter(
-                  FilterRow(
-                    date: e.expenseDateOnly ?? '',
-                    amount: e.amount,
-                    type: e.expenseType,
-                    // 분할 항목 카테고리까지 넣는다 — 포함은 "하나라도",
-                    // 제외는 "하나라도 걸리면".
-                    categoryIds: [
-                      if (e.categoryRowId != null) e.categoryRowId!,
-                      ...e.splitCategoryRowIds,
-                    ],
-                    assetIds: [if (e.assetRowId != null) e.assetRowId!],
-                  ),
-                  effective,
-                ),
-              )
-              // 자산 상세 "전체 보기" 로 들어온 자산 — 목록을 그 자산 거래로 거른다(옛 앱은 칩만 달고 거르지 않았다).
-              .where(
-                (e) => _assetIdFilter == null || e.assetRowId == _assetIdFilter,
-              )
-              .toList()
-            ..sort(
-              (a, b) => (b.expenseDate ?? '').compareTo(a.expenseDate ?? ''),
-            );
+      filtered = raw
+          .where(
+            (e) => matchesFilter(
+              FilterRow(
+                date: e.expenseDateOnly ?? '',
+                amount: e.amount,
+                type: e.expenseType,
+                // 분할 항목 카테고리까지 넣는다 — 포함은 "하나라도",
+                // 제외는 "하나라도 걸리면".
+                categoryIds: [
+                  if (e.categoryRowId != null) e.categoryRowId!,
+                  ...e.splitCategoryRowIds,
+                ],
+                assetIds: [if (e.assetRowId != null) e.assetRowId!],
+              ),
+              effective,
+            ),
+          )
+          // 자산 상세 "전체 보기" 로 들어온 자산 — 목록을 그 자산 거래로 거른다(옛 앱은 칩만 달고 거르지 않았다).
+          .where(
+            (e) => _assetIdFilter == null || e.assetRowId == _assetIdFilter,
+          )
+          .toList();
 
       // 환불은 지출 상계, 아직 안 온 건 제외 — 서버 월 요약과 같은 규칙.
       // 필터가 걸려 있으면 **걸러진 목록으로** 다시 센다(조합 15, 사용자 결정).
