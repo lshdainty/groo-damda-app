@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/async/load_failure.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
@@ -182,7 +183,12 @@ Future<void> _markReadOneDetached(
       tone: PSnackbarTone.critical,
       action: PSnackbarAction(
         label: l.actionRetry,
-        onPressed: () => _markReadOneDetached(c, snack, l, rowId),
+        onPressed: () async {
+          if (await DeletedRows.anyGone([(RowKind.notification, rowId)])) {
+            return;
+          }
+          await _markReadOneDetached(c, snack, l, rowId);
+        },
       ),
     );
   }
@@ -535,6 +541,7 @@ class _NotiRowState extends State<_NotiRow> {
       actionLabel: l.actionDelete,
       request: widget.onDelete,
       failedMessage: l.notiDeleteFailed,
+      rows: [(RowKind.notification, widget.noti.rowId)],
       retryLabel: l.actionRetry,
       kind: WriteKind.delete,
       // 응답을 못 받았다 — 지워졌을 수 있다. 목록 · 안 읽은 수를 다시 받는다

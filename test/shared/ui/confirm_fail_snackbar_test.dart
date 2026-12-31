@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
@@ -424,5 +425,79 @@ void main() {
     request.complete();
     await tester.pumpAndSettle();
     expect(findText('열기'), findsOneWidget);
+  });
+
+  group('rows — 띠가 떠 있는 사이 지운 줄', () {
+    /// 실패 띠를 띄운다 — 다시 시도한 횟수를 세어 준다
+    Future<int Function()> open(WidgetTester tester, RowRef row) async {
+      var calls = 0;
+      await _mount(
+        tester,
+        (context) => TextButton(
+          onPressed: () => showConfirmFailSnackbar(
+            PSnackbar.of(context),
+            message: '삭제하지 못했어요.',
+            retryLabel: '다시 시도',
+            rows: [row],
+            retry: () async {
+              calls++;
+              throw ApiException(code: 'X', message: 'raw');
+            },
+            unconfirmedMessage: '삭제됐는지 확인하지 못했어요.',
+            onUnconfirmed: () {},
+          ),
+          child: const Text('열기'),
+        ),
+      );
+      await tester.tap(findText('열기'));
+      await tester.pumpAndSettle();
+      return () => calls;
+    }
+
+    testWidgets('지우지 않았으면 그대로 다시 하고, 또 실패하면 띠가 다시 뜬다', (tester) async {
+      final calls = await open(tester, (RowKind.memo, 1));
+      await tester.tap(_action);
+      await tester.pumpAndSettle();
+      expect(calls(), 1);
+      expect(_action, findsOneWidget);
+      // 두 번째 띠도 지운 줄을 안다
+      await DeletedRows.whileDeleting(RowKind.memo, 1, () async {});
+      await tester.tap(_action);
+      await tester.pumpAndSettle();
+      expect(calls(), 1);
+      expect(_action, findsNothing);
+    });
+
+    testWidgets('번호가 같아도 종류가 다르면 다른 줄이다', (tester) async {
+      await DeletedRows.whileDeleting(RowKind.memo, 2, () async {});
+      final calls = await open(tester, (RowKind.todo, 2));
+      await tester.tap(_action);
+      await tester.pumpAndSettle();
+      expect(calls(), 1);
+    });
+
+    for (final ok in [true, false]) {
+      testWidgets(
+        '지우는 중이면 끝나기를 기다린다 — ${ok ? '지웠으면 하지 않는다' : '못 지웠으면 다시 한다'}',
+        (tester) async {
+          final row = (RowKind.memo, ok ? 3 : 4);
+          final calls = await open(tester, row);
+          final running = Completer<void>();
+          unawaited(
+            DeletedRows.whileDeleting(
+              row.$1,
+              row.$2,
+              () => running.future,
+            ).catchError((_) {}),
+          );
+          await tester.tap(_action);
+          await tester.pumpAndSettle();
+          expect(calls(), 0);
+          ok ? running.complete() : running.completeError(StateError('x'));
+          await tester.pumpAndSettle();
+          expect(calls(), ok ? 0 : 1);
+        },
+      );
+    }
   });
 }

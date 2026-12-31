@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/amount_limit_guard.dart';
@@ -132,6 +133,7 @@ Future<bool> confirmDeleteBudget(
       snack,
       error: failure,
       message: l.budgetDeleteFailed,
+      rows: [(RowKind.budget, budget.rowId)],
       retryLabel: l.actionRetry,
       retry: () => _deleteBudget(container, key, budget),
       unconfirmedMessage: unconfirmedWriteText(l, WriteKind.delete),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_parts.dart';
 import 'package:groo_damda_app/features/category/presentation/category_edit_dialog.dart';
@@ -207,6 +208,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         await repo.deleteCategory(cat.rowId, silent: true);
       },
       failedMessage: l.categoryDeleteFailed,
+      rows: [(RowKind.category, cat.rowId)],
       retryLabel: l.actionRetry,
       onRetried: refresh,
       kind: WriteKind.delete,

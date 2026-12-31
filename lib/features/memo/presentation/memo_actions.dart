@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/features/constellation/application/constellation_providers.dart';
 import 'package:groo_damda_app/features/dashboard/application/dashboard_providers.dart';
 import 'package:groo_damda_app/features/memo/application/memo_providers.dart';
@@ -136,6 +137,7 @@ class MemoActions implements ItemActions<Memo> {
         snack,
         error: failure,
         message: l.memoDeleteFailed,
+        rows: [(RowKind.memo, m.rowId)],
         retryLabel: l.actionRetry,
         retry: () => remove(c, m),
         unconfirmedMessage: unconfirmedWriteText(l, WriteKind.delete),

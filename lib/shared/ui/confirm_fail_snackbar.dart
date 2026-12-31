@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
@@ -22,6 +23,7 @@ import 'package:groo_damda_app/shared/forms/save_failure.dart';
 ///   미리 쥔 값을 쓴다(`mounted` 확인).
 /// - [retry] 는 [다시 시도] 가 [request] 와 다른 일을 해야 할 때만 준다 — "지금 있는 전부" 를 지우는 요청처럼 나중에 다시 보내면
 ///   대상이 달라지는 것. 없으면 [request] 를 그대로 다시 한다.
+/// - [rows] 는 요청이 향하는 줄이다. 줄을 지우거나 고치는 요청이면 꼭 넘긴다([showConfirmFailSnackbar]).
 ///
 /// 응답을 읽지 못했거나 받지 못한 실패([isUnconfirmedSave])는 실패가 아니다 — 서버가 처리했을 수 있어 [다시 시도] 없이
 /// [kind] 에 맞는 한 문장([unconfirmedWriteText] — "저장됐는지 · 삭제됐는지 · 처리됐는지 확인하지 못했어요.")을 띄우고
@@ -58,6 +60,7 @@ Future<bool> askConfirmThenRequest(
   Future<void> Function()? retry,
   required String failedMessage,
   required String retryLabel,
+  List<RowRef> rows = const [],
   VoidCallback? onRetried,
   bool useRootNavigator = true,
   required WriteKind kind,
@@ -93,6 +96,7 @@ Future<bool> askConfirmThenRequest(
       error: failure,
       message: failedMessage,
       retryLabel: retryLabel,
+      rows: rows,
       retry: retry ?? request,
       onRetried: onRetried,
       unconfirmedMessage: unconfirmedMessage ?? unconfirmedWriteText(l, kind),
@@ -105,6 +109,9 @@ Future<bool> askConfirmThenRequest(
 /// critical 스낵바 + [다시 시도]. 다시 시도는 **묻지 않고** [retry] 를 바로 하고, 또 실패하면 같은 띠를 다시 띄운다.
 /// [snack] 이 없으면(호스트 밖) 아무것도 하지 않는다 — 시험 · 호스트 없는 화면.
 ///
+/// [rows] 가운데 하나라도 띠가 떠 있는 사이 이 앱에서 지웠으면(도는 지우기는 끝나기를 기다린다) [다시 시도] 는 아무것도 하지 않는다 —
+/// 없는 줄이라 실패할 뿐이고, 뒷정리는 지운 쪽이 이미 했다.
+///
 /// 다시 시도가 성공했을 때 할 일은 [onRetried] 로 준다(목록 무효화 · 시트 닫기 …). 확인창을 거친 첫 요청의 뒷정리와 같은 일이다.
 ///
 /// [error] 는 첫 요청이 던진 것이다. 응답을 못 받은 것([isUnconfirmedSave])이면 실패 띠가 아니라 [onUnconfirmed](다시 받기) +
@@ -115,6 +122,7 @@ void showConfirmFailSnackbar(
   Object? error,
   required String message,
   required String retryLabel,
+  List<RowRef> rows = const [],
   required Future<void> Function() retry,
   VoidCallback? onRetried,
   required String unconfirmedMessage,
@@ -134,6 +142,7 @@ void showConfirmFailSnackbar(
       label: retryLabel,
       onPressed: () {
         unawaited(() async {
+          if (await DeletedRows.anyGone(rows)) return;
           try {
             await retry();
           } catch (e) {
@@ -150,6 +159,7 @@ void showConfirmFailSnackbar(
               snack,
               message: message,
               retryLabel: retryLabel,
+              rows: rows,
               retry: retry,
               onRetried: onRetried,
               unconfirmedMessage: unconfirmedMessage,

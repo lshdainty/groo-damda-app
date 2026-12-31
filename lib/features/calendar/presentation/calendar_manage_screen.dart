@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
@@ -383,6 +384,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
         snack,
         error: e,
         message: l.calRoleChangeFailed,
+        rows: [(RowKind.calendarMember, member.rowId), (RowKind.calendar, id)],
         retryLabel: l.actionRetry,
         retry: request,
         unconfirmedMessage: unconfirmedWriteText(l, WriteKind.save),
@@ -412,6 +414,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
         container.invalidate(userCalendarListProvider);
       },
       failedMessage: l.calRemoveMemberFailed,
+      rows: [(RowKind.calendarMember, member.rowId), (RowKind.calendar, id)],
       retryLabel: l.actionRetry,
       kind: WriteKind.process,
       onUnconfirmed: () => container
@@ -432,6 +435,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
       actionLabel: l.actionDelete,
       request: () => _deleteCalendarRequest(container, id),
       failedMessage: l.calDeleteCalendarFailed,
+      rows: [(RowKind.calendar, id)],
       retryLabel: l.actionRetry,
       // 스낵바는 화면을 떠난 뒤에도 남는다 — 아직 이 화면이 맨 위일 때만 돌아간다
       onRetried: () {
@@ -473,6 +477,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
       actionLabel: l.calTransferAction,
       request: () => _transferRequest(container, id, picked.rowId),
       failedMessage: l.calTransferFailed,
+      rows: [(RowKind.calendar, id)],
       retryLabel: l.actionRetry,
       onRetried: () {
         if (mounted) widget.onLeave();
@@ -497,6 +502,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
       actionLabel: l.calLeaveAction,
       request: () => _leaveRequest(container, id),
       failedMessage: l.calLeaveFailed,
+      rows: [(RowKind.calendar, id)],
       retryLabel: l.actionRetry,
       onRetried: () {
         if (mounted) widget.onLeave();

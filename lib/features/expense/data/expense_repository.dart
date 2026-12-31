@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -430,16 +431,17 @@ class ExpenseRepository {
     }
   }
 
-  Future<void> deleteCategory(int id, {bool silent = false}) async {
-    try {
-      await _dio.delete<void>(
-        '/expense/category/$id',
-        options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> deleteCategory(int id, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.category, id, () async {
+        try {
+          await _dio.delete<void>(
+            '/expense/category/$id',
+            options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// 카테고리에 달린 거래를 다른 카테고리로 일괄 이동.
   /// POST /expense/category/{id}/move-transactions

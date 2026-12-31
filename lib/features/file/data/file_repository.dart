@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -66,16 +67,17 @@ class FileRepository {
   /// 다운로드 URL 생성 — 토큰 쿠키가 있어야 GET 가능.
   String downloadUrl(int id) => '${_dio.options.baseUrl}/files/$id';
 
-  Future<void> delete(int id, {bool silent = false}) async {
-    try {
-      await _dio.delete<void>(
-        '/files/$id',
-        options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.file, id, () async {
+        try {
+          await _dio.delete<void>(
+            '/files/$id',
+            options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   T _unwrap<T>(
     Response<Map<String, dynamic>> res,

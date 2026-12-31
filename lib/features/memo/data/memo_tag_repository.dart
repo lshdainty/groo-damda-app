@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -61,13 +62,14 @@ class MemoTagRepository {
 
   /// 태그를 지운다. 서버가 이 태그를 쓰던 메모의 `tag` 와 마스터 연결을 함께
   /// 비운다 — 그 메모들은 '태그 없음' 으로 남는다(삭제 확인창이 약속하는 것).
-  Future<void> delete(int id) async {
-    try {
-      await _dio.delete<void>('/memo-tag/$id', options: _silent);
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id) =>
+      DeletedRows.whileDeleting(RowKind.memoTag, id, () async {
+        try {
+          await _dio.delete<void>('/memo-tag/$id', options: _silent);
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   T _unwrap<T>(
     Response<Map<String, dynamic>> res,

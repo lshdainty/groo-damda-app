@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
 
@@ -81,39 +82,42 @@ class UserCalendarRepository {
     }
   }
 
-  Future<void> delete(int id) async {
-    try {
-      await _dio.delete<void>('/calendar/calendars/$id', options: _silent);
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id) =>
+      DeletedRows.whileDeleting(RowKind.calendar, id, () async {
+        try {
+          await _dio.delete<void>('/calendar/calendars/$id', options: _silent);
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// 소유자 넘기고 나가기 — [memberId] 는 멤버 목록의 멤버 줄 id(내보내기 · 권한 바꾸기와 같은 id).
   /// 성공하면 나는 이 캘린더에서 빠진다. 받을 수 없는 멤버면 400 `CAL_020`.
-  Future<void> transferOwnership(int id, int memberId) async {
-    try {
-      await _dio.post<dynamic>(
-        '/calendar/calendars/$id/transfer-ownership',
-        data: {'memberId': memberId},
-        options: _silent,
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> transferOwnership(int id, int memberId) =>
+      DeletedRows.whileDeleting(RowKind.calendar, id, () async {
+        try {
+          await _dio.post<dynamic>(
+            '/calendar/calendars/$id/transfer-ownership',
+            data: {'memberId': memberId},
+            options: _silent,
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// 공유받은 캘린더에서 나가기 — 소유자는 400 `CAL_013`(넘기고 나가기를 쓴다).
-  Future<void> leave(int id) async {
-    try {
-      await _dio.post<dynamic>(
-        '/calendar/calendars/$id/leave',
-        options: _silent,
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> leave(int id) =>
+      DeletedRows.whileDeleting(RowKind.calendar, id, () async {
+        try {
+          await _dio.post<dynamic>(
+            '/calendar/calendars/$id/leave',
+            options: _silent,
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   // ── 공유 ──
 
@@ -159,22 +163,25 @@ class UserCalendarRepository {
         data: {'inviteCode': inviteCode},
         options: _silent,
       );
-      return _unwrap(res, UserCalendar.fromJson);
+      final joined = _unwrap(res, UserCalendar.fromJson);
+      DeletedRows.restored(RowKind.calendar, joined.rowId);
+      return joined;
     } catch (e, s) {
       throwAsApiException(e, s);
     }
   }
 
-  Future<void> removeMember(int id, int memberId) async {
-    try {
-      await _dio.delete<void>(
-        '/calendar/calendars/$id/member/$memberId',
-        options: _silent,
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> removeMember(int id, int memberId) =>
+      DeletedRows.whileDeleting(RowKind.calendarMember, memberId, () async {
+        try {
+          await _dio.delete<void>(
+            '/calendar/calendars/$id/member/$memberId',
+            options: _silent,
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   Future<void> changeMemberRole(int id, int memberId, String permission) async {
     try {

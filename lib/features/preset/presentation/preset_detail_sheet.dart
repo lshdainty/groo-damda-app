@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/features/preset/application/preset_providers.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart' show monthDay;
@@ -74,6 +75,7 @@ class _PresetDetailBodyState extends ConsumerState<PresetDetailBody> {
         snack,
         error: r.failure,
         message: l.presetDeleteFailed,
+        rows: [(RowKind.preset, widget.template.rowId)],
         retryLabel: l.actionRetry,
         retry: () => deletePresetRequest(container, widget.template.rowId),
         // 시트가 아직 열려 있으면 닫는다(지운 프리셋의 상세가 남지 않게)

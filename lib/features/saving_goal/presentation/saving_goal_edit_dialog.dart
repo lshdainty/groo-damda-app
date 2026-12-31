@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -90,6 +91,7 @@ Future<bool> confirmDeleteSavingGoal(
       snack,
       error: failure,
       message: l.savingGoalDeleteFailed,
+      rows: [(RowKind.savingGoal, goal.rowId)],
       retryLabel: l.actionRetry,
       retry: () => _deleteGoal(container, goal),
       unconfirmedMessage: unconfirmedWriteText(l, WriteKind.delete),
@@ -437,6 +439,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
       action: PSnackbarAction(
         label: l.actionRetry,
         onPressed: () async {
+          if (await DeletedRows.anyGone([(RowKind.savingGoal, goalId)])) return;
           try {
             final repo = await container.read(
               savingGoalRepositoryProvider.future,

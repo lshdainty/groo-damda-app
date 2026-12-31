@@ -7,6 +7,7 @@ library;
 
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
 import 'package:groo_damda_app/features/stocks/data/stock_master_dto.dart';
@@ -190,16 +191,17 @@ class StocksRepository {
     }
   }
 
-  Future<void> deleteWatchGroup(int groupId, {bool silent = false}) async {
-    try {
-      await _dio.delete<dynamic>(
-        '/stock-watch/groups/$groupId',
-        options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> deleteWatchGroup(int groupId, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.watchGroup, groupId, () async {
+        try {
+          await _dio.delete<dynamic>(
+            '/stock-watch/groups/$groupId',
+            options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// marketCode 미지정 시 서버가 심볼 정확 일치 중 KR/US 시장을 우선 해석한다.
   Future<WatchItem> addWatchItem(
