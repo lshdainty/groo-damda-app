@@ -496,6 +496,20 @@ void _oneNameGroup(Map<String, String> en) {
       expect([for (final k in _statsTabKeys) en[k]], _statsTabLabels);
     });
 
+    // 하나를 고르는 칸이라 or 로 잇는다. 웹 expense.accountCard · addTx.account 와 같다
+    test('계좌나 카드를 고르는 칸은 거래 · 프리셋 · 반복 모두 "Account or card"', () {
+      for (final k in [
+        'expAccountCard',
+        'presetAssetCard',
+        'recurringAssetCard',
+      ]) {
+        expect(en[k], 'Account or card', reason: k);
+      }
+      for (final k in ['txfNoAccountOption', 'presetNoAccount']) {
+        expect(en[k], 'No account or card', reason: k);
+      }
+    });
+
     for (final r in _hideScreenRows.entries) {
       test('금액 가리기 화면 줄 ${r.key} = ${r.value}', () {
         expect(en[r.value], isNotNull);
