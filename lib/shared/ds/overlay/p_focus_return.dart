@@ -267,20 +267,45 @@ abstract final class PFocusReturn {
   /// 연 자리를 품은 줄 — 목록([PList]) 바로 안의 가장 바깥 줄(밀기 줄 · 목록 줄).
   static Element? _rowOf(Element from) {
     Element? row = _rowish(from.widget) ? from : null;
-    from.visitAncestorElements((a) {
+    _climb(from, (a) {
       if (a.widget is PList) return false;
       if (_rowish(a.widget)) row = a;
-      return a.widget is! Navigator && a.widget is! Overlay;
+      return true;
     });
     return row;
+  }
+
+  /// [from] 의 위를 [visit] 이 참인 동안 거슬러 오른다 — 그 라우트 안까지만. 라우트 밖(Overlay)에는 뒤에 가려진 화면이 앞 형제로 있어,
+  /// 넘어가면 가려진 화면의 제목 · 줄을 이 화면의 것으로 집는다(QA 2026-12-31 — 할 일에서 뒤의 "전체" 화면 "계정 · 시스템" 으로 갔다).
+  static void _climb(Element from, bool Function(Element a) visit) {
+    final root = ModalRoute.of(from)?.subtreeContext;
+    if (identical(from, root)) return;
+    from.visitAncestorElements(
+      (a) =>
+          visit(a) &&
+          !identical(a, root) &&
+          a.widget is! Navigator &&
+          a.widget is! Overlay,
+    );
+  }
+
+  /// 이 라우트가 지금 맨 위에 보이는가 — 품은 길잡이의 라우트까지 모두 본다. 탭 셸 안의 화면은 제 길잡이에서는 늘 맨 위라, 셸 위에
+  /// 다른 화면이 올라와 가려졌는지는 셸의 라우트를 봐야 안다.
+  static bool _onTop(ModalRoute<dynamic>? route) {
+    for (var r = route; r != null;) {
+      final navigator = r.navigator;
+      if (!r.isCurrent || navigator == null) return false;
+      r = ModalRoute.of(navigator.context);
+    }
+    return true;
   }
 
   /// 줄에서 목록 머리 — 줄을 품은 상자들을 거슬러 오르며 앞 형제(가까운 것부터)의 [PListHeader].
   static Element? _headOf(Element row) {
     final chain = <Element>[row];
-    row.visitAncestorElements((a) {
+    _climb(row, (a) {
       chain.add(a);
-      return a.widget is! Navigator && a.widget is! Overlay;
+      return true;
     });
     for (var i = 0; i + 1 < chain.length; i++) {
       final kids = <Element>[];
@@ -360,7 +385,7 @@ abstract final class PFocusReturn {
       if (head != null) return head;
       // 연 자리를 품은 표면이 아직 열려 있다 — 그 표면 밖으로 빠지지 않게 표면에 맡긴다
       final surface = cur.surface;
-      if (surface != null && surface.isActive && surface.isCurrent) {
+      if (surface is ModalRoute && surface.isActive && _onTop(surface)) {
         return _screenBody(a.opener, surface);
       }
     }
@@ -410,10 +435,18 @@ abstract final class PFocusReturn {
         return;
       }
       // 성공하며 화면이 상단 바째 새로 그려져 잡아 둔 제목도 사라졌다(증권 연동 문) — 새 화면 제목으로. 그것도 없으면(표면 노드 없는
-      // 대화상자 · 제목 없는 화면) 내려놓은 범위에 그대로 둔다
-      final root = scope?.context;
-      if (root is! Element || !root.mounted) return;
-      _placeIn(root, screenTitle: true)?.requestFocus();
+      // 대화상자 · 제목 없는 화면) 그 라우트의 범위에 둔다 — 범위째 새로 그려져 초점이 라우트 밖으로 떨어졌으면 다시 들인다
+      final route = to?.route;
+      final root = route?.subtreeContext;
+      if (root is! Element || !root.mounted || !_onTop(route)) return;
+      final title = _placeIn(root, screenTitle: true);
+      final body = FocusScope.of(root);
+      if (title != null) {
+        title.requestFocus();
+      } else if (now == null ||
+          (!identical(now, body) && !now.ancestors.contains(body))) {
+        body.requestFocus();
+      }
     }
 
     // 사라진 단추의 노드는 프레임 끝에 떼어지고, 초점은 그 뒤 microtask 에서 떨어진다 — 그 다음에 본다
@@ -506,7 +539,7 @@ abstract final class PFocusReturn {
   static PFocusListEnd? _listEndOf(Element from) {
     PFocusListEnd? found;
     var child = from;
-    from.visitAncestorElements((box) {
+    _climb(from, (box) {
       final kids = <Element>[];
       box.visitChildren(kids.add);
       for (final kid in kids.take(kids.indexOf(child)).toList().reversed) {
@@ -521,9 +554,7 @@ abstract final class PFocusReturn {
         break;
       }
       child = box;
-      return found == null &&
-          box.widget is! Navigator &&
-          box.widget is! Overlay;
+      return found == null;
     });
     return found;
   }
@@ -531,9 +562,9 @@ abstract final class PFocusReturn {
   /// [from] 이 든 줄과 같은 목록에서 지금 함께 실패한 줄들([PFocusRow]) — 위에서 아래.
   static List<Element> _failedRowsOf(Element from) {
     Element? list;
-    from.visitAncestorElements((a) {
+    _climb(from, (a) {
       if (a.widget is PList) list = a;
-      return list == null && a.widget is! Navigator && a.widget is! Overlay;
+      return list == null;
     });
     final rows = <Element>[];
     void visit(Element e) {
@@ -580,11 +611,12 @@ abstract final class PFocusReturn {
     PFocusGoneTo to = PFocusGoneTo.heading,
   }) {
     Element? region;
-    from.visitAncestorElements((a) {
+    _climb(from, (a) {
       if (a.widget is PFocusRegion) region = a;
-      return region == null && a.widget is! Navigator && a.widget is! Overlay;
+      return region == null;
     });
     return PFocusLanding(
+      route: ModalRoute.of(from),
       heading: _precedingPlace(from, region),
       region: region,
       fallback: _fallbackFor(from),
@@ -610,16 +642,16 @@ abstract final class PFocusReturn {
   static FocusNode? _wholeSheetTitle(Element from) {
     // 결과 자리 자신의 글(제목 · 설명)은 다른 내용이 아니다 — 부르는 쪽 단추 묶음에서 그 결과 자리까지 올라가 센다
     var at = from;
-    from.visitAncestorElements((a) {
+    _climb(from, (a) {
       if (a.widget is PFocusContent) {
         at = a;
         return false;
       }
-      return a.widget is! Navigator && a.widget is! Overlay;
+      return true;
     });
     FocusNode? title;
     var child = at;
-    at.visitAncestorElements((a) {
+    _climb(at, (a) {
       var other = false;
       a.visitChildren((kid) {
         if (identical(kid, child)) return;
@@ -631,10 +663,7 @@ abstract final class PFocusReturn {
         }
       });
       child = a;
-      return title == null &&
-          !other &&
-          a.widget is! Navigator &&
-          a.widget is! Overlay;
+      return title == null && !other;
     });
     return title;
   }
@@ -675,11 +704,9 @@ abstract final class PFocusReturn {
   /// 안에서만 찾는다(앞 구역의 제목을 집지 않는다). 라우트 밖으로는 나가지 않는다.
   static FocusNode? _precedingPlace(Element from, Element? region) {
     final chain = <Element>[from];
-    from.visitAncestorElements((a) {
+    _climb(from, (a) {
       chain.add(a);
-      return !identical(a, region) &&
-          a.widget is! Navigator &&
-          a.widget is! Overlay;
+      return !identical(a, region);
     });
     for (var i = 0; i + 1 < chain.length; i++) {
       final kids = <Element>[];
@@ -696,8 +723,7 @@ abstract final class PFocusReturn {
   /// 같은 라우트의 화면 제목 자리([PFocusPlace.screenTitle]) — 상단 바 제목.
   static FocusNode? _screenTitleIn(Element from) {
     Element root = from;
-    from.visitAncestorElements((a) {
-      if (a.widget is Navigator || a.widget is Overlay) return false;
+    _climb(from, (a) {
       root = a;
       return true;
     });
@@ -939,8 +965,7 @@ abstract final class PFocusReturn {
     if (node == null || !_isPlace(node) || !node.canRequestFocus) {
       return false;
     }
-    final route = ModalRoute.of(node.context!);
-    if (route != null && !route.isCurrent) return false;
+    if (!_onTop(ModalRoute.of(node.context!))) return false;
     // 닫히는 라우트는 범위가 초점을 받지 않는다(Flutter 가 내려가는 동안 canRequestFocus 를 끈다)
     return node.ancestors.whereType<FocusScopeNode>().every(
       (s) => s.canRequestFocus,
@@ -998,12 +1023,16 @@ abstract final class PFocusReturn {
 @immutable
 class PFocusLanding {
   const PFocusLanding({
+    this.route,
     this.heading,
     this.region,
     this.fallback,
     this.listEnd,
     this.failedRows = const [],
   });
+
+  /// [다시 시도] 가 있던 라우트 — 갈 곳이 없어도 초점은 이 밖으로 나가지 않는다.
+  final ModalRoute<dynamic>? route;
 
   /// 실패 동안에도 서 있는 그 구역의 제목.
   final FocusNode? heading;
