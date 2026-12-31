@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
@@ -221,8 +222,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         ? l.subNextBilling(nextBill, subAmount)
         : l.subNextBillingNoAmount(nextBill);
 
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-
     return Scaffold(
       backgroundColor: c.bgLayerDefault,
       appBar: PreferredSize(
@@ -396,47 +395,28 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             ),
             // ── 바닥 띠 — 불러오는 중 · 실패에는 무엇을 누를지 몰라 그리지 않는다
             if (!failed && !loading)
-              PSnackbarAvoidOverlap(
-                child: DecoratedBox(
-                  key: const ValueKey('subscription-bottom'),
-                  decoration: BoxDecoration(
-                    color: c.bgLayerDefault,
-                    border: Border(
-                      top: BorderSide(color: c.strokeNeutralSubtle),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      PSpacing.globalGutter,
-                      PSpacing.x3,
-                      PSpacing.globalGutter,
-                      PSpacing.x4 + bottomInset,
-                    ),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: isPro
-                          ? PButton(
-                              label: l.subCancel,
-                              variant: PButtonVariant.ghost,
-                              ghostColor: PButtonGhostColor.critical,
-                              size: PButtonSize.large,
-                              onPressed: () => _cancel(nextBill),
-                            )
-                          : PButton(
-                              label: selfSignupOpen
-                                  ? l.subStartPro
-                                  : l.subStartProSoon,
-                              size: PButtonSize.large,
-                              loading: _busy,
-                              // 요금제를 못 받았으면 무엇을 구독할지 모른다. 자가 가입이 닫혀 있으면 누를 수 없다
-                              onPressed:
-                                  plan == null || _busy || !selfSignupOpen
-                                  ? null
-                                  : () => _subscribe(plan.planCode),
-                            ),
-                    ),
-                  ),
-                ),
+              PPageFooter(
+                key: const ValueKey('subscription-bottom'),
+                divided: true,
+                child: isPro
+                    ? PButton(
+                        label: l.subCancel,
+                        variant: PButtonVariant.ghost,
+                        ghostColor: PButtonGhostColor.critical,
+                        size: PButtonSize.large,
+                        onPressed: () => _cancel(nextBill),
+                      )
+                    : PButton(
+                        label: selfSignupOpen
+                            ? l.subStartPro
+                            : l.subStartProSoon,
+                        size: PButtonSize.large,
+                        loading: _busy,
+                        // 요금제를 못 받았으면 무엇을 구독할지 모른다. 자가 가입이 닫혀 있으면 누를 수 없다
+                        onPressed: plan == null || _busy || !selfSignupOpen
+                            ? null
+                            : () => _subscribe(plan.planCode),
+                      ),
               ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
@@ -338,8 +339,6 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen>
   }
 
   Widget _body(BrokerConnection c, int connectedCount) {
-    final colors = context.colors;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final connected = c.connected;
     // 연결이 하나뿐이면 기본 소스를 고를 게 없다 — 버튼을 감춘다.
     final showPrimary = connected && connectedCount > 1 && !c.primary;
@@ -361,24 +360,13 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen>
             ),
           ),
         ),
-        // 바닥 — 화면 아래 고정, 위에 끝까지 닿는 선
-        DecoratedBox(
+        // 바닥 — 화면 아래 고정
+        PPageFooter(
           key: const ValueKey('broker-bottom'),
-          decoration: BoxDecoration(
-            color: colors.bgLayerDefault,
-            border: Border(top: BorderSide(color: colors.strokeNeutralSubtle)),
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              PSpacing.globalGutter,
-              PSpacing.x3,
-              PSpacing.globalGutter,
-              PSpacing.x4 + bottomInset,
-            ),
-            child: connected
-                ? _connectedActions(c, showPrimary)
-                : _connectAction(c),
-          ),
+          divided: true,
+          child: connected
+              ? _connectedActions(c, showPrimary)
+              : _connectAction(c),
         ),
       ],
     );

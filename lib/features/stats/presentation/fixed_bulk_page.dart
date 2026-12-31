@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
@@ -291,23 +292,12 @@ class _FixedBulkPageState extends ConsumerState<FixedBulkPage> {
         ),
       ),
       // 바닥 버튼 하나 — 안전 영역 위에
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PSpacing.x6,
-            PSpacing.x3,
-            PSpacing.x6,
-            PSpacing.x4,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: PButton(
-              label: l.statsFixedBulkApply(_picked.length),
-              size: PButtonSize.large,
-              loading: _submitting,
-              onPressed: _picked.isEmpty ? null : _apply,
-            ),
-          ),
+      bottomNavigationBar: PPageFooter(
+        child: PButton(
+          label: l.statsFixedBulkApply(_picked.length),
+          size: PButtonSize.large,
+          loading: _submitting,
+          onPressed: _picked.isEmpty ? null : _apply,
         ),
       ),
     );
