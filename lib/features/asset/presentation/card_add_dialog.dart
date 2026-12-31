@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
+import 'package:groo_damda_app/shared/forms/pending_value.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -531,7 +532,10 @@ class _CardAddBodyState extends ConsumerState<CardAddBody> {
     final newCardBillWindow = _newCardBillWindow;
     final dueField = _dueField;
     // 결제 출금계좌 후보 — 본인 소유 BANK_ACCOUNT 자산.
-    final bankAccounts = (ref.watch(assetsProvider).value ?? const <Asset>[])
+    final assetsAsync = ref.watch(assetsProvider);
+    // 목록을 받기 전 · 못 받은 동안 — 계좌가 없는지 모른다. "없어요" 가 아니라 "…" 로 보인다
+    final accountsPending = !assetsAsync.hasValue;
+    final bankAccounts = (assetsAsync.value ?? const <Asset>[])
         .where((a) => a.assetType == 'BANK_ACCOUNT')
         .toList(growable: false);
 
@@ -707,14 +711,20 @@ class _CardAddBodyState extends ConsumerState<CardAddBody> {
                 ],
               ),
             ],
-            value: _noAccountChosen && bankAccounts.isNotEmpty
+            value:
+                _noAccountChosen && (bankAccounts.isNotEmpty || accountsPending)
                 ? _kNoAccount
                 : _paymentAssetRowId,
-            placeholder: bankAccounts.isEmpty
+            placeholder: accountsPending
+                ? kPendingValue
+                : bankAccounts.isEmpty
                 ? l.assetNoBankAccounts
                 : (isCredit
                       ? l.assetPaymentAccountSelect
                       : l.assetLinkedAccountSelect),
+            semanticPlaceholder: accountsPending
+                ? assetsAsync.pendingLabel(l)
+                : null,
             disabled: bankAccounts.isEmpty,
             onChanged: (v) => setState(() {
               _noAccountChosen = v == _kNoAccount;

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/shared/forms/pending_value.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
@@ -266,6 +268,7 @@ class TxRow extends StatelessWidget {
     required this.onTap,
     this.value,
     this.placeholder,
+    this.pending,
     this.dot,
     this.chevron = false,
     this.maxLines,
@@ -281,6 +284,9 @@ class TxRow extends StatelessWidget {
   final VoidCallback? onTap;
   final String? value;
   final String? placeholder;
+
+  /// 고른 값의 이름을 아직 모른다 — 그 목록의 질의([PendingValue.pendingFor]). "…" 로 보이고 "불러오는 중" · "불러오지 못했어요" 로 읽힌다.
+  final AsyncValue<Object?>? pending;
   final Color? dot;
   final bool chevron;
   final int? maxLines;
@@ -294,7 +300,13 @@ class TxRow extends StatelessWidget {
     final c = context.colors;
     final has = value != null && value!.isNotEmpty;
     final shown = has ? value! : placeholder;
-    final valueWidget = shown == null
+    final valueWidget = pending != null
+        ? Text(
+            kPendingValue,
+            textAlign: TextAlign.end,
+            semanticsLabel: pending!.pendingLabel(AppLocalizations.of(context)),
+          )
+        : shown == null
         ? null
         : has && dot == null && maxLines == null && _amountWord.hasMatch(shown)
         // 금액이 든 값 — 띄어쓰기에서 먼저 넘기고 쉼표 뒤는 금액 낱말이 칸보다 길 때만 꺾는다(Typography v114,

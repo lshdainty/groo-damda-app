@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
+import 'package:groo_damda_app/shared/forms/pending_value.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -2143,16 +2144,16 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
           ? cat.categoryName
           : '${parent.categoryName}$metaSeparator${cat.categoryName}';
       catDot = chartToneOf(context, cat.color).solid;
-    } else if (c.categoryRowId != null) {
-      catValue = catsLoaded ? l.txfDeletedCategory : '…';
+    } else if (c.categoryRowId != null && catsLoaded) {
+      catValue = l.txfDeletedCategory;
     }
     String assetName(int? id) {
       if (id == null) return '';
       final a = assets.byRowId(id);
       // 목록에 없는 값 — 거래에서 읽어 온 기록은 유지하고 "지운 계좌" 로 보인다(본문은 지금 id 그대로, N4)
       return a == null
-          // 목록을 받기 전 · 못 받은 동안은 "없음" 이 아니라 "…"(값이 있는데 없다고 말하지 않는다)
-          ? (assetsAsync.hasValue ? l.txfDeletedAsset : '…')
+          // 목록을 받기 전 · 못 받은 동안은 줄의 `pending` 이 맡는다(값이 있는데 없다고 말하지 않는다)
+          ? (assetsAsync.hasValue ? l.txfDeletedAsset : '')
           // 수정 폼의 계좌·카드 값은 이름만(기관은 고르기 시트 줄의 설명에 있다)
           : a.assetName;
     }
@@ -2325,6 +2326,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
                 title: l.expCategory,
                 icon: LucideIcons.tags,
                 value: catValue,
+                pending: catsAsync2.pendingFor(c.categoryRowId),
                 placeholder: l.txfNoCategory,
                 dot: catDot,
                 onTap: _pickCategory,
@@ -2350,6 +2352,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
                 title: isIncome ? l.expDepositAccount : l.expAccountCard,
                 icon: LucideIcons.wallet,
                 value: assetName(c.assetRowId),
+                pending: assetsAsync.pendingFor(c.assetRowId),
                 placeholder: isIncome
                     ? l.txfNoDepositAccount
                     : l.txfNoAccountOption,
@@ -2389,6 +2392,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
                 title: l.transferFromLabel,
                 icon: LucideIcons.wallet,
                 value: assetName(c.assetRowId),
+                pending: assetsAsync.pendingFor(c.assetRowId),
                 placeholder: l.txfSelectFrom,
                 locked: locked,
                 onTap: () => _pickAsset(income: false),
@@ -2400,6 +2404,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
                 title: l.transferToLabel,
                 icon: LucideIcons.wallet,
                 value: assetName(c.toAssetRowId),
+                pending: assetsAsync.pendingFor(c.toAssetRowId),
                 placeholder: l.txfSelectTo,
                 locked: locked,
                 onTap: () => _pickAsset(income: false, to: true),

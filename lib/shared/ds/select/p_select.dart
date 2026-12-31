@@ -100,6 +100,7 @@ class PSelect<T> extends StatefulWidget {
     required this.value,
     required ValueChanged<T>? onChanged,
     required this.placeholder,
+    this.semanticPlaceholder,
     this.prefixIcon,
     this.semanticLabel,
     this.disabled,
@@ -120,6 +121,7 @@ class PSelect<T> extends StatefulWidget {
     required this.values,
     required ValueChanged<List<T>>? onChanged,
     required this.placeholder,
+    this.semanticPlaceholder,
     this.overflowLabel,
     this.formatValue,
     this.prefixIcon,
@@ -147,6 +149,9 @@ class PSelect<T> extends StatefulWidget {
 
   /// 고르기 전의 글 — "{값의 종류} 선택"("결제 수단 선택"). 라벨만 그대로 두지 않는다.
   final String placeholder;
+
+  /// [placeholder] 의 읽는 글 — 보이는 글과 다를 때만(목록을 아직 모르는 "…").
+  final String? semanticPlaceholder;
 
   /// 여럿을 골라 칸 폭을 넘을 때의 글 — (첫 값, 나머지 개수) → "식비 외 2개". 없으면 말줄임.
   final String Function(String first, int others)? overflowLabel;
@@ -623,7 +628,9 @@ class _PSelectState<T> extends State<PSelect<T>>
           ? null
           : (widget.formatValue?.call(selected) ??
                 selected.map((i) => i.label).join(', ')),
-      hint: selected.isEmpty ? widget.placeholder : null,
+      hint: selected.isEmpty
+          ? (widget.semanticPlaceholder ?? widget.placeholder)
+          : null,
       onTap: _canOpen ? _openList : null,
       excludeSemantics: true,
       child: Shortcuts(

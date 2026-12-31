@@ -553,6 +553,7 @@ class PListRowFrame extends StatefulWidget {
   const PListRowFrame({
     super.key,
     required this.title,
+    this.semanticTitle,
     this.detail,
     this.detailChild,
     this.titleColor,
@@ -580,6 +581,9 @@ class PListRowFrame extends StatefulWidget {
        );
 
   final String title;
+
+  /// 제목의 읽는 글 — 없으면 [title].
+  final String? semanticTitle;
   final String? detail;
 
   /// 설명 자리에 글 대신 두는 위젯(Tag Group · 배지 줄) — 글자 모양은 설명(13 · 옅은 색)을 따른다.
@@ -1043,7 +1047,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
                   child: Text(
                     keepAll(widget.title),
                     key: const ValueKey('plist-title'),
-                    semanticsLabel: widget.title,
+                    semanticsLabel: widget.semanticTitle ?? widget.title,
                     style: PTypography.t5.copyWith(
                       color: color,
                       fontWeight: widget.titleWeight ?? FontWeight.w400,
@@ -1065,7 +1069,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
                       children: [
                         TextSpan(
                           text: keepAll(widget.title),
-                          semanticsLabel: widget.title,
+                          semanticsLabel: widget.semanticTitle ?? widget.title,
                         ),
                         // 제목 ↔ 배지 6(Card 머리 덧붙임과 같은 값)
                         for (final b in widget.titleSuffix!)

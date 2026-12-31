@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/shared/forms/pending_value.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -883,18 +884,24 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
       underOne: AppLocalizations.of(context).percentUnderTenth,
     );
     // 목록을 받기 전은 "…" — 없음으로 보이지 않게
-    final catName = cats == null ? '…' : (cat?.categoryName ?? '-');
-    final title = r.label.trim().isNotEmpty ? r.label.trim() : catName;
+    final catName = cats == null ? kPendingValue : (cat?.categoryName ?? '-');
+    // 못 받은 때는 단계 전체가 실패라 여기는 늘 받는 중이다
+    final catRead = cats == null
+        ? ref.read(categoriesProvider).pendingLabel(l)
+        : null;
+    final label = r.label.trim();
+    final title = label.isNotEmpty ? label : catName;
     return PListButtonItem(
       key: ValueKey('split-item-$i'),
       title: title,
+      semanticTitle: label.isEmpty ? catRead : null,
       prefix: _tile(context, cat, fg),
       detailChild: PTagGroup(
         size: PTagGroupSize.t3,
         overflow: PTagGroupOverflow.truncate,
         items: [
           if (parent != null) PTag(parent.categoryName, shrink: 2),
-          PTag(catName, shrink: 1),
+          PTag(catName, shrink: 1, srLabel: catRead),
           PTag(pct, shrink: 0),
         ],
       ),
@@ -926,7 +933,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
     final index = _item!;
     final catName = _itemCat == null
         ? null
-        : (cats == null ? '…' : cats.byRowId(_itemCat!)?.categoryName);
+        : cats?.byRowId(_itemCat!)?.categoryName;
     final others = _rows!
         .asMap()
         .entries
@@ -956,6 +963,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
                   title: l.expCategory,
                   prefix: const Icon(LucideIcons.tag),
                   value: catName,
+                  pending: catsAsync.pendingFor(_itemCat),
                   placeholder: l.recSelectOf(lowerFirst(l.expCategory)),
                   errorMessage: catErr,
                   onTap: _pickItemCategory,

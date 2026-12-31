@@ -235,6 +235,7 @@ class PListButtonItem extends PListItemBase {
     this.prefix,
     this.suffix,
     this.focusNode,
+    this.semanticTitle,
     this.semanticHint,
     this.selected = false,
   });
@@ -243,6 +244,9 @@ class PListButtonItem extends PListItemBase {
   final Widget? prefix;
   final Widget? suffix;
   final FocusNode? focusNode;
+
+  /// 제목의 읽는 글 — 보이는 글과 다를 때만(이름을 아직 모르는 "…" 줄).
+  final String? semanticTitle;
 
   /// 줄을 읽을 때 이름 뒤에 붙는 설명 — 폼의 고르는 줄이 오류 글을 잇는다(웹 aria-describedby).
   final String? semanticHint;
@@ -254,6 +258,7 @@ class PListButtonItem extends PListItemBase {
   @override
   Widget build(BuildContext context) => PListRowFrame(
     title: title,
+    semanticTitle: semanticTitle,
     detail: detail,
     detailChild: detailChild,
     titleColor: titleColor,
