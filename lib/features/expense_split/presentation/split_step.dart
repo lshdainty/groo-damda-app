@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
@@ -64,6 +65,15 @@ class _Row {
   String label;
 }
 
+/// 저장된 분할 둘이 같은 내용인가 — 항목 · 카테고리 · 금액 · 이름 · 차례(저장 시각이나 카테고리 이름은 보지 않는다).
+bool _sameSplits(List<ExpenseSplit> a, List<ExpenseSplit> b) {
+  List<Object?> keys(List<ExpenseSplit> list) => [
+    for (final s in list)
+      (s.rowId, s.categoryRowId, s.amount, s.label ?? '', s.sortOrder),
+  ];
+  return listEquals(keys(a), keys(b));
+}
+
 /// 거래 나누기 단계(I-21 F 34 ~ 38) — 같은 시트 안 한 단계. 머리 ← "내역 분할" 닫기 → 원 거래 줄 → (맞추기 Callout) → "나눈 내역 n개" +
 /// "균등 분배" → 항목 줄 → "항목 추가" → "내역 분할 풀기" → 바닥 위 "남은 금액" → [저장]. 항목을 누르면 같은 시트 한 단계 더(항목 n).
 ///
@@ -109,6 +119,9 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
   List<_Row>? _rows;
   String _initialSig = '';
   bool _hasExisting = false;
+
+  /// 이 단계를 열 때 받은 저장된 분할 — 풀기의 [다시 시도] 가 그 뒤 새로 저장한 분할까지 풀지 않게 견준다.
+  List<ExpenseSplit> _saved = const [];
   bool _submitting = false;
   bool _leaving = false;
   bool _attempted = false;
@@ -172,6 +185,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
 
   void _initRows(List<ExpenseSplit> splits) {
     _hasExisting = splits.isNotEmpty;
+    _saved = splits;
     final init = widget.initialSplits;
     if (init != null && init.isNotEmpty) {
       _rows = [
@@ -398,7 +412,10 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
         return;
       }
       final repo = await container.read(expenseSplitRepositoryProvider.future);
-      await repo.replace(_e.rowId, splits: inputs, silent: true);
+      await repo.whileWriting(
+        _e.rowId,
+        () => repo.replace(_e.rowId, splits: inputs, silent: true),
+      );
       await _refreshAfterChange(container);
       if (!mounted) return;
       widget.onFinished?.call();
@@ -431,6 +448,26 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
     final l = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context);
     final e = _e;
+    final shown = _saved;
+    Future<void> refresh() async {
+      final iso = e.expenseDate;
+      if (iso != null && iso.length >= 10) {
+        final p = iso.substring(0, 10).split('-');
+        container.invalidate(
+          monthExpensesProvider((
+            year: int.parse(p[0]),
+            month: int.parse(p[1]),
+          )),
+        );
+      }
+      invalidateAfterExpenseChangeIn(container);
+      container.invalidate(expenseSplitsProvider(e.rowId));
+      try {
+        await container.read(expenseSplitsProvider(e.rowId).future);
+      } catch (_) {}
+    }
+
+    var keptNewer = false;
     final ok = await askConfirmThenRequest(
       context,
       title: l.expSplitRemoveTitle,
@@ -444,28 +481,30 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
           expenseSplitRepositoryProvider.future,
         );
         await repo.deleteAll(e.rowId, silent: true);
-        final iso = e.expenseDate;
-        if (iso != null && iso.length >= 10) {
-          final p = iso.substring(0, 10).split('-');
-          container.invalidate(
-            monthExpensesProvider((
-              year: int.parse(p[0]),
-              month: int.parse(p[1]),
-            )),
-          );
+        await refresh();
+      },
+      // 처음 누를 때 보이던 분할이 그대로일 때만 푼다 — 그 뒤 새로 저장했거나 이미 풀렸으면 요청하지 않는다
+      retry: () async {
+        if (await ExpenseLatestWrite.isDeleted(e.rowId)) return;
+        final repo = await container.read(
+          expenseSplitRepositoryProvider.future,
+        );
+        await repo.writesSettled(e.rowId);
+        final now = await repo.list(e.rowId);
+        if (_sameSplits(now, shown)) {
+          await repo.deleteAll(e.rowId, silent: true);
+        } else {
+          keptNewer = now.isNotEmpty;
         }
-        invalidateAfterExpenseChangeIn(container);
-        container.invalidate(expenseSplitsProvider(e.rowId));
-        try {
-          await container.read(expenseSplitsProvider(e.rowId).future);
-        } catch (_) {}
+        await refresh();
       },
       failedMessage: l.expSplitRemoveFailed,
       retryLabel: l.actionRetry,
       // 다시 시도가 성공하면 풀린 것이다 — 지운 항목이 남은 채 저장되지 않게 상세로 돌아간다
       onRetried: () {
         container.invalidate(expenseSplitsProvider(e.rowId));
-        if (mounted) widget.onFinished?.call();
+        // 새로 저장한 분할을 남겼으면 풀린 것이 아니다 — 보던 자리에 그대로 둔다
+        if (mounted && !keptNewer) widget.onFinished?.call();
       },
       kind: WriteKind.delete,
       // 응답을 못 받았다 — 풀렸을 수 있다. 다시 받기만(검수 M3)

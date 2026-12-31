@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
@@ -9,6 +10,14 @@ import 'package:groo_damda_app/features/budget/domain/budget_compliance.dart';
 class BudgetRepository {
   BudgetRepository(this._dio);
   final Dio _dio;
+
+  final _writes = RunningById();
+
+  /// 사용자가 예산을 넣거나 고치거나 지우는 요청 [run] 을 한다 — 끝날 때까지 [writesSettled] 가 기다린다.
+  Future<T> whileWriting<T>(Future<T> Function() run) => _writes.run(0, run);
+
+  /// 도는 저장이 끝날 때까지 기다린다 — 나중에 눌린 [다시 시도] 가 방금 넣은 값을 못 보고 덮지 않게 목록을 읽기 전에 부른다.
+  Future<void> writesSettled() => _writes.settled(0);
 
   static Options? _opts(bool silent) =>
       silent ? Options(extra: {kSilentErrorToast: true}) : null;
