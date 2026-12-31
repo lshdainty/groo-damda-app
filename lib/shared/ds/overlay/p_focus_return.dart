@@ -47,8 +47,8 @@ class PFocusAnchor {
 /// [capture] · [register] 하고, 닫힌 뒤 [restore] 한다.
 ///
 /// 손가락 누름은 초점을 옮기지 않는다 — 줄 · 단추를 눌러 연 표면은 열 때 초점이 라우트 범위에 있다. 그래서 누르는 순간 누른 곳의
-/// 둘레를 잡아 두었다가(1초 안), 열 때 초점이 연 자리가 아니면 그 둘레를 쓴다. 자리는 입력 초점(FocusNode)으로 옮긴다 — 화면마다
-/// 따로 초점을 돌려주는 길을 두지 않는다(카테고리 관리도 이 길 하나).
+/// 둘레를 잡아 두었다가(다음에 누르거나 글을 칠 때까지), 열 때 초점이 연 자리가 아니면 그 둘레를 쓴다. 자리는 입력
+/// 초점(FocusNode)으로 옮긴다 — 화면마다 따로 초점을 돌려주는 길을 두지 않는다(카테고리 관리도 이 길 하나).
 abstract final class PFocusReturn {
   static bool _installed = false;
 
@@ -86,9 +86,24 @@ abstract final class PFocusReturn {
 
   // ── 누름 ─────────────────────────────────────────────────────
 
-  /// 누른 지 오래면 쓰지 않는다 — 그 사이 다른 일로 연 표면에 엉뚱한 자리를 물려주지 않게.
-  static const Duration pressFresh = Duration(seconds: 1);
-  static ({PFocusAnchor anchor, DateTime at, _StepSig sig})? _lastPress;
+  /// 마지막으로 누른 자리 — 다음 누름이 갈아 끼우고, 입력 칸에 글을 치면 비운다. 누른 뒤 지난 시간은 보지 않는다: 응답을 받은 뒤에
+  /// 여는 창 · 느린 기기에서는 누름과 창 사이가 얼마든지 길다. 그 사이 화면이 바뀌었으면 자리를 고를 때 [_usable] 이 거른다.
+  static _Press? _lastPress;
+
+  /// 지금 쓸 수 있는 마지막 누름 — 입력 칸을 눌렀는데 초점이 떠났으면 쓰지 않는다(돌려주면 닫은 키보드가 다시 오른다).
+  static _Press? get _press {
+    final press = _lastPress;
+    if (press == null || !press.typing) return press;
+    final primary = FocusManager.instance.primaryFocus;
+    return identical(primary, press.anchor.opener) ? press : null;
+  }
+
+  // 누른 순간에 다 잡는다 — 나중에는 떼어진 요소라 물을 수 없다
+  static _Press _pressOf(FocusNode node) =>
+      (anchor: _anchorOf(node), sig: _sigOf(node), typing: _typesText(node));
+
+  /// 키로 누른 것인지 보는 틈 — 키와 그 누름 동작은 한 흐름이다. 이보다 오래된 키는 화면 낭독기의 누름과 상관없다.
+  static const Duration _keyFresh = Duration(seconds: 1);
 
   // 마지막으로 누른 것이 하드웨어 키보드였는가 · 그 시각
   static DateTime? _keyedAt;
@@ -105,9 +120,7 @@ abstract final class PFocusReturn {
     final node = _pressedNode(event);
     _clearStepBack(node);
     // 누른 순간의 표지도 잡는다 — 단계가 바뀌면 같은 자리의 단추가 다른 글로 고쳐 쓰일 수 있다(두 단계 시트)
-    _lastPress = node == null
-        ? null
-        : (anchor: _anchorOf(node), at: now(), sig: _sigOf(node));
+    _lastPress = node == null ? null : _pressOf(node);
   }
 
   /// ds 단추 · 줄이 눌렸다 — 누른 동작(포인터 · 키 · 화면 낭독기의 두 번 탭)마다 그 자리의 초점 노드를 알린다. 화면 낭독기의 누름은
@@ -118,10 +131,10 @@ abstract final class PFocusReturn {
     if (!_live(node)) return;
     // 화면 낭독기의 누름은 포인터도 키도 지나지 않는다 — 한참 전의 키를 이번 누름으로 보지 않는다
     final keyed = _keyedAt;
-    if (keyed != null && now().difference(keyed) > pressFresh) _keyedAt = null;
+    if (keyed != null && now().difference(keyed) > _keyFresh) _keyedAt = null;
     _watch = null;
     _clearStepBack(node);
-    _lastPress = (anchor: _anchorOf(node), at: now(), sig: _sigOf(node));
+    _lastPress = _pressOf(node);
   }
 
   static bool _onKey(KeyEvent event) {
@@ -138,12 +151,10 @@ abstract final class PFocusReturn {
           _isPlace(primary) &&
           !primary.skipTraversal &&
           !_typesText(primary)) {
-        _lastPress = (
-          anchor: _anchorOf(primary),
-          at: now(),
-          sig: _sigOf(primary),
-        );
+        _lastPress = _pressOf(primary);
       }
+      // 입력 칸에 글을 치는 중이다 — 앞서 누른 자리는 지난 일이다(화면 키보드의 [완료] 는 입력 칸이 [notePress] 로 알린다)
+      if (primary != null && _typesText(primary)) _lastPress = null;
     }
     return false;
   }
@@ -205,11 +216,10 @@ abstract final class PFocusReturn {
   static PFocusAnchor capture() {
     ensureInstalled();
     final primary = FocusManager.instance.primaryFocus;
-    final press = _lastPress;
-    final pressed = press != null && now().difference(press.at) <= pressFresh;
+    final press = _press;
     // 입력 칸에 초점이 남은 채 다른 줄을 손가락으로 눌러 열었다 — 누름은 초점을 옮기지 않으니 입력 칸은 연 자리가 아니다(닫힌 뒤
     // 입력 칸으로 돌아가면 키보드가 다시 오른다). 입력 칸 자신을 누른 것이면 그 칸이 연 자리다.
-    if (pressed &&
+    if (press != null &&
         primary != null &&
         _typesText(primary) &&
         !identical(press.anchor.opener, primary)) {
@@ -219,7 +229,7 @@ abstract final class PFocusReturn {
       _forgetPassed(primary);
       return _anchorOf(primary);
     }
-    if (pressed) return press.anchor;
+    if (press != null) return press.anchor;
     if (primary != null && _isPlace(primary)) return _anchorOf(primary);
     return PFocusAnchor.empty;
   }
@@ -810,12 +820,11 @@ abstract final class PFocusReturn {
     });
   }
 
-  /// 이 라우트에서 방금 누른 자리 — 손가락 · 키보드(Enter · Space)로 누른 지 1초 안이면 그 자리와 누른 순간의 표지, 아니면 지금
-  /// 초점(그 밖의 길로 누른 단추).
+  /// 이 라우트에서 방금 누른 자리 — 손가락 · 키보드(Enter · Space)로 누른 그 자리와 누른 순간의 표지, 없으면 지금 초점(그 밖의
+  /// 길로 누른 단추).
   static _StepMark? _pressedIn(ModalRoute<dynamic> route) {
-    final press = _lastPress;
+    final press = _press;
     if (press != null &&
-        now().difference(press.at) <= pressFresh &&
         identical(press.anchor.surface, route) &&
         press.anchor.opener != null) {
       return _StepMark(press.anchor.opener!, press.sig);
@@ -1237,6 +1246,9 @@ class _FocusTextState extends State<_FocusText> {
     ),
   );
 }
+
+/// 누른 자리 — 둘레 · 누른 순간의 표지 · 글을 치는 입력 칸인가.
+typedef _Press = ({PFocusAnchor anchor, _StepSig sig, bool typing});
 
 class _StepSig {
   const _StepSig(this.key, this.text);

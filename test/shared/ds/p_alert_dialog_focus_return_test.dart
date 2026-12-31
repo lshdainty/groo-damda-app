@@ -17,6 +17,7 @@ import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import 'package:groo_damda_app/shared/ds/bottom_sheet/p_bottom_sheet.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/input/p_input.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list_header.dart';
 import 'package:groo_damda_app/shared/ds/swipe_actions/p_swipe_actions.dart';
@@ -157,6 +158,66 @@ Widget _app({
   locale: const Locale('ko'),
   home: _Manager(removeAfter: removeAfter, head: head),
 );
+
+/// [지우기] 를 누르면 [answer] 를 받은 뒤 확인창을 연다. [auto] 면 누르지 않아도 연다. 입력 칸의 [완료] 도 같은 창이다.
+Widget _slow(Future<void> answer, {bool auto = false}) => MaterialApp(
+  theme: GrooTheme.light(),
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  locale: const Locale('ko'),
+  home: Scaffold(body: _Slow(answer, auto)),
+);
+
+class _Slow extends StatefulWidget {
+  const _Slow(this.answer, this.auto);
+  final Future<void> answer;
+  final bool auto;
+
+  @override
+  State<_Slow> createState() => _SlowState();
+}
+
+class _SlowState extends State<_Slow> {
+  final _text = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.auto) unawaited(_ask());
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _ask() async {
+    await widget.answer;
+    if (!mounted) return;
+    await PAlertDialog.show(
+      context,
+      title: '지울까요?',
+      description: '되돌릴 수 없어요.',
+      cancelLabel: '취소',
+      actionLabel: '삭제',
+      onAction: () {},
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      PButton(label: '지우기', onPressed: () => unawaited(_ask())),
+      PButton(label: '다른 단추', onPressed: () {}),
+      PInput(
+        controller: _text,
+        semanticLabel: '이름',
+        onSubmitted: (_) => unawaited(_ask()),
+      ),
+    ],
+  );
+}
 
 /// 지금 초점이 있는 곳 — 그 자리의 글(줄 제목 · 단추 글 · 머리 제목)로 말한다. 범위(라우트 · 시트 몸통)면 그 이름.
 String _focusedAt() {
@@ -450,28 +511,84 @@ void main() {
     }
   });
 
-  testWidgets('누른 지 1초가 지났으면 그 둘레를 쓰지 않는다', (tester) async {
-    var at = DateTime(2026, 12, 21, 9);
-    PFocusReturn.now = () => at;
-    addTearDown(() => PFocusReturn.now = DateTime.now);
-    await tester.pumpWidget(_app());
-    await _openTray(tester, 1);
-    // 트레이 [삭제] 를 누르고 2초 뒤에 뗀다 — 확인창이 열 때 누름은 이미 오래됐다(같은 줄을 1초 안에 누른 시험은 위 [취소])
-    final g = await tester.startGesture(
-      tester.getCenter(
-        find.descendant(
-          of: find.byKey(const ValueKey('swipe-tray')).at(1),
-          matching: findTextContaining('삭제'),
-        ),
-      ),
+  // 응답을 받은 뒤 여는 창 — 누름과 창 사이가 길어도(느린 기기 · 서버) 누른 자리로 돌아온다. 시험의 시계가 아니라 실제 시각으로 재던
+  // 때는 기계가 바쁘면 가까운 누름도 놓쳤다
+  for (final reader in [false, true]) {
+    testWidgets(
+      '${reader ? '화면 낭독기로' : '손가락으로'} 누르고 한참 뒤에 열린 창 — [취소] 하면 누른 단추로',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        var at = DateTime(2026, 12, 21, 9);
+        PFocusReturn.now = () => at;
+        addTearDown(() => PFocusReturn.now = DateTime.now);
+        final answer = Completer<void>();
+        await tester.pumpWidget(_slow(answer.future));
+        if (reader) {
+          tester.semantics.tap(find.semantics.byLabel('지우기'));
+        } else {
+          await tester.tap(findText('지우기'));
+        }
+        await tester.pump();
+        at = at.add(const Duration(seconds: 5));
+        answer.complete();
+        await tester.pumpAndSettle();
+        expect(find.byType(PAlertDialogView), findsOneWidget);
+        await tester.tap(_alertButton('취소'));
+        await _settle(tester);
+        expect(focusedText(), '지우기');
+        semantics.dispose();
+      },
     );
-    at = at.add(const Duration(seconds: 2));
-    await g.up();
+  }
+
+  testWidgets('기다리는 동안 다른 곳을 눌렀으면 — 그 자리로', (tester) async {
+    final answer = Completer<void>();
+    await tester.pumpWidget(_slow(answer.future));
+    await tester.tap(findText('지우기'));
+    await tester.tap(findText('다른 단추'));
+    answer.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(_alertButton('취소'));
+    await _settle(tester);
+    expect(focusedText(), '다른 단추');
+  });
+
+  testWidgets('입력 칸을 눌렀다가 키보드를 닫은 뒤 저절로 열린 창 — 입력 칸으로 돌아가 키보드를 올리지 않는다', (
+    tester,
+  ) async {
+    final answer = Completer<void>();
+    await tester.pumpWidget(_slow(answer.future, auto: true));
+    await tester.tap(find.byType(EditableText));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    answer.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(_alertButton('취소'));
+    await _settle(tester);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('단추를 누른 뒤 입력 칸으로 옮겨 [완료] 로 연 창 — 앞서 누른 단추로 가지 않는다', (
+    tester,
+  ) async {
+    final answer = Completer<void>()..complete();
+    await tester.pumpWidget(_slow(answer.future));
+    await tester.tap(findText('다른 단추'));
+    // 단추를 누른 뒤 화면이 초점을 입력 칸으로 옮겼다
+    tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .widget
+        .focusNode
+        .requestFocus();
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(find.byType(PAlertDialogView), findsOneWidget);
     await tester.tap(_alertButton('취소'));
     await _settle(tester);
-    expect(_focusedAt(), startsWith('('), reason: '오래된 누름 — 자리를 고르지 않는다');
+    expect(focusedText(), isNot('다른 단추'));
   });
 
   testWidgets(
