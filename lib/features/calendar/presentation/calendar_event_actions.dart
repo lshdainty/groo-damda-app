@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/features/calendar/domain/month_grid.dart';
 import 'package:groo_damda_app/features/calendar/application/calendar_providers.dart';
 import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
@@ -36,6 +37,7 @@ Future<bool> askDeleteCalendarEvent(
     actionLabel: l.actionDelete,
     request: () => deleteCalendarEventRequest(container, event),
     failedMessage: l.calFormDeleteFailed,
+    rows: [(RowKind.calendarEvent, event.rowId)],
     retryLabel: l.actionRetry,
     onRetried: onRetried,
     kind: WriteKind.delete,

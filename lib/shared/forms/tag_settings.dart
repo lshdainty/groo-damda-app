@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -27,6 +28,7 @@ import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
 import 'package:groo_damda_app/shared/forms/name_policy.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
+import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/text/meta_separator.dart';
 
 /// 태그 설정 본문 — 메모 태그 · 할 일 태그가 한 부품을 쓴다(I-15 20 ~ 24 · I-10 33 ~ 37 · Q4 B). 웹 `TagSettings` 와 같은 짜임이다.
@@ -98,6 +100,7 @@ const int kTagNameMax = 12;
 class TagSettings extends StatefulWidget {
   const TagSettings({
     super.key,
+    required this.rowKind,
     required this.copy,
     required this.tags,
     required this.failed,
@@ -110,6 +113,8 @@ class TagSettings extends StatefulWidget {
     this.controller,
   });
 
+  /// 지운 태그를 가르는 종류 — 메모 태그 · 할 일 태그
+  final RowKind rowKind;
   final TagSettingsCopy copy;
 
   /// null 이면 불러오는 중. [failed] 면 실패 상자.
@@ -191,24 +196,17 @@ class _TagSettingsState extends State<TagSettings> {
       },
     );
     if (mounted) setState(() => _busy = false);
-    if (ok && failure != null) _failedSnack(snack, l, tag);
-  }
-
-  void _failedSnack(PSnackbarApi? snack, AppLocalizations l, TagItem tag) {
-    snack?.show(
+    if (!ok || failure == null) return;
+    final remove = widget.remove;
+    showConfirmFailSnackbar(
+      snack,
+      error: failure,
       message: widget.copy.deleteFailed,
-      tone: PSnackbarTone.critical,
-      action: PSnackbarAction(
-        label: l.actionRetry,
-        // 묻지 않고 같은 삭제를 바로 — 이미 확인창에서 한 번 확정했다
-        onPressed: () async {
-          try {
-            await widget.remove(tag.rowId);
-          } catch (_) {
-            _failedSnack(snack, l, tag);
-          }
-        },
-      ),
+      retryLabel: l.actionRetry,
+      rows: [(widget.rowKind, tag.rowId)],
+      retry: () => remove(tag.rowId),
+      unconfirmedMessage: unconfirmedWriteText(l, WriteKind.delete),
+      onUnconfirmed: widget.onRetry,
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -186,16 +187,17 @@ class RecurringRepository {
     }
   }
 
-  Future<void> delete(int id, {bool silent = false}) async {
-    try {
-      await _dio.delete<void>(
-        '/recurring-transaction/$id',
-        options: _opts(silent),
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.recurring, id, () async {
+        try {
+          await _dio.delete<void>(
+            '/recurring-transaction/$id',
+            options: _opts(silent),
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// isActive 토글 (PATCH).
   Future<void> toggle(int id, {bool silent = false}) async {

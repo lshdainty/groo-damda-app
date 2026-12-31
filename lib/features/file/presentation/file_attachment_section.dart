@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/radius.dart';
 import 'package:groo_damda_app/app/theme/tokens.dart';
 import 'package:groo_damda_app/app/theme/typography.dart';
@@ -121,6 +122,7 @@ class _FileAttachmentSectionState extends ConsumerState<FileAttachmentSection> {
           await repo.delete(f.rowId, silent: true);
         },
         failedMessage: l.fileDeleteFailed,
+        rows: [(RowKind.file, f.rowId)],
         retryLabel: l.actionRetry,
         onRetried: () => container.invalidate(filesByReferenceProvider(_key)),
         kind: WriteKind.delete,

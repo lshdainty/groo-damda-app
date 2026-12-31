@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -113,13 +114,14 @@ class DutchPayRepository {
     }
   }
 
-  Future<void> delete(int id, {bool silent = false}) async {
-    try {
-      await _dio.delete<void>('/dutch-pay/$id', options: _quiet(silent));
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.dutchPay, id, () async {
+        try {
+          await _dio.delete<void>('/dutch-pay/$id', options: _quiet(silent));
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   T _unwrap<T>(
     Response<Map<String, dynamic>> res,

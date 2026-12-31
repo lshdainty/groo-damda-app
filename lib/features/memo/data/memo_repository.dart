@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -88,13 +89,14 @@ class MemoRepository {
     }
   }
 
-  Future<void> delete(int id) async {
-    try {
-      await _dio.delete<void>('/memo/$id', options: _silent);
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id) =>
+      DeletedRows.whileDeleting(RowKind.memo, id, () async {
+        try {
+          await _dio.delete<void>('/memo/$id', options: _silent);
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   Future<void> pin(int id) async {
     try {

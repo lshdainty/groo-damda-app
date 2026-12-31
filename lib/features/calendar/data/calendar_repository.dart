@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -160,13 +161,14 @@ class CalendarRepository {
     }
   }
 
-  Future<void> deleteEvent(int id) async {
-    try {
-      await _dio.delete<void>('/calendar/event/$id', options: _silent);
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> deleteEvent(int id) =>
+      DeletedRows.whileDeleting(RowKind.calendarEvent, id, () async {
+        try {
+          await _dio.delete<void>('/calendar/event/$id', options: _silent);
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   // ─── Labels ────────────────────────────────────
 
@@ -216,13 +218,14 @@ class CalendarRepository {
   }
 
   /// 라벨 삭제. DELETE /calendar/label/{id}.
-  Future<void> deleteLabel(int id) async {
-    try {
-      await _dio.delete<void>('/calendar/label/$id', options: _silent);
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> deleteLabel(int id) =>
+      DeletedRows.whileDeleting(RowKind.calendarLabel, id, () async {
+        try {
+          await _dio.delete<void>('/calendar/label/$id', options: _silent);
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   T _unwrap<T>(
     Response<Map<String, dynamic>> res,

@@ -1,3 +1,4 @@
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/percent.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -1069,6 +1070,10 @@ Future<void> showTradeDetailSheet(
     destructive: true,
     request: () => _cancelTradeRequest(container, trade),
     failedMessage: l.tradeCancelFailed,
+    rows: [
+      (RowKind.assetTrade, trade.rowId),
+      (RowKind.asset, trade.assetRowId),
+    ],
     retryLabel: l.actionRetry,
     onRetried: () => PSnackbar.maybeOf(context)?.show(message: l.tradeDeleted),
     // 응답을 못 받았다 — 취소됐을 수 있다. 다시 받기만(검수 M3)
@@ -2312,6 +2317,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
     required Future<void> Function(AssetRepository repo) call,
     bool destructive = false,
     bool block = false,
+    required List<RowRef> rows,
     required WriteKind kind,
     String? unconfirmedMessage,
   }) async {
@@ -2342,6 +2348,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
         destructive: destructive,
         request: request,
         failedMessage: failedMessage,
+        rows: rows,
         retryLabel: l.actionRetry,
         // 응답을 못 받았다 — 처리됐을 수 있다. 청구 · 잔액을 다시 받고 확인을 부탁한다(검수 M3)
         kind: kind,
@@ -2362,6 +2369,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
         widget.masked ? kHideMask : krwWithUnit(installmentPayoffAmount(due)),
       ),
       failedMessage: l.assetInstallmentPayoffFailed,
+      rows: [(RowKind.asset, widget.asset.rowId)],
       kind: WriteKind.process,
       unconfirmedMessage: l.payUnconfirmed,
       call: (repo) => repo.payoffInstallment(
@@ -2380,6 +2388,7 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
       title: l.assetInstallmentPayoffUndo,
       description: l.assetInstallmentPayoffUndoConfirm,
       failedMessage: l.assetInstallmentPayoffUndoFailed,
+      rows: [(RowKind.asset, widget.asset.rowId)],
       kind: WriteKind.process,
       call: (repo) => repo.cancelInstallmentPayoff(
         widget.asset.rowId,
@@ -2399,6 +2408,10 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
         _paymentDateLabel(billing.paymentDate),
       ),
       failedMessage: l.assetCancelPaymentFailed,
+      rows: [
+        (RowKind.cardBilling, billing.rowId),
+        (RowKind.asset, widget.asset.rowId),
+      ],
       kind: WriteKind.process,
       call: (repo) => repo.cancelCardPayment(billing.rowId, silent: true),
       destructive: true,

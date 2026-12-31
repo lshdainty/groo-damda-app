@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/features/dashboard/application/dashboard_providers.dart';
 import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
 import 'package:groo_damda_app/features/todo/domain/todo.dart';
@@ -60,6 +61,7 @@ class TodoActions implements ItemActions<Todo> {
         await repo.delete(t.rowId, silent: true);
       },
       failedMessage: l.todoDeleteFailed,
+      rows: [(RowKind.todo, t.rowId)],
       retryLabel: l.actionRetry,
       onRetried: refresh,
       kind: WriteKind.delete,

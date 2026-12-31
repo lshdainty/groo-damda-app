@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
@@ -85,6 +86,7 @@ class _PresetScreenState extends ConsumerState<PresetScreen> {
         snack,
         error: r.failure,
         message: l.presetDeleteFailed,
+        rows: [(RowKind.preset, p.rowId)],
         retryLabel: l.actionRetry,
         retry: () => deletePresetRequest(container, p.rowId),
         unconfirmedMessage: unconfirmedWriteText(l, WriteKind.delete),

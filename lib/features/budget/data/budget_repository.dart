@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -92,13 +93,17 @@ class BudgetRepository {
     }
   }
 
-  Future<void> delete(int id, {bool silent = false}) async {
-    try {
-      await _dio.delete<void>('/expense/budget/$id', options: _opts(silent));
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.budget, id, () async {
+        try {
+          await _dio.delete<void>(
+            '/expense/budget/$id',
+            options: _opts(silent),
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// N개월 예산 준수율. GET /expense/budgets/compliance?months=N (기본 6).
   Future<List<BudgetComplianceMonth>> compliance({int months = 6}) async {

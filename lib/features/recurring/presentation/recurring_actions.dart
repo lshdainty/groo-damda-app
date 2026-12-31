@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/sync/keep_alive_refresh.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
@@ -115,6 +116,10 @@ Future<bool> _toggleBody(
   final name = recDisplayTitle(l, it);
   try {
     if (retry) {
+      // 띠가 떠 있는 사이 지운 반복이면 할 일이 없다
+      if (await DeletedRows.anyGone([(RowKind.recurring, it.rowId)])) {
+        return false;
+      }
       // 이전 요청이 서버엔 반영됐을 수 있다 — 최신 상태를 받아 이미 목표면 보내지 않는다
       container.invalidate(recurringListProvider);
       final list = await container.read(recurringListProvider.future);
@@ -197,6 +202,7 @@ Future<bool> deleteRecurringWithNotice(
     actionLabel: l.actionDelete,
     request: () => deleteRecurringRequest(container, it.rowId),
     failedMessage: l.recDeleteFailed,
+    rows: [(RowKind.recurring, it.rowId)],
     retryLabel: l.actionRetry,
     onRetried: () {
       snack?.show(message: l.recToastDeleted(name));

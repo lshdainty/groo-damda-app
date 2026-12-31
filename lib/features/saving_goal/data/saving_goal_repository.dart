@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
@@ -110,13 +111,14 @@ class SavingGoalRepository {
   }
 
   /// [silent] 면 kSilentErrorToast 표식을 싣는다 — 실패는 화면이 자기 스낵바로 알린다.
-  Future<void> delete(int id, {bool silent = false}) async {
-    try {
-      await _dio.delete<void>('/saving-goal/$id', options: _quiet(silent));
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.savingGoal, id, () async {
+        try {
+          await _dio.delete<void>('/saving-goal/$id', options: _quiet(silent));
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// 단건 조회. GET /saving-goal/{id}.
   Future<SavingGoal> getById(int id) async {

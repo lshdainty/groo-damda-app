@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/patch.dart';
@@ -323,7 +324,7 @@ class AssetRepository {
     int id, {
     required bool stopRecurrings,
     bool silent = false,
-  }) async {
+  }) => DeletedRows.whileDeleting(RowKind.asset, id, () async {
     try {
       await _dio.delete<void>(
         '/asset/$id',
@@ -333,7 +334,7 @@ class AssetRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   // ─────────────────────────────────────────────
   // Credit Card Billing
@@ -378,19 +379,17 @@ class AssetRepository {
 
   /// 카드 결제 취소 — 결제로 만든 이체를 무르면 잔액·청구가 그 연쇄로 되돌아간다.
   /// DELETE /card-billing/{billingRowId}.
-  Future<void> cancelCardPayment(
-    int billingRowId, {
-    bool silent = false,
-  }) async {
-    try {
-      await _dio.delete<dynamic>(
-        '/card-billing/$billingRowId',
-        options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> cancelCardPayment(int billingRowId, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.cardBilling, billingRowId, () async {
+        try {
+          await _dio.delete<dynamic>(
+            '/card-billing/$billingRowId',
+            options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// 할부 중도 전액 상환 — 남은 원금을 다가오는 청구 회차에 몰아 청구한다.
   /// POST /asset/{cardId}/installments/{expenseId}/payoff.
@@ -622,16 +621,17 @@ class AssetRepository {
   }
 
   /// 거래 취소 — 예수금·수량·원가가 그 거래 직전으로 돌아간다.
-  Future<void> deleteTrade(int id, {bool silent = false}) async {
-    try {
-      await _dio.delete<void>(
-        '/asset-trade/$id',
-        options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> deleteTrade(int id, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.assetTrade, id, () async {
+        try {
+          await _dio.delete<void>(
+            '/asset-trade/$id',
+            options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   Future<void> deleteTransfer(int id, {bool silent = false}) async {
     try {

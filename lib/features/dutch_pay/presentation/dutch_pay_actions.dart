@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/features/dutch_pay/application/dutch_pay_providers.dart';
 import 'package:groo_damda_app/features/dutch_pay/domain/dutch_pay.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -49,6 +50,7 @@ Future<bool> deleteDutchWithConfirm(BuildContext context, DutchPay dp) {
     actionLabel: l.actionDelete,
     request: () => dutchDeleteRequest(c, dp.rowId),
     failedMessage: l.dutchDeleteFailed,
+    rows: [(RowKind.dutchPay, dp.rowId)],
     retryLabel: l.actionRetry,
     kind: WriteKind.delete,
     // 응답을 못 받았다 — 지워졌을 수 있다. 다시 받기만(검수 M3)
@@ -59,6 +61,7 @@ Future<bool> deleteDutchWithConfirm(BuildContext context, DutchPay dp) {
 /// 모두 받음 — 확인 없이 바로(되돌릴 수 있는 한 번의 처리가 아니라 서버 PATCH 하나). 실패는 스낵바 + [다시 시도] 로 같은 요청을 바로 한다.
 Future<bool> settleDutch(BuildContext context, DutchPay dp) => _runWithRetry(
   context,
+  dp.rowId,
   (l) => l.dutchSettleFailed,
   (c) => dutchSettleRequest(c, dp.rowId),
 );
@@ -70,12 +73,14 @@ Future<bool> markDutchPaid(
   DutchPayParticipant p,
 ) => _runWithRetry(
   context,
+  dp.rowId,
   (l) => l.dutchMarkFailed,
   (c) => dutchMarkPaidRequest(c, dp.rowId, p.rowId),
 );
 
 Future<bool> _runWithRetry(
   BuildContext context,
+  int rowId,
   String Function(AppLocalizations) failed,
   Future<void> Function(ProviderContainer) request,
 ) async {
@@ -99,7 +104,13 @@ Future<bool> _runWithRetry(
       snack?.show(
         message: failed(l),
         tone: PSnackbarTone.critical,
-        action: PSnackbarAction(label: l.actionRetry, onPressed: go),
+        action: PSnackbarAction(
+          label: l.actionRetry,
+          onPressed: () async {
+            if (await DeletedRows.anyGone([(RowKind.dutchPay, rowId)])) return;
+            await go();
+          },
+        ),
       );
       return false;
     }

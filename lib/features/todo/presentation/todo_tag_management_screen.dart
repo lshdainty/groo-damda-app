@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -103,6 +104,7 @@ class _TodoTagManagementScreenState
       ),
       body: PScreenContent(
         child: TagSettings(
+          rowKind: RowKind.todoTag,
           bodyKey: const ValueKey('todo-tags-body'),
           controller: _scrollCtrl,
           copy: _copy(l),
@@ -119,7 +121,7 @@ class _TodoTagManagementScreenState
                 ],
           failed: list == null && async.loadFailed,
           retrying: async.loadRetrying,
-          onRetry: () => ref.invalidate(todoTagListProvider),
+          onRetry: () => _container.invalidate(todoTagListProvider),
           create: (name, color) async {
             final repo = await _container.read(
               todoTagRepositoryProvider.future,

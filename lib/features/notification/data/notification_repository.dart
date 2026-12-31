@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/features/notification/domain/notification.dart';
@@ -63,17 +64,18 @@ class NotificationRepository {
     }
   }
 
-  Future<void> delete(int id) async {
-    try {
-      // 오류 알림은 화면이 확인창을 열어 둔 채 띄운다 — silent 표식을 싣는다
-      await _dio.delete<void>(
-        '/notification/$id',
-        options: Options(extra: {kSilentErrorToast: true}),
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id) =>
+      DeletedRows.whileDeleting(RowKind.notification, id, () async {
+        try {
+          // 오류 알림은 화면이 확인창을 열어 둔 채 띄운다 — silent 표식을 싣는다
+          await _dio.delete<void>(
+            '/notification/$id',
+            options: Options(extra: {kSilentErrorToast: true}),
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   List<T> _unwrapList<T>(
     Response<Map<String, dynamic>> res,

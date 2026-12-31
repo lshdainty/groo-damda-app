@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
@@ -347,6 +348,11 @@ class _MemoFormState extends ConsumerState<_MemoForm> {
       action: PSnackbarAction(
         label: l.actionRetry,
         onPressed: () async {
+          final editId = args.editId;
+          if (editId != null &&
+              await DeletedRows.anyGone([(RowKind.memo, editId)])) {
+            return;
+          }
           try {
             final saved = await _saveMemo(c, args);
             snack.show(message: l.memoSaved, tone: PSnackbarTone.positive);

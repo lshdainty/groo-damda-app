@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/patch.dart';
@@ -139,13 +140,17 @@ class PresetRepository {
     }
   }
 
-  Future<void> delete(int id, {bool silent = false}) async {
-    try {
-      await _dio.delete<void>('/expense-template/$id', options: _opts(silent));
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> delete(int id, {bool silent = false}) =>
+      DeletedRows.whileDeleting(RowKind.preset, id, () async {
+        try {
+          await _dio.delete<void>(
+            '/expense-template/$id',
+            options: _opts(silent),
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 
   /// 템플릿으로 거래 1건 즉시 생성.
   Future<void> use(int id, {required String expenseDate}) async {

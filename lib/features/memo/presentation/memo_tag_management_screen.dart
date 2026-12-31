@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/features/memo/application/memo_providers.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -103,6 +104,7 @@ class _MemoTagManagementScreenState
       ),
       body: PScreenContent(
         child: TagSettings(
+          rowKind: RowKind.memoTag,
           bodyKey: const ValueKey('memo-tags-body'),
           controller: _scrollCtrl,
           copy: _copy(l),
@@ -119,7 +121,7 @@ class _MemoTagManagementScreenState
                 ],
           failed: list == null && async.loadFailed,
           retrying: async.loadRetrying,
-          onRetry: () => ref.invalidate(memoTagListProvider),
+          onRetry: () => _container.invalidate(memoTagListProvider),
           create: (name, color) async {
             final repo = await _container.read(
               memoTagRepositoryProvider.future,
