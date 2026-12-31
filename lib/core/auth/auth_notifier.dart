@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groo_damda_app/core/auth/auth_events.dart';
 import 'package:groo_damda_app/core/auth/oauth_link_listener.dart';
 import 'package:groo_damda_app/core/auth/oauth_login_launcher.dart';
+import 'package:groo_damda_app/core/auth/session_gate.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/core/network/dio_provider.dart';
@@ -70,10 +71,15 @@ class AuthNotifier extends AsyncNotifier<User?> {
 
     final repo = await ref.watch(authRepositoryProvider.future);
     try {
-      return await repo.check();
+      final user = await repo.check();
+      ref.read(sessionGateProvider).confirm(user.rowId);
+      return user;
     } on ApiException catch (e) {
       // 401 = 미로그인 상태로 간주 (정상 케이스)
-      if (e.isUnauthorized) return null;
+      if (e.isUnauthorized) {
+        ref.read(sessionGateProvider).confirmNone();
+        return null;
+      }
       rethrow;
     }
   }
@@ -112,16 +118,30 @@ class AuthNotifier extends AsyncNotifier<User?> {
   }) async {
     final repo = await ref.read(authRepositoryProvider.future);
     state = const AsyncLoading();
+    // 교환을 보내기 **전에** 닫는다 — 답이 오면 쿠키는 이미 새 사람 것이고, 누구인지는 확인이 끝나야 안다. 그사이 앞사람이 하던
+    // 요청이 나가면 새 사람 계정에 남는다.
+    final gate = ref.read(sessionGateProvider);
+    final reopen = gate.suspend();
+    var exchanged = false;
     try {
       await repo.exchangeCode(
         code: code,
         codeVerifier: codeVerifier,
         redirectUri: redirectUri,
       );
+      exchanged = true;
       final user = await repo.check();
+      gate.confirm(user.rowId);
       state = AsyncData(user);
       return true;
     } catch (e, st) {
+      if (exchanged) {
+        // 쿠키는 바뀌었는데 누구인지 모른다 — 앞사람 화면에 머물 수 없다. 로그인 화면이 실패를 말한다.
+        gate.end();
+        state = const AsyncData(null);
+      } else {
+        reopen();
+      }
       if (!forcedPrompt &&
           e is ApiException &&
           e.isLoggedOutSsoLogin &&
@@ -172,6 +192,7 @@ class AuthNotifier extends AsyncNotifier<User?> {
 
   /// 로그아웃: 서버 호출 + 쿠키 정리 + 상태 초기화.
   Future<void> logout() async {
+    final gate = ref.read(sessionGateProvider)..end();
     final repo = await ref.read(authRepositoryProvider.future);
     final jar = await ref.read(cookieJarProvider.future);
     state = const AsyncLoading();
@@ -187,6 +208,8 @@ class AuthNotifier extends AsyncNotifier<User?> {
       }
     }
     await jar.deleteAll();
+    // 그사이 로그인이 끝나 문이 열렸어도 쿠키를 지웠다 — 로그아웃이 이긴다
+    if (gate.isOpen) gate.end();
     // SSO Refresh 쿠키는 브라우저 쪽(앱 안 창 · 바깥 브라우저)에 있어 앱이 지울 수 없다 — 다음 로그인에
     // prompt=login 을 실어 무음 재인증이 로그아웃을 조용히 되살리는 것을 막는다.
     // (해제는 다음 로그인 성공 시 콜백 처리기가 한다)

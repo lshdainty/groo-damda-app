@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/auth/session_gate.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/core/network/device_connectivity.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -27,7 +28,12 @@ class ApiException implements Exception {
   final int? statusCode;
   final Object? cause;
 
-  bool get isUnauthorized => statusCode == 401 || code == 'AUTH_001';
+  bool get isUnauthorized =>
+      statusCode == 401 || code == 'AUTH_001' || isSessionEnded;
+
+  /// 세션이 끝나 보내지 않았다(`SessionInterceptor`) — 서버에 닿지 않았다. 401 처럼 로그인 흐름이 맡으므로 따로 알리지 않는다.
+  bool get isSessionEnded => code == kApiSessionEndedCode;
+
   bool get isForbidden => statusCode == 403 || code == 'AUTH_003';
 
   /// desk 이용을 해지한 계정으로 들어오려 한 것인가.
@@ -61,6 +67,13 @@ class ApiException implements Exception {
 
   /// DioException 을 ApiException 으로 정규화.
   factory ApiException.fromDio(DioException e) {
+    if (e.error is SessionEndedException) {
+      return ApiException(
+        code: kApiSessionEndedCode,
+        message: _l().apiErrorServer,
+        cause: e,
+      );
+    }
     final res = e.response;
     if (res != null) {
       final body = res.data;
@@ -132,6 +145,9 @@ const String kApiParseErrorCode = 'PARSE';
 /// 요청은 나갔는데 응답을 받지 못했다(응답 기다리다 시간 초과 · 받는 중 연결 끊김 · 게이트웨이 502 · 504) — [ApiException.fromDio].
 /// 서버가 처리했을 수 있어 쓰기에서는 실패가 아니라 "확인하지 못했어요" 다.
 const String kApiNoResponseCode = 'NO_RESPONSE';
+
+/// 세션이 끝나 보내지 않은 요청 — [ApiException.isSessionEnded].
+const String kApiSessionEndedCode = 'SESSION_ENDED';
 
 /// 저장소 공용 — 요청 · 응답 풀기에서 난 오류를 [ApiException] 하나로 올린다(저장소마다 `catch (e, s)` 에서 부른다).
 ///

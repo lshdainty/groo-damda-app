@@ -153,7 +153,11 @@ Future<bool> _toggleBody(
         tone: PSnackbarTone.critical,
         action: onEdit == null
             ? null
-            : PSnackbarAction(label: l.actionEdit, onPressed: onEdit),
+            : PSnackbarAction(
+                label: l.actionEdit,
+                sendsRequest: false,
+                onPressed: onEdit,
+              ),
       );
       return false;
     }

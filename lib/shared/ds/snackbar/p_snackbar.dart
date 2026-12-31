@@ -16,13 +16,24 @@ enum PSnackbarTone { neutral, positive, critical }
 /// 액션 — 하나, 동작 이름 한두 마디("되돌리기" · "잔액 고치기"). "확인" · "취소" 로 뭉뚱그리지 않는다.
 /// 누르면 그 일을 하고 띠를 닫는다. 띠는 시간이 지나면 사라지므로 같은 일을 할 다른 길(목록 · 상세)도 둔다.
 class PSnackbarAction {
-  const PSnackbarAction({required this.label, required this.onPressed});
+  const PSnackbarAction({
+    required this.label,
+    required this.onPressed,
+    this.sendsRequest = true,
+  });
 
   final String label;
   final VoidCallback onPressed;
+
+  /// 서버에 요청을 보내는가([다시 시도] · [되돌리기]) — 로그인이 끝나면 그 띠는 버린다(다음 사람 계정으로 나가지 않게).
+  /// 화면만 여는 액션이면 false.
+  final bool sendsRequest;
 }
 
-/// 띄우고 닫는 쪽 — [PSnackbar.of] 가 돌려준다(웹 `useSnackbar()`). 돌려주는 것은 늘 같다.
+/// 띄우고 닫는 쪽 — [PSnackbar.of] 가 돌려준다(웹 `useSnackbar()`).
+///
+/// 받은 때의 로그인에 묶인다 — 로그인이 끝난 뒤 늦게 [show] 를 부르면 요청을 보내는 액션이 달린 띠는 뜨지 않고, 다른 사람으로
+/// 바뀐 뒤면 아무것도 뜨지 않는다. 그래서 기다리는 일 앞에서 받아 둔다.
 abstract interface class PSnackbarApi {
   /// 띠를 띄운다 — 떠 있는 띠가 있으면 바로 바꾼다(한 번에 하나). 단 떠 있는 띠에 액션이 있으면 그 띠가 끝날 때까지 지키고 새 띠는
   /// 그 뒤에 온다. 기다리는 띠는 하나 — 그 사이(내보내는 중 포함) 또 오면 마지막 것만 남는다.
@@ -75,7 +86,7 @@ abstract final class PSnackbar {
       GlobalKey<PSnackbarHostState>(debugLabel: 'app snackbar host');
 
   static PSnackbarApi? maybeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_PSnackbarScope>()?.host;
+      context.getInheritedWidgetOfExactType<_PSnackbarScope>()?.host._handle();
 }
 
 // ── 치수(snackbar.yaml 공통) ───────────────────────────────────
@@ -109,6 +120,30 @@ class _Entry {
   final bool open;
 
   _Entry closed() => _Entry(id, options, open: false);
+}
+
+/// 한 로그인에 묶인 띄우는 쪽 — [PSnackbar.of] 가 돌려준다.
+class _SessionSnackbar implements PSnackbarApi {
+  const _SessionSnackbar(this._host, this._session, this._person);
+
+  final PSnackbarHostState _host;
+  final int _session;
+  final int _person;
+
+  @override
+  void show({
+    required String message,
+    PSnackbarTone tone = PSnackbarTone.neutral,
+    PSnackbarAction? action,
+  }) => _host._showFrom(_session, _person, _Options(message, tone, action));
+
+  @override
+  void dismiss() {
+    if (_person == _host._person) _host.dismiss();
+  }
+
+  @override
+  bool isShowing(String message) => _host.isShowing(message);
 }
 
 class _PSnackbarScope extends InheritedWidget {
@@ -231,8 +266,73 @@ class PSnackbarHostState extends State<PSnackbarHost>
     required String message,
     PSnackbarTone tone = PSnackbarTone.neutral,
     PSnackbarAction? action,
-  }) {
-    final options = _Options(message, tone, action);
+  }) => _showFrom(_session, _person, _Options(message, tone, action));
+
+  // ── 로그인 ─────────────────────────────────────────────────
+  /// 로그인이 끝나거나 시작할 때마다 오른다.
+  int _session = 0;
+
+  /// 사람이 바뀔 때마다 오른다.
+  int _person = 0;
+  bool _signedIn = true;
+
+  /// 다른 사람으로 바뀌는 중 — 새 사람의 [beginSession] 까지 앞사람의 화면이 아직 살아 있다.
+  bool _changing = false;
+
+  /// 끝난 로그인의 쓰기를 막은 적이 있다 — 그 실패를 알리지 않는다.
+  bool _blocked = false;
+
+  PSnackbarApi _handle() => _SessionSnackbar(this, _session, _person);
+
+  /// 로그인이 끝났다 — 요청을 보내는 액션이 달린 띠를 떠 있는 것 · 기다리는 것 모두 버린다. 나머지는 그대로 둔다.
+  void endSession() {
+    _session++;
+    if (_signedIn) _blocked = false;
+    _signedIn = false;
+    _update(() {
+      final entry = _entry;
+      if (entry != null &&
+          entry.open &&
+          (entry.options.action?.sendsRequest ?? false)) {
+        _entry = entry.closed();
+      }
+      if (_pending?.action?.sendsRequest ?? false) _pending = null;
+    });
+  }
+
+  /// 끝난 로그인이 하던 쓰기를 보내지 않고 막았다 — 그 뒤 앞 로그인이 띄우는 실패 띠는 버린다.
+  void requestBlocked() => _blocked = true;
+
+  /// 다른 사람으로 바뀌었다 — 떠 있는 것 · 기다리는 것을 그 자리에서(사라지는 모습 없이) 모두 버린다.
+  void changePerson() {
+    _session++;
+    _person++;
+    _signedIn = false;
+    _changing = true;
+    _update(() {
+      _entry = null;
+      _pending = null;
+    });
+  }
+
+  /// 로그인됐다.
+  void beginSession() {
+    if (_signedIn) return;
+    _session++;
+    if (_changing) _person++;
+    _signedIn = true;
+    _changing = false;
+  }
+
+  bool _dropped(int session, int person, _Options options) {
+    if (_changing || person != _person) return true;
+    if (_signedIn && session == _session) return false;
+    if (options.action?.sendsRequest ?? false) return true;
+    return _blocked && options.tone == PSnackbarTone.critical;
+  }
+
+  void _showFrom(int session, int person, _Options options) {
+    if (_dropped(session, person, options)) return;
     _update(() {
       final entry = _entry;
       if (entry == null) {
