@@ -16,7 +16,10 @@ const double kResponsivePairGap = PSpacing.x2;
 /// [secondaryFitContent] — 보조가 글자만큼인 짝(시트 바닥 왼쪽 [삭제], 웹 `data-fit="content"`). 보조는 반 폭 바탕을 받지 않고
 /// 글 폭이며, 남은 폭을 주 버튼이 채운다(bottom-sheet.md "머리 · 본문 · 바닥"). 쌓으면 주 버튼이 위 · 전체 폭, 보조는 아래 왼쪽에
 /// 글자만큼 선다(웹 `ResponsivePair` 의 wrap-reverse 와 같다).
-class PResponsivePair extends StatelessWidget {
+///
+/// Tab · 낭독 차례는 보이는 차례다 — 한 줄이면 보조 → 주, 쌓이면 주 → 보조. 한 줄과 쌓임이 바뀌어도(글자 크기 · 폭) 버튼은 같은
+/// 버튼이라 초점 · 로딩 · 처리 중 잠금(두 번 제출 방지)이 남는다.
+class PResponsivePair extends StatefulWidget {
   const PResponsivePair({
     super.key,
     required this.primary,
@@ -64,15 +67,27 @@ class PResponsivePair extends StatelessWidget {
   }
 
   @override
+  State<PResponsivePair> createState() => _PResponsivePairState();
+}
+
+class _PResponsivePairState extends State<PResponsivePair> {
+  // Row 와 Column 사이를 옮겨도 버튼의 상태를 잃지 않게 한다 — 키가 없으면 버튼이 새로 만들어져 초점과 처리 중 잠금이 풀린다
+  final _primaryKey = GlobalKey(debugLabel: 'pair-primary');
+  final _secondaryKey = GlobalKey(debugLabel: 'pair-secondary');
+
+  @override
   Widget build(BuildContext context) {
+    final secondaryFitContent = widget.secondaryFitContent;
+    final primary = KeyedSubtree(key: _primaryKey, child: widget.primary);
+    final secondary = KeyedSubtree(key: _secondaryKey, child: widget.secondary);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final fits = fitsInRow(
+        final fits = PResponsivePair.fitsInRow(
           constraints.maxWidth,
-          primary.naturalWidth(context),
-          secondary.naturalWidth(context),
-          primaryFlex: primaryFlex,
-          secondaryFlex: secondaryFlex,
+          widget.primary.naturalWidth(context),
+          widget.secondary.naturalWidth(context),
+          primaryFlex: widget.primaryFlex,
+          secondaryFlex: widget.secondaryFlex,
           secondaryFitContent: secondaryFitContent,
         );
         if (fits && secondaryFitContent) {
@@ -90,8 +105,8 @@ class PResponsivePair extends StatelessWidget {
             key: const ValueKey('pair-row'),
             spacing: kResponsivePairGap,
             children: [
-              Expanded(flex: secondaryFlex, child: secondary),
-              Expanded(flex: primaryFlex, child: primary),
+              Expanded(flex: widget.secondaryFlex, child: secondary),
+              Expanded(flex: widget.primaryFlex, child: primary),
             ],
           );
         }
