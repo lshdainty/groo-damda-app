@@ -490,7 +490,7 @@ class _SplitStepFlowState extends ConsumerState<SplitStepFlow> {
           expenseSplitRepositoryProvider.future,
         );
         await repo.writesSettled(e.rowId);
-        final now = await repo.list(e.rowId);
+        final now = await readBeforeRetry(() => repo.list(e.rowId));
         if (_sameSplits(now, shown)) {
           await repo.deleteAll(e.rowId, silent: true);
         } else {

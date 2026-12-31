@@ -10,6 +10,22 @@ bool isUnconfirmedSave(Object? error) =>
     error is ApiException &&
     (error.code == kApiParseErrorCode || error.code == kApiNoResponseCode);
 
+/// [다시 시도] 가 쓰기를 보내기 **전에** 지금 상태를 읽는 [read] — 읽기의 응답을 못 받아도 쓰기는 보낸 적이 없으니
+/// "처리됐는지 모름"([isUnconfirmedSave]) 이 아니라 실패다. 그 오류를 실패로 바꿔 던져 실패 띠와 [다시 시도] 가 남게 한다.
+Future<T> readBeforeRetry<T>(Future<T> Function() read) async {
+  try {
+    return await read();
+  } on ApiException catch (e) {
+    if (!isUnconfirmedSave(e)) rethrow;
+    throw ApiException(
+      code: 'NETWORK',
+      message: e.message,
+      statusCode: e.statusCode,
+      cause: e,
+    );
+  }
+}
+
 /// 저장 폼 맨 위 Callout 글 — 응답을 읽지 못한 쓰기면 "저장됐는지 확인하지 못했어요. 목록에서 확인해주세요.", 아니면
 /// 그 폼의 실패 글([fallback]).
 String saveFailureText(AppLocalizations l, Object? error, String fallback) =>

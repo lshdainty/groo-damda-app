@@ -267,15 +267,37 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
     }
   }
 
+  /// 초대 코드 새로 만들기 · 끄기의 [다시 시도] — 처음 누를 때의 코드([seen], 없으면 빈 글) 그대로일 때만 [request] 를 보낸다.
+  /// 그 뒤 코드를 새로 만들었거나 껐으면 보내지 않고 목록만 다시 받는다(나눠 준 새 코드를 무효로 만들거나 다시 켠 공유를 끄지
+  /// 않게). 지금 상태를 못 읽으면 던진다 — 실패 띠가 다시 뜬다.
+  static Future<void> _ifSameCode(
+    ProviderContainer container,
+    int id,
+    String seen,
+    Future<void> Function() request,
+  ) async {
+    final repo = await container.read(userCalendarRepositoryProvider.future);
+    await repo.sharingSettled(id);
+    final now = (await readBeforeRetry(
+      repo.list,
+    )).where((c) => c.rowId == id).firstOrNull;
+    if (now != null && _codeOf(now) == seen) return request();
+    container.invalidate(userCalendarListProvider);
+  }
+
+  /// 초대 코드 — 없음(null)과 빈 글은 같은 "공유 꺼짐" 이다.
+  static String _codeOf(UserCalendar c) => (c.inviteCode ?? '').trim();
+
   Future<void> _regenerate() async {
     if (_regenerating) return;
     final l = AppLocalizations.of(context);
     final snack = PSnackbar.maybeOf(context);
     final container = ProviderScope.containerOf(context);
     final id = cal.rowId;
+    final code = _codeOf(cal);
     Future<void> request() async {
       final repo = await container.read(userCalendarRepositoryProvider.future);
-      await repo.regenerateInviteCode(id);
+      await repo.whileSharing(id, () => repo.regenerateInviteCode(id));
       container.invalidate(userCalendarListProvider);
       snack?.show(
         message: l.calInviteCodeRegenerated,
@@ -292,7 +314,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
         error: e,
         message: l.calRegenerateFailed,
         retryLabel: l.actionRetry,
-        retry: request,
+        retry: () => _ifSameCode(container, id, code, request),
         // 응답을 못 받았다 — 새 코드가 생겼을 수 있다. 다시 받아 보이는 코드를 맞춘다
         unconfirmedMessage: unconfirmedWriteText(l, WriteKind.process),
         onUnconfirmed: () => container.invalidate(userCalendarListProvider),
@@ -308,9 +330,10 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
     final snack = PSnackbar.maybeOf(context);
     final container = ProviderScope.containerOf(context);
     final id = cal.rowId;
+    final code = _codeOf(cal);
     Future<void> request() async {
       final repo = await container.read(userCalendarRepositoryProvider.future);
-      await repo.stopSharing(id);
+      await repo.whileSharing(id, () => repo.stopSharing(id));
       container.invalidate(userCalendarListProvider);
       snack?.show(message: l.calSharingStopped, tone: PSnackbarTone.positive);
     }
@@ -324,7 +347,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
         error: e,
         message: l.calStopSharingFailed,
         retryLabel: l.actionRetry,
-        retry: request,
+        retry: () => _ifSameCode(container, id, code, request),
         // 응답을 못 받았다 — 코드가 지워졌을 수 있다. 다시 받아 보이는 상태를 맞춘다
         unconfirmedMessage: unconfirmedWriteText(l, WriteKind.process),
         onUnconfirmed: () => container.invalidate(userCalendarListProvider),
@@ -580,7 +603,7 @@ class _ManageBodyState extends ConsumerState<_ManageBody> {
             topInset: PSpacing.x6,
           ),
           _InviteBlock(
-            code: (cal.inviteCode ?? '').trim(),
+            code: _codeOf(cal),
             regenerating: _regenerating,
             stopping: _stopping,
             onCopy: _copyCode,
