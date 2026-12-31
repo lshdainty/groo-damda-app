@@ -8,8 +8,10 @@ import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/checkbox/p_checkbox.dart';
+import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/radio/p_radio.dart';
+import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import 'package:groo_damda_app/shared/ds/slider/p_slider.dart';
 import 'package:groo_damda_app/shared/ds/switch/p_switch.dart';
 import 'package:groo_damda_app/shared/ds/toggle/p_toggle.dart';
@@ -37,6 +39,19 @@ Color _ringColor(WidgetTester tester) {
   final deco =
       tester.widget<DecoratedBox>(_ring.first).decoration as BoxDecoration;
   return (deco.border! as Border).top.color;
+}
+
+/// 링 하나가 [box] 바깥 2 에 2px 알약으로 선다
+void _expectOutside(WidgetTester tester, Finder box, Brightness mode) {
+  expect(_ring, findsOneWidget);
+  expect(tester.getRect(_ring), tester.getRect(box).inflate(4));
+  final deco = tester.widget<DecoratedBox>(_ring).decoration as BoxDecoration;
+  expect(
+    (deco.borderRadius! as BorderRadius).topLeft.x,
+    greaterThanOrEqualTo(PRounded.full),
+  );
+  final c = mode == Brightness.dark ? PColors.dark : PColors.light;
+  expect(deco.border, Border.all(color: c.strokeFocusRing, width: 2));
 }
 
 void main() {
@@ -102,6 +117,79 @@ void main() {
           FocusManager.instance.primaryFocus?.unfocus();
           await tester.pump();
         }
+      });
+
+      testWidgets('PSegmentedControl — 고른 칸 바깥에 알약 링, 화살표로 옮기면 따라간다', (
+        tester,
+      ) async {
+        var value = 1;
+        await tester.pumpWidget(
+          _host(
+            mode,
+            StatefulBuilder(
+              builder: (context, setState) => PSegmentedControl<int>(
+                semanticLabel: '보기',
+                value: value,
+                onChanged: (v) => setState(() => value = v),
+                items: const [
+                  PSegmentedItem(value: 0, label: '오늘'),
+                  PSegmentedItem(value: 1, label: '이번 주'),
+                  PSegmentedItem(value: 2, label: '전체'),
+                ],
+              ),
+            ),
+          ),
+        );
+        final cells = find.byKey(const ValueKey('segmented-item'));
+        final before = [
+          for (var i = 0; i < 3; i++) tester.getRect(cells.at(i)),
+        ];
+        expect(_ring, findsNothing);
+        await _tab(tester);
+        _expectOutside(tester, cells.at(1), mode);
+        // 자리는 밀리지 않는다
+        expect([
+          for (var i = 0; i < 3; i++) tester.getRect(cells.at(i)),
+        ], before);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        expect(value, 2);
+        _expectOutside(tester, cells.at(2), mode);
+        // 손가락으로 누르면 링이 사라진다
+        await tester.tap(cells.at(0));
+        await tester.pumpAndSettle();
+        expect(value, 0);
+        expect(_ring, findsNothing);
+      });
+
+      testWidgets('PInputChip — 지우기에 초점이 오면 링은 칩 둘레', (tester) async {
+        var removed = 0;
+        Widget chip({bool enabled = true}) => _host(
+          mode,
+          PInputChip(
+            label: '김하나',
+            removeLabel: '김하나 지우기',
+            onRemove: enabled ? () => removed++ : null,
+          ),
+        );
+        await tester.pumpWidget(chip());
+        final box = find.byKey(const ValueKey('input-chip-box'));
+        final before = tester.getRect(box);
+        expect(_ring, findsNothing);
+        await _tab(tester);
+        _expectOutside(tester, box, mode);
+        expect(tester.getRect(box), before);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(removed, 1);
+        // 초점이 있는 채 막히면 링도 사라진다
+        await tester.pumpWidget(chip(enabled: false));
+        await tester.pumpAndSettle();
+        expect(_ring, findsNothing);
+        await tester.pumpWidget(chip());
+        await tester.tap(find.byKey(const ValueKey('input-chip-remove')));
+        await tester.pump();
+        expect(removed, 2);
+        expect(_ring, findsNothing, reason: '터치에는 링 없음');
       });
 
       testWidgets('PCheckbox · PRadio · PSwitch — 표시 둘레에 링', (tester) async {

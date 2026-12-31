@@ -105,8 +105,8 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
   double _total = 0;
   double _previousPixels = 0;
 
-  /// 머리 안에 초점이 있다 — 그동안만 칸 가장자리의 초점 링을 이웃 칸 위로 그린다.
-  bool _headFocused = false;
+  /// 머리에서 초점이 있는 칸 — 그동안만 그 칸 가장자리의 초점 링을 이웃 칸 위로 그린다. 없으면 null.
+  _HeadPart? _focusedPart;
   bool _reduceMotion = false;
 
   void _onMoved() => widget.onMoved?.call(_translate.value);
@@ -336,6 +336,20 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
     child: ColoredBox(key: key, color: color, child: child),
   );
 
+  Widget _watched(_HeadPart part, Widget child) => Focus(
+    includeSemantics: false,
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (focused) {
+        setState(() => _focusedPart = part);
+      } else if (_focusedPart == part) {
+        setState(() => _focusedPart = null);
+      }
+    },
+    child: child,
+  );
+
   Widget _moved(Key key, Widget child) => ValueListenableBuilder<double>(
     valueListenable: _translate,
     builder: (context, dy, child) =>
@@ -380,21 +394,23 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
                 return false;
               },
               child: SizeChangedLayoutNotifier(
-                child: Focus(
-                  includeSemantics: false,
-                  canRequestFocus: false,
-                  skipTraversal: true,
-                  onFocusChange: (v) => setState(() => _headFocused = v),
-                  child: _HeadColumn(
-                    key: _headerKey,
-                    focused: _headFocused,
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (top != null) _part(top, color),
-                      // 숨는 영역 — 제 자리 밖(위 고정 줄 쪽)으로 옮겨진 부분은 잘라 그리지 않는다. 초점이 있으면 아래로 링만큼 더 그린다
+                child: _HeadColumn(
+                  key: _headerKey,
+                  focused: switch (_focusedPart) {
+                    null => null,
+                    _HeadPart.top => 0,
+                    _HeadPart.hide => top == null ? 0 : 1,
+                    _HeadPart.bottom => top == null ? 1 : 2,
+                  },
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (top != null) _watched(_HeadPart.top, _part(top, color)),
+                    // 숨는 영역 — 제 자리 밖(위 고정 줄 쪽)으로 옮겨진 부분은 잘라 그리지 않는다. 초점이 있으면 아래로 링만큼 더 그린다
+                    _watched(
+                      _HeadPart.hide,
                       ClipRect(
-                        clipper: _headFocused
+                        clipper: _focusedPart == _HeadPart.hide
                             ? _RingClip(_translate)
                             : const _VisualClip(),
                         child: _moved(
@@ -409,14 +425,17 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
                           ),
                         ),
                       ),
-                      // 아래 고정 줄 — 숨는 만큼 함께 올라가 위 고정 줄 바로 아래에 붙는다
-                      if (bottom != null)
+                    ),
+                    // 아래 고정 줄 — 숨는 만큼 함께 올라가 위 고정 줄 바로 아래에 붙는다
+                    if (bottom != null)
+                      _watched(
+                        _HeadPart.bottom,
                         _moved(
                           const ValueKey('pscrollautohide-pinned-bottom'),
                           _part(bottom, color),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -427,9 +446,11 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
   }
 }
 
-/// 머리의 세 칸 — [Column] 과 배치는 같다. 칸마다 바탕을 칠하므로 위에서부터 그리면 칸 맨 아래 단추의 초점 링(바깥 4)을 다음 칸의
-/// 바탕이 덮는다. 머리 안에 초점이 있는 동안([focused])만 아래 칸부터 그려 링이 위에 온다 — 초점이 없으면 그리는 차례도 그대로라
-/// 소수 자리에서 맞닿는 픽셀 한 줄까지 같다.
+enum _HeadPart { top, hide, bottom }
+
+/// 머리의 세 칸 — [Column] 과 배치는 같다. 칸마다 바탕을 칠하므로 칸 가장자리 단추의 초점 링(바깥 4)을 이웃 칸의 바탕이 덮는다.
+/// 초점이 있는 동안만 그 칸([focused] 번째)을 맨 나중에 그려 링이 위에 온다 — 초점이 없으면 그리는 차례도 그대로라 소수 자리에서
+/// 맞닿는 픽셀 한 줄까지 같다.
 class _HeadColumn extends Column {
   const _HeadColumn({
     super.key,
@@ -439,7 +460,7 @@ class _HeadColumn extends Column {
     super.children,
   });
 
-  final bool focused;
+  final int? focused;
 
   @override
   RenderFlex createRenderObject(BuildContext context) => _RenderHeadColumn(
@@ -467,7 +488,7 @@ class _HeadColumn extends Column {
 
 class _RenderHeadColumn extends RenderFlex {
   _RenderHeadColumn({
-    required bool focused,
+    required int? focused,
     super.direction,
     super.mainAxisAlignment,
     super.mainAxisSize,
@@ -479,8 +500,8 @@ class _RenderHeadColumn extends RenderFlex {
     super.spacing,
   }) : _focused = focused;
 
-  bool _focused;
-  set focused(bool value) {
+  int? _focused;
+  set focused(int? value) {
     if (_focused == value) return;
     _focused = value;
     markNeedsPaint();
@@ -488,11 +509,18 @@ class _RenderHeadColumn extends RenderFlex {
 
   @override
   void defaultPaint(PaintingContext context, Offset offset) {
-    if (!_focused) return super.defaultPaint(context, offset);
-    for (var child = lastChild; child != null; child = childBefore(child)) {
+    final focused = _focused;
+    if (focused == null) return super.defaultPaint(context, offset);
+    void paint(RenderBox child) {
       final data = child.parentData! as FlexParentData;
       context.paintChild(child, data.offset + offset);
     }
+
+    final parts = getChildrenAsList();
+    for (var i = 0; i < parts.length; i++) {
+      if (i != focused) paint(parts[i]);
+    }
+    paint(parts[focused]);
   }
 }
 

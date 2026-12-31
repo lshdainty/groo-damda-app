@@ -15,11 +15,11 @@ final _shot = GlobalKey();
 const _box = Size(300, 400);
 const _ring = kFocusRingOffset + kFocusRingWidth;
 
-/// 위 고정 줄 50 · 숨는 영역 100 · 아래 고정 줄 60 — 단추(높이 40)가 저마다 제 칸의 아래 끝에 붙어 있다.
+/// 위 고정 줄 50 · 숨는 영역 100 · 아래 고정 줄 60 — 단추(높이 40)가 저마다 제 칸의 아래 끝에, 아래 고정 줄은 위 끝에 붙어 있다.
 /// [ring] 의 단추에 링을 그리고, [node] 를 주면 그 단추가 초점을 받는다.
 Widget _host({String? ring, FocusNode? node, ScrollController? controller}) {
-  Widget edge(String name) => Align(
-    alignment: Alignment.bottomCenter,
+  Widget edge(String name, [Alignment at = Alignment.bottomCenter]) => Align(
+    alignment: at,
     child: Focus(
       focusNode: ring == name ? node : null,
       child: PFocusRing(
@@ -41,7 +41,10 @@ Widget _host({String? ring, FocusNode? node, ScrollController? controller}) {
             controller: controller,
             pinnedTop: SizedBox(height: 50, child: edge('위 줄')),
             header: SizedBox(height: 100, child: edge('숨는 영역')),
-            pinnedBottom: const SizedBox(height: 60),
+            pinnedBottom: SizedBox(
+              height: 60,
+              child: edge('아래 줄', Alignment.topCenter),
+            ),
             builder: (context, c, h) => ListView(
               controller: c,
               padding: EdgeInsets.only(top: h),
@@ -121,6 +124,18 @@ void main() {
       await expectWholeRing(tester, name);
     });
   }
+
+  testWidgets('아래 줄 맨 위 단추의 링이 위 칸에 덮이지 않는다 — 다 숨어 위 줄에 붙어도', (tester) async {
+    await pump(tester, '아래 줄');
+    await expectWholeRing(tester, '아래 줄');
+    final g = await tester.startGesture(const Offset(150, 380));
+    await g.moveBy(const Offset(0, -300));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(const ValueKey('아래 줄'))).top, 50);
+    await expectWholeRing(tester, '아래 줄');
+  });
 
   testWidgets('초점이 없으면 그리는 차례가 그대로다 — 칸 밖은 이웃 칸의 바탕이다', (tester) async {
     await pump(tester, '숨는 영역', focus: false);

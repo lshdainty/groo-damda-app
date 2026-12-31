@@ -5,6 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/shared/ds/notification_badge/p_notification_badge.dart';
 import 'package:groo_damda_app/shared/ds/checkbox/selection_control.dart';
+import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/scroll_area/p_row_scroll_controller.dart';
 import 'package:groo_damda_app/shared/ds/support_width.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
 
@@ -33,7 +36,7 @@ class PSegmentedItem<T> {
 
 /// 칸 하나의 색 — 고름 · 상태에서 정해진다(segmented-control.yaml 의 고름 규칙). 바탕 · 안쪽 1px 선은 칸에 칠해 알약을
 /// 덮고(누름 · 막힘), 평소에는 투명이다 — 고른 칸의 알약은 트랙이 따로 그린다. 앱 상태는 enabled · pressed · disabled
-/// (웹의 hovered 는 누름과 같고 focused 는 링이다 — 둘 다 앱에는 없다).
+/// (웹의 hovered 는 앱에 없고, focused 는 색이 아니라 링이다).
 /// [narrow](320 보다 좁은 화면)면 칸 폭이 고르지 않을 수 있어 미끄러지는 알약 대신 고른 칸이 알약의 바탕 · 안쪽 1px 를 칠한다.
 SelectionColors _look(
   PColors c, {
@@ -154,7 +157,8 @@ List<double> segmentedNarrowWidths(List<double> mins, double available) {
 /// fg-neutral-muted. 고른 칸을 누르면 칸에 bg-layer-default-pressed + 짙은 1px 를 칠해 알약을 덮는다. 막힘은 글
 /// fg-disabled(흐리게 하지 않는다), 고른 채 막히면 bg-disabled + stroke-neutral-solid. 누르면 칸 바탕은 그대로 두고
 /// 안의 글만 2px 거리 줄인다(모션 줄이기면 하지 않는다 — 배율 = (기준 − 2) ÷ 기준, 기준 = max(칸 높이, 칸 폭 ÷ 4, 24)).
-/// 올림(hovered) · 포커스 링(focused)은 웹 상태라 앱에는 없다 — 키보드 포커스는 받고 링은 그리지 않는다.
+/// 올림(hovered)은 웹 상태라 앱에는 없다. 포커스 링(focused)은 키보드로 초점이 올 때만 칸 바깥에 2px · 띄움 2px 로 그린다 —
+/// 트랙 안쪽 4 에 딱 든다.
 /// 알림 점은 6px fg-brand — 글 끝에서 2 · 글 위쪽에 띄워 칸 폭을 바꾸지 않는다. 고른 칸에는 그리지 않는다.
 ///
 /// 누르면 그 칸을 고르고 [onChanged] 로 알린다(값은 쓰는 쪽이 쥔다) — 고른 칸을 다시 눌러도 부르지 않는다. 키보드는 라디오
@@ -227,10 +231,11 @@ class PSegmentedControl<T> extends StatelessWidget {
             for (final item in items)
               _longestWord(item.label, direction) + 2 * itemInset,
           ];
-          final widths = segmentedNarrowWidths(mins, constraints.maxWidth);
-          return SingleChildScrollView(
-            key: const ValueKey('segmented-scroll'),
-            scrollDirection: Axis.horizontal,
+          final widths = segmentedNarrowWidths(
+            mins,
+            constraints.maxWidth - 2 * PSpacing.x1,
+          );
+          return _NarrowScroll(
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -295,15 +300,47 @@ class PSegmentedControl<T> extends StatelessWidget {
               color: c.bgNeutralWeakAlpha,
               borderRadius: round,
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(PSpacing.x1),
-              child: cells,
-            ),
+            // 밀린 칸이 트랙의 둥근 끝 밖으로 나오지 않는다
+            child: narrow
+                ? ClipRRect(borderRadius: round, child: cells)
+                : Padding(
+                    padding: const EdgeInsets.all(PSpacing.x1),
+                    child: cells,
+                  ),
           ),
         ),
       ),
     );
   }
+}
+
+/// 320 보다 좁은 화면의 가로 스크롤 — 웹처럼 트랙이 곧 스크롤 칸이라 안쪽 4 가 함께 밀리고, 칸 바깥 링이 그 자리에서 잘리지 않는다.
+class _NarrowScroll extends StatefulWidget {
+  const _NarrowScroll({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_NarrowScroll> createState() => _NarrowScrollState();
+}
+
+class _NarrowScrollState extends State<_NarrowScroll> {
+  final ScrollController _scroll = PRowScrollController(padding: PSpacing.x1);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    key: const ValueKey('segmented-scroll'),
+    controller: _scroll,
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.all(PSpacing.x1),
+    child: widget.child,
+  );
 }
 
 /// 고른 알약 — 트랙의 안쪽을 칸 수로 나눈 폭, 고른 칸 번호만큼 옆으로 옮겨 200ms 로 미끄러진다.
@@ -363,10 +400,6 @@ class _SegmentedItem<T> extends StatefulWidget {
 class _SegmentedItemState<T> extends State<_SegmentedItem<T>>
     with RadioClient<T> {
   final FocusNode _focusNode = FocusNode(debugLabel: 'PSegmentedItem');
-  bool _pressed = false;
-
-  /// 누르는 순간 잰 칸 크기 — 눌린 글의 배율이 이 칸에서 정해진다(웹 --press-basis).
-  Size _size = const Size(0, _itemMinHeight);
 
   @override
   FocusNode get focusNode => _focusNode;
@@ -388,22 +421,10 @@ class _SegmentedItemState<T> extends State<_SegmentedItem<T>>
   }
 
   @override
-  void didUpdateWidget(_SegmentedItem<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // 누르는 사이 막히면 누름이 남지 않게
-    if (!enabled) _pressed = false;
-  }
-
-  @override
   void dispose() {
     registry = null;
     _focusNode.dispose();
     super.dispose();
-  }
-
-  void _setPressed(bool value) {
-    if (_pressed == value) return;
-    setState(() => _pressed = value);
   }
 
   void _select() {
@@ -422,15 +443,7 @@ class _SegmentedItemState<T> extends State<_SegmentedItem<T>>
     final item = widget.item;
     final enabled = this.enabled;
     final selected = widget.selected;
-    final pressed = enabled && _pressed;
-    final look = _look(
-      dark: Theme.brightnessOf(context) == Brightness.dark,
-      c,
-      selected: selected,
-      enabled: enabled,
-      pressed: pressed,
-      narrow: widget.narrow,
-    );
+    final dark = Theme.brightnessOf(context) == Brightness.dark;
     // 알림 점은 안 고른 칸에만 — 고르면 점도 "새 소식" 도 사라진다
     final showDot = item.notification && !selected;
     // iOS 의 VoiceOver 는 선택을 selected 로 읽는다 — 고르지 않은 칸은 "선택되지 않음" 을 덧붙인다(PRadio 와 같다)
@@ -477,69 +490,72 @@ class _SegmentedItemState<T> extends State<_SegmentedItem<T>>
       ),
     );
 
-    return Semantics(
-      container: true,
+    return PressArea(
       enabled: enabled,
-      checked: selected,
-      inMutuallyExclusiveGroup: true,
-      selected: apple ? selected : null,
-      hint: apple && !selected
-          ? WidgetsLocalizations.of(context).radioButtonUnselectedLabel
+      focusNode: _focusNode,
+      // 화살표 · Space 는 라디오 묶음이 맡는다. 누르는 영역은 칸 전체다
+      keyboard: false,
+      touchMin: 0,
+      focusRing: const PFocusRingStyle(radius: PRounded.full),
+      // 화살표는 초점만 옮긴다 — 가로로 밀리는 좁은 화면이면 그 칸을 드러낸다
+      onKeyboardFocus: widget.narrow
+          ? (focused) {
+              if (focused) revealInRow(context);
+            }
           : null,
-      label: name,
-      onTap: enabled ? _select : null,
-      child: Focus(
-        focusNode: _focusNode,
-        canRequestFocus: enabled,
-        child: MouseRegion(
-          // 웹 cursor pointer · not-allowed
-          cursor: enabled
-              ? SystemMouseCursors.click
-              : SystemMouseCursors.forbidden,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTapDown: enabled
-                ? (_) {
-                    _size = context.size ?? _size;
-                    _setPressed(true);
-                  }
-                : null,
-            onTapUp: enabled ? (_) => _setPressed(false) : null,
-            onTapCancel: enabled ? () => _setPressed(false) : null,
-            onTap: enabled ? _select : null,
-            child: TweenAnimationBuilder<SelectionColors>(
-              tween: SelectionColorsTween(end: look),
-              duration: PDuration.colorTransition,
-              curve: PEasing.easing,
-              builder: (context, colors, _) => DecoratedBox(
-                key: const ValueKey('segmented-item'),
-                decoration: BoxDecoration(
-                  color: colors.background,
-                  borderRadius: round,
-                  border: Border.all(color: colors.border),
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: _itemMinHeight),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.inset,
-                      vertical: PSpacing.x1_5,
-                    ),
-                    child: Center(
-                      child: SelectionPressScale(
-                        pressed: pressed,
-                        size: _size,
-                        child: label(colors.foreground),
-                      ),
+      onTap: _select,
+      semantics: (child, enabled, onTap) => Semantics(
+        container: true,
+        enabled: enabled,
+        checked: selected,
+        inMutuallyExclusiveGroup: true,
+        selected: apple ? selected : null,
+        hint: apple && !selected
+            ? WidgetsLocalizations.of(context).radioButtonUnselectedLabel
+            : null,
+        label: name,
+        onTap: onTap,
+        child: child,
+      ),
+      builder: (context, pressed, pressSize) =>
+          TweenAnimationBuilder<SelectionColors>(
+            tween: SelectionColorsTween(
+              end: _look(
+                c,
+                dark: dark,
+                selected: selected,
+                enabled: enabled,
+                pressed: pressed,
+                narrow: widget.narrow,
+              ),
+            ),
+            duration: PDuration.colorTransition,
+            curve: PEasing.easing,
+            builder: (context, colors, _) => DecoratedBox(
+              key: const ValueKey('segmented-item'),
+              decoration: BoxDecoration(
+                color: colors.background,
+                borderRadius: round,
+                border: Border.all(color: colors.border),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _itemMinHeight),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.inset,
+                    vertical: PSpacing.x1_5,
+                  ),
+                  child: Center(
+                    child: SelectionPressScale(
+                      pressed: pressed,
+                      size: pressSize,
+                      child: label(colors.foreground),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
     );
   }
 }

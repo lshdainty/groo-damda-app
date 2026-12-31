@@ -31,6 +31,7 @@ class PressArea extends StatefulWidget {
     this.skipTraversal = false,
     this.keyboard = true,
     this.focusRing,
+    this.onKeyboardFocus,
   });
 
   final bool enabled;
@@ -57,6 +58,9 @@ class PressArea extends StatefulWidget {
   /// 키보드로 초점이 올 때 그릴 링(두께 2 · 띄움 2) — 없으면 그리지 않는다.
   final PFocusRingStyle? focusRing;
 
+  /// 키보드로 초점이 오고 갈 때 — 링을 이 자리가 아니라 바깥 상자에 그리는 쪽이 듣는다(입력값 칩의 지우기).
+  final ValueChanged<bool>? onKeyboardFocus;
+
   @override
   State<PressArea> createState() => _PressAreaState();
 }
@@ -80,8 +84,13 @@ class _PressAreaState extends State<PressArea> {
   }
 
   void _onHighlightMode(FocusHighlightMode mode) {
-    final next = _focused && mode == FocusHighlightMode.traditional;
-    if (mounted && next != _ringVisible) setState(() => _ringVisible = next);
+    if (mounted) _setRing(_focused && mode == FocusHighlightMode.traditional);
+  }
+
+  void _setRing(bool value) {
+    if (_ringVisible == value) return;
+    setState(() => _ringVisible = value);
+    widget.onKeyboardFocus?.call(value);
   }
 
   /// 누르는 순간 잰 크기 — 눌린 동안 폭이 바뀌어도 배율은 그대로다(웹 --press-basis).
@@ -108,13 +117,10 @@ class _PressAreaState extends State<PressArea> {
       focusNode: widget.focusNode,
       canRequestFocus: enabled,
       skipTraversal: widget.skipTraversal,
-      onFocusChange: widget.focusRing == null
-          ? null
-          : (focused) {
-              _focused = focused;
-              final next = focused && keyboardHighlight();
-              if (next != _ringVisible) setState(() => _ringVisible = next);
-            },
+      onFocusChange: (focused) {
+        _focused = focused;
+        _setRing(focused && keyboardHighlight());
+      },
       child: MouseRegion(
         // 웹 cursor pointer · not-allowed
         cursor: enabled

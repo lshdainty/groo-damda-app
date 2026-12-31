@@ -9,6 +9,7 @@ import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
+import 'package:groo_damda_app/shared/ds/segmented_control/p_segmented_control.dart';
 import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
 
 Widget _host(Widget child, {double width = 360, double scale = 1}) =>
@@ -192,6 +193,61 @@ void main() {
         await walkChips(tester, _many.length);
       });
     }
+  }
+
+  for (final scale in [1.0, 2.0]) {
+    for (final size in PChipSize.values) {
+      testWidgets('입력값 칩 한 줄 · ${size.name} · 글자 $scale', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            scale: scale,
+            PChipGroup(
+              layout: PChipGroupLayout.scroll,
+              semanticLabel: '시험',
+              children: [
+                for (final label in [..._many, '줄보다 긴 이름이 들어간 입력값 칩 하나'])
+                  PInputChip(
+                    size: size,
+                    label: label,
+                    removeLabel: '$label 지우기',
+                    onRemove: () {},
+                  ),
+              ],
+            ),
+          ),
+        );
+        await walkChips(tester, _many.length + 1);
+      });
+    }
+  }
+
+  // 320 보다 좁은 화면은 칸이 가로로 밀린다 — 링이 트랙 안쪽 4 자리에 온전히 든다
+  for (final width in [360.0, 320.0, 280.0, 200.0]) {
+    testWidgets('Segmented · 폭 $width', (tester) async {
+      tester.view.physicalSize = Size(width, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var value = 0;
+      const labels = ['카테고리', '이번 주', '최근 사용', '전체'];
+      await tester.pumpWidget(
+        _host(
+          width: width,
+          StatefulBuilder(
+            builder: (context, setState) => PSegmentedControl<int>(
+              semanticLabel: '시험',
+              items: [
+                for (var i = 0; i < labels.length; i++)
+                  PSegmentedItem(value: i, label: labels[i]),
+              ],
+              value: value,
+              onChanged: (v) => setState(() => value = v),
+            ),
+          ),
+        ),
+      );
+      await walk(tester, labels.length, 'Segmented');
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('Line 의 링은 탭 안쪽 2px · 각진 모서리 — 탭과 막대의 자리는 그대로다', (tester) async {

@@ -32,6 +32,18 @@ class PRowScrollController extends ScrollController {
   );
 }
 
+/// [context] 의 칸 전체를 그 칸이 든 가로 줄에서 드러낸다 — 초점이 칸 안의 작은 단추에 있거나(입력값 칩의 지우기), 초점만 옮기고
+/// 드러내지 않는 길(라디오 묶음의 화살표)에서 부른다. 줄은 [PRowScrollController] 를 쓴다.
+void revealInRow(BuildContext context) {
+  final row = Scrollable.maybeOf(context, axis: Axis.horizontal);
+  final box = context.findRenderObject();
+  if (row == null || box == null) return;
+  row.position.ensureVisible(
+    box,
+    alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+  );
+}
+
 class _RowScrollPosition extends ScrollPositionWithSingleContext {
   _RowScrollPosition({
     required this.padding,
