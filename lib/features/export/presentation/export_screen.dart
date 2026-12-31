@@ -183,6 +183,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   bool _countsLoading = true;
   bool _countsFailed = false;
   final ScrollController _scroll = ScrollController();
+
+  /// 미리보기 본문, 실패면 실패 글 묶음 — 누른 뒤 보여 줄 자리
   final GlobalKey _previewKey = GlobalKey();
   bool _downloading = false;
   bool _previewing = false;
@@ -296,19 +298,15 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   /// [reveal] 은 [미리보기] 를 눌렀을 때만 — 가리기만 바꿔 다시 받을 때는 보던 자리 · 탭을 지킨다.
   /// [clear] 는 다른 내용을 받을 때 — 그 순간 모든 표(숨은 탭 포함)의 칸 값을 지우고 줄 수만 남긴다. 목록 자리는 새 값이
   /// 올 때까지 같은 줄 수의 스켈레톤으로 기다린다.
-  /// [retry] 는 실패 자리의 [다시 시도] — 답이 올 때까지 그 자리를 남기고 단추에 진행 원을 건다(성공하면 미리보기 제목으로 초점).
-  Future<void> _loadPreview({
-    required bool reveal,
-    bool clear = false,
-    bool retry = false,
-  }) async {
+  /// 실패 자리는 무엇으로 다시 받든([다시 시도] · [미리보기] · 가리기) 답이 올 때까지 남기고 단추에 진행 원을 건다 — 비우면 목록이
+  /// 짧아져 화면이 올라갔다 내려온다. 성공하면 [다시 시도] 의 초점은 미리보기 제목으로 간다.
+  Future<void> _loadPreview({required bool reveal, bool clear = false}) async {
     if (_selected.isEmpty || _customInvalid) return;
     final seq = ++_previewSeq;
     // 이미 지운 채로 또 바꾸면 처음 잰 값을 그대로 쓴다
     if (clear && !_previewCleared) _measuredRows = _measureRows();
     setState(() {
       _previewing = true;
-      _previewFailed = retry && _previewFailed;
       final shown = _preview;
       if (clear && shown != null) {
         _preview = [
@@ -347,6 +345,10 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           _previewFailed = true;
           _previewCleared = false;
         });
+        // 실패도 결과다 — 누른 자리가 맨 위여도 실패 글로 내려간다(QA fix30g)
+        if (reveal) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _revealPreview());
+        }
       }
     } finally {
       if (mounted && seq == _previewSeq) setState(() => _previewing = false);
@@ -384,7 +386,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     );
   }
 
-  /// 받은 미리보기로 내려간다. 목록(ListView)은 화면 가까이만 만들어 두므로 맨 위에서는 미리보기 자리가 아직 없다 — 그때는
+  /// 받은 미리보기(실패면 실패 글)로 내려간다. 목록(ListView)은 화면 가까이만 만들어 두므로 맨 위에서는 미리보기 자리가 아직 없다 — 그때는
   /// 목록 끝으로 옮겨 그 자리를 만들게 한 뒤 맞춘다(QA 12-30 19 — 폰 높이 맨 위에서 누르면 그대로였다).
   Future<void> _revealPreview() async {
     if (!mounted || !_scroll.hasClients) return;
@@ -392,11 +394,19 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     if (ctx == null) {
       _scroll.jumpTo(_scroll.position.maxScrollExtent);
       await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
+      if (!mounted || !_scroll.hasClients) return;
       ctx = _previewKey.currentContext;
     }
     if (ctx != null && ctx.mounted) {
-      await Scrollable.ensureVisible(ctx, duration: PDuration.d4);
+      final reduceMotion = MediaQuery.maybeDisableAnimationsOf(ctx) ?? false;
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: reduceMotion ? Duration.zero : PDuration.d4,
+        // 실패 자리는 목록 끝의 짧은 글이다 — 이미 다 보이면 움직이지 않는다
+        alignmentPolicy: _previewFailed
+            ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+            : ScrollPositionAlignmentPolicy.explicit,
+      );
     }
   }
 
@@ -574,29 +584,34 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             children: [
               if (_previewFailed) ...[
                 const SizedBox(height: PSpacing.x6),
-                Padding(
-                  padding: _gutter,
-                  child: PField(
-                    invalid: true,
-                    errorMessage: l.exportPreviewFailed,
-                    child: const SizedBox.shrink(),
-                  ),
-                ),
-                Padding(
-                  padding: _gutter,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: PKeepFocusWhenGone(
-                      child: PButton(
-                        label: l.actionRetry,
-                        variant: PButtonVariant.ghost,
-                        size: PButtonSize.small,
-                        loading: _previewing,
-                        onPressed: () =>
-                            _loadPreview(reveal: true, retry: true),
+                Column(
+                  key: _previewKey,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: _gutter,
+                      child: PField(
+                        invalid: true,
+                        errorMessage: l.exportPreviewFailed,
+                        child: const SizedBox.shrink(),
                       ),
                     ),
-                  ),
+                    Padding(
+                      padding: _gutter,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: PKeepFocusWhenGone(
+                          child: PButton(
+                            label: l.actionRetry,
+                            variant: PButtonVariant.ghost,
+                            size: PButtonSize.small,
+                            loading: _previewing,
+                            onPressed: () => _loadPreview(reveal: true),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ] else if (_preview != null) ...[
                 const SizedBox(height: PSpacing.x6),
