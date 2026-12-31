@@ -11,6 +11,10 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/date_picker/date_picker_dates.dart';
 import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker_day.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart'
+    show fitKeepAllSpan;
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 import 'package:groo_damda_app/shared/ds/text/tail_icon_text.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart'
     show keyboardHighlight;
@@ -234,7 +238,7 @@ class _PDatePickerState extends State<PDatePicker> {
   ScrollController? _scroll;
   List<double> _heights = const [];
   List<double> _offsets = const [];
-  ({int start, int end})? _layoutYears;
+  _LabelLayoutKey? _layoutKey;
   double _labelH = kDatePickerCellHeight;
 
   DateTime get _today =>
@@ -298,39 +302,34 @@ class _PDatePickerState extends State<PDatePicker> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncContinuous();
-  }
-
-  @override
   void didUpdateWidget(PDatePicker old) {
     super.didUpdateWidget(old);
-    _syncContinuous();
-  }
-
-  // 이어지는 달이면 달 위치를 글자 배율로 재고 스크롤을 만든다(칸은 48 그대로, 달 이름 줄만 머리 제목처럼 글을 따라 커진다 —
-  // date-picker.md "글자 크기 설정", groo-design #261)
-  void _syncContinuous() {
-    if (_continuous) {
-      final changed = _ensureLayout(MediaQuery.textScalerOf(context));
-      if (_scroll == null) {
-        _scroll = ScrollController(initialScrollOffset: _offsetOf(_view))
-          ..addListener(_onScroll);
-      } else if (changed) {
-        // 배율이 바뀌었다 — 보던 달을 다시 맨 위로(빌드 중에는 스크롤을 건드리지 않는다)
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final c = _scroll;
-          if (!mounted || c == null || !c.hasClients) return;
-          _revealing = true;
-          c.jumpTo(math.min(_offsetOf(_view), c.position.maxScrollExtent));
-          _revealing = false;
-        });
-      }
-    } else if (_scroll != null) {
-      _scroll!.dispose();
+    if (!_continuous) {
+      _scroll?.dispose();
       _scroll = null;
     }
+  }
+
+  // 이어지는 달이면 달 위치를 글자 배율 · 폭으로 재고 스크롤을 만든다(칸은 48 그대로, 달 이름 줄만 머리 제목처럼 글을 따라 커지고
+  // 한 줄에 들지 않으면 두 줄이 된다 — date-picker.md "글자 크기 설정", groo-design #261). 폭을 아는 자리(LayoutBuilder)에서 부른다
+  ScrollController _syncContinuous(BuildContext context, double labelWidth) {
+    final changed = _ensureLayout(context, labelWidth);
+    final scroll = _scroll;
+    if (scroll == null) {
+      return _scroll = ScrollController(initialScrollOffset: _offsetOf(_view))
+        ..addListener(_onScroll);
+    }
+    if (changed) {
+      // 이름 줄 높이가 바뀌었다 — 보던 달을 다시 맨 위로(빌드 중에는 스크롤을 건드리지 않는다)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _scroll;
+        if (!mounted || c == null || !c.hasClients) return;
+        _revealing = true;
+        c.jumpTo(math.min(_offsetOf(_view), c.position.maxScrollExtent));
+        _revealing = false;
+      });
+    }
+    return scroll;
   }
 
   @override
@@ -346,14 +345,23 @@ class _PDatePickerState extends State<PDatePicker> {
   }
 
   // ── 이어지는 달: 달 위치 ──
-  bool _ensureLayout(TextScaler scaler) {
+  // 모든 달 이름 줄은 가장 높은 줄에 맞춘다 — 달 위치 셈과 그린 높이가 같다(웹의 숨은 견본과 같은 규칙)
+  bool _ensureLayout(BuildContext context, double labelWidth) {
     final years = (start: _yearStart, end: _yearEnd);
     const cell = kDatePickerCellHeight;
-    final label = datePickerRowHeight(scaler);
-    if (_layoutYears == years && _labelH == label) {
-      return false;
-    }
-    _layoutYears = years;
+    final _LabelLayoutKey key = (
+      years: years,
+      scaler: MediaQuery.textScalerOf(context),
+      width: labelWidth,
+      style: DefaultTextStyle.of(context).style.merge(_monthLabelStyle),
+      // 앱 언어가 바뀌면 이름 길이도 바뀐다
+      sample: widget.labels.month(years.end, 12),
+    );
+    if (_layoutKey == key) return false;
+    final yearsChanged = _layoutKey?.years != years;
+    _layoutKey = key;
+    final label = _measureLabel(key);
+    if (!yearsChanged && _labelH == label) return false;
     _labelH = label;
     final count = (years.end - years.start + 1) * 12;
     final heights = <double>[];
@@ -369,6 +377,44 @@ class _PDatePickerState extends State<PDatePicker> {
     _heights = heights;
     _offsets = offsets;
     return true;
+  }
+
+  // 달 이름 줄의 높이 — 가장 넓게 쓰이는 해의 열두 달 이름을 실제로 놓아 잰 가장 높은 줄(최소 48). 해마다 숫자 폭이 조금 다르다
+  double _measureLabel(_LabelLayoutKey key) {
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: key.scaler,
+    );
+    var widest = key.years.start;
+    var widestWidth = 0.0;
+    for (var y = key.years.start; y <= key.years.end; y++) {
+      painter
+        ..text = TextSpan(text: widget.labels.month(y, 12), style: key.style)
+        ..layout();
+      if (painter.width > widestWidth) {
+        widestWidth = painter.width;
+        widest = y;
+      }
+    }
+    painter.dispose();
+    var height = kDatePickerCellHeight;
+    for (var m = 1; m <= 12; m++) {
+      final label = TextPainter(
+        text: fitKeepAllSpan(
+          TextSpan(
+            text: keepAll(widget.labels.month(widest, m)),
+            style: key.style,
+          ),
+          scaler: key.scaler,
+          maxWidth: key.width,
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: key.scaler,
+      )..layout(maxWidth: key.width);
+      height = math.max(height, label.height);
+      label.dispose();
+    }
+    return height;
   }
 
   double _offsetOf(DateTime d) {
@@ -985,6 +1031,13 @@ class _PDatePickerState extends State<PDatePicker> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final cellW = (constraints.maxWidth - 2 * widget.inset) / 7;
+          final scroll = _syncContinuous(
+            context,
+            math.max(
+              0,
+              constraints.maxWidth - 2 * widget.inset - 2 * _monthLabelInset,
+            ),
+          );
           return Stack(
             children: [
               Column(
@@ -1010,7 +1063,7 @@ class _PDatePickerState extends State<PDatePicker> {
                         ).copyWith(scrollbars: false),
                         child: ListView.builder(
                           key: const ValueKey('date-scroll'),
-                          controller: _scroll,
+                          controller: scroll,
                           padding: EdgeInsets.zero,
                           physics: const ClampingScrollPhysics(),
                           itemCount: _heights.length,
@@ -1090,6 +1143,21 @@ class _PDatePickerState extends State<PDatePicker> {
   }
 }
 
+/// 달 이름 줄의 글(색 빼고) · 좌우 여백 — 재는 글과 그리는 글이 같다.
+final TextStyle _monthLabelStyle = PTypography.t5.copyWith(
+  fontWeight: FontWeight.w700,
+);
+const double _monthLabelInset = PSpacing.x1;
+
+/// 달 이름 줄 높이를 정하는 것 — 하나라도 바뀌면 다시 잰다.
+typedef _LabelLayoutKey = ({
+  ({int start, int end}) years,
+  TextScaler scaler,
+  double width,
+  TextStyle style,
+  String sample,
+});
+
 /// 이어지는 달의 한 달 — 왼쪽 달 이름 48(좌우 4) · 그 달의 주 · 아래 16.
 class _ContinuousMonth extends StatelessWidget {
   const _ContinuousMonth({
@@ -1104,12 +1172,11 @@ class _ContinuousMonth extends StatelessWidget {
   final String title;
   final Widget grid;
 
-  /// 달 이름 줄 높이 — 최소 48, 머리 제목처럼 글자 배율에 따라 커진다(groo-design #261).
+  /// 달 이름 줄 높이 — 최소 48, 머리 제목처럼 글자 배율 · 줄 수를 따라 커진다(groo-design #261).
   final double labelHeight;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Padding(
       padding: EdgeInsets.fromLTRB(inset, 0, inset, _monthGap),
       child: Column(
@@ -1118,16 +1185,11 @@ class _ContinuousMonth extends StatelessWidget {
           Container(
             key: const ValueKey('date-month-label'),
             height: labelHeight,
-            padding: const EdgeInsets.symmetric(horizontal: PSpacing.x1),
+            padding: const EdgeInsets.symmetric(horizontal: _monthLabelInset),
             alignment: Alignment.centerLeft,
-            child: Text(
+            child: KeepAllFitText(
               title,
-              maxLines: 1,
-              softWrap: false,
-              style: PTypography.t5.copyWith(
-                color: c.fgNeutral,
-                fontWeight: FontWeight.w700,
-              ),
+              style: _monthLabelStyle.copyWith(color: context.colors.fgNeutral),
             ),
           ),
           grid,

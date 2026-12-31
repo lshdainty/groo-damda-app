@@ -16,6 +16,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker.dart';
 
+import '../../support/plain_text.dart';
 import '../../support/real_fonts.dart';
 
 final _today = DateTime(2026, 12, 22);
@@ -285,8 +286,8 @@ void main() {
           .map((w) => w.properties.label)
           .toList();
       expect(live, ['December 2026']);
-      expect(find.text('December 2026'), findsOneWidget);
-      expect(find.text('Dec 2026'), findsNothing);
+      expect(findText('December 2026'), findsOneWidget);
+      expect(findText('Dec 2026'), findsNothing);
     });
   });
 }

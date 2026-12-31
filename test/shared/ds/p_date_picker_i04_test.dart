@@ -254,8 +254,10 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          // 2026년 10월은 5주 — 달 이름 max(48, 22 × 배율) + 5 × 48 + 아래 16(groo-design #261)
-          final label = math.max(48.0, 22 * scale);
+          // 2026년 10월은 5주 — 달 이름 max(48, 22 × 배율 × 줄 수) + 5 × 48 + 아래 16(groo-design #261).
+          // 시험 글꼴(글자 폭 = 크기)로 300% 는 304 칸에 들지 않아 "2026년" / "10월" 두 줄이다
+          final lines = scale == 3 ? 2 : 1;
+          final label = math.max(48.0, 22 * scale * lines);
           final month = find.byKey(
             ValueKey('date-month-${monthNumber(_today)}'),
           );
@@ -296,7 +298,7 @@ void main() {
       await tester.pumpAndSettle();
       final top = tester.getTopLeft(scroll).dy;
       expect(tester.getTopLeft(month).dy, moreOrLessEquals(top, epsilon: 0.5));
-      // 300% — 달 이름 줄 48 → 66, 그 위 달들의 높이가 모두 바뀐다
+      // 300% — 달 이름 줄 48 → 132(두 줄), 그 위 달들의 높이가 모두 바뀐다
       await tester.pumpWidget(picker(3));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
