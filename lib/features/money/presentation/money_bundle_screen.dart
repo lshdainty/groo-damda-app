@@ -69,9 +69,26 @@ class _MoneyBundleScreenState extends State<MoneyBundleScreen> {
   /// 지금 넘김의 번호 — 넘김 중에 새 넘김이 오면 앞 넘김의 `finally` 가 [_animating] 을 풀지 않게 한다.
   int _animation = 0;
 
+  /// 탭 목록 · 네 쪽을 감싼 노드 — 초점이 어느 쪽에 있는지 본다. 스스로는 초점을 받지 않는다.
+  final _tabsFocus = FocusNode(
+    debugLabel: 'MoneyBundle tabs',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  final _pagesFocus = FocusNode(
+    debugLabel: 'MoneyBundle pages',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
   @override
   void didUpdateWidget(MoneyBundleScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // 본문에 초점을 둔 채 탭이 바뀌었다(밀기 · 탭을 손가락으로) — 옛 쪽은 이제 초점을 받지 않는다. 고른 탭에 둔다(tabs.md
+    // "탭을 바꿔도 초점은 고른 탭에 남습니다")
+    if (widget.tab != oldWidget.tab && _pagesFocus.hasFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusTab());
+    }
     final page = _controller.page?.round() ?? _controller.initialPage;
     if (widget.tab.index != page) _showPage(widget.tab.index);
   }
@@ -106,8 +123,19 @@ class _MoneyBundleScreenState extends State<MoneyBundleScreen> {
     return false;
   }
 
+  /// 고른 탭에 초점을 둔다 — 탭 목록에서 Tab 순서에 드는 것은 고른 탭 하나다.
+  void _focusTab() {
+    if (!mounted) return;
+    for (final node in _tabsFocus.traversalDescendants) {
+      node.requestFocus();
+      return;
+    }
+  }
+
   @override
   void dispose() {
+    _tabsFocus.dispose();
+    _pagesFocus.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -141,25 +169,41 @@ class _MoneyBundleScreenState extends State<MoneyBundleScreen> {
     final labels = [l.navExpense, l.navAsset, l.navStats, l.navBudget];
     return Column(
       children: [
-        PTabs<MoneyTab>(
-          semanticLabel: l.navExpense,
-          size: PTabsSize.medium,
-          value: widget.tab,
-          onChanged: _select,
-          items: [
-            for (final t in MoneyTab.values)
-              PTab(value: t, label: labels[t.index]),
-          ],
+        Focus(
+          focusNode: _tabsFocus,
+          includeSemantics: false,
+          child: PTabs<MoneyTab>(
+            semanticLabel: l.navExpense,
+            size: PTabsSize.medium,
+            value: widget.tab,
+            onChanged: _select,
+            items: [
+              for (final t in MoneyTab.values)
+                PTab(value: t, label: labels[t.index]),
+            ],
+          ),
         ),
         Expanded(
           child: NotificationListener<ScrollEndNotification>(
             onNotification: _syncTabToPage,
-            child: PageView(
-              controller: _controller,
-              onPageChanged: (i) {
-                if (!_animating) _select(MoneyTab.values[i]);
-              },
-              children: [for (final p in widget.pages) _KeepAlive(child: p)],
+            child: Focus(
+              focusNode: _pagesFocus,
+              includeSemantics: false,
+              child: PageView(
+                controller: _controller,
+                onPageChanged: (i) {
+                  if (!_animating) _select(MoneyTab.values[i]);
+                },
+                // 네 쪽을 모두 살려 두므로 고르지 않은 쪽은 초점에서 뺀다 — 빼지 않으면 Tab 이 안 보이는 쪽을 다 돈 뒤에야
+                // 메뉴 막대에 닿고, Enter 가 가려진 단추를 누른다. 읽기 트리에서는 PageView 가 이미 뺀다
+                children: [
+                  for (final t in MoneyTab.values)
+                    ExcludeFocus(
+                      excluding: t != widget.tab,
+                      child: _KeepAlive(child: widget.pages[t.index]),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
