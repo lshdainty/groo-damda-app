@@ -3496,7 +3496,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expDepositAccount => 'Deposit account';
 
   @override
-  String get expAccountCard => 'Account/Card';
+  String get expAccountCard => 'Account or card';
 
   @override
   String get expInterest => 'Interest';
@@ -4925,7 +4925,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presetMerchantPlaceholder => 'e.g. Office lunch box';
 
   @override
-  String get presetAssetCard => 'Account / Card';
+  String get presetAssetCard => 'Account or card';
 
   @override
   String get recurringDeleteTitle => 'Delete recurring transaction';
@@ -4953,7 +4953,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringMerchant => 'Merchant';
 
   @override
-  String get recurringAssetCard => 'Account / Card';
+  String get recurringAssetCard => 'Account or card';
 
   @override
   String get savingGoalFailTitle => 'Couldn\'t load the saving goals';
