@@ -534,7 +534,28 @@ class _StatsDonutSectionState extends State<StatsDonutSection> {
 
 // ── 많이 쓴 가맹점 TOP 5 ──────────────────────────────────────────
 
-/// TOP 5(33) — 순위 16 + 본문(이름 줄바꿈 · n회 · 금액 한 줄) + 아래 막대(카테고리 색 그대로, 장식).
+final _rankStyle = PTypography.t4.copyWith(
+  fontWeight: FontWeight.w700,
+  fontFeatures: tabularFigures,
+);
+
+/// 순위 칸 폭 — 16. 큰 글자에서 숫자가 16 을 넘으면 숫자 폭을 따른다(칸을 16 으로 묶으면 숫자가 이름과의 사이 10 을 먹는다).
+/// 숫자는 고정폭이라 다섯 줄의 이름이 같은 자리에서 시작한다.
+double _rankWidth(BuildContext context) {
+  final digit = TextPainter(
+    text: TextSpan(
+      text: '0',
+      style: DefaultTextStyle.of(context).style.merge(_rankStyle),
+    ),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = digit.width;
+  digit.dispose();
+  return math.max(PSpacing.x4, width);
+}
+
+/// TOP 5(33) — 순위 16(큰 글자는 숫자 폭) + 본문(이름 줄바꿈 · n회 · 금액 한 줄) + 아래 막대(카테고리 색 그대로, 장식).
 class StatsMerchantsSection extends StatelessWidget {
   const StatsMerchantsSection({
     super.key,
@@ -569,7 +590,10 @@ class StatsMerchantsSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: PSpacing.x2_5,
                     children: [
-                      PSkeleton.text(PTypography.t4, width: PSpacing.x4),
+                      PSkeleton.text(
+                        PTypography.t4,
+                        width: _rankWidth(context),
+                      ),
                       Expanded(
                         child: Column(
                           spacing: PSpacing.x1_5,
@@ -619,14 +643,10 @@ class StatsMerchantsSection extends StatelessWidget {
             spacing: PSpacing.x2_5,
             children: [
               SizedBox(
-                width: PSpacing.x4,
+                width: _rankWidth(context),
                 child: Text(
                   '${i + 1}',
-                  style: PTypography.t4.copyWith(
-                    color: c.fgBrand,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: tabularFigures,
-                  ),
+                  style: _rankStyle.copyWith(color: c.fgBrand),
                 ),
               ),
               Expanded(
