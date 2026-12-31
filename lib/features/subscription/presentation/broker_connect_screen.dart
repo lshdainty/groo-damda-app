@@ -173,7 +173,8 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen>
 
   /// [연결 해제] — 확인창 한 번 뒤 요청. 실패 · 확인 못 함은 공용 길([askConfirmThenRequest])이 맡는다:
   /// 확인창 닫기 + critical 스낵바 + [다시 시도](화면을 떠나도 동작 — 요청은 컨테이너만 쓴다), 응답을 못 받았으면
-  /// "해제됐는지 확인하지 못했어요." + 연결 상태 다시 받기.
+  /// "해제됐는지 확인하지 못했어요." + 연결 상태 다시 받기. 띠가 떠 있는 사이 키를 다시 넣었으면 [다시 시도] 는 그 새 연결을
+  /// 끊지 않고 아무것도 하지 않는다.
   Future<void> _confirmDisconnect(BrokerConnection c) async {
     final l = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
@@ -198,6 +199,9 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen>
       snack?.show(message: okMessage);
     }
 
+    final registered = await SubscriptionRepository.registeredTimes(c.broker);
+    if (!mounted) return;
+    var reconnected = false;
     final ok = await askConfirmThenRequest(
       context,
       title: l.subBrokerDisconnectConfirmTitle(c.displayName),
@@ -208,7 +212,14 @@ class _BrokerConnectScreenState extends ConsumerState<BrokerConnectScreen>
       failedMessage: l.subDisconnectFailed,
       retryLabel: l.actionRetry,
       // [다시 시도] 로 해제되면 화면이 이미 없을 수 있다 — 목록 갱신 + 알림만
-      onRetried: done,
+      retry: () async {
+        final now = await SubscriptionRepository.registeredTimes(c.broker);
+        reconnected = now != registered;
+        if (!reconnected) await request();
+      },
+      onRetried: () {
+        if (!reconnected) done();
+      },
       kind: WriteKind.process,
       unconfirmedMessage: l.unconfirmedDisconnect,
       onUnconfirmed: () => _refresh(container),

@@ -5,6 +5,7 @@ library;
 
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -294,12 +295,26 @@ class SubscriptionRepository {
     }
   }
 
+  static final _registering = RunningById();
+  static final _registered = <String, int>{};
+
+  static bool _mayHaveReached(ApiException e) =>
+      e.code == kApiNoResponseCode || e.code == kApiParseErrorCode;
+
+  /// 이 앱에서 [broker] 의 키를 넣은 횟수(응답을 못 받아 들어갔는지 모르는 것도 센다). 도는 키 넣기가 끝난 뒤에 센다 —
+  /// 연결 해제의 [다시 시도] 가 그 사이 새로 넣은 연결을 끊지 않게 견준다.
+  static Future<int> registeredTimes(String broker) async {
+    await _registering.settled(0);
+    return _registered[broker] ?? 0;
+  }
+
   Future<void> registerBrokerCredential(
     String broker,
     String apiKey,
     String apiSecret, {
     bool silent = false,
-  }) async {
+  }) => _registering.run(0, () async {
+    var reached = true;
     try {
       await _dio.post<dynamic>(
         '/users/me/securities-credentials/$broker',
@@ -307,9 +322,12 @@ class SubscriptionRepository {
         options: silent ? Options(extra: {kSilentErrorToast: true}) : null,
       );
     } catch (e, s) {
+      reached = e is! DioException || _mayHaveReached(ApiException.fromDio(e));
       throwAsApiException(e, s);
+    } finally {
+      if (reached) _registered[broker] = (_registered[broker] ?? 0) + 1;
     }
-  }
+  });
 
   Future<void> disconnectBrokerCredential(
     String broker, {
