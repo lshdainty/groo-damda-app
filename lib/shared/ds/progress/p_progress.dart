@@ -9,6 +9,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/list/list_row.dart'
     show kPListStackBelowEm;
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 
 /// 한도 · 목표.
 enum PProgressMeaning {
@@ -153,10 +154,9 @@ class PProgress extends StatelessWidget {
           semanticsValue: status,
         ),
         ExcludeSemantics(
-          child: Text(
-            // 쉼표 뒤 · " / " 뒤에서만 줄이 바뀐다(I-06 22 — 금액은 낱말 안에서 끊지 않는다)
-            keepAllAmount('${format(m.current)} / ${format(max)}'),
-            semanticsLabel: '${format(m.current)} / ${format(max)}',
+          // 띄어쓰기에서 먼저 넘기고, 금액 하나가 줄보다 길 때만 쉼표 뒤에서 바뀐다(DESIGN.md 줄바꿈 — 웹과 같다)
+          child: KeepAllFitText(
+            '${format(m.current)} / ${format(max)}',
             style: PTypography.t2.copyWith(
               fontFeatures: tabular,
               color: c.fgNeutralSubtle,
