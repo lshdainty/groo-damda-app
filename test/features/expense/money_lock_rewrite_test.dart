@@ -22,6 +22,9 @@ import 'package:groo_damda_app/core/network/patch.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
+import 'package:groo_damda_app/features/dutch_pay/application/dutch_pay_providers.dart';
+import 'package:groo_damda_app/features/dutch_pay/data/dutch_pay_repository.dart';
+import 'package:groo_damda_app/features/dutch_pay/domain/dutch_pay.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/data/expense_repository.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
@@ -71,6 +74,13 @@ const _locked = Expense(
   expenseDate: '2026-08-20T10:00:37',
   moneyLocked: true,
 );
+
+class _NoDutch extends DutchPayRepository {
+  _NoDutch() : super(Dio());
+
+  @override
+  Future<List<DutchPay>> list() async => const [];
+}
 
 class _Call {
   _Call(this.kind, this.args);
@@ -168,6 +178,8 @@ Future<_FakeRepo> _open(
     ProviderScope(
       overrides: [
         expenseRepositoryProvider.overrideWith((ref) async => repo),
+        // 금액을 바꾼 저장은 더치페이 목록을 받는다 — 만든 더치페이가 없다
+        dutchPayRepositoryProvider.overrideWith((ref) async => _NoDutch()),
         assetsProvider.overrideWith((ref) async => [card]),
         categoriesProvider.overrideWith((ref) async => const [_category]),
         presetListProvider.overrideWith((ref) async => const []),
