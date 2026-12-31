@@ -5,11 +5,13 @@
 //   ① 짝 모양 — 넓으면 한 줄(아래 맞춤, 시각 칸 ≥ 144), 좁으면(320 · 글자 200%) 시각 칸이 날짜 칸 아래 다음 줄
 //   ② 오류 글 자리 — AST_046 은 화면이 쓴 글(하한 시각)이 짝 아래 한 줄 · 서버 글은 안 쓴다. 시각 칸이 오류 글 때문에 내려오지
 //      않는다 · 맨 위 Callout 은 없다
+//   ②-c 거래 일시를 바꾸면 앞의 날짜 오류를 답을 기다리지 않고 걷는다
 //   ③ 하한 · 상한 — 날짜 시트는 내일 이후를 막는다(QA 12-25 결정 6 — 오늘까지만). 폼을 열면 하한만 묻는 미리보기(거래일시 · 금액 없이), 날짜 시트는 하한 날보다 이른 날을 막고, 하한 날의 이른 시각은
 //      하한 시각으로 오른다(날짜를 고를 때 · 시각을 고를 때)
 //   ③-b 지금 뒤 — 오늘 지금보다 늦은 시각을 고르면(시각 시트 · 날짜 시트 모두) 지금으로 내리고, 저장 직전에도 지금을 넘으면
 //      지금으로 보낸다(QA 12-30 1번 — 매매 일시는 지금까지만, 서버도 지금 뒤를 거절)
 //   ④ 미리보기와 저장이 같은 거래 일시를 싣는다 — 날짜를 바꾸면 미리보기를 새 날짜로 다시 묻는다(낡은 답 판정 키)
+//   ④-b 새로 묻는 순간 앞의 금액을 비운다("—") — 커서만 옮기면 그대로
 //   ⑤ 결제 계좌 · 받을 곳은 ds Select — 웹 Select 와 같은 묶음 · 순서 · 첫 항목, 고르면 같은 값 · 안내 글
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -86,6 +88,15 @@ class _Repo extends AssetRepository {
   String? previewErrorCode;
   String? saveErrorCode;
 
+  /// 거래일시마다 거절할 코드 — 없으면 받는다
+  final rejects = <String, String>{};
+
+  /// 미리보기 답이 걸리는 시간
+  Duration previewDelay = Duration.zero;
+
+  /// 매도 미리보기의 실현손익
+  int? realizedPl;
+
   final previews = <_Call>[];
   String? createdTradeDate;
   int? createdSettlement;
@@ -143,6 +154,11 @@ class _Repo extends AssetRepository {
     TradeFxSettlement? fx,
   }) async {
     previews.add((quantity: quantity, amount: amount, tradeDate: tradeDate));
+    if (previewDelay > Duration.zero) await Future<void>.delayed(previewDelay);
+    final reject = rejects[tradeDate];
+    if (reject != null) {
+      throw ApiException(code: reject, message: _serverMsg, statusCode: 400);
+    }
     if ((previewFloorError || previewErrorCode != null) && tradeDate != null) {
       throw ApiException(
         code: previewErrorCode ?? kTradeBeforeInitCode,
@@ -153,6 +169,7 @@ class _Repo extends AssetRepository {
     return AssetTradePreview(
       cashDelta: -amount,
       cashAfter: 5000000 - amount,
+      realizedPl: tradeType == 'SELL' ? realizedPl : null,
       earliestTradeAt: earliest,
     );
   }
@@ -453,6 +470,84 @@ void main() {
     });
   });
 
+  group('②-c 거래 일시를 바꾸면 앞의 날짜 오류를 바로 걷는다 — 답이 6초 걸려도', () {
+    const slow = Duration(seconds: 6);
+
+    /// 날짜 오류가 선 폼 — [slow] 는 오류가 선 뒤부터다
+    Future<_Repo> openWithError(WidgetTester tester, String code) async {
+      final repo = _Repo()..rejects['2026-12-03T09:50:00'] = code;
+      await _open(tester, repo);
+      await _fill(tester);
+      await _pickTime(tester, const PTimeValue(9, 50));
+      repo.previewDelay = slow;
+      return repo;
+    }
+
+    String textOf(String code) =>
+        code == kTradeBeforeInitCode ? _floorText(l) : l.tradeFutureError;
+
+    for (final code in [kTradeBeforeInitCode, 'AST_047']) {
+      testWidgets('$code — 시각을 고치면 바로 사라지고, 답이 와도 다시 서지 않는다', (tester) async {
+        await openWithError(tester, code);
+        expect(findPlain(textOf(code)), findsOneWidget);
+        await _pickTime(tester, const PTimeValue(9, 40));
+        expect(findPlain(textOf(code)), findsNothing, reason: '답이 오기 전');
+        await tester.pump(slow);
+        await tester.pumpAndSettle();
+        expect(findPlain(textOf(code)), findsNothing);
+      });
+
+      testWidgets('$code — 날짜를 고쳐도 바로 사라진다', (tester) async {
+        await openWithError(tester, code);
+        await _pickDay(tester, DateTime(2026, 12, 2));
+        expect(findPlain(textOf(code)), findsNothing, reason: '답이 오기 전');
+        await tester.pump(slow);
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('$code — 새 값도 잘못이면 답이 온 뒤 다시 선다', (tester) async {
+        final repo = await openWithError(tester, code);
+        repo.rejects['2026-12-03T09:40:00'] = code;
+        await _pickTime(tester, const PTimeValue(9, 40));
+        expect(findPlain(textOf(code)), findsNothing, reason: '답이 오기 전');
+        await tester.pump(slow);
+        await tester.pumpAndSettle();
+        expect(findPlain(textOf(code)), findsOneWidget);
+      });
+    }
+
+    testWidgets('같은 시각을 다시 고르면 오류는 그대로다 — 값이 안 바뀌었다', (tester) async {
+      await openWithError(tester, 'AST_047');
+      await _pickTime(tester, const PTimeValue(9, 50));
+      expect(findPlain(l.tradeFutureError), findsOneWidget);
+      await tester.pump(slow);
+      await tester.pumpAndSettle();
+      expect(findPlain(l.tradeFutureError), findsOneWidget);
+    });
+
+    testWidgets('저장 때 받은 오류도 답이 오기 전에 걷힌다', (tester) async {
+      final repo = _Repo()..saveErrorCode = 'AST_047';
+      await _open(tester, repo);
+      await _fill(tester);
+      await tester.tap(
+        find
+            .ancestor(
+              of: findText(l.tradeRecordBuy),
+              matching: find.byType(PButton),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(findPlain(l.tradeFutureError), findsOneWidget);
+      repo.previewDelay = slow;
+      await _pickTime(tester, const PTimeValue(9, 40));
+      expect(findPlain(l.tradeFutureError), findsNothing);
+      await tester.pump(slow);
+      await tester.pumpAndSettle();
+      expect(findPlain(l.tradeFutureError), findsNothing);
+    });
+  });
+
   group('③ 하한', () {
     testWidgets('폼을 열면 하한만 묻는다 — 수량 0 · 금액 0 · 거래일시 없음', (tester) async {
       final repo = _Repo();
@@ -582,6 +677,99 @@ void main() {
       expect(repo.created, isTrue);
       expect(repo.createdTradeDate, '2026-12-03T10:00:00');
       expect(repo.createdTradeDate, repo.previews.last.tradeDate);
+    });
+  });
+
+  group('④-b 새로 묻는 순간 앞의 금액을 비운다 — 앞 입력의 금액이 새 입력의 결과처럼 보이지 않게', () {
+    const slow = Duration(seconds: 6);
+    Finder amount() => find.byType(TextField).at(1);
+
+    testWidgets('느린 답 — 0.35초까지는 그대로, 묻는 순간 "—", 답이 오면 새 금액', (tester) async {
+      final repo = _Repo();
+      await _open(tester, repo);
+      await _fill(tester);
+      expect(findPlain('4,850,000원'), findsOneWidget);
+      repo.previewDelay = slow;
+      await tester.enterText(amount(), '200000');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(findPlain('4,850,000원'), findsOneWidget, reason: '아직 묻지 않았다');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(findPlain('4,850,000원'), findsNothing);
+      expect(findPlain('—'), findsOneWidget);
+      await tester.pump(slow);
+      await tester.pumpAndSettle();
+      expect(findPlain('4,800,000원'), findsOneWidget);
+      expect(findPlain('—'), findsNothing);
+    });
+
+    testWidgets('거래 일시를 바꿔도 묻는 순간 비운다', (tester) async {
+      final repo = _Repo();
+      await _open(tester, repo);
+      await _fill(tester);
+      repo.previewDelay = slow;
+      await _pickTime(tester, const PTimeValue(9, 40));
+      expect(findPlain('4,850,000원'), findsNothing);
+      expect(findPlain('—'), findsOneWidget);
+      await tester.pump(slow);
+      await tester.pumpAndSettle();
+      expect(findPlain('4,850,000원'), findsOneWidget);
+    });
+
+    testWidgets('매도 — 실현손익 줄도 답이 올 때까지 없다', (tester) async {
+      final repo = _Repo()..realizedPl = 30000;
+      await _open(tester, repo, type: 'SELL');
+      await _fill(tester);
+      expect(findPlain(l.tradeRealizedPreview), findsOneWidget);
+      repo.previewDelay = slow;
+      await tester.enterText(amount(), '200000');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(findPlain(l.tradeRealizedPreview), findsNothing);
+      await tester.pump(slow);
+      await tester.pumpAndSettle();
+      expect(findPlain(l.tradeRealizedPreview), findsOneWidget);
+    });
+
+    testWidgets('기다리는 동안 예수금 부족 글은 없고 저장은 된다', (tester) async {
+      final repo = _Repo();
+      await _open(tester, repo);
+      await tester.enterText(find.byType(TextField).at(0), '3');
+      await tester.enterText(amount(), '6000000');
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(findPlain(l.tradeInsufficientCash), findsOneWidget);
+      repo.previewDelay = slow;
+      await tester.enterText(amount(), '7000000');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(findPlain('—'), findsOneWidget);
+      expect(findPlain(l.tradeInsufficientCash), findsNothing);
+      await tester.tap(
+        find
+            .ancestor(
+              of: findText(l.tradeRecordBuy),
+              matching: find.byType(PButton),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(repo.created, isTrue);
+      await tester.pump(slow);
+    });
+
+    testWidgets('커서만 옮기면 입력이 같아 금액을 비우지 않는다', (tester) async {
+      final repo = _Repo();
+      await _open(tester, repo);
+      await _fill(tester);
+      repo.previewDelay = slow;
+      tester.widget<TextField>(amount()).controller!.selection =
+          const TextSelection.collapsed(offset: 0);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(findPlain('4,850,000원'), findsOneWidget);
+      await tester.pump(slow);
+      await tester.pumpAndSettle();
+      expect(findPlain('4,850,000원'), findsOneWidget);
     });
   });
 

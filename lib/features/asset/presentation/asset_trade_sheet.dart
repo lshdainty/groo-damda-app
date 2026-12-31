@@ -256,11 +256,13 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
 
   /// 거래 일시를 바꾼다 — 하한보다 이르면 하한으로 올리고, 지금보다 늦으면 지금으로 내린다(시각 시트에는 상 · 하한이 없어
   /// "완료" 때 맞춘다). 하한은 자산을 만든 시각이라 지금보다 늦을 수 없어 둘이 부딪히지 않는다. 저장 때 받은 AST_046 · AST_047 은 낡은
-  /// 글이라 걷는다(미리보기가 새 값으로 다시 판단한다).
+  /// 글이라 걷는다(미리보기가 새 값으로 다시 판단한다). 미리보기가 준 같은 오류도 값이 바뀌면 답을 기다리지 않고 걷는다(웹과 같다).
   void _setTradeAt(DateTime next) {
+    final before = _tradeDateText;
     setState(() {
       _tradeAt = _capToNow(_liftToFloor(next));
       _tradeAtPicked = true;
+      if (_tradeDateText != before) _previewDateCode = null;
       if (_isTradeDateCode(_failCode)) {
         _failed = false;
         _failCode = null;
@@ -335,6 +337,9 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
   AssetTradePreview? _preview;
   Timer? _previewDebounce;
 
+  /// [_preview] 가 답한 입력([_previewKey]) — 다른 입력을 물을 때만 앞의 금액을 비운다.
+  String? _previewFor;
+
   /// 돈이 오가는 방향·크기 — 매수는 수수료까지 빠지고 매도는 떼고 들어온다.
   int? get _cashDelta => _preview?.cashDelta;
 
@@ -362,8 +367,13 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     _previewDebounce = Timer(const Duration(milliseconds: 350), _fetchPreview);
   }
 
+  /// 다른 입력을 묻는 순간 앞의 금액을 비운다("—") — 느린 답을 기다리는 동안 앞 입력의 금액이 새 입력의 결과처럼 보이지 않게(웹과
+  /// 같다). 칸을 눌러 커서만 옮겨도 다시 묻는데, 그때는 입력이 같아 그대로 둔다.
   Future<void> _fetchPreview() async {
     final asked = _previewKey();
+    if (_preview != null && _previewFor != asked) {
+      setState(() => _preview = null);
+    }
     try {
       final repo = await ref.read(assetRepositoryProvider.future);
       final p = await repo.previewTrade(
@@ -385,6 +395,7 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       if (!mounted || asked != now) return;
       setState(() {
         _preview = p;
+        _previewFor = asked;
         _previewDateCode = null;
       });
     } on ApiException catch (e) {
