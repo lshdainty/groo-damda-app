@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/l10n/ds_l10n.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/shared/ds/bottom_navigation/p_bottom_navigation.dart'
+    show bottomNavigationTopInset;
 import 'package:groo_damda_app/shared/ds/chart/p_chart_values.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
 import 'package:groo_damda_app/shared/ds/list/list_row.dart'
@@ -112,6 +114,22 @@ class PChartFrame extends StatelessWidget {
 
 // ── 툴팁 ─────────────────────────────────────────────────────
 
+/// 글 옆 표시(색 네모)를 그 글 첫 줄의 세로 가운데에 둔다 — 글과 위를 맞춰 놓을 때(CrossAxisAlignment.start) 쓴다. 높이가
+/// [style] 의 글줄 하나(글자 배율 포함)라 한 줄 글에서는 가운데 맞춤과 같다.
+class PFirstLineCenter extends StatelessWidget {
+  const PFirstLineCenter({super.key, required this.style, required this.child});
+
+  final TextStyle style;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height:
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!,
+    child: Center(widthFactor: 1, child: child),
+  );
+}
+
 /// 툴팁 줄 "■ 라벨 값" — 색 네모 8(모서리 2) ↔ 라벨 6 · 라벨 13 fg-neutral-muted ↔ 값(12 이상) · 값 13 · 700 · fg-neutral ·
 /// 고정폭 숫자(오른쪽).
 ///
@@ -138,15 +156,20 @@ class PChartTooltipRow extends StatelessWidget {
       key: const ValueKey('chart-tooltip-row'),
       name: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (swatch != null) ...[
-            Container(
-              key: const ValueKey('chart-tooltip-swatch'),
-              width: PSpacing.x2,
-              height: PSpacing.x2,
-              decoration: BoxDecoration(
-                color: swatch,
-                borderRadius: BorderRadius.circular(PRounded.r0_5),
+            // 네모는 이름 첫 줄의 가운데 — 이름이 여러 줄이어도 묶음 가운데로 내려가지 않는다
+            PFirstLineCenter(
+              style: PTypography.t3,
+              child: Container(
+                key: const ValueKey('chart-tooltip-swatch'),
+                width: PSpacing.x2,
+                height: PSpacing.x2,
+                decoration: BoxDecoration(
+                  color: swatch,
+                  borderRadius: BorderRadius.circular(PRounded.r0_5),
+                ),
               ),
             ),
             const SizedBox(width: PSpacing.x1_5),
@@ -203,6 +226,21 @@ class _RenderTooltipRow extends RenderBox
 
   RenderBox get _name => firstChild!;
   RenderBox get _value => lastChild!;
+
+  /// 이름을 한 줄("…")로 줄인다 — 놓을 높이가 모자랄 때 [_RenderTipFit] 이 켠다. 금액은 그대로다.
+  void setOneLineName(bool value) {
+    void visit(RenderObject o) {
+      if (o is RenderParagraph) {
+        o
+          ..maxLines = value ? 1 : null
+          ..overflow = value ? TextOverflow.ellipsis : TextOverflow.clip;
+        return;
+      }
+      o.visitChildren(visit);
+    }
+
+    visit(_name);
+  }
 
   @override
   void setupParentData(RenderBox child) {
@@ -319,6 +357,49 @@ class _RenderTooltipRow extends RenderBox
       defaultHitTestChildren(result, position: position);
 }
 
+/// 툴팁을 놓을 높이에 맞춘다 — 다 들어가면 그대로, 안 들어가면 이름을 한 줄로 줄이고("…", 온전한 이름은 범례에 있다), 그래도
+/// 넘치면 금액 줄이 보이게 아래 끝에 맞춘다(위가 넘친다). 디자인시스템 판정 2026-12-31 T1.
+class _TipFit extends SingleChildRenderObjectWidget {
+  const _TipFit({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTipFit();
+}
+
+class _RenderTipFit extends RenderShiftedBox {
+  _RenderTipFit() : super(null);
+
+  void _oneLineNames(bool value) {
+    void visit(RenderObject o) {
+      if (o is _RenderTooltipRow) {
+        o.setOneLineName(value);
+      } else {
+        o.visitChildren(visit);
+      }
+    }
+
+    // 배치 도중 아래 글의 줄 수를 바꾼다 — 배치 콜백 안에서만 허락된다
+    invokeLayoutCallback<BoxConstraints>((_) => visit(child!));
+  }
+
+  @override
+  void performLayout() {
+    final box = child!;
+    final loose = BoxConstraints(maxWidth: constraints.maxWidth);
+    _oneLineNames(false);
+    box.layout(loose, parentUsesSize: true);
+    if (box.size.height > constraints.maxHeight) {
+      _oneLineNames(true);
+      box.layout(loose, parentUsesSize: true);
+    }
+    size = constraints.constrain(box.size);
+    (box.parentData! as BoxParentData).offset = Offset(
+      0,
+      size.height - box.size.height,
+    );
+  }
+}
+
 /// 툴팁 — 떠 있는 표면: bg-layer-floating · s3 · 모서리 12 · 위아래 10 · 좌우 12 · 최소 128 · 테두리 없음 · 머리 ↔ 줄 ·
 /// 줄 사이 4. 머리는 날짜 · 기간(12 · fg-neutral-subtle). 터치로 띄우면 손을 떼도 남고, 다른 곳을 누르면 닫힌다.
 class PChartTooltip extends StatelessWidget {
@@ -369,17 +450,26 @@ class PChartTooltip extends StatelessWidget {
 /// 툴팁을 앵커 곁에 둔다 — [side] 가 [PChartTipSide.beside] 면 앵커 오른쪽 12(모자라면 왼쪽), [above] 면 앵커 위 8(모자라면
 /// 아래). 가장자리와 8 을 지킨다. 크기는 툴팁이 정하므로 배치는 크기를 안 뒤에 한다. 둘 다 Overlay(떠 있는 층)에서 쓴다.
 ///
-/// [area] 는 차트 상자(층 좌표)다 — 주면 [anchor] 는 상자 안 좌표이고, 폭 · 좌우 · 위아래 자리는 상자 기준으로 정한다. 툴팁이
-/// 상자보다 길면(큰 글자) 상자 밖으로 나가 차트 뒤 내용 위에 그려지고, 화면 끝과는 8 을 지킨다. [area] 가 없으면 층(화면)
-/// 기준이다(열지도).
+/// [area] 는 차트 상자(층 좌표)다 — [beside] 는 폭 · 좌우 · 위아래 자리를 상자 기준으로 먼저 정하고, [above] 의 폭 · 좌우는
+/// 층(화면) 기준이다. 위아래는 둘 다 [top] ~ [bottom](층 좌표 — 고정된 머리 · 탭의 아랫변 ~ 메뉴 막대의 윗변) 안에 놓는다.
+/// 툴팁이 상자보다 길면(큰 글자) 상자 밖으로 나가 차트 뒤 내용 위에 그려진다. 아래가 모자라면 올린다.
 enum PChartTipSide { beside, above }
 
 class PChartTipLayout extends SingleChildLayoutDelegate {
-  PChartTipLayout({required this.anchor, required this.side, this.area});
+  PChartTipLayout({
+    required this.anchor,
+    required this.side,
+    required this.area,
+    required this.top,
+    required this.bottom,
+  });
 
+  /// 짚은 자리 — 차트 상자 안 좌표.
   final Offset anchor;
   final PChartTipSide side;
-  final Rect? area;
+  final Rect area;
+  final double top;
+  final double bottom;
 
   static const double _edge = PSpacing.x2;
 
@@ -388,58 +478,60 @@ class PChartTipLayout extends SingleChildLayoutDelegate {
       BoxConstraints(
         maxWidth: math.max(
           0,
-          (area?.width ?? constraints.maxWidth) - 2 * _edge,
+          (side == PChartTipSide.beside ? area.width : constraints.maxWidth) -
+              2 * _edge,
         ),
+        maxHeight: math.max(0, bottom - top - 2 * _edge),
       );
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final box = area;
-    if (box == null) return _place(size, childSize);
-    final local = _place(box.size, childSize) + box.topLeft;
-    // 상자 밖으로 나간 툴팁도 화면 끝과 8 — 아래가 넘치면 올리고, 위는 8 아래로
-    final y = math.max(
+    double clampX(double x, double width) => math.max(
       _edge,
-      math.min(local.dy, size.height - _edge - childSize.height),
+      math.min(x, math.max(_edge, width - _edge - childSize.width)),
     );
-    return Offset(local.dx, y);
-  }
-
-  Offset _place(Size size, Size childSize) {
-    double clampX(double x) => math.max(
-      _edge,
-      math.min(x, math.max(_edge, size.width - _edge - childSize.width)),
-    );
+    // 놓일 수 있는 자리 — 위 끝 · 아래 끝과 8. 아래가 넘치면 올린다
     double clampY(double y) =>
-        math.max(0, math.min(y, math.max(0, size.height - childSize.height)));
+        math.max(top + _edge, math.min(y, bottom - _edge - childSize.height));
     switch (side) {
       case PChartTipSide.beside:
         final right = anchor.dx + PSpacing.x3;
-        final x = right + childSize.width + _edge <= size.width
+        final x = right + childSize.width + _edge <= area.width
             ? right
             : anchor.dx - PSpacing.x3 - childSize.width;
-        return Offset(clampX(x), clampY(anchor.dy - childSize.height / 2));
+        // 차트 상자 안에서 짚은 높이의 가운데
+        final y = math.max(
+          0.0,
+          math.min(
+            anchor.dy - childSize.height / 2,
+            math.max(0.0, area.height - childSize.height),
+          ),
+        );
+        return Offset(area.left + clampX(x, area.width), clampY(area.top + y));
       case PChartTipSide.above:
-        // 칸 위 8 — 화면 가장자리 8 안에 못 들어가면 아래로 뒤집고, 아래도 가장자리를 넘지 않게 민다
-        final above = anchor.dy - PSpacing.x2 - childSize.height;
-        final y = above >= _edge
-            ? above
-            : math.min(
-                anchor.dy + PSpacing.x2,
-                math.max(_edge, size.height - _edge - childSize.height),
-              );
-        return Offset(clampX(anchor.dx - childSize.width / 2), y);
+        final at = area.topLeft + anchor;
+        // 칸 위 8 — 위 끝에 못 들어가면 아래로 뒤집는다
+        final above = at.dy - PSpacing.x2 - childSize.height;
+        return Offset(
+          clampX(at.dx - childSize.width / 2, size.width),
+          clampY(above >= top + _edge ? above : at.dy + PSpacing.x2),
+        );
     }
   }
 
   @override
   bool shouldRelayout(PChartTipLayout old) =>
-      old.anchor != anchor || old.side != side || old.area != area;
+      old.anchor != anchor ||
+      old.side != side ||
+      old.area != area ||
+      old.top != top ||
+      old.bottom != bottom;
 }
 
 /// 툴팁 층 — 차트 상자([Stack] 을 꽉 채운다) 위에 띄우되, 떠 있는 층(chart.yaml tooltip zIndex 200 — z-floating)이라
 /// Overlay 에 그린다. 큰 글자에서 툴팁이 상자보다 길어져도 차트 뒤 내용(다음 카드 · 구획)이 그 위에 그려지지 않는다. 자리는
-/// 상자 기준([PChartTipLayout.area])이다(터치를 받지 않는다). 화면이 밀리면 [onScroll] 로 닫는다 — 떠 있는 층은 상단 바보다
+/// [PChartTipLayout] 이 정하고, 위아래 끝은 이 층이 잰다 — 품은 세로 스크롤이 보이는 자리(고정된 머리 · 탭 아래, 바닥 버튼 위)와
+/// 메뉴 막대의 윗변. 툴팁이 있는 차트는 모두 이 층을 쓴다(터치를 받지 않는다). 화면이 밀리면 [onScroll] 로 닫는다 — 떠 있는 층은 상단 바보다
 /// 위라 따라가게 두면 바를 덮는다(디자인시스템 판정, 열지도와 같다). 차트 위에서 시작한 스크롤도 닫는다.
 class PChartTipLayer extends StatefulWidget {
   const PChartTipLayer({
@@ -468,12 +560,19 @@ class _PChartTipLayerState extends State<PChartTipLayer> {
   // 지켜보는 스크롤 — 가까운 것부터 바깥까지
   List<ScrollPosition> _scrolls = const [];
 
+  // 차트를 품은 가장 가까운 세로 스크롤 — 그 보이는 자리가 툴팁의 위아래 끝이다
+  ScrollableState? _view;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final next = <ScrollPosition>[];
     var scrollable = Scrollable.maybeOf(context);
+    _view = null;
     while (scrollable != null) {
+      if (axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical) {
+        _view ??= scrollable;
+      }
       next.add(scrollable.position);
       scrollable = Scrollable.maybeOf(scrollable.context);
     }
@@ -518,6 +617,22 @@ class _PChartTipLayerState extends State<PChartTipLayer> {
           info.childPaintTransform,
           Offset.zero,
         );
+        var top = 0.0;
+        var bottom =
+            info.overlaySize.height - bottomNavigationTopInset(this.context);
+        final layer = this.context.findRenderObject();
+        final view = _view;
+        final viewBox = view?.context.findRenderObject();
+        if (layer != null && viewBox != null) {
+          // 이 상자에서 본 스크롤의 윗변을 층 좌표로 옮긴다
+          final inView = MatrixUtils.transformPoint(
+            layer.getTransformTo(viewBox),
+            Offset.zero,
+          );
+          final viewTop = topLeft.dy - inView.dy;
+          top = math.max(top, viewTop);
+          bottom = math.min(bottom, viewTop + view!.position.viewportDimension);
+        }
         // 보조 기술에는 숨긴다 — 같은 값을 표 · 범례가 준다(chart.md ARIA). 차트 상자 밖 층이라 상자의 숨김이 닿지 않는다
         return ExcludeSemantics(
           child: IgnorePointer(
@@ -526,8 +641,10 @@ class _PChartTipLayerState extends State<PChartTipLayer> {
                 anchor: widget.anchor,
                 side: widget.side,
                 area: topLeft & info.childSize,
+                top: top,
+                bottom: bottom,
               ),
-              child: widget.child,
+              child: _TipFit(child: widget.child),
             ),
           ),
         );

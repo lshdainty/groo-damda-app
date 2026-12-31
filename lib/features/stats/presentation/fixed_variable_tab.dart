@@ -175,12 +175,17 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: PSpacing.x2_5,
-      height: PSpacing.x2_5,
-      decoration: BoxDecoration(
-        color: color.of(context.colors),
-        borderRadius: BorderRadius.circular(PRounded.r0_5),
+    // 줄 제목(t5) 첫 줄의 가운데
+    child: PFirstLineCenter(
+      style: PTypography.t5,
+      child: Container(
+        key: const ValueKey('stats-fixed-swatch'),
+        width: PSpacing.x2_5,
+        height: PSpacing.x2_5,
+        decoration: BoxDecoration(
+          color: color.of(context.colors),
+          borderRadius: BorderRadius.circular(PRounded.r0_5),
+        ),
       ),
     ),
   );
@@ -276,6 +281,8 @@ class _Overview extends StatelessWidget {
             children: [
               for (final f in figures)
                 PListItem(
+                  // 이름이 여러 줄이면 네모 · 값은 첫 줄에 맞춘다(한 줄이면 가운데 맞춤과 같다)
+                  align: PListAlign.top,
                   // 비율은 제목 글에 붙인다 — 제목 뒤 붙이개(WidgetSpan)는 큰 글자에서 글자 배율이 두 번 먹어 제목보다 커진다
                   title: f.sub == null ? f.label : '${f.label} ${f.sub}',
                   verticalPadding: PSpacing.x2,
@@ -356,6 +363,8 @@ class _RatioBar extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.clip,
+                // 차트 그림 안의 글 — 글자 크기 설정을 따르지 않는다(chart.md "글자 크기"). 크게 읽는 값은 아래 범례다
+                textScaler: TextScaler.noScaling,
                 style: PTypography.t2.copyWith(
                   color: c.fgNeutralInverted,
                   fontWeight: FontWeight.w700,

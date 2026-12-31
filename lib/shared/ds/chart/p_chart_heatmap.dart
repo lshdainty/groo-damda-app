@@ -143,101 +143,25 @@ class PHeatmap extends StatefulWidget {
 class _PHeatmapState extends State<PHeatmap> {
   ({int row, int col})? _active;
 
-  // 툴팁은 Overlay 에 띄운다 — 위로 뜰지 아래로 뒤집을지를 차트 상자가 아니라 화면 기준으로 정한다(chart.yaml
-  // heatmap tooltip placement 칸 위 · offset 8 · viewportMargin 8 — Q-012-6). 칸 위 자리는 눌렀을 때 화면 좌표로 적어 둔다.
-  final GlobalKey _stackKey = GlobalKey();
-  OverlayEntry? _entry;
-  Offset _anchorGlobal = Offset.zero;
-  double _max = 0;
-  ScrollPosition? _scroll;
+  // 짚은 칸 위 가운데(차트 상자 안) — 툴팁은 떠 있는 층([PChartTipLayer])에 그 위 8 로 띄운다(chart.yaml heatmap tooltip
+  // placement 칸 위 · offset 8 · viewportMargin 8 — Q-012-6)
+  Offset _anchor = Offset.zero;
 
-  void _open(int row, int col, Offset anchorLocal) {
-    final box = _stackKey.currentContext?.findRenderObject();
-    if (box is RenderBox && box.attached) {
-      _anchorGlobal = box.localToGlobal(anchorLocal);
-    }
-    setState(() => _active = (row: row, col: col));
-    if (_entry == null) {
-      final overlay = Overlay.of(context);
-      _entry = OverlayEntry(builder: _buildTip);
-      overlay.insert(_entry!);
-      // 화면이 밀리면 띄운 자리가 어긋난다 — 닫는다
-      _scroll = Scrollable.maybeOf(context)?.position?..addListener(_close);
-    } else {
-      _entry!.markNeedsBuild();
-    }
-  }
+  void _open(int row, int col, Offset anchor) => setState(() {
+    _active = (row: row, col: col);
+    _anchor = anchor;
+  });
 
   void _close() {
-    _removeEntry();
     if (_active == null || !mounted) return;
     setState(() => _active = null);
-  }
-
-  void _removeEntry() {
-    _scroll?.removeListener(_close);
-    _scroll = null;
-    _entry?.remove();
-    _entry?.dispose();
-    _entry = null;
   }
 
   @override
   void didUpdateWidget(PHeatmap oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 값이 온 뒤 → 다시 기다림(재조회)이면 떠 있던 툴팁을 닫는다 — 기다리는 칸에는 누름 · 툴팁이 없다(바로 build 가 뒤따른다)
-    if (widget.loading && _active != null) {
-      _removeEntry();
-      _active = null;
-    }
-    // 값이 바뀌면 떠 있는 툴팁도 다시 만든다(빌드 중에는 건드릴 수 없다)
-    if (_entry != null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _entry?.markNeedsBuild(),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _removeEntry();
-    super.dispose();
-  }
-
-  Widget _buildTip(BuildContext overlayContext) {
-    final active = _active;
-    if (!mounted || active == null) return const SizedBox.shrink();
-    if (active.row >= widget.rows.length ||
-        active.col >= widget.columns.length) {
-      return const SizedBox.shrink();
-    }
-    final overlayBox = Overlay.of(context).context.findRenderObject();
-    final anchor = overlayBox is RenderBox && overlayBox.attached
-        ? overlayBox.globalToLocal(_anchorGlobal)
-        : _anchorGlobal;
-    final c = context.colors;
-    final fmt = widget.formatValue ?? formatWon;
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: DefaultTextStyle(
-          style: const TextStyle(decoration: TextDecoration.none),
-          child: CustomSingleChildLayout(
-            delegate: PChartTipLayout(
-              anchor: anchor,
-              side: PChartTipSide.above,
-            ),
-            child: _tip(
-              c,
-              fmt,
-              widget.rows[active.row],
-              widget.columns[active.col],
-              _max,
-              active,
-            ),
-          ),
-        ),
-      ),
-    );
+    if (widget.loading) _active = null;
   }
 
   /// 칸에 적힐 글 가운데 가장 넓은 것의 폭 — 빈 칸의 "—" 도 센다.
@@ -287,7 +211,6 @@ class _PHeatmapState extends State<PHeatmap> {
         if (v != null && v > 0) max = math.max(max, v);
       }
     }
-    _max = max;
     final texts = heatTextColors(c);
     final cols = widget.columns.length;
     final hasSub = widget.rows.any((r) => r.sub != null);
@@ -332,10 +255,10 @@ class _PHeatmapState extends State<PHeatmap> {
           double cellLeft(int col) =>
               labelCol + kHeatGap + col * (cell + kHeatGap);
           double cellTop(int row) => headH + kHeatGap + row * (rowH + kHeatGap);
+          final active = _active;
           return TapRegion(
             onTapOutside: (_) => _close(),
             child: Stack(
-              key: _stackKey,
               clipBehavior: Clip.none,
               children: [
                 Column(
@@ -442,6 +365,22 @@ class _PHeatmapState extends State<PHeatmap> {
                       ),
                   ],
                 ),
+                if (active != null &&
+                    active.row < widget.rows.length &&
+                    active.col < cols)
+                  PChartTipLayer(
+                    anchor: _anchor,
+                    side: PChartTipSide.above,
+                    onScroll: _close,
+                    child: _tip(
+                      c,
+                      fmt,
+                      widget.rows[active.row],
+                      widget.columns[active.col],
+                      max,
+                      active,
+                    ),
+                  ),
               ],
             ),
           );
