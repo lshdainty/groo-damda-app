@@ -10,6 +10,7 @@ import 'package:groo_damda_app/l10n/ds_l10n.dart';
 import 'package:groo_damda_app/shared/ds/notification_badge/p_notification_badge.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
+import 'package:groo_damda_app/shared/ds/scroll_area/p_row_scroll_controller.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_content.dart';
@@ -272,8 +273,8 @@ List<double> fillTabWidths(List<double> naturals, double total) {
 /// 목록만 스크롤한다.
 ///
 /// 상태 — 호버 모양은 없다. 누르면 탭만 2px 거리 준다(기준 max(높이, 폭 ÷ 4, 24) — 모션 줄이기면 줄지 않는다), 색은 그대로다.
-/// 막힌 탭은 fg-disabled · 축소 없음이고, 목록 전체가 막혀 고른 탭이 막히면 막대도 fg-disabled 다. 포커스 링은 웹 상태라 앱에는
-/// 없다(키보드 포커스는 받는다). 알림 점은 6px fg-brand — 글 끝에서 2 · 글 위쪽에 띄워 탭 폭을 넓히지 않는다. 고른 탭에는
+/// 막힌 탭은 fg-disabled · 축소 없음이고, 목록 전체가 막혀 고른 탭이 막히면 막대도 fg-disabled 다. 키보드로 초점이 오면
+/// 탭 안쪽에 링 2px 를 그린다(각진 모서리 — 이웃 탭 · 바닥 선에 걸리지 않고 스크롤 칸에 잘리지 않는다). 알림 점은 6px fg-brand — 글 끝에서 2 · 글 위쪽에 띄워 탭 폭을 넓히지 않는다. 고른 탭에는
 /// 그리지 않는다. 한 목록에 하나만 단다.
 ///
 /// 키보드 — Tab 은 목록에서 고른 탭 하나에만 선다. ← → 로 옮기면 바로 고르고(끝에서 처음으로 돈다, 막힌 탭은 건너뛴다),
@@ -309,7 +310,7 @@ class PTabs<T> extends StatefulWidget {
 class _PTabsState<T> extends State<PTabs<T>> {
   final GlobalKey _stackKey = GlobalKey(debugLabel: 'PTabs stack');
   final List<GlobalKey> _tabKeys = [];
-  final ScrollController _scroll = ScrollController();
+  final ScrollController _scroll = PRowScrollController(padding: PSpacing.x4);
 
   /// 막대가 놓인 자리 — 목록 안(스크롤 내용) 좌표. 없으면 아직 재지 않았다.
   Rect? _placed;
@@ -628,7 +629,8 @@ class _LineTab<T> extends StatelessWidget {
       focusNode: focusNode,
       skipTraversal: !selected,
       touchMin: 0,
-      focusRing: const PFocusRingStyle(radius: PRounded.r2),
+      // 탭 안쪽 2px · 각진 모서리(tabs.yaml focused) — 바깥 링은 이웃 탭 · 바닥 선에 걸리고 목록의 스크롤 칸에 잘린다
+      focusRing: const PFocusRingStyle(inset: true),
       // 이미 고른 탭을 다시 눌러도 그대로다
       onTap: selected ? () {} : onSelect,
       semantics: (child, enabled, onTap) => Semantics(
@@ -737,7 +739,9 @@ class PChipTabs<T> extends StatefulWidget {
 class _PChipTabsState<T> extends State<PChipTabs<T>> {
   final GlobalKey _rowKey = GlobalKey(debugLabel: 'PChipTabs row');
   final List<GlobalKey> _tabKeys = [];
-  final ScrollController _scroll = ScrollController();
+  final ScrollController _scroll = PRowScrollController(
+    padding: PSpacing.globalGutter,
+  );
   bool _firstReveal = true;
 
   @override
