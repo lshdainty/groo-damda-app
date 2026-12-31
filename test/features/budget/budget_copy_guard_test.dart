@@ -961,6 +961,75 @@ void main() {
       expect(repo.amountOf(null), 4321);
     });
 
+    Future<_Repo> copied(WidgetTester tester) async {
+      final repo = _Repo();
+      await _pump(
+        tester,
+        const BudgetSettingsScreen(),
+        overrides: [budgetRepositoryProvider.overrideWith((ref) async => repo)],
+        budgets: _months(),
+      );
+      await tester.tap(findText('지난달 복사'));
+      await tester.pumpAndSettle();
+      expect(findText('되돌리기'), findsOneWidget);
+      return repo;
+    }
+
+    Future<void> undo(WidgetTester tester) async {
+      await tester.tap(findText('되돌리기'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets('알림이 떠 있는 동안 금액을 바꾼 예산은 되돌리기가 지우지 않는다', (tester) async {
+      final repo = await copied(tester);
+      repo.typeIn(101, 7, 1234);
+      await undo(tester);
+      expect(repo.deleted, [100, 102]);
+      expect(repo.amountOf(7), 1234);
+      expect(findPlainContaining('되돌리지 못한'), findsNothing);
+    });
+
+    testWidgets('모두 바꿨으면 되돌리기는 아무것도 지우지 않고, 되돌렸다고도 못 했다고도 하지 않는다', (
+      tester,
+    ) async {
+      final repo = await copied(tester);
+      repo
+        ..typeIn(100, null, 1)
+        ..typeIn(101, 7, 2)
+        ..typeIn(102, 8, 3);
+      await undo(tester);
+      expect(repo.deleted, isEmpty);
+      expect(findPlainContaining('되돌리'), findsNothing);
+      expect(findText('다시 시도'), findsNothing);
+    });
+
+    testWidgets('바꾼 것은 남기고 지우다 실패한 것만 "되돌리지 못한" 수에 센다', (tester) async {
+      final repo = await copied(tester);
+      repo
+        ..typeIn(101, 7, 1234)
+        ..deleteFailsWith[102] = 500;
+      await undo(tester);
+      expect(repo.deleted, [100]);
+      expect(findPlain('되돌리지 못한 예산이 1개 남았어요.'), findsOneWidget);
+    });
+
+    testWidgets('되돌리기를 누를 때 이번 달 예산을 못 읽으면 하나도 지우지 않고 다시 시도를 준다', (
+      tester,
+    ) async {
+      final repo = await copied(tester);
+      repo
+        ..typeIn(101, 7, 1234)
+        ..failList = true;
+      await undo(tester);
+      expect(repo.deleted, isEmpty);
+      expect(findPlain('되돌리지 못한 예산이 3개 남았어요.'), findsOneWidget);
+      repo.failList = false;
+      await retry(tester);
+      expect(repo.deleted, [100, 102]);
+      expect(repo.amountOf(7), 1234);
+    });
+
     testWidgets('되돌리기가 실패한 뒤 금액을 바꾼 예산은 되돌리기의 [다시 시도] 가 지우지 않는다', (
       tester,
     ) async {

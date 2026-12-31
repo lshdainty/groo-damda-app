@@ -582,21 +582,19 @@ class _BudgetCopyJob {
     );
   }
 
-  /// 되돌리기 — 방금 만든 이번 달 예산을 id 로 지운다(덮어쓴 것 · 원래 있던 것은 대상이 아니다). 일괄 삭제 API 는
-  /// 없어 하나씩 부른다. 하나가 실패해도 나머지는 계속 지운다. 이미 없는 것(404 — 그 사이 밀어 지웠다)은 지운 것으로 친다.
-  /// 지우지 못한 id 가 남으면 critical 스낵바 + "다시 시도"로 알리고, 다시 시도([retried])는 남은 id 가운데
-  /// 그 뒤 금액을 바꾸지 않은 것만 지운다 — 그 달 예산을 새로 읽어 보고, 못 읽으면 지우지 않는다.
-  Future<void> undo(Map<int, int> targets, {bool retried = false}) async {
+  /// 되돌리기 — 방금 만든 이번 달 예산([targets] id → 넣은 금액)을 지운다(덮어쓴 것 · 원래 있던 것은 대상이 아니다).
+  /// 누를 때 그 달 예산을 새로 읽어 복사가 넣은 금액 그대로인 것만 지운다 — 그 뒤 금액을 바꾼 것은 사용자가 넣은 값이라 남긴다.
+  /// 못 읽으면 하나도 지우지 않는다. 일괄 삭제 API 는 없어 하나씩 부르고, 하나가 실패해도 나머지는 계속 지운다. 이미 없는
+  /// 것(404 — 그 사이 밀어 지웠다)은 지운 것으로 친다. 지우지 못한 것이 남으면 critical 스낵바 + "다시 시도"(남은 것만, 같은 규칙).
+  Future<void> undo(Map<int, int> targets) async {
     final remaining = <int, int>{};
     try {
       final repo = await container.read(budgetRepositoryProvider.future);
-      if (retried) await repo.writesSettled();
-      final now = retried
-          ? {
-              for (final b in await repo.list(year: key.year, month: key.month))
-                b.rowId: b.budgetAmount,
-            }
-          : targets;
+      await repo.writesSettled();
+      final now = {
+        for (final b in await repo.list(year: key.year, month: key.month))
+          b.rowId: b.budgetAmount,
+      };
       for (final MapEntry(key: id, value: amount) in targets.entries) {
         if (now[id] != amount) continue;
         try {
@@ -619,7 +617,7 @@ class _BudgetCopyJob {
         tone: PSnackbarTone.critical,
         action: PSnackbarAction(
           label: l.actionRetry,
-          onPressed: () => undo(remaining, retried: true),
+          onPressed: () => undo(remaining),
         ),
       );
     }
