@@ -186,6 +186,53 @@ void main() {
     });
   }
 
+  for (final detail in [null, '₩12,000 to send']) {
+    testWidgets('단추가 내려가도 앞 붙이개는 단추를 뺀 본문에 맞는다 — 설명 ${detail ?? '없음'}', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          PList(
+            children: [
+              PListItem(
+                key: const ValueKey('row'),
+                prefix: const SizedBox.square(
+                  key: ValueKey('avatar'),
+                  dimension: 36,
+                ),
+                title: 'Alexandra',
+                detail: detail,
+                suffix: PListAction(
+                  child: PButton(
+                    key: const ValueKey('button'),
+                    label: 'Send request and receive',
+                    size: PButtonSize.small,
+                    onPressed: _noop,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          width: 360,
+          scale: 1,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_wrapOf(tester, 'row').stacked, isTrue);
+      final avatar = tester.getRect(find.byKey(const ValueKey('avatar')));
+      final body = tester.getRect(find.byKey(const ValueKey('plist-body')));
+      final button = tester.getRect(find.byKey(const ValueKey('button')));
+      final row = tester.getRect(find.byKey(const ValueKey('plist-row')));
+      expect(avatar.center.dy, closeTo(body.center.dy, 0.5));
+      expect(avatar.left, closeTo(row.left, 0.5));
+      expect(body.left, closeTo(avatar.right + 12, 0.5));
+      // 단추는 첫 줄(앞 붙이개 · 본문) 아래 8, 줄 오른쪽 끝
+      final firstLine = avatar.expandToInclude(body).bottom;
+      expect(button.top, closeTo(firstLine + 8, 0.5));
+      expect(button.right, closeTo(row.right, 0.5));
+    });
+  }
+
   test('listControlsMinBody — 제목 · 설명 가운데 긴 낱말, 절반 상한, + 10', () {
     const t = TextStyle(fontSize: 16);
     const d = TextStyle(fontSize: 14);
