@@ -10,6 +10,7 @@
 //      하한 시각으로 오른다(날짜를 고를 때 · 시각을 고를 때)
 //   ③-b 지금 뒤 — 오늘 지금보다 늦은 시각을 고르면(시각 시트 · 날짜 시트 모두) 지금으로 내리고, 저장 직전에도 지금을 넘으면
 //      지금으로 보낸다(QA 12-30 1번 — 매매 일시는 지금까지만, 서버도 지금 뒤를 거절)
+//   ③-c 고르지 않은 동안 칸의 시각은 지금을 따라간다 — 미리보기는 다시 묻지 않는다
 //   ④ 미리보기와 저장이 같은 거래 일시를 싣는다 — 날짜를 바꾸면 미리보기를 새 날짜로 다시 묻는다(낡은 답 판정 키)
 //   ④-b 새로 묻는 순간 앞의 금액을 비운다("—") — 커서만 옮기면 그대로
 //   ⑤ 결제 계좌 · 받을 곳은 ds Select — 웹 Select 와 같은 묶음 · 순서 · 첫 항목, 고르면 같은 값 · 안내 글
@@ -88,6 +89,9 @@ class _Repo extends AssetRepository {
   String? previewErrorCode;
   String? saveErrorCode;
 
+  /// 저장 답이 걸리는 시간
+  Duration saveDelay = Duration.zero;
+
   /// 거래일시마다 거절할 코드 — 없으면 받는다
   final rejects = <String, String>{};
 
@@ -118,6 +122,7 @@ class _Repo extends AssetRepository {
     TradeFxSettlement? fx,
     bool silent = false,
   }) async {
+    if (saveDelay > Duration.zero) await Future<void>.delayed(saveDelay);
     if (saveErrorCode != null) {
       throw ApiException(
         code: saveErrorCode!,
@@ -651,6 +656,126 @@ void main() {
       await save(tester);
       expect(repo.created, isTrue);
       expect(repo.createdTradeDate, isNull);
+    });
+  });
+
+  // 칸에 보이는 시각이 저장될 때와 맞도록, 고르지 않은 동안 지금을 따라간다(디자인시스템 판정 2026-12-31, 웹과 같다)
+  group('③-c 고르지 않은 거래 일시는 지금을 따라간다', () {
+    void clock(int d, int h, int m, [int s = 0]) =>
+        calendarNow = () => DateTime(2026, 12, d, h, m, s);
+    Future<void> resume(WidgetTester tester) async {
+      for (final s in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await tester.pump();
+    }
+
+    Future<void> closeSheet(WidgetTester tester) async {
+      await tester.tap(find.bySemanticsLabel(l.actionClose).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('분이 바뀌면 칸도 바뀐다 — 미리보기는 다시 묻지 않는다', (tester) async {
+      clock(3, 10, 0, 40);
+      final repo = _Repo();
+      await _open(tester, repo);
+      await _fill(tester);
+      final asked = repo.previews.length;
+      expect(repo.previews.last.tradeDate, isNull);
+      clock(3, 10, 1);
+      await tester.pump(
+        const Duration(seconds: 20),
+      ); // 10:00:40 에서 20초 뒤 = 다음 분
+      expect(_timeValue(tester), '오전 10:01');
+      for (var m = 2; m <= 5; m++) {
+        clock(3, 10, m);
+        await tester.pump(const Duration(minutes: 1));
+        expect(_timeValue(tester), '오전 10:0$m');
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(repo.previews.length, asked, reason: '분마다 미리보기를 다시 물으면 안 된다');
+      await tester.tap(
+        find.ancestor(
+          of: findText(l.tradeRecordBuy),
+          matching: find.byType(PButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(repo.created, isTrue);
+      expect(repo.createdTradeDate, isNull);
+    });
+
+    testWidgets('앱으로 돌아오면 바로 맞춘다 — 자정을 넘겼으면 날짜 칸도', (tester) async {
+      clock(3, 23, 59);
+      await _open(tester, _Repo());
+      clock(4, 0, 7);
+      await resume(tester);
+      expect(_dateValue(tester), '12월 4일 (금)');
+      expect(_timeValue(tester), '오전 12:07');
+    });
+
+    testWidgets('바꾸지 않고 "완료" 를 눌러도 고른 값이라 멈춘다', (tester) async {
+      await _open(tester, _Repo());
+      await _pickTime(tester, const PTimeValue(10, 0));
+      clock(3, 10, 5);
+      await resume(tester);
+      expect(_timeValue(tester), '오전 10:00');
+    });
+
+    testWidgets('고르는 시트를 연 동안 멈추고, 닫기만 하면 다시 따라간다', (tester) async {
+      await _open(tester, _Repo());
+      for (final field in [_time, _date]) {
+        clock(3, 10, 0);
+        await resume(tester);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        clock(3, 10, 5);
+        await resume(tester);
+        expect(_timeValue(tester), '오전 10:00');
+        await closeSheet(tester);
+        expect(_timeValue(tester), '오전 10:05');
+      }
+    });
+
+    testWidgets('저장하는 동안 멈추고, 실패해 폼이 남으면 다시 따라간다', (tester) async {
+      final repo = _Repo()
+        ..saveErrorCode = 'ASSET_012'
+        ..saveDelay = const Duration(seconds: 3);
+      await _open(tester, repo);
+      await _fill(tester);
+      await tester.tap(
+        find.ancestor(
+          of: findText(l.tradeRecordBuy),
+          matching: find.byType(PButton),
+        ),
+      );
+      await tester.pump();
+      clock(3, 10, 5);
+      await resume(tester);
+      expect(_timeValue(tester), '오전 10:00');
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(_timeValue(tester), '오전 10:05');
+    });
+
+    testWidgets('바뀔 때 저절로 읽지 않는다 — live 영역이 아니다', (tester) async {
+      await _open(tester, _Repo());
+      expect(
+        find.descendant(
+          of: find.byType(DateTimeFields),
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.liveRegion == true,
+          ),
+        ),
+        findsNothing,
+      );
     });
   });
 
