@@ -59,6 +59,7 @@ import 'package:groo_damda_app/features/saving_goal/presentation/saving_goal_edi
 import 'package:groo_damda_app/features/stocks/application/stocks_providers.dart';
 import 'package:groo_damda_app/features/stocks/data/watch_dto.dart';
 import 'package:groo_damda_app/features/stocks/presentation/watch_actions.dart';
+import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
 import 'package:groo_damda_app/features/subscription/presentation/broker_connect_screen.dart';
 import 'package:groo_damda_app/features/todo/application/todo_providers.dart';
 import 'package:groo_damda_app/features/todo/domain/todo.dart';
@@ -789,6 +790,57 @@ void main() {
     expect(findPlainContaining('못했어요'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (name, status) in [('연결했으면', 200), ('연결됐는지 모르면', 0)]) {
+    testWidgets('증권 연동 — 그 사이 키를 다시 넣어 $name 그 연결을 끊지 않는다', (tester) async {
+      const path = '/users/me/securities-credentials';
+      await _pump(
+        tester,
+        home: const BrokerConnectScreen(broker: 'TOSS'),
+        reads: {
+          path: [
+            {
+              'broker': 'TOSS',
+              'displayName': '토스증권',
+              'connected': true,
+              'verified': true,
+              'primary': true,
+            },
+          ],
+        },
+      );
+      await _tapText(tester, ['연결 해제', '연결 해제']);
+      _server
+        ..failing = false
+        ..hold = Completer();
+      var registered = false;
+      unawaited(
+        _c
+            .read(subscriptionRepositoryProvider.future)
+            .then((r) => r.registerBrokerCredential('TOSS', 'k', 's'))
+            .then((_) => registered = true, onError: (_) => registered = true),
+      );
+      await tester.pumpAndSettle();
+      // 연결하는 중에 눌러도 끝난 뒤에 본다
+      await tester.tap(_retry);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_server.writes, ['DELETE $path/TOSS', 'POST $path/TOSS']);
+      status == 200
+          ? _server.hold!.complete()
+          : _server.hold!.completeError(
+              DioException(
+                requestOptions: RequestOptions(),
+                type: DioExceptionType.receiveTimeout,
+              ),
+            );
+      _server.hold = null;
+      await tester.pumpAndSettle();
+      expect(registered, isTrue);
+      expect(_server.writes, ['DELETE $path/TOSS', 'POST $path/TOSS']);
+      expect(find.byKey(const ValueKey('snackbar-action')), findsNothing);
+      expect(findPlainContaining('해제했어요'), findsNothing);
+    });
+  }
 
   group('자산', () {
     Future<void> deleteAsset() => _del(
