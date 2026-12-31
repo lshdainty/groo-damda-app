@@ -368,8 +368,11 @@ class _ChoiceRow extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onTap;
 
+  // 실패 자리가 줄 하나라 그 줄이 곧 영역이다 — [다시 시도] 가 성공하면 초점은 그 자리에 되살아난 줄로, 두 줄이 함께 돌아오면 앞의 줄로
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PFocusRow(child: _row());
+
+  Widget _row() {
     final prefix = ExcludeSemantics(child: Icon(icon));
     if (failed) {
       // 실패 — 설명 자리에 안내 + [다시 시도]. 줄은 누르지 않는다.
@@ -389,6 +392,7 @@ class _ChoiceRow extends StatelessWidget {
                 label: retryLabel,
                 onTap: onRetry,
                 child: PKeepFocusWhenGone(
+                  to: PFocusGoneTo.ownRow,
                   child: PButton(
                     label: retryLabel!,
                     variant: PButtonVariant.neutralWeak,

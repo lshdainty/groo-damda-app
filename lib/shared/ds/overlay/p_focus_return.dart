@@ -392,9 +392,11 @@ abstract final class PFocusReturn {
       final now = FocusManager.instance.primaryFocus;
       // 그사이 다른 자리로 갔다 — 사라진 단추가 아직 초점으로 남아 있는 것과 떨어진 것만 옮긴다
       if (now != null && !identical(now, primary) && !_fallen(now)) return;
-      final target = _landIn(to);
+      final row = _landRow(to);
+      final target = row ?? _landIn(to);
       if (target != null) {
         if (!identical(now, target)) target.requestFocus();
+        if (row != null) _reveal(row);
         return;
       }
       // 성공하며 화면이 상단 바째 새로 그려져 잡아 둔 제목도 사라졌다(증권 연동 문) — 새 화면 제목으로. 그것도 없으면(표면 노드 없는
@@ -430,6 +432,112 @@ abstract final class PFocusReturn {
     return within;
   }
 
+  /// 줄로 가는 자리([PFocusGoneTo.nextRow] · [PFocusGoneTo.ownRow]) — 갈 줄이 없으면(줄이 초점을 받지 않는 목록) null 이고, 그 목록의
+  /// 제목([_landIn])으로 간다.
+  static FocusNode? _landRow(PFocusLanding? to) {
+    // 되살아난 줄 — 한 번에 여럿이 돌아왔으면 앞의 줄. 아직 실패인 줄은 건너뛴다
+    for (final row in to?.failedRows ?? const <Element>[]) {
+      if (!row.mounted || _hasRetryIn(row)) continue;
+      final node = _rowFocus(row);
+      if (node != null) return node;
+    }
+    final end = to?.listEnd;
+    if (end == null || !end.last.mounted || !end.box.mounted) return null;
+    // 받아 둔 마지막 줄 뒤에 새로 붙은 첫 줄 — 없으면 그 마지막 줄
+    final rows = _rowsIn(end.box);
+    for (final row in rows.skip(rows.indexOf(end.last) + 1)) {
+      final node = _rowFocus(row);
+      if (node != null) return node;
+    }
+    return _rowFocus(end.last);
+  }
+
+  /// 옮긴 줄이 화면 끝에 잘렸으면 다 보일 만큼만 민다 — 다 보이면 스크롤은 그대로다.
+  static void _reveal(FocusNode node) {
+    for (final policy in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      unawaited(
+        Scrollable.ensureVisible(node.context!, alignmentPolicy: policy),
+      );
+    }
+  }
+
+  /// [root] 안의 목록 줄 — 위에서 아래, 가장 바깥 줄(밀기 줄째)만.
+  static List<Element> _rowsIn(Element root) {
+    final rows = <Element>[];
+    void visit(Element e) {
+      if (_rowish(e.widget)) {
+        rows.add(e);
+      } else {
+        e.visitChildren(visit);
+      }
+    }
+
+    visit(root);
+    return rows;
+  }
+
+  static bool _hasRetryIn(Element root) {
+    var found = false;
+    void visit(Element e) {
+      final w = e.widget;
+      if (w is PKeepFocusWhenGone && w.to == PFocusGoneTo.ownRow) found = true;
+      if (!found) e.visitChildren(visit);
+    }
+
+    visit(root);
+    return found;
+  }
+
+  /// 목록 끝 자리 앞의 마지막 줄 — 품은 상자들을 거슬러 오르며 앞 형제(가까운 것부터)에서 찾고, 그 줄이 든 목록을 함께 적는다. 새
+  /// 줄은 그 목록에서 그 줄 뒤에 붙은 줄이다(목록 끝 아래의 다른 목록은 새 줄이 아니다).
+  static PFocusListEnd? _listEndOf(Element from) {
+    PFocusListEnd? found;
+    var child = from;
+    from.visitAncestorElements((box) {
+      final kids = <Element>[];
+      box.visitChildren(kids.add);
+      for (final kid in kids.take(kids.indexOf(child)).toList().reversed) {
+        final rows = _rowsIn(kid);
+        if (rows.isEmpty) continue;
+        var list = box;
+        rows.last.visitAncestorElements((a) {
+          if (a.widget is PList) list = a;
+          return a.widget is! PList && !identical(a, box);
+        });
+        found = PFocusListEnd(list, rows.last);
+        break;
+      }
+      child = box;
+      return found == null &&
+          box.widget is! Navigator &&
+          box.widget is! Overlay;
+    });
+    return found;
+  }
+
+  /// [from] 이 든 줄과 같은 목록에서 지금 함께 실패한 줄들([PFocusRow]) — 위에서 아래.
+  static List<Element> _failedRowsOf(Element from) {
+    Element? list;
+    from.visitAncestorElements((a) {
+      if (a.widget is PList) list = a;
+      return list == null && a.widget is! Navigator && a.widget is! Overlay;
+    });
+    final rows = <Element>[];
+    void visit(Element e) {
+      if (e.widget is PFocusRow) {
+        if (_hasRetryIn(e)) rows.add(e);
+      } else {
+        e.visitChildren(visit);
+      }
+    }
+
+    if (list != null) visit(list!);
+    return rows;
+  }
+
   /// 갈 곳 — 구역 제목 → 성공하며 구역에 새로 나타난 제목 → 그 밖(창 제목 · 표면 · 화면 제목).
   static FocusNode? _landIn(PFocusLanding? to) {
     if (to == null) return null;
@@ -455,7 +563,12 @@ abstract final class PFocusReturn {
   ///    시트 내용 전체가 실패면 시트 제목이 그 구역의 제목이다(일부 구역만 실패면 아니다).
   /// 2. 제목이 없으면 시트 · 대화상자는 그 표면.
   /// 3. 그 밖은 화면 본문 — 앱은 화면 제목 자리(상단 바)가 그 몫이다.
-  static PFocusLanding landingFor(Element from) {
+  ///
+  /// [to] 가 줄이면 그 줄이 먼저고, 갈 줄이 없을 때 위 차례다.
+  static PFocusLanding landingFor(
+    Element from, {
+    PFocusGoneTo to = PFocusGoneTo.heading,
+  }) {
     Element? region;
     from.visitAncestorElements((a) {
       if (a.widget is PFocusRegion) region = a;
@@ -465,6 +578,8 @@ abstract final class PFocusReturn {
       heading: _precedingPlace(from, region),
       region: region,
       fallback: _fallbackFor(from),
+      listEnd: to == PFocusGoneTo.nextRow ? _listEndOf(from) : null,
+      failedRows: to == PFocusGoneTo.ownRow ? _failedRowsOf(from) : const [],
     );
   }
 
@@ -873,7 +988,13 @@ abstract final class PFocusReturn {
 /// [다시 시도] 가 성공해 사라진 뒤 초점이 갈 곳 — [PFocusReturn.landingFor] 가 잡는다.
 @immutable
 class PFocusLanding {
-  const PFocusLanding({this.heading, this.region, this.fallback});
+  const PFocusLanding({
+    this.heading,
+    this.region,
+    this.fallback,
+    this.listEnd,
+    this.failedRows = const [],
+  });
 
   /// 실패 동안에도 서 있는 그 구역의 제목.
   final FocusNode? heading;
@@ -883,6 +1004,43 @@ class PFocusLanding {
 
   /// 구역에 제목이 없을 때 — 창 전체면 창 제목 · 시트 표면 · 화면 제목.
   final FocusNode? fallback;
+
+  /// 목록 끝 자리 — 새로 붙은 첫 줄 · 받아 둔 마지막 줄로 간다.
+  final PFocusListEnd? listEnd;
+
+  /// 함께 실패한 줄들 — 되살아난 앞의 줄로 간다.
+  final List<Element> failedRows;
+}
+
+/// 목록 끝의 [다시 시도] 앞 목록 — 그 목록([box]) · 받아 둔 마지막 줄([last]).
+@immutable
+class PFocusListEnd {
+  const PFocusListEnd(this.box, this.last);
+
+  final Element box;
+  final Element last;
+}
+
+/// [다시 시도] 가 성공해 사라진 뒤 초점이 갈 곳의 갈래.
+enum PFocusGoneTo {
+  /// 영역의 제목 → 시트 · 대화상자의 표면 → 화면 본문.
+  heading,
+
+  /// 목록 끝 — 새로 받은 첫 줄. 새 줄이 없으면 받아 둔 마지막 줄, 줄이 초점을 받지 않는 목록이면 목록의 제목([heading] 의 차례).
+  nextRow,
+
+  /// 실패 자리가 줄 하나 — 그 자리에 되살아난 줄([PFocusRow]). 여럿이 한 번에 돌아왔으면 앞의 줄.
+  ownRow,
+}
+
+/// 실패하면 제 자리에 [다시 시도] 를 다는 줄 하나 — 성공 · 실패 어느 쪽을 그리든 늘 이 위젯이 남도록 갈림 바깥에 둔다.
+class PFocusRow extends StatelessWidget {
+  const PFocusRow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 /// 한 구역 — 실패하면 제목까지 함께 [PResultSection] 으로 바뀌는 자리를 감싼다(거래 상세의 나눈 내역 · 이 가맹점 이번 달). 결과 자리
@@ -958,7 +1116,13 @@ class _PFocusPlaceState extends State<PFocusPlace> {
 /// 대화상자의 표면 → 화면 본문으로 옮긴다(result-section.md Behavior). 결과 자리(PResultSection)는 스스로 감싸고, 그 밖의 [다시 시도]
 /// (Callout · 줄 · 글 단추)는 놓는 쪽이 감싼다.
 class PKeepFocusWhenGone extends StatefulWidget {
-  const PKeepFocusWhenGone({super.key, required this.child});
+  const PKeepFocusWhenGone({
+    super.key,
+    this.to = PFocusGoneTo.heading,
+    required this.child,
+  });
+
+  final PFocusGoneTo to;
 
   final Widget child;
 
@@ -966,7 +1130,8 @@ class PKeepFocusWhenGone extends StatefulWidget {
   State<PKeepFocusWhenGone> createState() => _PKeepFocusWhenGoneState();
 }
 
-class _PKeepFocusWhenGoneState extends State<PKeepFocusWhenGone> {
+class _PKeepFocusWhenGoneState extends State<PKeepFocusWhenGone>
+    with AutomaticKeepAliveClientMixin {
   // 갈 곳 — 초점이 단추에 들어온 순간 잡는다(떼어지는 중에는 위로 거슬러 올라 앞 제목을 찾을 수 없다)
   PFocusLanding? _target;
 
@@ -983,8 +1148,16 @@ class _PKeepFocusWhenGoneState extends State<PKeepFocusWhenGone> {
     if (!mounted) return;
     final element = context as Element;
     _held = PFocusReturn.focusedIn(element);
-    if (_held != null) _target = PFocusReturn.landingFor(element);
+    updateKeepAlive();
+    if (_held != null) {
+      _target = PFocusReturn.landingFor(element, to: widget.to);
+    }
   }
+
+  // 초점이 안에 있는 동안은 게으른 목록이 화면 밖의 이 단추를 떼지 않는다 — 다시 받는 동안 스크롤해도 초점을 잃지 않고, 사라진 것(성공)과
+  // 밀려난 것이 갈린다
+  @override
+  bool get wantKeepAlive => _held != null;
 
   // 떼어지기 직전 — 초점이 아직 안의 단추에 있다(안의 단추 노드보다 먼저 불린다)
   @override
@@ -1000,7 +1173,10 @@ class _PKeepFocusWhenGoneState extends State<PKeepFocusWhenGone> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }
 
 /// 초점을 받는 글 — 초점이 오면 화면 낭독에 focus 이벤트를 보내고, 키보드로 왔으면 링을 두른다([PTextFocusRing]). 제목 · 이름 글 자리
