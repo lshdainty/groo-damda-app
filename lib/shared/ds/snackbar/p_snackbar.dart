@@ -167,12 +167,27 @@ class PSnackbarHost extends StatefulWidget {
 }
 
 class PSnackbarHostState extends State<PSnackbarHost>
-    with WidgetsBindingObserver
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin
     implements PSnackbarApi {
   _Entry? _entry;
   _Options? _pending;
   int _nextId = 1;
   double _avoidOffset = 0;
+
+  /// [_avoidOffset] 을 쟀을 때의 바닥(안전 영역 · 키보드 중 큰 쪽). 재는 것은 그린 뒤라 한 프레임 늦다 — 그사이 키보드가 움직인
+  /// 만큼은 피할 요소도 함께 움직였다고 보고 더한다.
+  double _floorAtMeasure = 0;
+
+  /// 지금 피하는 요소 — 없으면 null(안전 영역 · 키보드 위).
+  ///
+  /// 자리가 바뀌면 200 동안 옮겨 가되(snackbar.md 상태 표), 움직이는 동안 매 프레임 처음부터 다시 시작하지 않는다 — 그러면 목표가
+  /// 멈출 때까지 띠가 거의 움직이지 않아, 키보드가 올라오는 동안과 그 뒤 200 동안 입력 칸을 덮었다(QA 2026-12-31). 키보드와는
+  /// 늘 붙어 움직이고, 계속 움직이는 요소(여닫는 시트)는 남은 차이만 줄이며 따라간다.
+  _PSnackbarAvoidOverlapState? _avoiding;
+
+  /// 옮겨 가기 시작할 때 목표와의 차이 — [_shift] 가 1 이 되면 0 이다.
+  double _shiftFrom = 0;
+  late final AnimationController _shift;
   bool _measureScheduled = false;
   final Set<_PSnackbarAvoidOverlapState> _avoided = {};
 
@@ -184,11 +199,13 @@ class PSnackbarHostState extends State<PSnackbarHost>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _shift = AnimationController(vsync: this, duration: PDuration.d4, value: 1);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _shift.dispose();
     super.dispose();
   }
 
@@ -280,35 +297,64 @@ class PSnackbarHostState extends State<PSnackbarHost>
     final hostBox = context.findRenderObject();
     if (hostBox is! RenderBox || !hostBox.hasSize) return;
     double? top;
+    _PSnackbarAvoidOverlapState? avoiding;
     for (final target in _avoided) {
       if (!target.visible) continue;
       final box = target.context.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) continue;
       if (box.size.isEmpty) continue;
       final y = box.localToGlobal(Offset.zero, ancestor: hostBox).dy;
-      top = top == null ? y : math.min(top, y);
+      if (top != null && y >= top) continue;
+      top = y;
+      avoiding = target;
     }
     final offset = top == null ? 0.0 : math.max(0.0, hostBox.size.height - top);
-    if ((offset - _avoidOffset).abs() > 0.01) {
-      setState(() => _avoidOffset = offset);
+    if (avoiding != _avoiding ||
+        (offset - _avoidOffset).abs() > 0.01 ||
+        _floor != _floorAtMeasure) {
+      setState(() {
+        final from = _bandBottom;
+        final changed = avoiding != _avoiding;
+        _avoiding = avoiding;
+        _avoidOffset = offset;
+        _floorAtMeasure = _floor;
+        if (_entry == null || MediaQuery.disableAnimationsOf(context)) {
+          _shift.value = 1;
+          return;
+        }
+        if (_shift.isAnimating && !changed) return;
+        _shiftFrom = from - _restingBottom;
+        if (_shiftFrom.abs() > 0.01) _shift.forward(from: 0);
+      });
     }
     // 띠가 떠 있는 동안은 그려지는 프레임마다 다시 잰다 — 시트가 올라오거나 키보드 · 끌기로 움직이면 감싼 것의 크기는 그대로인데
     // 자리만 바뀐다. 프레임을 새로 부르지 않으므로 화면이 멈춰 있으면 재지 않는다
     if (_entry != null) _scheduleMeasure();
   }
 
+  /// 안전 영역 · 키보드 중 큰 쪽(화면 아래부터)
+  double get _floor {
+    final media = MediaQuery.of(context);
+    return math.max(media.viewPadding.bottom, media.viewInsets.bottom);
+  }
+
+  /// 띠가 설 자리(화면 아래부터) — 안전 영역 · 키보드 · 피할 자리 중 큰 쪽(더하지 않는다). 8 은 띠 아래 여백이 맡는다
+  double get _restingBottom {
+    final floor = _floor;
+    if (_avoiding == null) return floor;
+    return math.max(floor, _avoidOffset + floor - _floorAtMeasure);
+  }
+
+  /// 지금 그리는 자리 — 다른 요소로 옮겨 가는 중이면 남은 차이만큼 떨어져 있다
+  double get _bandBottom =>
+      _restingBottom +
+      _shiftFrom * (1 - PEasing.easing.transform(_shift.value));
+
   @override
   Widget build(BuildContext context) {
     final entry = _entry;
     final media = MediaQuery.of(context);
     final safe = media.viewPadding;
-    final reduceMotion = media.disableAnimations;
-    // 아래 — 안전 영역 · 키보드 · 피할 자리 중 큰 쪽(더하지 않는다). 8 은 띠 아래 여백
-    final bottom = math.max(
-      math.max(safe.bottom, media.viewInsets.bottom),
-      _avoidOffset,
-    );
-
     return _PSnackbarScope(
       host: this,
       child: Stack(
@@ -316,12 +362,14 @@ class PSnackbarHostState extends State<PSnackbarHost>
         children: [
           widget.child,
           if (entry != null)
-            AnimatedPositioned(
-              duration: reduceMotion ? Duration.zero : PDuration.d4,
-              curve: PEasing.easing,
-              left: 0,
-              right: 0,
-              bottom: bottom,
+            AnimatedBuilder(
+              animation: _shift,
+              builder: (_, child) => Positioned(
+                left: 0,
+                right: 0,
+                bottom: _bandBottom,
+                child: child!,
+              ),
               child: Padding(
                 padding: EdgeInsets.only(
                   left: _regionPadding + safe.left,
