@@ -445,6 +445,34 @@ class PSnackbarHostState extends State<PSnackbarHost>
     return math.max(floor, _avoidOffset + floor - _floorAtMeasure);
   }
 
+  /// 띠가 차지하는 자리(띠 + 좌우 · 아래 여백 8)
+  final GlobalKey _region = GlobalKey(debugLabel: 'snackbar region');
+
+  /// 떠 있는 띠가 다 섰을 때의 상자(전역) — 없거나 사라지는 중이면 null. 나타나거나 옮겨 가는 중이어도 다 선 자리다. [floor](전역
+  /// y)가 더 위면 그 위에 선 것으로 본다 — 줄어든 탭 바를 따라 내려가 있는 띠도 펼친 바 위로 센다. 초점을 띠 위로 올리는
+  /// 쪽(PFocusClearOfBars)이 쓴다.
+  Rect? restingBand({double floor = double.infinity}) {
+    final host = context.findRenderObject();
+    final region = _region.currentContext?.findRenderObject();
+    if (!(_entry?.open ?? false) ||
+        host is! RenderBox ||
+        region is! RenderBox ||
+        !region.hasSize) {
+      return null;
+    }
+    final safe = MediaQuery.viewPaddingOf(context);
+    final left = _regionPadding + safe.left;
+    final room = region.size.width - left - _regionPadding - safe.right;
+    final width = math.min(room, _maxWidth);
+    final origin = host.localToGlobal(Offset(left + (room - width) / 2, 0));
+    final rest = host.localToGlobal(
+      Offset(0, host.size.height - _restingBottom),
+    );
+    final bottom = math.min(rest.dy, floor) - _regionPadding;
+    final height = region.size.height - _regionPadding;
+    return Rect.fromLTWH(origin.dx, bottom - height, width, height);
+  }
+
   /// 지금 그리는 자리 — 다른 요소로 옮겨 가는 중이면 남은 차이만큼 떨어져 있다
   double get _bandBottom =>
       _restingBottom +
@@ -471,6 +499,7 @@ class PSnackbarHostState extends State<PSnackbarHost>
                 child: child!,
               ),
               child: Padding(
+                key: _region,
                 padding: EdgeInsets.only(
                   left: _regionPadding + safe.left,
                   right: _regionPadding + safe.right,

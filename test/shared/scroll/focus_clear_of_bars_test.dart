@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/shared/scroll/focus_clear_of_bars.dart';
 import 'package:groo_damda_app/shared/ds/scroll_auto_hide/p_scroll_auto_hide.dart';
+import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 
 const _bar = 80.0;
 const _view = 600.0;
@@ -17,8 +18,10 @@ Future<ScrollController> _pump(
   double gap = 10,
   bool reduce = false,
   bool head = false,
+  double width = 400,
+  AlignmentGeometry align = Alignment.center,
 }) async {
-  tester.view.physicalSize = const Size(400, _view);
+  tester.view.physicalSize = Size(width, _view);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final controller = ScrollController();
@@ -31,10 +34,13 @@ Future<ScrollController> _pump(
         for (var i = 0; i < count; i++)
           Padding(
             padding: EdgeInsets.only(bottom: gap),
-            child: SizedBox(
-              height: height,
-              width: 200,
-              child: TextButton(onPressed: () {}, child: Text('줄 $i')),
+            child: Align(
+              alignment: align,
+              child: SizedBox(
+                height: height,
+                width: 200,
+                child: TextButton(onPressed: () {}, child: Text('줄 $i')),
+              ),
             ),
           ),
       ],
@@ -45,7 +51,10 @@ Future<ScrollController> _pump(
       theme: GrooTheme.light(),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
-        child: PFocusClearOfBars(child: child!),
+        child: PSnackbarHost(
+          closeLabel: '닫기',
+          child: PFocusClearOfBars(child: child!),
+        ),
       ),
       home: PFocusCover(
         bottom: _bar,
@@ -132,6 +141,66 @@ void main() {
         reason: '줄 $i',
       );
     }
+  });
+
+  PSnackbarHostState host(WidgetTester tester) =>
+      tester.state<PSnackbarHostState>(find.byType(PSnackbarHost));
+
+  Future<void> focus(WidgetTester tester, String text) async {
+    Focus.of(tester.element(find.text(text))).requestFocus();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  // 피할 것이 없어 띠는 화면 맨 아래에 선다 — 줄어든 탭 바를 따라 내려간 띠처럼, 펼친 바(80) 위로 센다
+  for (final message in ['저장했어요.', '아주 긴 알림 글이라 여러 줄로 나뉘어요. ' * 4]) {
+    testWidgets('스낵바가 떠 있으면 그 위까지 보인다(${message.length}자)', (tester) async {
+      final c = await _pump(tester);
+      host(tester).show(message: message);
+      // 나타나는 중에 옮긴 초점도 다 선 자리로 센다
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      await focus(tester, '줄 8');
+      final height = tester
+          .getSize(find.byKey(const ValueKey('snackbar-band')))
+          .height;
+      expect(height, message.length > 20 ? greaterThan(60) : 44);
+      expect(
+        _focused(tester).bottom,
+        moreOrLessEquals(_view - _bar - 8 - height, epsilon: 0.5),
+      );
+      expect(c.offset, greaterThan(0));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+    });
+  }
+
+  testWidgets('넓은 화면 — 띠(최대 464) 옆으로 비켜 있으면 스낵바는 세지 않는다', (tester) async {
+    await _pump(tester, width: 1000, align: Alignment.centerLeft);
+    host(tester).show(message: '저장했어요.');
+    await tester.pump(const Duration(milliseconds: 300));
+    // 단추 0 ~ 200, 띠 268 ~ 732
+    await focus(tester, '줄 8');
+    expect(
+      _focused(tester).bottom,
+      moreOrLessEquals(_view - _bar, epsilon: 0.5),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+  });
+
+  testWidgets('초점이 온 뒤에 뜬 스낵바 · 사라지는 스낵바 때문에는 움직이지 않는다', (tester) async {
+    final c = await _pump(tester);
+    // 줄 7 은 420 ~ 470 — 바(520) 위라 다 보이고, 띠(468)에는 가린다
+    await focus(tester, '줄 7');
+    expect(c.offset, 0);
+    host(tester).show(message: '저장했어요.');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(host(tester).restingBand(floor: _view - _bar)!.top, 468);
+    expect(c.offset, 0);
+    host(tester).dismiss();
+    await tester.pump();
+    expect(host(tester).restingBand(), isNull);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('다 보이면 움직이지 않는다 · 큰 요소는 윗변을 맞춘다', (tester) async {
