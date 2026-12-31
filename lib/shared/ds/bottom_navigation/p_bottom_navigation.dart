@@ -102,6 +102,38 @@ double bottomNavigationInset(BuildContext context) =>
     kBottomNavigationHeight +
     PSpacing.x6;
 
+/// 이 아래 화면에 떠 있는 메뉴 막대가 있다 — 셸이 본문과 바를 함께 감싼다. 본문에 떠 있는 것(차트 툴팁)이 바 밑으로 들어가지 않게
+/// [bottomNavigationTopInset] 으로 바의 윗변을 묻는다. 셸 위에 뜬 시트 · 다른 길에는 없다(바가 그 뒤에 있다).
+class PBottomNavigationScope extends InheritedWidget {
+  const PBottomNavigationScope({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+
+  final PBottomNavigationController controller;
+
+  @override
+  bool updateShouldNotify(PBottomNavigationScope oldWidget) =>
+      controller != oldWidget.controller;
+}
+
+/// 화면 아래 끝에서 메뉴 막대 윗변까지 — 지금 그려진 바(펼침 · 줄어듦) 그대로다. 바가 없는 화면이나 키보드가 올라와 바가 숨은
+/// 동안은 0.
+double bottomNavigationTopInset(BuildContext context) {
+  final scope = context
+      .dependOnInheritedWidgetOfExactType<PBottomNavigationScope>();
+  if (scope == null ||
+      MediaQuery.viewInsetsOf(context).bottom > kBottomNavigationKeyboardGap) {
+    return 0;
+  }
+  final m = bottomNavigationMetrics(
+    compact: scope.controller.compact,
+    safe: MediaQuery.paddingOf(context),
+  );
+  return m.marginBottom + m.height;
+}
+
 /// 바가 줄었는지를 쥐고 스크롤을 센다 — 셸이 본문 스크롤에 걸어 준다.
 ///
 /// ```dart
