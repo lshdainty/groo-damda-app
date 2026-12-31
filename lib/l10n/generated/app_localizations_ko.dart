@@ -9487,6 +9487,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assistantErrUnknown => '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
+  String get assistantErrUnconfirmed => '담다 챗봇 설정이 바뀌었는지 확인하지 못했어요.';
+
+  @override
+  String get assistantFailTurnOn => '담다 챗봇을 켜지 못했어요.';
+
+  @override
+  String get assistantFailTurnOff => '담다 챗봇을 끄지 못했어요.';
+
+  @override
+  String get assistantFailKeyAdd => 'Anthropic 키를 넣지 못했어요.';
+
+  @override
+  String get assistantFailKeyReplace => 'Anthropic 키를 바꾸지 못했어요.';
+
+  @override
+  String get assistantFailKeyDelete => 'Anthropic 키를 지우지 못했어요.';
+
+  @override
+  String get assistantFailLimit => '담다 챗봇의 하루 요금 상한을 바꾸지 못했어요.';
+
+  @override
+  String get assistantFailConsent => '담다 챗봇 동의를 저장하지 못했어요.';
+
+  @override
+  String get assistantFailLater => '잠시 뒤 다시 시도해주세요.';
+
+  @override
   String get assistantConsentReview => '안내 보기';
 
   @override

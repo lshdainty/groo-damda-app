@@ -112,7 +112,7 @@ void main() {
       );
       expect(v('NETWORK').action, AssistantFailureAction.retry);
       expect(
-        assistantErrorText(l, net),
+        assistantErrorText(l, net, action: AssistantAction.turnOn),
         '인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.',
       );
     });
@@ -126,7 +126,7 @@ void main() {
       );
       expect(v('NETWORK').action, AssistantFailureAction.retry);
       expect(
-        assistantErrorText(en, net),
+        assistantErrorText(en, net, action: AssistantAction.turnOn),
         "Couldn't connect to the server. Please try again in a moment.",
       );
     });

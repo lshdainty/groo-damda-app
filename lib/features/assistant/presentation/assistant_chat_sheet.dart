@@ -143,6 +143,8 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
 
   /// 동의 알림 한 장 → `PUT settings {consent}`(꺼져 있었으면 `{enabled, consent}`). 동의했으면 true.
   Future<bool> _agree(String dailyLimit, {required bool again}) async {
+    final onScreen = onScreenOf(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final l = AppLocalizations.of(context);
     final snack = PSnackbar.maybeOf(context);
     final agreed = await showAssistantConsentSheet(
@@ -158,12 +160,17 @@ class _AssistantChatSheetState extends ConsumerState<AssistantChatSheet> {
       return true;
     } catch (e) {
       snack?.show(
-        message: assistantErrorText(l, e),
+        message: assistantErrorText(
+          l,
+          e,
+          action: again ? AssistantAction.consent : AssistantAction.turnOn,
+          left: !onScreen(),
+        ),
         tone: PSnackbarTone.critical,
       );
       return false;
     } finally {
-      ref.invalidate(assistantStatusProvider);
+      container.invalidate(assistantStatusProvider);
       if (mounted) setState(() => _working = false);
     }
   }
