@@ -368,7 +368,7 @@ class _ChoiceRow extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onTap;
 
-  // 실패 자리가 줄 하나라 그 줄이 곧 영역이다 — [다시 시도] 가 성공하면 초점은 그 자리에 되살아난 줄로, 두 줄이 함께 돌아오면 앞의 줄로
+  // 실패 자리가 줄 하나라 그 줄이 곧 영역이다 — [다시 시도] 가 성공하면 초점은 그 자리에 되살아난 줄로, 두 줄이 함께 돌아와도 누른 줄로
   @override
   Widget build(BuildContext context) => PFocusRow(child: _row());
 
