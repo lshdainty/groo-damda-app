@@ -2,7 +2,7 @@
 // 누름 · 비활성) × 라이트 · 다크의 목록 · 탭 · 글 · 막대 · 알림 점 · 누름 축소, Chip Tabs 는 변형 × 크기의 목록 · 칩 · 알림 점,
 // 그리고 키보드 · 막대 미끄러짐 · 가로 스크롤 · 읽는 말 · 내용 칸(상태 보존 · 밀어 넘기기). 웹은 같은 JSON 을 크로미움에서 잰다.
 //
-// 앱에 없는 상태(웹의 focused — 포커스 링)는 재지 않는다. 문장으로 된 값은 그린 결과나 동작으로 본다 — 칸 나눔("똑같이")은 폭으로,
+// focused(키보드 포커스 링)는 focus_ring_clip_test.dart 가 잰다. 문장으로 된 값은 그린 결과나 동작으로 본다 — 칸 나눔("똑같이")은 폭으로,
 // 가로 스크롤은 스크롤해 보고, 누름 축소("탭 2px")는 그려진 배율로 잰다.
 import 'dart:math' as math;
 
@@ -26,7 +26,7 @@ final _spec = DesignSpec.load('tabs');
 final _chipTabsSpec = DesignSpec.load('chip-tabs');
 final _chipSpec = DesignSpec.load('chip');
 
-/// 앱의 상태 — 웹의 focused(키보드 포커스 링)는 앱에 없다(tabs 에는 hovered 가 없다).
+/// 여기서 재는 상태 — focused(키보드 포커스 링)는 focus_ring_clip_test.dart 가 잰다(tabs 에는 hovered 가 없다).
 final _appStates = _spec.states.where((s) => s != 'focused').toList();
 
 Widget _host(
@@ -184,6 +184,7 @@ class _Check {
 }
 
 const _webOnly = {
+  // 포커스 링 — focus_ring_clip_test.dart 가 잰다
   'focusRing.width',
   'focusRing.offset',
   'focusRing.color',

@@ -10,6 +10,7 @@ import 'package:groo_damda_app/shared/ds/checkbox/selection_control.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
 import 'package:groo_damda_app/shared/ds/field/p_field.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/scroll_area/p_row_scroll_controller.dart';
 import 'package:groo_damda_app/shared/ds/scroll_fog/p_scroll_fog.dart';
 
 /// 변형 — solid(옅은 회색 채움 — 제안 · 필터 바, 흰 표면 위에서만) · outlineStrong(고르면 짙은 채움) · outlineWeak(기본 —
@@ -744,12 +745,7 @@ class ChipLayout extends StatelessWidget {
                   // 보이는 줄 폭(화면 여백 안)이 칩의 최대 폭이다
                   builder: (context, box) => ChipLineLimit(
                     maxWidth: box.maxWidth - 2 * PSpacing.globalGutter,
-                    child: SingleChildScrollView(
-                      key: const ValueKey('chip-scroll-row'),
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PSpacing.globalGutter,
-                      ),
+                    child: _ChipScrollRow(
                       // 위아래 안쪽 6 은 칩마다 둔다 — 칩의 누르는 영역 44 가 칩 둘레의 이 여백 안에서 받는다(부모 상자 밖은 받지
                       // 못하므로 줄 전체에 여백을 두면 칩 바깥 6 은 받지 못한다)
                       child: Row(
@@ -774,6 +770,37 @@ class ChipLayout extends StatelessWidget {
         );
     }
   }
+}
+
+/// 칩 줄의 스크롤 칸 — 키보드로 칩을 옮겨도 화면 여백 24 안에 멈춘다(chip.yaml scrollRow.scrollPadding).
+class _ChipScrollRow extends StatefulWidget {
+  const _ChipScrollRow({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ChipScrollRow> createState() => _ChipScrollRowState();
+}
+
+class _ChipScrollRowState extends State<_ChipScrollRow> {
+  final ScrollController _scroll = PRowScrollController(
+    padding: PSpacing.globalGutter,
+  );
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    key: const ValueKey('chip-scroll-row'),
+    controller: _scroll,
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: PSpacing.globalGutter),
+    child: widget.child,
+  );
 }
 
 /// 안쪽 위아래 [vertical] 을 바깥에서 되돌린다(웹 안쪽 py-6 · 바깥 -my-6) — 줄 높이는 칩 그대로이고 부모의 위아래
