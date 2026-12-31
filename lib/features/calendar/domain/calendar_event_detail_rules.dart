@@ -20,12 +20,29 @@ bool canEditCalendarEvent({
   return false;
 }
 
-/// 시작일 기준 D-day — 오늘 0, 지난 날은 음수(웹 `EventDetailBody` 와 같은 규칙, 시각은 보지 않는다).
-int calendarDday(DateTime start, DateTime today) => DateTime(
-  start.year,
-  start.month,
-  start.day,
-).difference(DateTime(today.year, today.month, today.day)).inDays;
+/// [to] 까지 남은 날 수 — 달력 날짜로 센다(시각은 보지 않는다). 서머타임으로 하루가 23시간인 날도 하루가 되게 UTC 로 뺀다.
+int _daysUntil(DateTime to, DateTime today) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+
+/// 일정의 마지막 날 — 종료일. 종료가 그날 0시인 시각 일정은 전날까지다.
+DateTime calendarLastDay(CalendarEvent e) {
+  final s = e.start;
+  final end = e.end;
+  final first = DateTime(s.year, s.month, s.day);
+  final midnight = !e.isAllDayBool && end.hour == 0 && end.minute == 0;
+  final last = DateTime(end.year, end.month, midnight ? end.day - 1 : end.day);
+  return last.isBefore(first) ? first : last;
+}
+
+/// 배지가 세는 날 수 — 오늘 0, 지난 날은 음수(웹 `eventDday` 와 같은 규칙, 반복 일정은 연 회차의 시작 · 종료).
+/// 시작 전 · 시작 당일은 시작일까지, 마지막 날([calendarLastDay])이 지났으면 그날부터 센다. 그 사이는 시작일부터 센다.
+int calendarDday(CalendarEvent e, DateTime today) {
+  final sinceLast = _daysUntil(calendarLastDay(e), today);
+  return sinceLast < 0 ? sinceLast : _daysUntil(e.start, today);
+}
 
 /// D-day 배지의 글 — "D-DAY" · "D-3" · "5일 지남".
 String calendarDdayLabel(AppLocalizations l, int dday) => dday == 0
