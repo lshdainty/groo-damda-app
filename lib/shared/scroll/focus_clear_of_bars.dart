@@ -1,0 +1,143 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/scroll_auto_hide/p_scroll_auto_hide.dart';
+
+/// [child] 의 아래를 덮는 떠 있는 바의 높이 — [PFocusClearOfBars] 가 이 위까지를 보이는 곳으로 본다. 셸이 본문에 한 번 감싼다.
+class PFocusCover extends StatelessWidget {
+  const PFocusCover({super.key, required this.bottom, required this.child});
+
+  final double bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// 키보드로 옮긴 초점이 떠 있는 하단 탭 바 · 고정 머리에 가리지 않게 스크롤한다(DESIGN "WCAG 2.4.11"). 앱 맨 위에 한 번 둔다.
+///
+/// Flutter 의 Tab 은 초점 받은 것을 스크롤 상자 끝에 맞출 뿐, 상자 위에 떠 있는 것은 모른다. 그 뒤에 한 번 더 본다.
+///
+///   요소와 링(바깥 4)이 다 보일 만큼만 옮긴다. 이미 다 보이면 움직이지 않는다
+///   보이는 곳보다 큰 요소는 윗변을 맞춘다
+///   손가락으로 쓰는 동안(링이 없다)은 움직이지 않는다. 모션 줄이기면 바로 옮긴다
+///
+/// 숨는 머리([PScrollAutoHide]) 안의 초점은 스크롤 상자 밖이라 여기서 다루지 않는다 — 그 위젯이 드러낸다.
+class PFocusClearOfBars extends StatefulWidget {
+  const PFocusClearOfBars({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PFocusClearOfBars> createState() => _PFocusClearOfBarsState();
+}
+
+class _PFocusClearOfBarsState extends State<PFocusClearOfBars> {
+  FocusNode? _last;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocus);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocus);
+    super.dispose();
+  }
+
+  void _onFocus() {
+    final node = FocusManager.instance.primaryFocus;
+    if (identical(node, _last)) return;
+    _last = node;
+    if (node == null || node is FocusScopeNode) return;
+    // Tab 이 옮긴 스크롤이 자리를 잡은 뒤에 잰다
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted && node.hasPrimaryFocus) _clear(node);
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _clear(FocusNode node) {
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+      return;
+    }
+    final target = node.context;
+    final box = target?.findRenderObject();
+    if (target == null || box is! RenderBox || !box.hasSize) return;
+    final scrollable = _verticalScrollableOf(target);
+    final view = scrollable?.context.findRenderObject();
+    if (scrollable == null || view is! RenderBox || !view.hasSize) return;
+    final position = scrollable.position;
+    if (!position.hasPixels || !position.hasContentDimensions) return;
+
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(view),
+      Offset.zero & box.size,
+    ).inflate(kFocusRingOffset + kFocusRingWidth);
+    final head = scrollable.context
+        .findAncestorStateOfType<PScrollAutoHideState>();
+    final top = head?.restingBottom(position) ?? 0.0;
+    final bottom = _bottomOf(scrollable.context, view);
+
+    final double to;
+    if (rect.top < top || rect.height > bottom - top) {
+      // 위로 스크롤하면 숨은 머리가 드러난다 — 드러날 만큼까지 친 자리는 머리가 안다
+      to =
+          head?.scrollTargetFor(
+            target,
+            gap: kFocusRingOffset + kFocusRingWidth,
+          ) ??
+          position.pixels + rect.top;
+    } else if (rect.bottom > bottom) {
+      to = position.pixels + rect.bottom - bottom;
+    } else {
+      return;
+    }
+    final clamped = to.clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if ((clamped - position.pixels).abs() < 0.5) return;
+    if (MediaQuery.disableAnimationsOf(target)) {
+      position.jumpTo(clamped);
+    } else {
+      position.animateTo(
+        clamped,
+        duration: PDuration.d4,
+        curve: PEasing.easing,
+      );
+    }
+  }
+
+  /// 가장 가까운 세로 스크롤 상자 — 가로 줄(칩 · 표)은 지난다. 돌림판은 칸에 맞춰 서므로 건드리지 않는다.
+  static ScrollableState? _verticalScrollableOf(BuildContext from) {
+    final found = Scrollable.maybeOf(from, axis: Axis.vertical);
+    final wheel = found?.context
+        .findAncestorWidgetOfExactType<ListWheelScrollView>();
+    return wheel == null ? found : null;
+  }
+
+  /// [view] 안에서 보이는 아래 끝 — 품은 [PFocusCover] 들이 덮는 만큼 올라간다.
+  static double _bottomOf(BuildContext scrollable, RenderBox view) {
+    var bottom = view.size.height;
+    scrollable.visitAncestorElements((a) {
+      final w = a.widget;
+      final area = a.findRenderObject();
+      if (w is PFocusCover && area is RenderBox && area.hasSize) {
+        final edge = area.localToGlobal(Offset(0, area.size.height - w.bottom));
+        bottom = math.min(bottom, view.globalToLocal(edge).dy);
+      }
+      return true;
+    });
+    return bottom;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

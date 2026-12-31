@@ -7,23 +7,11 @@
 //
 // 그래서 진짜 `GrooDamdaApp` 에서 "전체" 를 연 뒤 그 위에 화면을 연다. 가짜 서버가 모두 500 을 주다가 [다시 시도] 앞에서 살아난다.
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:groo_damda_app/app/app.dart';
-import 'package:groo_damda_app/app/router.dart';
-import 'package:groo_damda_app/app/session_scope.dart';
-import 'package:groo_damda_app/core/auth/auth_notifier.dart';
-import 'package:groo_damda_app/core/auth/oauth_link_listener.dart';
-import 'package:groo_damda_app/core/auth/user.dart';
-import 'package:groo_damda_app/core/network/dio_provider.dart';
-import 'package:groo_damda_app/core/storage/prefs_provider.dart';
 import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
 import 'package:groo_damda_app/features/assistant/presentation/assistant_chat_sheet.dart';
 import 'package:groo_damda_app/features/assistant/presentation/assistant_chat_view.dart';
@@ -33,139 +21,21 @@ import 'package:groo_damda_app/features/more/presentation/more_screen.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 
+import '../support/live_app.dart';
 import '../support/plain_text.dart';
 import '../support/tab_to.dart';
 import '../support/text_ring.dart';
 
-const _me = User(
-  rowId: 1,
-  userId: 'me',
-  userName: '나',
-  userEmail: 'me@example.com',
-);
-
-/// [broken] 으로 시작하는 주소는 500, 나머지는 빈 값으로 답한다. 응답은 0.3초 걸린다.
-class _Server implements HttpClientAdapter {
-  String? broken = '/';
-
-  static const _headers = {
-    Headers.contentTypeHeader: [Headers.jsonContentType],
-  };
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    final path = options.uri.path.replaceFirst('/api/v1', '');
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    final down = broken;
-    if (down != null && path.startsWith(down)) {
-      return ResponseBody.fromString(
-        jsonEncode({'success': false, 'code': 'X', 'message': 'x'}),
-        500,
-        headers: _headers,
-      );
-    }
-    final Object data = switch (path) {
-      '/expenses/summary/range' => {
-        'startDate': '2026-12-01',
-        'endDate': '2026-12-31',
-      },
-      '/calendar/calendars' => {
-        'calendars': [
-          {'rowId': 1, 'calendarName': '우리집', 'isDefault': true},
-        ],
-      },
-      '/subscriptions/me' => {
-        'planCode': 'PRO',
-        'planName': '담다 Pro',
-        'status': 'ACTIVE',
-      },
-      '/users/me/assistant' => {
-        'available': true,
-        'enabled': true,
-        'consentRequired': false,
-        'keyRegistered': true,
-      },
-      '/subscriptions/plans' ||
-      '/users/me/sessions' ||
-      '/oauth/providers' => <Object>[],
-      '/users/me/features' => {
-        'features': ['SECURITIES'],
-        'connectedBrokers': ['TOSS', 'NAMU'],
-        'primaryBroker': 'TOSS',
-      },
-      '/users/me/securities-credentials' => [
-        for (final broker in ['TOSS', 'NAMU'])
-          {'broker': broker, 'displayName': broker, 'connected': true},
-      ],
-      _ => <String, Object>{},
-    };
-    return ResponseBody.fromString(
-      jsonEncode({'success': true, 'data': data}),
-      200,
-      headers: _headers,
-    );
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-class _SignedIn extends AuthNotifier {
-  @override
-  Future<User?> build() async => _me;
-}
-
-/// 스켈레톤 · 진행 원은 끝나지 않는 그림이라 settle 하지 않고 시간을 흘린다.
-Future<void> _wait(WidgetTester tester, int ms) async {
-  for (var t = 0; t < ms; t += 100) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
 /// "전체" 를 연 뒤 그 위에 [path] 를 연다.
-Future<_Server> _open(
+Future<LiveServer> _open(
   WidgetTester tester,
   String path, {
   String broken = '/',
 }) async {
-  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-  tester.view.devicePixelRatio = 3.0;
-  addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({PrefsKeys.locale: 'ko'});
-  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-    'flutter/lifecycle',
-    const StringCodec().encodeMessage(AppLifecycleState.resumed.toString()),
-    (_) {},
-  );
-  final server = _Server()..broken = broken;
-  await tester.pumpWidget(
-    SessionScope(
-      overrides: [
-        authProvider.overrideWith(_SignedIn.new),
-        oauthLinkListenerProvider.overrideWithValue(null),
-        dioProvider.overrideWith(
-          (ref) async =>
-              Dio(BaseOptions(baseUrl: 'https://api.invalid/api/v1'))
-                ..httpClientAdapter = server,
-        ),
-      ],
-      child: const GrooDamdaApp(),
-    ),
-  );
-  await _wait(tester, 1000);
-  final router = ProviderScope.containerOf(
-    tester.element(find.byType(GrooDamdaApp)),
-    listen: false,
-  ).read(routerProvider);
-  router.go('/more');
-  await _wait(tester, 1000);
-  router.push(path);
-  await _wait(tester, 1500);
-  return server;
+  final app = await openLiveApp(tester, '/more', broken: broken);
+  app.router.push(path);
+  await waitLive(tester, 1500);
+  return app.server;
 }
 
 /// 초점이 가려진 화면에 있는가 — 품은 라우트가 하나라도 맨 위가 아니면 가려졌다.
@@ -180,7 +50,7 @@ bool _covered() {
 }
 
 /// [다시 시도] 에 Tab 으로 가서 Enter — 서버는 그 앞에서 살아난다. 다시 받는 동안에도 초점은 가려진 화면에 가지 않는다.
-Future<void> _retry(WidgetTester tester, _Server server) async {
+Future<void> _retry(WidgetTester tester, LiveServer server) async {
   await tabTo(tester, () => focusedText() == '다시 시도');
   server.broken = null;
   await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -214,7 +84,7 @@ void main() {
       if (broken == '/constellations') {
         await tabTo(tester, () => focusedText() == '밤하늘');
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await _wait(tester, 1000);
+        await waitLive(tester, 1000);
       }
       await _retry(tester, server);
       expect(focusedText(), '할 일');
@@ -233,12 +103,7 @@ void main() {
     final hand = keyed ? '키보드' : '손가락';
 
     Future<void> openCalendar(WidgetTester tester, {String? broken}) async {
-      await _open(tester, '/settings', broken: broken ?? '/none');
-      ProviderScope.containerOf(
-        tester.element(find.byType(GrooDamdaApp)),
-        listen: false,
-      ).read(routerProvider).go('/calendar');
-      await _wait(tester, 1500);
+      await openLiveApp(tester, '/calendar', broken: broken);
     }
 
     Future<void> press(WidgetTester tester, Finder at) async {
@@ -253,7 +118,7 @@ void main() {
 
     // 닫히고 열리는 동안 · 그 뒤 Tab 여덟 번 내내 초점은 맨 위 라우트에 있다
     Future<void> expectOnTop(WidgetTester tester) async {
-      await _wait(tester, 1500);
+      await waitLive(tester, 1500);
       expect(_covered(), isFalse, reason: focusedText());
       for (var i = 0; i < 8; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -274,7 +139,7 @@ void main() {
               )
               .first;
           await press(tester, chip);
-          await _wait(tester, 1000);
+          await waitLive(tester, 1000);
           await press(tester, findText('캘린더 관리 · 공유 설정'));
           await expectOnTop(tester);
           await tabTo(
@@ -290,7 +155,7 @@ void main() {
     testWidgets('날짜 시트 → [일정 추가]($hand) — 초점은 일정 추가 시트 안', (tester) async {
       await openCalendar(tester);
       await press(tester, findText('15').first);
-      await _wait(tester, 1000);
+      await waitLive(tester, 1000);
       await press(tester, findText('일정 추가').last);
       await expectOnTop(tester);
       await _drain(tester);
@@ -298,12 +163,7 @@ void main() {
 
     // 거래 · 챗봇 응답을 다 흉내 내는 대신 시트를 바로 띄운다 — 연 자리는 셸의 "전체" 칸이다
     Future<BuildContext> onMore(WidgetTester tester) async {
-      await _open(tester, '/settings', broken: '/none');
-      ProviderScope.containerOf(
-        tester.element(find.byType(GrooDamdaApp)),
-        listen: false,
-      ).read(routerProvider).pop();
-      await _wait(tester, 1000);
+      await openLiveApp(tester, '/more');
       if (keyed) await tabTo(tester, () => focusedText() == '전체');
       return tester.element(find.byType(MoreScreen));
     }
@@ -324,12 +184,12 @@ void main() {
           ),
         ),
       );
-      await _wait(tester, 1000);
+      await waitLive(tester, 1000);
       final row = findText(
         AppLocalizations.of(context).expConvertRecurring,
       ).first;
       await tester.ensureVisible(row);
-      await _wait(tester, 300);
+      await waitLive(tester, 300);
       await press(tester, row);
       await expectOnTop(tester);
       await _drain(tester);
@@ -338,7 +198,7 @@ void main() {
     testWidgets('챗봇 시트 → [설정]($hand) — 초점은 설정 화면 안', (tester) async {
       final context = await onMore(tester);
       unawaited(showAssistantChatSheet(context));
-      await _wait(tester, 1500);
+      await waitLive(tester, 1500);
       // [설정] 단추는 하루 상한을 다 썼을 때만 선다 — 단추가 부르는 함수를 부른다
       tester
           .widget<AssistantChatView>(find.byType(AssistantChatView))
