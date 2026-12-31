@@ -195,9 +195,47 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
 
   bool get _isSell => _type == 'SELL';
 
-  /// 거래 일시 — 처음은 기기 시계의 지금(분까지). [_tradeAtPicked] 가 거짓이면 요청에 싣지 않는다(서버가 사용자 시계의 지금).
+  /// 거래 일시 — 고르기 전에는 기기 시계의 지금(분까지)을 따라간다([_followNow]). [_tradeAtPicked] 가 거짓이면 요청에 싣지
+  /// 않는다(서버가 사용자 시계의 지금).
   late DateTime _tradeAt = _minute(calendarNow());
   bool _tradeAtPicked = false;
+
+  /// 고르는 시트를 연 동안 · [저장] 을 누른 뒤 — 칸의 시각을 멈춘다.
+  bool _tradeAtHeld = false;
+  Timer? _minuteTimer;
+  late final AppLifecycleListener _lifecycle;
+
+  /// 고르지 않은 거래 일시를 지금으로 맞춘다 — 저장될 때와 보이는 시각이 맞게(디자인시스템 판정 2026-12-31, 웹 `useMinuteKey` 와
+  /// 같다). 분이 바뀌는 순간 · 앱으로 돌아온 순간 · 고르는 시트를 닫기만 했을 때 · 저장이 실패했을 때 부른다. 요청에 싣는 값은
+  /// 비어 있는 그대로라 미리보기를 다시 묻지 않는다([_sync] 를 부르지 않는다).
+  void _followNow() {
+    if (!mounted || _tradeAtPicked || _tradeAtHeld) return;
+    final now = _minute(calendarNow());
+    if (now != _tradeAt) setState(() => _tradeAt = now);
+  }
+
+  /// 다음 분의 첫머리에 한 번 — 몇 초마다 보면 그만큼 늦게 바뀐다.
+  void _armMinute() {
+    _minuteTimer?.cancel();
+    final now = calendarNow();
+    _minuteTimer = Timer(
+      const Duration(minutes: 1) - now.difference(_minute(now)),
+      () {
+        _followNow();
+        _armMinute();
+      },
+    );
+  }
+
+  /// 고르는 시트를 여는 동안 칸을 멈춘다 — "완료" 면 고른 값이고(바꾸지 않아도), 닫기만 했으면 다시 지금을 따라간다.
+  Future<T?> _pickHeld<T>(Future<T?> Function() open) async {
+    _tradeAtHeld = true;
+    try {
+      return await open();
+    } finally {
+      _tradeAtHeld = false;
+    }
+  }
 
   static DateTime _minute(DateTime t) =>
       DateTime(t.year, t.month, t.day, t.hour, t.minute);
@@ -276,18 +314,23 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     final floor = _floor;
     final now = calendarNow();
     releaseFocusForSheet(context);
-    final picked = await showDaySheet(
-      context,
-      title: l.tradeDateTime,
-      value: _tradeAt,
-      today: now,
-      // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 그날 이른 시각은 하한 시각으로 올린다)
-      min: floor == null ? null : DateTime(floor.year, floor.month, floor.day),
-      // 내일 이후는 막는다 — 매매는 일어난 일만 적는다(QA 12-25 결정 6 · 12-30 1번, 서버도 지금 뒤를 거절). 오늘을 고르면
-      // 지금보다 늦은 시각은 지금으로 내린다(_setTradeAt)
-      max: DateTime(now.year, now.month, now.day),
+    final picked = await _pickHeld(
+      () => showDaySheet(
+        context,
+        title: l.tradeDateTime,
+        value: _tradeAt,
+        today: now,
+        // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 그날 이른 시각은 하한 시각으로 올린다)
+        min: floor == null
+            ? null
+            : DateTime(floor.year, floor.month, floor.day),
+        // 내일 이후는 막는다 — 매매는 일어난 일만 적는다(QA 12-25 결정 6 · 12-30 1번, 서버도 지금 뒤를 거절). 오늘을 고르면
+        // 지금보다 늦은 시각은 지금으로 내린다(_setTradeAt)
+        max: DateTime(now.year, now.month, now.day),
+      ),
     );
-    if (picked == null || !mounted) return;
+    if (picked == null) return _followNow();
+    if (!mounted) return;
     _setTradeAt(
       DateTime(
         picked.year,
@@ -302,12 +345,15 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
   Future<void> _pickTradeTime() async {
     final l = AppLocalizations.of(context);
     releaseFocusForSheet(context);
-    final picked = await showTimeSheet(
-      context,
-      title: l.tradeTime,
-      value: PTimeValue(_tradeAt.hour, _tradeAt.minute),
+    final picked = await _pickHeld(
+      () => showTimeSheet(
+        context,
+        title: l.tradeTime,
+        value: PTimeValue(_tradeAt.hour, _tradeAt.minute),
+      ),
     );
-    if (picked == null || !mounted) return;
+    if (picked == null) return _followNow();
+    if (!mounted) return;
     _setTradeAt(
       DateTime(
         _tradeAt.year,
@@ -458,6 +504,14 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       c.addListener(_sync);
     }
     unawaited(_probeFloor());
+    _armMinute();
+    // 백그라운드에서는 타이머가 선다 — 돌아오면 바로 지금으로 맞춘다
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _followNow();
+        _armMinute();
+      },
+    );
     // 적용 환율 칸은 달러 예수금 줄의 환율로 채워 연다 — 그 칸이 비어 있지 않은 건 쓴 값이 아니다
     _fxRateCtrl.text = groupDecimal(_fxLine?.exchangeRate ?? '');
     final initialRate = _fxRateCtrl.text;
@@ -482,6 +536,8 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     _amountLimit.dispose();
     _feeLimit.dispose();
     _previewDebounce?.cancel();
+    _minuteTimer?.cancel();
+    _lifecycle.dispose();
     for (final c in [
       _qtyCtrl,
       _amountCtrl,
@@ -512,12 +568,14 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       _failed = false;
       _failCode = null;
       _submitting = true;
+      _tradeAtHeld = true;
       // 저장 직전에 지금을 넘으면 지금으로 바꿔 보낸다(QA 12-30 1번) — 고를 때 이미 지금으로 내리므로 기기 시계가 뒤로 갔을
       // 때만 생긴다. 칸도 같은 값으로 바뀌어, 보이는 거래 일시와 저장되는 값이 같다
       _tradeAt = _capToNow(_tradeAt);
     });
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);
+    var saved = false;
     try {
       final repo = await container.read(assetRepositoryProvider.future);
       await repo.createTrade(
@@ -541,6 +599,7 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
         fx: _fx,
         silent: true,
       );
+      saved = true;
       // 예수금·보유·실현손익이 한꺼번에 바뀐다 — 자산과 거래 목록을 모두 새로 받는다.
       // 순자산·상세의 잔액 추이·최근 내역도 같은 매매로 움직이므로 매매 묶음을 통째로 비운다.
       invalidateAfterTradeChangeIn(container);
@@ -565,6 +624,11 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
     } finally {
       sheet?.setBusy(false);
       if (mounted) setState(() => _submitting = false);
+      // 저장하지 못해 폼이 남으면 칸의 시각이 다시 지금을 따라간다
+      if (!saved) {
+        _tradeAtHeld = false;
+        _followNow();
+      }
     }
   }
 
