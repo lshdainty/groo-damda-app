@@ -50,7 +50,7 @@ class CalendarEventDetailBody extends StatelessWidget {
     final location = (e.location ?? '').trim();
     final description = (e.description ?? '').trim();
     final reminders = e.reminderMinutes;
-    final dday = calendarDday(e.start, today);
+    final dday = calendarDday(e, today);
     final imminent = calendarDdayImminent(dday);
     final labels = PTimePickerLabels.of(context);
 

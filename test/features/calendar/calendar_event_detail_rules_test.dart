@@ -51,10 +51,69 @@ void main() {
   group('D-day', () {
     final today = DateTime(2026, 10, 29, 23, 59);
 
-    test('시작일 기준 · 시각은 보지 않는다', () {
-      expect(calendarDday(DateTime(2026, 10, 29, 0, 1), today), 0);
-      expect(calendarDday(DateTime(2026, 10, 30, 9), today), 1);
-      expect(calendarDday(DateTime(2026, 10, 24, 10), today), -5);
+    int dday(
+      String start,
+      String end, {
+      String allDay = 'N',
+      DateTime? now,
+      String? rrule,
+    }) => calendarDday(
+      _ev(start: start, end: end, allDay: allDay).copyWith(rrule: rrule),
+      now ?? today,
+    );
+
+    test('시작 전 · 당일은 시작일 기준 · 시각은 보지 않는다', () {
+      expect(dday('2026-10-29T00:01:00', '2026-10-29T01:00:00'), 0);
+      expect(dday('2026-10-30T09:00:00', '2026-10-30T10:00:00'), 1);
+      expect(dday('2026-10-29T10:00:00', '2026-11-02T10:00:00'), 0);
+      expect(dday('2026-10-24T10:00:00', '2026-10-24T12:00:00'), -5);
+    });
+
+    test('여러 날 일정이 끝난 뒤는 종료일부터 센다', () {
+      int at(int month, int day) => dday(
+        '2026-12-30T00:00:00',
+        '2027-01-02T23:59:59',
+        allDay: 'Y',
+        now: DateTime(month == 1 ? 2027 : 2026, month, day, 9),
+      );
+      expect(at(12, 28), 2);
+      expect(at(12, 30), 0);
+      expect(at(1, 3), -1);
+      expect(at(1, 5), -3);
+    });
+
+    test('종료가 그날 0시인 시각 일정은 전날까지다 — 종일은 종료일 그대로', () {
+      const s = '2026-10-26T22:00:00';
+      expect(dday(s, '2026-10-28T00:00:00'), -2);
+      expect(dday(s, '2026-10-28T00:01:00'), -1);
+      expect(dday(s, '2026-10-28T00:00:00', allDay: 'Y'), -1);
+    });
+
+    test('시작과 종료가 같은 0시인 일정은 그날이다', () {
+      expect(dday('2026-10-28T00:00:00', '2026-10-28T00:00:00'), -1);
+    });
+
+    test('반복은 연 회차의 시작 · 종료로 센다', () {
+      expect(
+        dday(
+          '2026-10-20T10:00:00',
+          '2026-10-22T10:00:00',
+          rrule: 'FREQ=WEEKLY',
+        ),
+        -7,
+      );
+    });
+
+    test('서머타임으로 하루가 23시간인 날도 하루로 센다', () {
+      // 이 시험은 TZ=America/New_York 으로 돌릴 때 뜻이 있다(2026-03-08 은 23시간)
+      expect(
+        dday(
+          '2026-03-09T09:00:00',
+          '2026-03-09T10:00:00',
+          now: DateTime(2026, 3, 8, 12),
+        ),
+        1,
+      );
     });
 
     test('임박 = 오늘 ~ 3일 남음, 4일 이상 · 지난 날은 아니다(경계값)', () {
