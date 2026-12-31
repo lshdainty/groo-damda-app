@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
 import 'package:groo_damda_app/features/card/application/card_providers.dart';
@@ -63,6 +64,10 @@ class AssetActions implements ItemActions<Asset> {
   ///
   /// 확인창을 열기 전에 이 자산을 쓰는 켜 둔 반복을 받아 개수 · 이름을 설명 뒤에 붙인다 — 지우면 함께 일시정지된다
   /// (그냥 지우면 반복이 지운 계좌를 가리킨 채 남는다). 못 받으면 "있으면 함께 일시정지돼요" 로 알리고 그대로 지운다.
+  ///
+  /// [다시 시도] 는 지금 켜 둔 반복이 모두 확인창이 보인 것일 때만 바로 지운다. 확인창에 없던 반복이 생겼으면 지우지 않고
+  /// 확인창을 새 내용으로 다시 연다(취소하면 그대로 둔다). 화면을 떠나 열 자리가 없으면 지우지 못했다고만 알린다. 지금 반복을
+  /// 못 받으면 지우지 않고 실패 띠가 다시 뜬다. 웹 `use-asset-delete-failed.ts` 와 같다.
   Future<bool> confirmAndDelete(
     BuildContext context,
     Asset a, {
@@ -82,6 +87,7 @@ class AssetActions implements ItemActions<Asset> {
           )
         : null;
     final base = deleteConfirmMessage(context, a);
+    final shown = {for (final r in recurrings ?? const []) r.rowId};
     return askConfirmThenRequest(
       context,
       title: deleteConfirmTitle(context, a),
@@ -91,6 +97,18 @@ class AssetActions implements ItemActions<Asset> {
       request: () => _request(container, a),
       failedMessage: l.assetDetailDeleteFailed,
       retryLabel: l.actionRetry,
+      rows: [(RowKind.asset, a.rowId)],
+      recheck: RetryRecheck(
+        context: context,
+        grew: () async {
+          final repo = await container.read(recurringRepositoryProvider.future);
+          await repo.writesSettled();
+          final now = await repo.listActiveUsingAsset(a.rowId, silent: true);
+          return now.any((r) => !shown.contains(r.rowId));
+        },
+        askAgain: () => confirmAndDelete(context, a, onRetried: onRetried),
+        leftMessage: l.assetDeleteFailedNoRetry,
+      ),
       onRetried: onRetried,
       // 응답을 못 받았다 — 지워졌을 수 있다. 다시 받기만(검수 M3)
       kind: WriteKind.delete,

@@ -401,6 +401,7 @@
   "assetDetailTitle": "Asset details",
   "assetNotFoundTitle": "Asset not found",
   "assetDetailDeleteFailed": "Couldn't delete the asset.",
+  "assetDeleteFailedNoRetry": "Couldn't delete the asset. Please try again in a moment.",
   "assetNotFoundDesc": "It was deleted or doesn't exist.",
   "assetNotFoundAction": "Go to Assets",
   "assetLoadFailTitle": "Couldn't load the asset",

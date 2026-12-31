@@ -889,6 +889,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetDetailDeleteFailed => 'Couldn\'t delete the asset.';
 
   @override
+  String get assetDeleteFailedNoRetry =>
+      'Couldn\'t delete the asset. Please try again in a moment.';
+
+  @override
   String get assetNotFoundDesc => 'It was deleted or doesn\'t exist.';
 
   @override

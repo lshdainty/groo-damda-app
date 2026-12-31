@@ -8,6 +8,44 @@ import 'package:groo_damda_app/shared/ds/alert_dialog/p_alert_dialog.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 
+/// [다시 시도] 를 누른 때 함께 지워지거나 멈추는 것이 확인창이 보인 것보다 늘었으면 바로 하지 않는다 — 확인창을 새 내용으로 다시
+/// 연다. 그대로거나 줄었으면 묻지 않고 한다(사용자가 이미 더 많이 잃는 것을 확인했다).
+///
+/// 늘 같은 글인 확인창에는 쓰지 않는다 — 똑같은 창이 다시 뜨면 왜 또 묻는지 알 수 없다(디자인시스템 판정).
+class RetryRecheck {
+  const RetryRecheck({
+    required this.context,
+    required this.grew,
+    required this.askAgain,
+    required this.leftMessage,
+  });
+
+  /// 확인창을 띄운 화면 — 떠났으면 다시 열지 않는다
+  final BuildContext context;
+
+  /// 지금 값을 읽어 확인창이 보인 것보다 늘었는가. 읽지 못하면 던진다 — 요청하지 않고 실패 띠가 다시 뜬다
+  final Future<bool> Function() grew;
+
+  /// 확인창을 새 내용으로 다시 연다 — 거기서 바로 성공했으면 true(그때 `onRetried` 를 한다)
+  final Future<bool> Function() askAgain;
+
+  /// 화면을 떠났을 때의 글 — [다시 시도] 가 없는 두 문장("…하지 못했어요. 잠시 뒤 다시 시도해주세요.")
+  final String leftMessage;
+
+  /// 화면이 지금 맨 위에 보이는가 — 닫혔거나 다른 화면 · 탭이 덮었으면 거짓
+  bool get _onScreen {
+    if (!context.mounted || !TickerMode.valuesOf(context).enabled) return false;
+    BuildContext? at = context;
+    while (at != null) {
+      final route = ModalRoute.of(at);
+      if (route == null) return true;
+      if (!route.isCurrent) return false;
+      at = route.navigator?.context;
+    }
+    return true;
+  }
+}
+
 /// 확인창 뒤 요청이 실패했을 때의 표시 — 디자인 확정(alert-dialog.md): **확인창 닫기 + critical 스낵바(6초) +
 /// [다시 시도](묻지 않고 바로 요청)**. 스낵바 호스트는 길잡이 바깥이라 시트 · 확인창 **위**에 뜬다(snackbar.md).
 ///
@@ -23,6 +61,7 @@ import 'package:groo_damda_app/shared/forms/save_failure.dart';
 ///   미리 쥔 값을 쓴다(`mounted` 확인).
 /// - [retry] 는 [다시 시도] 가 [request] 와 다른 일을 해야 할 때만 준다 — "지금 있는 전부" 를 지우는 요청처럼 나중에 다시 보내면
 ///   대상이 달라지는 것. 없으면 [request] 를 그대로 다시 한다.
+/// - [recheck] 는 확인창이 함께 지워지는 것의 수 · 이름을 말했을 때 준다([RetryRecheck]).
 /// - [rows] 는 요청이 향하는 줄이다. 줄을 지우거나 고치는 요청이면 꼭 넘긴다([showConfirmFailSnackbar]).
 ///
 /// 응답을 읽지 못했거나 받지 못한 실패([isUnconfirmedSave])는 실패가 아니다 — 서버가 처리했을 수 있어 [다시 시도] 없이
@@ -58,6 +97,7 @@ Future<bool> askConfirmThenRequest(
   bool destructive = true,
   required Future<void> Function() request,
   Future<void> Function()? retry,
+  RetryRecheck? recheck,
   required String failedMessage,
   required String retryLabel,
   List<RowRef> rows = const [],
@@ -98,6 +138,7 @@ Future<bool> askConfirmThenRequest(
       retryLabel: retryLabel,
       rows: rows,
       retry: retry ?? request,
+      recheck: recheck,
       onRetried: onRetried,
       unconfirmedMessage: unconfirmedMessage ?? unconfirmedWriteText(l, kind),
       onUnconfirmed: onUnconfirmed,
@@ -124,6 +165,7 @@ void showConfirmFailSnackbar(
   required String retryLabel,
   List<RowRef> rows = const [],
   required Future<void> Function() retry,
+  RetryRecheck? recheck,
   VoidCallback? onRetried,
   required String unconfirmedMessage,
   required VoidCallback onUnconfirmed,
@@ -143,8 +185,10 @@ void showConfirmFailSnackbar(
       onPressed: () {
         unawaited(() async {
           if (await DeletedRows.anyGone(rows)) return;
+          var grew = false;
           try {
-            await retry();
+            grew = recheck != null && await readBeforeRetry(recheck.grew);
+            if (!grew) await retry();
           } catch (e) {
             if (isUnconfirmedSave(e)) {
               // 다시 시도의 응답을 못 받았다 — 또 [다시 시도] 를 주지 않는다(두 번 처리 방지)
@@ -161,12 +205,21 @@ void showConfirmFailSnackbar(
               retryLabel: retryLabel,
               rows: rows,
               retry: retry,
+              recheck: recheck,
               onRetried: onRetried,
               unconfirmedMessage: unconfirmedMessage,
               onUnconfirmed: onUnconfirmed,
             );
             return;
           }
+          if (grew && !recheck._onScreen) {
+            snack.show(
+              message: recheck.leftMessage,
+              tone: PSnackbarTone.critical,
+            );
+            return;
+          }
+          if (grew && !await recheck.askAgain()) return;
           onRetried?.call();
         }());
       },

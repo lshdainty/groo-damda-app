@@ -1670,6 +1670,12 @@ abstract class AppLocalizations {
   /// **'자산을 삭제하지 못했어요.'**
   String get assetDetailDeleteFailed;
 
+  /// No description provided for @assetDeleteFailedNoRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'자산을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get assetDeleteFailedNoRetry;
+
   /// No description provided for @assetNotFoundDesc.
   ///
   /// In ko, this message translates to:
