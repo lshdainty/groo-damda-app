@@ -17,7 +17,6 @@ import 'dart:io';
 
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
-import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,12 +29,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:groo_damda_app/app/app.dart';
 import 'package:groo_damda_app/app/router.dart';
 import 'package:groo_damda_app/app/session_scope.dart';
+import 'package:groo_damda_app/core/auth/auth_events.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
 import 'package:groo_damda_app/core/auth/oauth_flow_store.dart';
 import 'package:groo_damda_app/core/auth/oauth_link_listener.dart';
+import 'package:groo_damda_app/core/auth/session_gate.dart';
 import 'package:groo_damda_app/core/auth/user.dart';
 import 'package:groo_damda_app/core/lock/app_lock.dart';
+import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/dio_provider.dart';
+import 'package:groo_damda_app/core/network/interceptors/auth_interceptor.dart';
+import 'package:groo_damda_app/core/network/interceptors/session_interceptor.dart';
 import 'package:groo_damda_app/core/storage/prefs_provider.dart';
 import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/asset/domain/asset.dart';
@@ -49,6 +53,10 @@ import 'package:groo_damda_app/features/stocks/presentation/namu_stocks_view.dar
 import 'package:groo_damda_app/features/stocks/presentation/toss_stocks_view.dart';
 import 'package:groo_damda_app/features/subscription/application/subscription_providers.dart';
 import 'package:groo_damda_app/features/subscription/data/subscription_repository.dart';
+import 'package:groo_damda_app/features/budget/application/budget_providers.dart';
+import 'package:groo_damda_app/features/memo/application/memo_providers.dart';
+import 'package:groo_damda_app/features/notification/application/notification_providers.dart';
+import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import '../support/plain_text.dart';
 
 const _alice = User(
@@ -431,6 +439,397 @@ void main() {
     expect(h.holdingNames, [_aliceHolding], reason: '자기 값이다 — 버릴 이유가 없다');
   });
 
+  // ─── 앞사람이 하던 요청 ───────────────────────────────────────
+  group('띠의 [다시 시도] · [되돌리기] 는 다음 사람에게 넘어가지 않는다', () {
+    // 화면이 띠에 다는 일 그대로 — 컨테이너를 쥐고 저장소로 보낸다
+    final requests =
+        <(String, Future<void> Function(ProviderContainer container))>[
+          (
+            '메모 저장(새로 만들기)',
+            (c) async => (await c.read(
+              memoRepositoryProvider.future,
+            )).create(title: '앨리스의 메모'),
+          ),
+          (
+            '예산 복사(월 총 예산 새로 만들기)',
+            (c) async => (await c.read(budgetRepositoryProvider.future)).create(
+              budgetAmount: 1000,
+              budgetYear: 2026,
+              budgetMonth: 12,
+              silent: true,
+            ),
+          ),
+          (
+            '알림 모두 읽음(번호 없음)',
+            (c) async => (await c.read(
+              notificationRepositoryProvider.future,
+            )).markAllRead(),
+          ),
+          (
+            '메모 삭제(번호)',
+            (c) async =>
+                (await c.read(memoRepositoryProvider.future)).delete(11),
+          ),
+          (
+            '예산 복사 되돌리기(번호)',
+            (c) async => (await c.read(
+              budgetRepositoryProvider.future,
+            )).delete(12, silent: true),
+          ),
+        ];
+
+    for (final (name, request) in requests) {
+      for (final when in _When.values) {
+        for (final waiting in [false, true]) {
+          testWidgets('$name — ${when.label}, ${waiting ? '기다리는' : '떠 있는'} 띠', (
+            tester,
+          ) async {
+            final h = await _pumpApp(
+              tester,
+              signedInAs: _alice,
+              realAuth: true,
+            );
+            final container = h.container;
+            final host = PSnackbar.appHostKey.currentState!;
+            if (waiting) {
+              host.show(
+                message: '앞 띠예요.',
+                // 화면만 여는 액션 — 로그인이 끝나도 남아 뒤의 띠를 기다리게 한다
+                action: PSnackbarAction(
+                  label: '앞 일',
+                  sendsRequest: false,
+                  onPressed: () {},
+                ),
+              );
+            }
+            Object? failure;
+            host.show(
+              message: '하지 못했어요.',
+              action: PSnackbarAction(
+                label: '다시 시도',
+                onPressed: () => unawaited(
+                  request(container).catchError((Object e) {
+                    failure = e;
+                  }),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(milliseconds: 200));
+
+            await h.leaveTo(_bob, when);
+            if (waiting && inBand('앞 일').evaluate().isNotEmpty) {
+              await tester.tap(inBand('앞 일'));
+              await h.settle();
+            }
+            final retry = inBand('다시 시도');
+            final shown = retry.evaluate().isNotEmpty;
+            if (shown) await tester.tap(retry, warnIfMissed: false);
+            await h.settle();
+            h.server.heldCheck?.complete();
+            await h.settle();
+            expect(shown, isFalse, reason: '앞사람의 요청을 보내는 띠가 남았다');
+            expect(failure, isNull, reason: '띠가 눌렸다');
+            expect(h.server.landedOn(_bob), isEmpty);
+          });
+        }
+      }
+    }
+
+    // 띠를 누르지 않아도 하던 일이 이어서 보낼 수 있다 — 연결이 막는다
+    for (final (name, request) in requests) {
+      for (final when in _When.values) {
+        testWidgets('$name — ${when.label}에 하던 일이 그냥 보낸다', (tester) async {
+          final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+          final container = h.container;
+          await container.read(dioProvider.future);
+          await h.leaveTo(_bob, when);
+          Object? failure;
+          if (when == _When.switched) {
+            // 앞 컨테이너는 버려졌다 — 보낼 연결을 새로 얻지 못한다
+            expect(() => request(container), throwsA(anything));
+          } else {
+            unawaited(
+              request(container).catchError((Object e) {
+                failure = e;
+              }),
+            );
+            await h.settle();
+            expect((failure! as ApiException).isSessionEnded, isTrue);
+          }
+          expect(h.server.writes, isEmpty, reason: '아무 계정으로도 나가지 않는다');
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    for (final when in [_When.checking, _When.switched]) {
+      testWidgets('여러 건 중 첫 요청이 늦다 — ${when.label}에 이어지는 나머지', (tester) async {
+        final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+        final first = h.server.heldWrite = Completer<void>();
+        final repo = await h.container.read(budgetRepositoryProvider.future);
+        final failed = <int>[];
+        unawaited(() async {
+          for (var i = 0; i < 3; i++) {
+            try {
+              await repo.create(
+                budgetAmount: i,
+                budgetYear: 2026,
+                budgetMonth: 12,
+                silent: true,
+              );
+            } catch (_) {
+              failed.add(i);
+            }
+          }
+        }());
+        await h.settle();
+        await h.leaveTo(_bob, when);
+        first.complete();
+        await h.settle();
+        h.server.heldCheck?.complete();
+        await h.settle();
+        expect(h.server.landedOn(_bob), isEmpty);
+        expect(h.server.writes, hasLength(1), reason: '이미 떠난 한 건뿐이다');
+        expect(failed, [1, 2]);
+      });
+    }
+
+    testWidgets('교환을 보내기 전에 닫는다 — 서버가 교환을 받았을 때 이미 닫혀 있다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      final gate = h.container.read(sessionGateProvider);
+      final seen = <bool>[];
+      h.server.onExchange = () => seen.add(gate.isOpen);
+      // 로그인한 채로 링크로 다른 사람의 코드가 온다 — 앞의 로그아웃이 닫아 주지 않는다
+      expect(gate.isOpen, isTrue);
+      h.server.heldCheck = Completer<void>();
+      final container = h.container;
+      h.exchange(_bob);
+      await h.settle();
+      expect(seen, [false]);
+      unawaited(
+        Future(() async {
+          final repo = await container.read(memoRepositoryProvider.future);
+          await repo.create(title: '앨리스의 메모');
+        }).catchError((_) {}),
+      );
+      await h.settle();
+      expect(h.server.writes, isEmpty);
+      h.server.heldCheck!.complete();
+      await h.settle();
+      expect(h.server.writes, isEmpty);
+      expect(await h.storedSession(), 'bob');
+    });
+
+    testWidgets('로그인한 채 받은 코드가 거절되면 쓰던 사람은 그대로 보낸다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      h.server.rejectsExchange = true;
+      h.exchange(_bob);
+      await h.settle();
+      await h.createMemo();
+      expect(h.server.landedOn(_alice), ['POST /memo']);
+    });
+
+    testWidgets('교환 뒤 확인만 실패하면 앞사람 화면에 머물지 않는다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      h.server.failsCheck = true;
+      h.exchange(_bob);
+      await h.settle();
+      final auth = h.container.read(authProvider);
+      expect(auth.hasError, isTrue);
+      expect(auth.value, isNull);
+      expect(h.container.read(sessionGateProvider).isOpen, isFalse);
+    });
+
+    testWidgets('요청이 401 이면(로그인이 풀림) 그 띠를 버린다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      h.showRetryBand();
+      h.server.expired = true;
+      await tester.pump(const Duration(milliseconds: 200));
+      await h.createMemo();
+      expect(h.container.read(authProvider).value, isNull);
+      expect(inBand('다시 시도'), findsNothing);
+    });
+  });
+
+  // ─── 로그인이 이어지면 막지 않는다 ─────────────────────────────
+  group('쓰던 사람의 요청은 막히지 않는다', () {
+    testWidgets('앱을 가렸다가 앞으로 가져와도', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      h.showRetryBand();
+      await h.background();
+      await h.foreground();
+      expect(inBand('다시 시도'), findsOneWidget);
+      await tester.tap(inBand('다시 시도'));
+      await h.settle();
+      expect(h.server.landedOn(_alice), ['POST /memo']);
+    });
+
+    testWidgets('오프라인이었다가 돌아와도 — 세션 확인까지 연결로 실패했어도', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      h.showRetryBand();
+      h.server.offline = true;
+      await h.createMemo();
+      h.container.invalidate(authProvider);
+      await h.settle();
+      expect(h.container.read(authProvider).hasError, isTrue);
+      expect(h.server.writes, isEmpty);
+      expect(inBand('다시 시도'), findsOneWidget);
+
+      h.server.offline = false;
+      await tester.tap(inBand('다시 시도'));
+      await h.settle();
+      expect(h.server.landedOn(_alice), ['POST /memo']);
+    });
+
+    testWidgets('서버가 토큰을 새로 주면 저장하고 이어 쓴다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      h.server.renews = true;
+      await h.createMemo();
+      await h.createMemo();
+      expect(h.server.landedOn(_alice), ['POST /memo', 'POST /memo']);
+      expect(await h.storedSession(), 'alice');
+    });
+
+    testWidgets('같은 사람이 다시 로그인하면 보낼 수 있다 — 앞 띠의 [다시 시도] 는 버렸다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      h.showRetryBand();
+      await tester.pump(const Duration(milliseconds: 200));
+      await h.leaveTo(_alice, _When.switched);
+      expect(inBand('다시 시도'), findsNothing);
+      await h.createMemo();
+      expect(h.server.landedOn(_alice), ['POST /memo']);
+    });
+  });
+
+  // ─── 앞사람의 늦은 답 ─────────────────────────────────────────
+  group('앞사람의 늦은 답', () {
+    testWidgets('답이 가져온 쿠키로 새 사람의 로그인을 덮지 않는다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      final held = h.server.heldWrite = Completer<void>();
+      h.server.renews = true;
+      await h.createMemo();
+      expect(h.server.landedOn(_alice), ['POST /memo'], reason: '이미 떠났다');
+      await h.leaveTo(_bob, _When.switched);
+      expect(await h.storedSession(), 'bob');
+      held.complete();
+      await h.settle();
+      expect(await h.storedSession(), 'bob');
+    });
+
+    testWidgets('로그아웃으로 지운 쿠키를 되살리지 않는다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      final held = h.server.heldWrite = Completer<void>();
+      h.server.renews = true;
+      await h.createMemo();
+      await h.leaveTo(_bob, _When.signedOut);
+      held.complete();
+      await h.settle();
+      expect(await h.storedSession(), isNull);
+    });
+
+    for (final tone in [PSnackbarTone.neutral, PSnackbarTone.critical]) {
+      testWidgets('사람이 바뀐 뒤에는 ${tone.name} 띠도 띄우지 않는다', (tester) async {
+        final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+        final snack = PSnackbar.of(
+          tester.element(find.byType(Navigator).first),
+        );
+        await h.leaveTo(_bob, _When.switched);
+        snack.show(message: '앨리스의 결과예요.', tone: tone);
+        await h.settle();
+        expect(inBand('앨리스의 결과예요.'), findsNothing);
+        // 새 사람의 띠는 뜬다
+        PSnackbar.of(
+          tester.element(find.byType(Navigator).first),
+        ).show(message: '밥의 결과예요.', tone: tone);
+        await h.settle();
+        expect(inBand('밥의 결과예요.'), findsOneWidget);
+      });
+    }
+
+    testWidgets('막힌 쓰기의 실패는 띠로 알리지 않는다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      final container = h.container;
+      final snack = PSnackbar.of(tester.element(find.byType(Navigator).first));
+      await h.leaveTo(_bob, _When.checking);
+      unawaited(() async {
+        try {
+          final repo = await container.read(memoRepositoryProvider.future);
+          await repo.create(title: '앨리스의 메모');
+        } catch (_) {
+          snack.show(message: '못 했어요.', tone: PSnackbarTone.critical);
+        }
+      }());
+      await h.settle();
+      expect(inBand('못 했어요.'), findsNothing);
+    });
+
+    testWidgets('로그인이 풀려 실패한 저장은 액션 없는 글로 알린다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      final container = h.container;
+      final snack = PSnackbar.of(tester.element(find.byType(Navigator).first));
+      h.server.expired = true;
+      unawaited(() async {
+        try {
+          final repo = await container.read(memoRepositoryProvider.future);
+          await repo.create(title: '앨리스의 메모');
+        } catch (_) {
+          snack.show(message: '메모를 못 했어요.', tone: PSnackbarTone.critical);
+        }
+      }());
+      await h.settle();
+      expect(h.container.read(authProvider).value, isNull);
+      expect(inBand('메모를 못 했어요.'), findsOneWidget);
+    });
+  });
+
+  // ─── 액션 없는 띠 ─────────────────────────────────────────────
+  group('액션 없는 띠', () {
+    testWidgets('로그인 화면과 같은 사람의 재로그인에는 남는다', (tester) async {
+      final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+      PSnackbar.appHostKey.currentState!.show(message: '저장했어요.');
+      await h.leaveTo(_alice, _When.signedOut);
+      expect(inBand('저장했어요.'), findsOneWidget);
+      await h.leaveTo(_alice, _When.switched);
+      expect(inBand('저장했어요.'), findsOneWidget);
+    });
+
+    for (final waiting in [false, true]) {
+      testWidgets(
+        '다른 사람의 화면에는 한 프레임도 비치지 않는다 — ${waiting ? '기다리는' : '떠 있는'} 띠',
+        (tester) async {
+          final h = await _pumpApp(tester, signedInAs: _alice, realAuth: true);
+          final alices = h.container;
+          final host = PSnackbar.appHostKey.currentState!;
+          if (waiting) {
+            host.show(
+              message: '앞 띠예요.',
+              action: PSnackbarAction(
+                label: '열기',
+                sendsRequest: false,
+                onPressed: () {},
+              ),
+            );
+          }
+          host.show(message: '앨리스의 거래를 저장했어요.');
+          await h.leaveTo(_bob, _When.checking);
+          expect(
+            inBand(waiting ? '앞 띠예요.' : '앨리스의 거래를 저장했어요.'),
+            findsOneWidget,
+            reason: '전제 — 확인이 끝나기 전에는 떠 있다',
+          );
+          h.server.heldCheck!.complete();
+          for (var i = 0; i < 80; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            if (identical(h.container, alices)) continue;
+            expect(inBand('앞 띠예요.'), findsNothing);
+            expect(inBand('앨리스의 거래를 저장했어요.'), findsNothing);
+          }
+          expect(identical(h.container, alices), isFalse);
+        },
+      );
+    }
+  });
+
   // ─── 왜 비우는 것으로는 안 되나 ───────────────────────────────
   test('dio 를 무효화하는 것으로는 부족하다 — 다시 받는 동안 앞사람 값이 남는다', () async {
     // 설계의 근거를 못 박는다. 무효화는 riverpod 에서 "비우기" 가 아니라 "다시 받기" 라,
@@ -472,6 +871,22 @@ void main() {
   });
 }
 
+/// 떠 있는 띠 안의 글 — 화면의 실패 자리에도 같은 이름의 버튼이 있다.
+Finder inBand(String text) => find.descendant(
+  of: find.byWidgetPredicate((w) => '${w.runtimeType}' == '_PSnackbarItem'),
+  matching: findText(text),
+);
+
+/// Alice 가 나간 뒤 어느 틈에 누르나.
+enum _When {
+  signedOut('로그인 화면'),
+  checking('새 사람 확인 중'),
+  switched('바뀐 뒤');
+
+  const _When(this.label);
+  final String label;
+}
+
 const _carol = User(
   rowId: 3,
   userId: 'carol',
@@ -502,6 +917,40 @@ class _Server implements HttpClientAdapter {
   /// 세션 확인(`/auth/check`)이 들어온 횟수.
   int sessionChecks = 0;
 
+  /// 세션 확인만 붙잡는다 — 새 사람의 쿠키는 이미 내려왔고 누구인지는 아직 모르는 틈.
+  Completer<void>? heldCheck;
+
+  /// 교환 요청이 닿은 순간 부른다.
+  void Function()? onExchange;
+
+  /// 교환을 거절한다 — 쿠키는 그대로다.
+  bool rejectsExchange = false;
+
+  /// 세션 확인이 서버 오류다.
+  bool failsCheck = false;
+
+  /// 로그인이 풀렸다 — 모든 요청이 401.
+  bool expired = false;
+
+  /// 연결이 없다.
+  bool offline = false;
+
+  /// 답마다 토큰 쿠키를 새로 준다(서버의 세션 잇기).
+  bool renews = false;
+
+  /// 쓰기 요청 — 누구 쿠키로 무엇을 했고 서버가 받아들였는가. 번호가 달린 것은 모두 Alice 것이라 다른 사람이면 거절한다(서버의
+  /// 소유자 확인과 같다). 번호가 없는 것은 그 쿠키의 사람 것이 된다.
+  final writes = <({String who, String what, bool accepted})>[];
+
+  /// 새 사람에게 남은 것.
+  List<String> landedOn(User user) => [
+    for (final w in writes)
+      if (w.who == user.userId && w.accepted) w.what,
+  ];
+
+  /// 쓰기 하나를 붙잡는다 — 앞 사람이 시작한 여러 건의 첫 요청이 늦다.
+  Completer<void>? heldWrite;
+
   /// 잡혀 있으면 요청이 답을 못 받고 기다린다 — 느린 네트워크.
   Completer<void>? _held;
 
@@ -524,13 +973,23 @@ class _Server implements HttpClientAdapter {
     final who = _sender(options);
     await _held?.future;
     final path = options.uri.path;
+    if (offline) {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'offline',
+      );
+    }
 
     // 인증 — 진짜 `AuthNotifier` 를 태울 때만 온다.
     if (path.endsWith('/auth/check')) {
       sessionChecks++;
+      await heldCheck?.future;
+      if (failsCheck) return _json(500, null);
       return who == null ? _json(401, null) : _json(200, who.toJson());
     }
     if (path.endsWith('/auth/exchange-code')) {
+      onExchange?.call();
+      if (rejectsExchange) return _json(400, null);
       // 인가코드가 곧 로그인하는 사람이다. 세션은 응답의 쿠키로 내려간다.
       final code = (options.data as Map)['code'] as String;
       final user = _everyone.firstWhere((u) => code == 'code-of-${u.userId}');
@@ -542,7 +1001,29 @@ class _Server implements HttpClientAdapter {
     }
     // 로그아웃 — 쿠키는 앱이 자기 저장소에서 지운다.
     if (path.endsWith('/auth/logout')) return _json(200, null);
-    if (who == null) return _json(401, null);
+    if (who == null || expired) return _json(401, null);
+
+    if (options.method != 'GET') {
+      final held = heldWrite;
+      heldWrite = null;
+      final numbered = RegExp(r'/\d+').hasMatch(path);
+      final accepted = !numbered || who == _alice;
+      writes.add((
+        who: who.userId,
+        what: '${options.method} ${path.split('/api/v1').last}',
+        accepted: accepted,
+      ));
+      await held?.future;
+      return accepted
+          ? _json(
+              200,
+              {'rowId': 900},
+              setCookie: renews
+                  ? '$_sessionCookie=${who.userId}; Path=/'
+                  : null,
+            )
+          : _json(403, null);
+    }
 
     if (path.endsWith('/notifications')) {
       notificationPolls++;
@@ -617,6 +1098,26 @@ class _Server implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// dio 하나의 연결 — 닫으면 보내지 못한다(IOHttpClientAdapter 와 같다). 서버는 여럿이 함께 쓴다.
+class _Adapter implements HttpClientAdapter {
+  _Adapter(this._server);
+  final _Server _server;
+  bool _closed = false;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    if (_closed) throw StateError('닫힌 연결');
+    return _server.fetch(options, requestStream, cancelFuture);
+  }
+
+  @override
+  void close({bool force = false}) => _closed = true;
+}
+
 /// 진짜 repository 들이 가짜 서버를 타게 한다 — provider 를 하나씩 덮지 않는다.
 /// 덮으면 "다시 물었는가" 를 볼 수 없다.
 ///
@@ -624,10 +1125,24 @@ class _Server implements HttpClientAdapter {
 Override _fakeDio(_Server server, {bool cookies = false}) =>
     dioProvider.overrideWith((ref) async {
       final dio = Dio(BaseOptions(baseUrl: '$_api'))
-        ..httpClientAdapter = server;
+        ..httpClientAdapter = _Adapter(server);
+      // 진짜 dioProvider 와 같다 — 버려진 컨테이너의 dio 는 더 보내지 못한다
+      ref.onDispose(dio.close);
       if (cookies) {
         final jar = await ref.watch(cookieJarProvider.future);
-        dio.interceptors.add(CookieManager(jar));
+        // 진짜 dioProvider 와 같은 순서 — dio_session_test 가 그 순서를 지킨다
+        final gate = ref.watch(sessionGateProvider);
+        dio.interceptors
+          ..add(SessionCookieManager(jar, gate))
+          ..add(SessionInterceptor(gate))
+          ..add(
+            AuthInterceptor(
+              onUnauthorized: () => Future.microtask(() {
+                if (!ref.mounted) return;
+                ref.read(sessionExpiredProvider.notifier).bump();
+              }),
+            ),
+          );
       }
       return dio;
     });
@@ -789,6 +1304,58 @@ class _Harness {
     );
     await settle();
     expect(failure, isNull);
+  }
+
+  /// 진짜 [AuthNotifier] 로 나가고 [user] 가 들어온다 — [when] 의 틈에서 멈춘다.
+  Future<void> leaveTo(User user, _When when) async {
+    await auth((auth) => auth.logout());
+    if (when == _When.signedOut) return;
+    if (when == _When.checking) server.heldCheck = Completer<void>();
+    exchange(user);
+    await settle();
+  }
+
+  /// [user] 의 인가코드가 왔다 — 교환 · 확인을 시작한다. 실패는 상태로 본다.
+  void exchange(User user) {
+    unawaited(
+      container
+          .read(authProvider.notifier)
+          .exchangeAndLoginWithCode(
+            code: 'code-of-${user.userId}',
+            codeVerifier: 'verifier',
+            redirectUri: 'porestdesk://oauth/callback',
+          )
+          .catchError((Object _) => false),
+    );
+  }
+
+  /// 지금 컨테이너로 메모를 만든다 — 실패는 삼킨다.
+  Future<void> createMemo() async {
+    final c = container;
+    unawaited(
+      Future(() async {
+        final repo = await c.read(memoRepositoryProvider.future);
+        await repo.create(title: '메모');
+      }).catchError((Object _) {}),
+    );
+    await settle();
+  }
+
+  /// 메모를 다시 보내는 띠를 띄운다.
+  void showRetryBand() {
+    final c = container;
+    PSnackbar.appHostKey.currentState!.show(
+      message: '하지 못했어요.',
+      action: PSnackbarAction(
+        label: '다시 시도',
+        onPressed: () => unawaited(
+          Future(() async {
+            final repo = await c.read(memoRepositoryProvider.future);
+            await repo.create(title: '메모');
+          }).catchError((Object _) {}),
+        ),
+      ),
+    );
   }
 
   /// 지금 컨테이너가 들고 있는 기능권한 — 증권 화면은 실패를 그대로 던지는 원본(myFeaturesLoadProvider)을 읽는다.

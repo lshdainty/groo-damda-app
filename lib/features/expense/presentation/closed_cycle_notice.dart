@@ -159,6 +159,7 @@ void showChangeResultToast(
         ? null
         : PSnackbarAction(
             label: l.expFixBalance,
+            sendsRequest: false,
             onPressed: () => pushAssetEdit(host, fixBalanceAssetId),
           ),
   );

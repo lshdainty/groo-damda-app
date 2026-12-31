@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groo_damda_app/features/sms/data/sms_android.dart';
 import 'package:groo_damda_app/features/sms/domain/sms_paste_args.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
+import 'package:groo_damda_app/core/auth/session_gate.dart';
 import 'package:groo_damda_app/core/auth/session_owner.dart';
 import 'package:groo_damda_app/core/auth/user.dart';
 import 'package:groo_damda_app/core/lock/app_lock_gate.dart';
@@ -49,6 +50,11 @@ class _GrooDamdaAppState extends ConsumerState<GrooDamdaApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // 로그인이 끝나면 요청을 보내는 띠([다시 시도] · [되돌리기])를 버린다. 이 셸이 사라진 뒤에도 불릴 수 있어(앞사람이 하던 일의
+    // 나머지) 셸을 붙들지 않는다 — 띠 호스트는 계정이 바뀌어도 하나다.
+    ref.read(sessionGateProvider)
+      ..onEnded = _endSnackbarSession
+      ..onWriteBlocked = _snackbarRequestBlocked;
     // 알림 폴링은 **앞에 있을 때만** 돈다 — 앱이 가려지거나 화면이 꺼지면 멈춘다.
     // 폴링이 바꾸는 건 앱 안 배지뿐이라(폰 알림창은 아직 FCM 이 없다) 안 보이는 동안
     // 받아 온 20건은 아무도 못 보고 사라진다 — 배터리·데이터만 쓴다.
@@ -77,6 +83,9 @@ class _GrooDamdaAppState extends ConsumerState<GrooDamdaApp>
           appMessengerKey.currentState
             ?..clearSnackBars()
             ..removeCurrentSnackBar();
+          // ds 띠(PSnackbar)도 액션이 있든 없든 모두 버린다 — 새 사람의 화면이 그려지기 전이다. 앞사람이 보낸 요청의 답이
+          // 늦게 와도 새로 뜨지 않는다.
+          PSnackbar.appHostKey.currentState?.changePerson();
           restart();
           return;
         }
@@ -84,6 +93,10 @@ class _GrooDamdaAppState extends ConsumerState<GrooDamdaApp>
       final user = next.value;
       _syncNotificationPoller();
       if (user != null) {
+        // 확인된 로그인만 — 로그아웃 도중(받는 중)에도 앞 값이 그대로 들어 있다
+        if (!next.isLoading && !next.hasError) {
+          PSnackbar.appHostKey.currentState?.beginSession();
+        }
         // 앱을 새로 켠 직후에도 세션 캐시를 한 번 비운다.
         //
         // resumed 는 이미 떠 있던 앱이 돌아올 때만 온다. 완전히 종료했다 켜면
@@ -104,6 +117,12 @@ class _GrooDamdaAppState extends ConsumerState<GrooDamdaApp>
       }
     }, fireImmediately: true);
   }
+
+  static void _endSnackbarSession() =>
+      PSnackbar.appHostKey.currentState?.endSession();
+
+  static void _snackbarRequestBlocked() =>
+      PSnackbar.appHostKey.currentState?.requestBlocked();
 
   /// **로그인했고 + 앱이 앞에 있을 때만** 폴링한다 — 인증·포그라운드 어느 쪽이
   /// 바뀌어도 여기로 모인다.

@@ -1,16 +1,17 @@
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
-import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
 import 'package:groo_damda_app/app/env.dart';
 import 'package:groo_damda_app/core/auth/auth_events.dart';
+import 'package:groo_damda_app/core/auth/session_gate.dart';
 import 'package:groo_damda_app/core/network/interceptors/auth_interceptor.dart';
 import 'package:groo_damda_app/core/network/interceptors/lang_interceptor.dart';
 import 'package:groo_damda_app/core/network/interceptors/log_interceptor.dart';
 import 'package:groo_damda_app/core/network/interceptors/read_retry_interceptor.dart';
+import 'package:groo_damda_app/core/network/interceptors/session_interceptor.dart';
 import 'package:groo_damda_app/core/network/secure_cookie_storage.dart';
 import 'package:groo_damda_app/core/network/user_agent.dart';
 
@@ -36,6 +37,7 @@ final cookieJarProvider = FutureProvider<PersistCookieJar>((ref) async {
 
 /// Dio 인스턴스 (싱글톤). cookie_jar 가 응답 쿠키를 자동 저장·재전송한다.
 final dioProvider = FutureProvider<Dio>((ref) async {
+  final gate = ref.watch(sessionGateProvider);
   final jar = await ref.watch(cookieJarProvider.future);
   // 안 보내면 dart:io 기본값이 나가고, 서버는 어떤 기기인지 알 수 없다 —
   // "로그인된 기기" 목록이 전부 "Groo 앱" 으로만 보인다.
@@ -51,7 +53,9 @@ final dioProvider = FutureProvider<Dio>((ref) async {
             responseType: ResponseType.json,
           ),
         )
-        ..interceptors.add(CookieManager(jar))
+        ..interceptors.add(SessionCookieManager(jar, gate))
+        // 쿠키를 붙인 바로 뒤 — 세션이 끝났으면 여기서 멈춘다(이유는 SessionInterceptor)
+        ..interceptors.add(SessionInterceptor(gate))
         ..interceptors.add(
           AuthInterceptor(
             onUnauthorized: () {
