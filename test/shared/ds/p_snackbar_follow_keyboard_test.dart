@@ -71,106 +71,128 @@ void main() {
       ),
     ),
   ]) {
-    testWidgets('$name — 키보드가 여러 프레임에 걸쳐 · 한 번에 오르내리는 동안 내내 위 8', (t) async {
-      t.view.physicalSize = const Size(1080, 2400);
-      t.view.devicePixelRatio = 2.625;
-      void keyboard(double height) {
-        t.view.viewPadding = const FakeViewPadding(top: 136, bottom: 63);
-        t.view.padding = FakeViewPadding(
-          top: 136,
-          bottom: (63 - height).clamp(0, 63),
-        );
-        t.view.viewInsets = FakeViewPadding(bottom: height);
-      }
+    for (final reduceMotion in [false, true]) {
+      testWidgets(
+        '$name${reduceMotion ? ' · 모션 줄이기' : ''} — 키보드가 여러 프레임에 걸쳐 · 한 번에 오르내리는 동안 내내 위 8',
+        (t) async {
+          t.view.physicalSize = const Size(1080, 2400);
+          t.view.devicePixelRatio = 2.625;
+          void keyboard(double height) {
+            t.view.viewPadding = const FakeViewPadding(top: 136, bottom: 63);
+            t.view.padding = FakeViewPadding(
+              top: 136,
+              bottom: (63 - height).clamp(0, 63),
+            );
+            t.view.viewInsets = FakeViewPadding(bottom: height);
+          }
 
-      keyboard(0);
-      addTearDown(t.view.reset);
-      text.clear();
-      late BuildContext page;
-      await t.pumpWidget(
-        RepaintBoundary(
-          key: offlineShotKey,
-          child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: GrooTheme.light(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            locale: const Locale('ko'),
-            builder: (context, child) => Material(
-              type: MaterialType.transparency,
-              child: PSnackbarHost(closeLabel: '닫기', child: child!),
-            ),
-            home: Scaffold(
-              body: Builder(
-                builder: (c) {
-                  page = c;
-                  return const SizedBox.expand();
-                },
+          keyboard(0);
+          addTearDown(t.view.reset);
+          text.clear();
+          late BuildContext page;
+          await t.pumpWidget(
+            RepaintBoundary(
+              key: offlineShotKey,
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: GrooTheme.light(),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: const Locale('ko'),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(disableAnimations: reduceMotion),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: PSnackbarHost(closeLabel: '닫기', child: child!),
+                  ),
+                ),
+                home: Scaffold(
+                  body: Builder(
+                    builder: (c) {
+                      page = c;
+                      return const SizedBox.expand();
+                    },
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      );
-      open(page);
-      await t.pumpAndSettle();
+          );
+          open(page);
+          await t.pumpAndSettle();
 
-      double gap() => t.getRect(_target).top - t.getRect(_band).bottom;
-      Future<List<double>> frames(int n, [void Function(int)? each]) async {
-        final gaps = <double>[];
-        for (var i = 1; i <= n; i++) {
-          each?.call(i);
+          double gap() => t.getRect(_target).top - t.getRect(_band).bottom;
+          Future<List<double>> frames(int n, [void Function(int)? each]) async {
+            final gaps = <double>[];
+            for (var i = 1; i <= n; i++) {
+              each?.call(i);
+              await t.pump(const Duration(milliseconds: 16));
+              gaps.add(gap());
+            }
+            return gaps;
+          }
+
+          Future<List<double>> move(double from, double to, int steps) =>
+              frames(
+                steps + 14,
+                (i) => keyboard(
+                  from +
+                      (to - from) *
+                          Curves.fastOutSlowIn.transform(
+                            (i / steps).clamp(0, 1),
+                          ),
+                ),
+              );
+          final always8 = everyElement(moreOrLessEquals(8, epsilon: 0.5));
+
+          PSnackbar.of(page).show(
+            message: '대화를 지우지 못했어요.',
+            tone: PSnackbarTone.critical,
+            action: PSnackbarAction(label: '다시 시도', onPressed: () {}),
+          );
           await t.pump(const Duration(milliseconds: 16));
-          gaps.add(gap());
-        }
-        return gaps;
-      }
+          await frames(30);
+          expect(gap(), moreOrLessEquals(8, epsilon: 0.5));
 
-      Future<List<double>> move(double from, double to, int steps) => frames(
-        steps + 14,
-        (i) => keyboard(
-          from +
-              (to - from) *
-                  Curves.fastOutSlowIn.transform((i / steps).clamp(0, 1)),
-        ),
+          if (offlineShotOut != null &&
+              !reduceMotion &&
+              name == '바닥이 입력 칸인 시트') {
+            await frames(24, (i) => keyboard((883 * i / 18).clamp(0, 883)));
+            await offlineShot(t, 'keyboard_up');
+            await move(883, 0, 1);
+          }
+          expect(await move(0, 883, 18), always8, reason: '올라오는 동안');
+          if (_target.evaluate().single.widget is PTextarea) {
+            text.text = '한 줄\n두 줄\n세 줄\n네 줄\n다섯 줄\n여섯 줄';
+            final grown = await frames(16);
+            expect(
+              grown.last,
+              moreOrLessEquals(8, epsilon: 0.5),
+              reason: '커진 뒤',
+            );
+            // 커지며 옮겨 가는 중에 키보드가 내려가도 끝 자리는 같다
+            text.clear();
+            await frames(3);
+            expect(
+              (await move(883, 0, 18)).last,
+              moreOrLessEquals(8, epsilon: .5),
+            );
+          } else {
+            expect(await move(883, 0, 18), always8, reason: '내려가는 동안');
+          }
+          PSnackbar.of(page).dismiss();
+          await t.pumpAndSettle();
+          PSnackbar.of(page).show(message: '저장했어요.');
+          await t.pump(const Duration(milliseconds: 16));
+          await frames(30);
+          expect(await move(0, 883, 1), always8, reason: '한 번에 올라올 때');
+          expect(await move(883, 0, 1), always8, reason: '한 번에 내려갈 때');
+          await t.pump(const Duration(seconds: 8));
+          await t.pumpAndSettle();
+          expect(_band, findsNothing);
+        },
       );
-      final always8 = everyElement(moreOrLessEquals(8, epsilon: 0.5));
-
-      PSnackbar.of(page).show(
-        message: '대화를 지우지 못했어요.',
-        tone: PSnackbarTone.critical,
-        action: PSnackbarAction(label: '다시 시도', onPressed: () {}),
-      );
-      await t.pump(const Duration(milliseconds: 16));
-      await frames(30);
-      expect(gap(), moreOrLessEquals(8, epsilon: 0.5));
-
-      if (offlineShotOut != null && name == '바닥이 입력 칸인 시트') {
-        await frames(24, (i) => keyboard((883 * i / 18).clamp(0, 883)));
-        await offlineShot(t, 'keyboard_up');
-        await move(883, 0, 1);
-      }
-      expect(await move(0, 883, 18), always8, reason: '올라오는 동안');
-      if (_target.evaluate().single.widget is PTextarea) {
-        text.text = '한 줄\n두 줄\n세 줄\n네 줄\n다섯 줄\n여섯 줄';
-        final grown = await frames(16);
-        expect(grown.last, moreOrLessEquals(8, epsilon: 0.5), reason: '커진 뒤');
-        // 커지며 옮겨 가는 중에 키보드가 내려가도 끝 자리는 같다
-        text.clear();
-        await frames(3);
-        expect((await move(883, 0, 18)).last, moreOrLessEquals(8, epsilon: .5));
-      } else {
-        expect(await move(883, 0, 18), always8, reason: '내려가는 동안');
-      }
-      PSnackbar.of(page).dismiss();
-      await t.pumpAndSettle();
-      PSnackbar.of(page).show(message: '저장했어요.');
-      await t.pump(const Duration(milliseconds: 16));
-      await frames(30);
-      expect(await move(0, 883, 1), always8, reason: '한 번에 올라올 때');
-      expect(await move(883, 0, 1), always8, reason: '한 번에 내려갈 때');
-      await t.pump(const Duration(seconds: 8));
-      await t.pumpAndSettle();
-      expect(_band, findsNothing);
-    });
+    }
   }
 }
