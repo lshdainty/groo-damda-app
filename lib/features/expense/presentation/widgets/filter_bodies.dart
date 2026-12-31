@@ -245,7 +245,7 @@ class FilterPeriodBody extends StatelessWidget {
                     child: PInputButton(
                       semanticLabel: l.expFilterPeriod,
                       placeholder: l.expFilterPeriodPick,
-                      prefixIcon: LucideIcons.calendar,
+                      suffixIcon: LucideIcons.calendarDays,
                       invalid: isBad(periods[i]),
                       value: formatRangeValue(
                         PDateRange(
