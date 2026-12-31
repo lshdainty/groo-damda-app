@@ -415,6 +415,14 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
     return _categories.byRowId(id);
   }
 
+  /// 저장된 값이 있는데 목록을 받기 전 · 못 받은 동안의 글 — "없음 · 선택" 으로 말하지 않는다(거래 수정 폼과 같다).
+  String? _pendingAsset(int? id) =>
+      id != null && !ref.read(assetsProvider).hasValue ? '…' : null;
+  String? get _pendingCategory =>
+      _categoryRowId != null && !ref.read(categoriesProvider).hasValue
+      ? '…'
+      : null;
+
   /// 결제 수단 + 거래 종류로 계좌 · 카드 후보를 거른다. 지출에선 예 · 적금을 뺀다(만기 전까지 묶인 돈).
   bool _allowAsset(Asset a) {
     final allowed = _paymentMethod.isNotEmpty
@@ -1545,7 +1553,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
             PickerRow(
               title: l.recTransferFrom,
               prefix: const Icon(LucideIcons.wallet),
-              value: from?.assetName,
+              value: from?.assetName ?? _pendingAsset(_assetRowId),
               placeholder: l.recSelectOf(lowerFirst(l.recTransferFrom)),
               errorMessage:
                   _deletedNotice(l, to: false) ??
@@ -1555,7 +1563,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
             PickerRow(
               title: l.recTransferTo,
               prefix: const Icon(LucideIcons.wallet),
-              value: to?.assetName,
+              value: to?.assetName ?? _pendingAsset(_toAssetRowId),
               placeholder: l.recSelectOf(lowerFirst(l.recTransferTo)),
               errorMessage:
                   _deletedNotice(l, to: true) ??
@@ -1582,7 +1590,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
             PickerRow(
               title: l.expCategory,
               prefix: const Icon(LucideIcons.tags),
-              value: cat?.categoryName,
+              value: cat?.categoryName ?? _pendingCategory,
               placeholder: l.recSelectOf(lowerFirst(l.expCategory)),
               leading: cat == null
                   ? null
@@ -1617,7 +1625,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
             PickerRow(
               title: income ? l.recDepositAccount : l.recurringAssetCard,
               prefix: const Icon(LucideIcons.wallet),
-              value: from?.assetName,
+              value: from?.assetName ?? _pendingAsset(_assetRowId),
               placeholder: l.recNoneOf(
                 lowerFirst(income ? l.recDepositAccount : l.recurringAssetCard),
               ),
