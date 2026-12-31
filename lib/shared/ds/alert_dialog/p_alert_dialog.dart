@@ -10,6 +10,7 @@ import 'package:groo_damda_app/shared/ds/button/p_responsive_pair.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_close_route.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_overlay.dart';
+import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all_fit_text.dart';
 
 /// 확인창 폭 — 최대 272, 좌우 32 를 남긴다(화면이 336 보다 좁으면 화면 폭 − 64).
@@ -157,7 +158,8 @@ class PAlertDialogView extends StatelessWidget {
       child: ConstrainedBox(
         // 높이는 안전 영역 안 화면까지
         constraints: BoxConstraints(maxWidth: _maxWidth, maxHeight: maxHeight),
-        child: card,
+        // 뜬 확인창만 — 정지한 견본은 스낵바와 상관없다
+        child: requestFocus ? PSnackbarConfirm(child: card) : card,
       ),
     );
     // 이름 — 제목(또는 semanticLabel)
