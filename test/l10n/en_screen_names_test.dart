@@ -517,6 +517,14 @@ void _oneNameGroup(Map<String, String> en) {
       });
     }
 
+    // 웹 expense.paymentMethodLabel · memo 와 같다. 할 일의 메모(todoContentLabel · todoMemoTag)는 웹도 "Note" 라 여기 없다
+    test('결제 수단 · 메모 칸은 거래 · 이체 · 반복 · 프리셋 · 더치페이 모두 웹과 같은 이름', () {
+      expect(en['expPaymentMethod'], 'Payment method');
+      expect(en['expDescription'], 'Memo');
+      expect(en['dutchNoteTitle'], 'Memo');
+      expect(en['presetMemoNone'], 'No memo');
+    });
+
     // 금액 가리기 카드 줄 중 "…detail(s)" 로 끝나는 줄은 다른 상세 화면 줄(Asset details · Stock details)과
     // 같은 꼴 "details" — 한 낱말은 한 꼴(groo-design 판정). 단수 "detail" 0.
     final detailRows = {
