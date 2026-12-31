@@ -1,5 +1,5 @@
 // [다시 시도] 가 성공해 사라진 뒤 초점 — Result Section 을 쓰지 않는 자리(Callout · 줄 · 글 단추)와, 성공하면 맨 위에 이름 글이 서는
-// 영역(순자산 요약 · 추이 · 총 예산 · 카드 결제).
+// 영역(순자산 요약 · 총 예산 · 카드 결제).
 //
 // 키보드 사용자처럼 Tab 으로 앞 단추를 지나 [다시 시도] 에 가서 Enter 를 누른다. 그대로 두면 Flutter 가 바로 앞 단추를 되살려, 이어 누른
 // Enter 가 그 단추를 누른다. 갈 곳은 셋이다 — 그 영역의 제목(맨 위에서 그 영역의 이름이 되는 보이는 글) → 시트 · 대화상자의 표면 → 화면
@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/settings/settings_notifier.dart';
@@ -36,6 +37,8 @@ import 'package:groo_damda_app/features/budget/application/budget_providers.dart
 import 'package:groo_damda_app/features/budget/domain/budget.dart';
 import 'package:groo_damda_app/features/budget/presentation/budget_screen.dart';
 import 'package:groo_damda_app/features/card/application/card_providers.dart';
+import 'package:groo_damda_app/features/dashboard/application/dashboard_providers.dart';
+import 'package:groo_damda_app/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/presentation/expense_screen.dart';
@@ -49,12 +52,15 @@ import 'package:groo_damda_app/features/stats/application/stats_providers.dart';
 import 'package:groo_damda_app/features/stats/domain/stats_models.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/focus_ring/p_text_focus_ring.dart';
 import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 
+import '../support/offline_shot.dart';
 import '../support/plain_text.dart';
 
 import '../support/tab_to.dart';
+import '../support/text_ring.dart';
 
 AssistantStatus _status() => const AssistantStatus(
   available: true,
@@ -284,8 +290,22 @@ Finder _in(String key) => find.descendant(
   matching: find.byType(PButton),
 );
 
-Future<void> _press(WidgetTester tester, Finder at) =>
-    tabAndPress(tester, at, settle: () => _settle(tester));
+/// 키보드로 누르고, 초점이 글 자리에 섰으면 링이 화면 안에서 글만 감싸는지 본다. `OFFLINE_SHOT_OUT` 이면 그림도 남긴다.
+Future<void> _press(WidgetTester tester, Finder at) async {
+  await tabAndPress(tester, at, settle: () => _settle(tester));
+  final ctx = FocusManager.instance.primaryFocus?.context;
+  final label = FocusManager.instance.primaryFocus?.debugLabel;
+  if (label == 'PFocusPlace' || label == 'PStepTitle') {
+    expectTextRing(tester, ctx!);
+  }
+  await offlineShotScreen(
+    tester,
+    'ring_${++_shots}_${focusedText().replaceAll(RegExp(r'[^가-힣A-Za-z0-9]'), '')}',
+    of: find.byType(Scaffold).last,
+  );
+}
+
+var _shots = 0;
 
 /// 앞에 다른 단추가 하나 있는 화면.
 class _After extends StatelessWidget {
@@ -320,6 +340,7 @@ class _Under extends StatelessWidget {
 }
 
 void main() {
+  setUpAll(loadOfflineShotFonts);
   setUp(() {
     PFocusReturn.ensureInstalled();
     PFocusReturn.debugReset();
@@ -557,7 +578,47 @@ void main() {
       expect(focusedText(), '총 순자산');
     });
 
-    testWidgets('순자산 추이 — 같은 띠의 "총 순자산"', (tester) async {
+    testWidgets('홈 순자산 — "순자산"', (tester) async {
+      var fail = true;
+      await _pump(
+        tester,
+        const _Under(child: DashboardScreen()),
+        overrides: [
+          assetSummaryProvider.overrideWith((ref, key) async {
+            if (fail) throw Exception('x');
+            await Future<void>.delayed(_wait);
+            return _summary;
+          }),
+          dashboardRepositoryProvider.overrideWith(
+            (ref) => Completer<Never>().future,
+          ),
+          rangeSummaryProvider.overrideWith(
+            (ref, r) => Completer<Never>().future,
+          ),
+          monthBudgetsProvider.overrideWith(
+            (ref, key) => Completer<Never>().future,
+          ),
+          categoriesProvider.overrideWith((ref) async => const []),
+          assetsProvider.overrideWith((ref) async => const []),
+        ],
+      );
+      fail = false;
+      await _press(tester, findWidgetWithText(PButton, '다시 시도').first);
+      expect(findText('다시 시도'), findsNothing);
+      expect(FocusManager.instance.primaryFocus!.debugLabel, 'PFocusPlace');
+      final place = FocusManager.instance.primaryFocus!.context!;
+      final ring = place.findRenderObject()! as RenderPTextFocusRing;
+      expect(ring.color, PColors.light.staticWhite);
+      expect(
+        find.descendant(
+          of: find.byWidget(place.widget),
+          matching: find.byKey(const ValueKey('card-hero-label')),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('순자산 추이 — 보이는 이름이 없어 화면 본문', (tester) async {
       var fail = true;
       await _pump(
         tester,
@@ -573,51 +634,60 @@ void main() {
       fail = false;
       await _press(tester, findWidgetWithText(PButton, '다시 시도'));
       expect(findText('다시 시도'), findsNothing);
-      expect(focusedText(), '총 순자산');
+      expect(focusedText(), '(범위)');
     });
 
-    testWidgets('총 예산 — "n월 총 예산"', (tester) async {
-      var fail = true;
-      await _pump(
+    for (final none in [false, true]) {
+      testWidgets('총 예산 — ${none ? '예산이 하나도 없으면 화면 본문' : '"n월 총 예산"'}', (
         tester,
-        const BudgetScreen(),
-        overrides: [
-          hideCardProvider.overrideWith((ref, card) => false),
-          categoriesProvider.overrideWith((ref) async => const []),
-          monthBudgetsProvider.overrideWith(
-            (ref, key) async => [
-              Budget(
-                rowId: 1,
-                budgetAmount: 1000000,
-                budgetYear: key.year,
-                budgetMonth: key.month,
-              ),
-            ],
-          ),
-          rangeSummaryProvider.overrideWith((ref, r) async {
-            if (fail) throw Exception('x');
-            await Future<void>.delayed(_wait);
-            return RangeSummary(
-              startDate: r.startDate,
-              endDate: r.endDate,
-              totalExpense: 1000,
-              categoryBreakdown: const [],
-            );
-          }),
-          budgetComplianceProvider.overrideWith(
-            (ref, months) async => const [],
-          ),
-        ],
-      );
-      fail = false;
-      await _press(tester, findWidgetWithText(PButton, '다시 시도'));
-      expect(findText('다시 시도'), findsNothing);
-      final month = DateTime.now().month;
-      expect(focusedText(), _l.budgetMonthOverallCap(month, _l.localeName));
-    });
+      ) async {
+        var fail = true;
+        await _pump(
+          tester,
+          const BudgetScreen(),
+          overrides: [
+            hideCardProvider.overrideWith((ref, card) => false),
+            categoriesProvider.overrideWith((ref) async => const []),
+            monthBudgetsProvider.overrideWith(
+              (ref, key) async => none
+                  ? (fail ? throw Exception('x') : const [])
+                  : [
+                      Budget(
+                        rowId: 1,
+                        budgetAmount: 1000000,
+                        budgetYear: key.year,
+                        budgetMonth: key.month,
+                      ),
+                    ],
+            ),
+            rangeSummaryProvider.overrideWith((ref, r) async {
+              if (fail) throw Exception('x');
+              await Future<void>.delayed(_wait);
+              return RangeSummary(
+                startDate: r.startDate,
+                endDate: r.endDate,
+                totalExpense: 1000,
+                categoryBreakdown: const [],
+              );
+            }),
+            budgetComplianceProvider.overrideWith(
+              (ref, months) async => const [],
+            ),
+          ],
+        );
+        fail = false;
+        await _press(tester, findWidgetWithText(PButton, '다시 시도'));
+        expect(findText('다시 시도'), findsNothing);
+        final month = DateTime.now().month;
+        expect(
+          focusedText(),
+          none ? '(범위)' : _l.budgetMonthOverallCap(month, _l.localeName),
+        );
+      });
+    }
 
     for (final withDue in [false, true]) {
-      testWidgets('카드 결제 — ${withDue ? '회차 "… 결제 예정"' : '"이번 달 결제 예정"'}', (
+      testWidgets('카드 결제 — ${withDue ? '회차가 있으면 화면 본문' : '"이번 달 결제 예정"'}', (
         tester,
       ) async {
         var fail = true;
@@ -653,8 +723,8 @@ void main() {
         fail = false;
         await _press(tester, findWidgetWithText(PButton, '다시 시도').first);
         expect(findText('다시 시도'), findsNothing);
-        expect(FocusManager.instance.primaryFocus!.debugLabel, 'PFocusPlace');
-        expect(focusedText(), contains('결제'));
+        // 회차가 있으면 맨 위가 누르는 단추라 이름 글이 아니다 — 화면 본문(상단 바 제목 자리)
+        expect(focusedText(), withDue ? '카드 상세' : _l.assetDueThisMonth);
       });
     }
   });

@@ -514,13 +514,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
       children: [
         hero,
         if (isCredit) ...[
-          PFocusRegion(
-            child: _CardDetailBody(
-              asset: asset,
-              masked: masked,
-              onEdit: widget.onEdit,
-            ),
-          ),
+          _CardDetailBody(asset: asset, masked: masked, onEdit: widget.onEdit),
         ] else ...[
           // 체크카드 — 실적 줄만(청구 회차 없음, design 신판)
           if (isCard) const SizedBox(height: PSpacing.x1),
@@ -2457,8 +2451,17 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
     setState(() => _stIdx = picked);
   }
 
+  // 한 구역 — [다시 시도] 가 성공하면 맨 위 이름 글("이번 달 결제 예정")로 간다. 회차가 있으면 맨 위가 누르는 단추라 이름 글이 없다 —
+  // 아래 "이용 내역" 으로 새지 않고 화면 본문으로 간다(웹 CardBilling 과 같다)
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PFocusRegion(
+    named: _statements(
+      ref.watch(cardBillingProvider(widget.asset.rowId)).value,
+    ).isEmpty,
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final c = context.colors;
     final l = AppLocalizations.of(context);
     final masked = widget.masked;
@@ -2678,13 +2681,11 @@ class _CardDetailBodyState extends ConsumerState<_CardDetailBody> {
             padding: const EdgeInsets.fromLTRB(gutter, PSpacing.x2, gutter, 0),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: PFocusPlace(
-                child: _PeriodButton(
-                  label: l.assetDueOn(st.label),
-                  scheduled: st.scheduled,
-                  focusNode: _periodFocus,
-                  onTap: () => _openPeriodPicker(stmts),
-                ),
+              child: _PeriodButton(
+                label: l.assetDueOn(st.label),
+                scheduled: st.scheduled,
+                focusNode: _periodFocus,
+                onTap: () => _openPeriodPicker(stmts),
               ),
             ),
           ),

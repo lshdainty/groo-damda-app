@@ -42,6 +42,7 @@ import 'package:groo_damda_app/shared/ds/checkbox/p_checkbox.dart';
 import 'package:groo_damda_app/shared/ds/chart/p_chart.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress/p_progress.dart';
 import 'package:groo_damda_app/shared/ds/pull_to_refresh/p_pull_to_refresh.dart';
 import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
@@ -158,11 +159,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     const upcomingKey = ValueKey('dash-band-upcoming');
     const todosKey = ValueKey('dash-band-todos');
     final bands = <Widget>[
-      _NetWorthBand(
-        summaryAsync: summaryAsync,
-        masked: ref.watch(hideCardProvider('home.netWorth')),
-        onToggleMask: () => context.push('/settings/hide-amounts'),
-        onRetry: retrySummary,
+      PFocusRegion(
+        child: _NetWorthBand(
+          summaryAsync: summaryAsync,
+          masked: ref.watch(hideCardProvider('home.netWorth')),
+          onToggleMask: () => context.push('/settings/hide-amounts'),
+          onRetry: retrySummary,
+        ),
       ),
       _band(
         _MonthSection(
@@ -305,14 +308,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
 /// 띠 하나 — 화면 폭 흰 면에 구역 하나. 구역이 제 위아래 여백을 가진다(글 구역 24 · 24, 목록 구역 24 · 12 + 줄 12).
 /// 앞 띠가 비면 사라지는 띠는 [key] 로 잇는다 — [다시 시도] 뒤 초점이 옆 띠로 새지 않는다.
-Widget _band(Widget section, {Key? key}) => PScreenSection(
-  key: key,
-  padding: EdgeInsets.zero,
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [section],
-  ),
-);
+Widget _band(Widget section, {Key? key, bool focusRegion = true}) =>
+    PScreenSection(
+      key: key,
+      focusRegion: focusRegion,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [section],
+      ),
+    );
 
 /// 구역 머리가 읽는 카드 값 — 글 구역은 머리 아래 8, 목록 구역은 위 24 · 좌우 24 · 아래 4. 머리 동작의 누르는 영역 44 도 준다.
 class _SectionScope extends StatelessWidget {
@@ -483,6 +488,8 @@ class _NetWorthBand extends StatelessWidget {
             onRetry: onRetry,
           ),
         ),
+        // 성공하면 흰 띠가 브랜드 채움으로 바뀐다 — 구역은 바깥(부르는 쪽)이 잡는다
+        focusRegion: false,
       );
     }
     final s = summaryAsync.value;
@@ -505,11 +512,25 @@ class _NetWorthBand extends StatelessWidget {
         children: [
           Row(
             children: [
-              ExcludeSemantics(
-                child: Icon(LucideIcons.wallet, size: 16, color: c.staticWhite),
+              // 이 띠의 이름 — [다시 시도] 가 성공하면 초점이 여기로 온다. 링은 아이콘까지, 눈 단추와 같은 흰색
+              Expanded(
+                child: PFocusPlace(
+                  ringColor: c.staticWhite,
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(
+                          LucideIcons.wallet,
+                          size: 16,
+                          color: c.staticWhite,
+                        ),
+                      ),
+                      const SizedBox(width: PSpacing.x1_5),
+                      Expanded(child: PCardHeroLabel(l.assetNetWorth)),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(width: PSpacing.x1_5),
-              Expanded(child: PCardHeroLabel(l.assetNetWorth)),
               // 눈 보이는 40 · 아이콘 20 — 아이콘 오른쪽 끝이 글 가장자리 24 에 서게 10 만큼 바깥으로
               Transform.translate(
                 offset: const Offset(PSpacing.x2_5, 0),

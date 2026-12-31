@@ -249,7 +249,8 @@ class AssetSummarySection extends StatelessWidget {
                   const SizedBox(height: PSpacing.x2),
                   delta,
                   const SizedBox(height: PSpacing.x4),
-                  const NetWorthChart(height: 140),
+                  // 보이는 이름이 없는 구역 — [다시 시도] 뒤 위의 "총 순자산"이 아니라 화면 본문으로 간다
+                  const PFocusRegion(child: NetWorthChart(height: 140)),
                 ],
               ),
             ),
