@@ -1,5 +1,6 @@
 // I-06 이 ds 에 더한 자리 — 카드 머리 덧붙임(10) · 목록 줄 제목 뒤 배지 · 취소선 · 좌우 여백 · 도넛 범례 좁은 줄 · Progress 이름 줄.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:groo_damda_app/app/theme/theme_data.dart';
@@ -200,16 +201,33 @@ void main() {
       );
     });
 
-    testWidgets('금액 줄은 쉼표 · " / " 뒤에서만 끊긴다(보호 글자 포함)', (tester) async {
-      await _pump(
-        tester,
-        const PProgress(label: '식비 예산', value: 987654321, max: 100000000),
-      );
-      final line = tester
-          .widgetList<Text>(find.byType(Text))
-          .firstWhere((t) => (t.data ?? '').contains('/'));
-      expect(line.data, contains('\u200B'));
-      expect(line.data, contains('\u2060'));
+    testWidgets('금액 줄은 띄어쓰기에서 먼저 바뀌고, 금액 하나가 줄보다 길 때만 쉼표 뒤에서 바뀐다', (
+      tester,
+    ) async {
+      Future<String> painted(double width) async {
+        await _pump(
+          tester,
+          Center(
+            child: SizedBox(
+              width: width,
+              child: const PProgress(
+                label: '식비',
+                value: 987654321,
+                max: 100000000,
+              ),
+            ),
+          ),
+        );
+        return tester
+            .renderObjectList<RenderParagraph>(find.byType(RichText))
+            .map((p) => p.text.toPlainText(includeSemanticsLabels: false))
+            .firstWhere((t) => t.contains('/'));
+      }
+
+      final wide = await painted(300);
+      expect(wide, contains('\u2060'));
+      expect(wide, isNot(contains('\u200B')));
+      expect(await painted(60), contains(',\u200B'));
     });
   });
 }

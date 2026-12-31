@@ -49,6 +49,7 @@ import 'package:groo_damda_app/shared/ds/result_section/p_result_section.dart';
 import 'package:groo_damda_app/shared/ds/screen_band/p_screen_band.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_fit.dart';
 import 'package:groo_damda_app/shared/ds/text/message_spans.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
@@ -908,41 +909,44 @@ class _MonthSection extends StatelessWidget {
               PSpacing.x6,
               PSpacing.x6,
             ),
-            // 문장은 둘 — 하루 평균 · 전월 대비. 값 자리만 굵게 나눠 그린다(조각을 이어 붙이면 영어 어순이 깨진다)
-            child: Text.rich(
-              TextSpan(
-                style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
-                children: [
-                  ...messageSpans(l.dashDailyAvg(messageMark(0)), [
-                    // 단위는 금액에 붙인다(ko "1,548원" · en "₩1,548") — 글은 뒤 말만 든다
-                    TextSpan(
-                      text: keepAllAmount(
-                        krwSigned(dailyAvg, expenseMasked, unit: true),
-                      ),
-                      semanticsLabel: krwSigned(
-                        dailyAvg,
-                        expenseMasked,
-                        unit: true,
-                      ),
-                      style: strong,
-                    ),
-                  ]),
-                  if (prevExpense > 0) ...[
-                    const TextSpan(text: ' '),
-                    if (same)
+            // 문장은 둘 — 하루 평균 · 전월 대비. 값 자리만 굵게 나눠 그린다(조각을 이어 붙이면 영어 어순이 깨진다).
+            // 금액은 낱말째 다음 줄로 가고, 한 줄보다 길 때만 쉼표 뒤에서 바뀐다(웹 `NoteAmount`)
+            child: KeepAllFit(
+              child: Text.rich(
+                TextSpan(
+                  style: PTypography.t3.copyWith(color: c.fgNeutralSubtle),
+                  children: [
+                    ...messageSpans(l.dashDailyAvg(messageMark(0)), [
+                      // 단위는 금액에 붙인다(ko "1,548원" · en "₩1,548") — 글은 뒤 말만 든다
                       TextSpan(
-                        text: keepAll(l.dashVsPrevSame),
-                        semanticsLabel: l.dashVsPrevSame,
-                      )
-                    else
-                      ...messageSpans(
-                        savingsPct > 0
-                            ? l.dashVsPrevLess(messageMark(0))
-                            : l.dashVsPrevMore(messageMark(0)),
-                        [TextSpan(text: rate, style: strong)],
+                        text: keepAll(
+                          krwSigned(dailyAvg, expenseMasked, unit: true),
+                        ),
+                        semanticsLabel: krwSigned(
+                          dailyAvg,
+                          expenseMasked,
+                          unit: true,
+                        ),
+                        style: strong,
                       ),
+                    ]),
+                    if (prevExpense > 0) ...[
+                      const TextSpan(text: ' '),
+                      if (same)
+                        TextSpan(
+                          text: keepAll(l.dashVsPrevSame),
+                          semanticsLabel: l.dashVsPrevSame,
+                        )
+                      else
+                        ...messageSpans(
+                          savingsPct > 0
+                              ? l.dashVsPrevLess(messageMark(0))
+                              : l.dashVsPrevMore(messageMark(0)),
+                          [TextSpan(text: rate, style: strong)],
+                        ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
