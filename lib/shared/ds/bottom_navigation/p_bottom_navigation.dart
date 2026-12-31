@@ -98,9 +98,12 @@ bool bottomNavigationNarrow(
 /// 본문 스크롤 아래 여백 — 바의 아래 자리 + 66 + 24. 끝까지 내리면 마지막 줄이 바 위 24 에서 끝난다. 바가 줄어도 그대로 둔다
 /// (줄 때마다 본문이 밀리지 않게) — 안전 영역이 없으면 104, 34 면 118.
 double bottomNavigationInset(BuildContext context) =>
+    bottomNavigationCover(context) + PSpacing.x6;
+
+/// 펼친 바의 윗변까지 — 바의 아래 자리 + 66. 줄어 있어도 펼친 높이다(위로 스크롤하면 다시 펴진다).
+double bottomNavigationCover(BuildContext context) =>
     math.max(14, MediaQuery.paddingOf(context).bottom - 6) +
-    kBottomNavigationHeight +
-    PSpacing.x6;
+    kBottomNavigationHeight;
 
 /// 이 아래 화면에 떠 있는 메뉴 막대가 있다 — 셸이 본문과 바를 함께 감싼다. 본문에 떠 있는 것(차트 툴팁)이 바 밑으로 들어가지 않게
 /// [bottomNavigationTopInset] 으로 바의 윗변을 묻는다. 셸 위에 뜬 시트 · 다른 길에는 없다(바가 그 뒤에 있다).

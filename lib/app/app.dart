@@ -22,6 +22,7 @@ import 'package:groo_damda_app/app/session_scope.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
+import 'package:groo_damda_app/shared/scroll/focus_clear_of_bars.dart';
 
 /// 화면 밖에서 떠 있는 스낵바를 다루기 위한 전역 키 — 세션을 갈아 끼울 때 앞사람의 알림을 걷는 데 쓴다.
 final GlobalKey<ScaffoldMessengerState> appMessengerKey =
@@ -235,7 +236,8 @@ class _GrooDamdaAppState extends ConsumerState<GrooDamdaApp>
         child: PSnackbarHost(
           key: PSnackbar.appHostKey,
           closeLabel: AppLocalizations.of(context).actionClose,
-          child: child ?? const SizedBox.shrink(),
+          // 키보드 초점이 떠 있는 탭 바 · 고정 머리에 가리지 않게 — 화면마다 두지 않고 여기 한 번
+          child: PFocusClearOfBars(child: child ?? const SizedBox.shrink()),
         ),
       ),
     ),

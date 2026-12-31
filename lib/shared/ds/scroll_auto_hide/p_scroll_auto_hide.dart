@@ -249,6 +249,10 @@ class PScrollAutoHideState extends State<PScrollAutoHide>
   /// 남는 머리(위 고정 줄 + 아직 보이는 숨는 영역 + 아래 고정 줄)의 아래 끝 — 스크롤 상자 맨 위 기준 y.
   double get visibleBottom => _total + _translate.value;
 
+  /// 스크롤이 이 자리에서 멈춘 뒤 남는 머리의 아래 끝 — 스냅이 도는 중이면 다 돈 뒤의 값이다.
+  double restingBottom(ScrollMetrics m) =>
+      _total + _translateAfter(m.pixels, m.pixels, m.viewportDimension);
+
   /// [ctx] 의 항목이 남는 머리 바로 아래(+[gap])에 오게 할 스크롤 값 — 옮긴 뒤 숨는 영역이 숨거나 드러나는 거리까지 친다(내려가면
   /// 숨고 올라가면 드러나므로 맞출 선이 움직인다). 스크롤 상자를 못 찾으면 `null`.
   double? scrollTargetFor(BuildContext ctx, {double gap = 0}) {

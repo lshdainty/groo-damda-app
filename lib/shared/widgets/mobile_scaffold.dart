@@ -13,6 +13,7 @@ import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/bottom_navigation/p_bottom_navigation.dart';
 import 'package:groo_damda_app/features/money/presentation/money_bundle_screen.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
+import 'package:groo_damda_app/shared/scroll/focus_clear_of_bars.dart';
 
 /// 홈 · 가계부 · 캘린더 · 전체 — 탭 칸 순서 = branch index(캘린더 2 · 전체 3).
 const int _kBranchCalendar = 2;
@@ -186,7 +187,15 @@ class _MobileScaffoldState extends ConsumerState<MobileScaffold> {
               top: PTopNavigation.heightOf(context),
               child: NotificationListener<ScrollNotification>(
                 onNotification: _onScroll,
-                child: navigationShell,
+                // 키보드가 올라오면 바는 숨는다
+                child: PFocusCover(
+                  bottom:
+                      MediaQuery.viewInsetsOf(context).bottom >
+                          kBottomNavigationKeyboardGap
+                      ? 0
+                      : bottomNavigationCover(context),
+                  child: navigationShell,
+                ),
               ),
             ),
             // 오른쪽 — 홈은 검색 + 알림, 그 외는 검색(임시 선택, Q-017).
