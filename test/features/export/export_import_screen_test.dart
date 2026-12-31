@@ -1180,6 +1180,134 @@ void main() {
       });
     }
 
+    // QA fix30g — 실패 글도 목록 맨 아래에 선다. 맨 위에서 누르면 아무 일도 없는 것처럼 보였다
+    group('실패도 그 자리를 보여 준다', () {
+      Finder failText() => _t(_l.exportPreviewFailed);
+      Finder retry() => findWidgetWithText(PButton, _l.actionRetry);
+      Finder preview() => findWidgetWithText(PButton, _l.exportPreview);
+      Future<void> pump(
+        WidgetTester tester,
+        _ExportRepo repo, {
+        double scale = 1,
+        double height = 800,
+      }) async {
+        await _pump(
+          tester,
+          const ExportScreen(),
+          height: height,
+          textScale: scale,
+          overrides: [
+            exportRepositoryProvider.overrideWith((ref) async => repo),
+          ],
+        );
+        await tester.pumpAndSettle();
+      }
+
+      for (final (height, scale) in const [
+        (800.0, 1.0),
+        (800.0, 2.0),
+        (568.0, 1.0),
+        (568.0, 2.0),
+      ]) {
+        testWidgets(
+          '높이 $height · 글자 ${scale * 100}% — 맨 위에서 누르면 실패 글과 [다시 시도] 가 화면 안',
+          (tester) async {
+            await pump(
+              tester,
+              _ExportRepo(previewFail: true),
+              scale: scale,
+              height: height,
+            );
+            expect(list(tester).position.pixels, 0);
+            await tester.tap(preview());
+            await tester.pumpAndSettle();
+            expectShown(tester, failText());
+            expectShown(tester, retry());
+          },
+        );
+      }
+
+      testWidgets('[다시 시도] · [미리보기] 로 또 실패해도 그 자리가 남고 한 프레임도 움직이지 않는다', (
+        tester,
+      ) async {
+        final repo = _ExportRepo(previewFail: true);
+        await pump(tester, repo);
+        await tester.tap(preview());
+        await tester.pumpAndSettle();
+        final at = list(tester).position.pixels;
+        final top = tester.getTopLeft(failText()).dy;
+        for (final button in [retry, preview]) {
+          final hold = repo.previewGate = Completer<void>();
+          await tester.tap(button());
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(list(tester).position.pixels, at, reason: '받는 동안');
+          expect(tester.getTopLeft(failText()).dy, top, reason: '받는 동안');
+          hold.complete();
+          for (var i = 0; i < 40; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(list(tester).position.pixels, at, reason: '답 뒤 $i');
+            expect(tester.getTopLeft(failText()).dy, top, reason: '답 뒤 $i');
+          }
+        }
+        expect(repo.previews, 3);
+      });
+
+      testWidgets('실패가 남은 채 맨 위로 올라가 다시 누르면 또 그 자리를 보여 준다', (tester) async {
+        await pump(tester, _ExportRepo(previewFail: true));
+        await tester.tap(preview());
+        await tester.pumpAndSettle();
+        list(tester).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.tap(preview());
+        await tester.pumpAndSettle();
+        expectShown(tester, retry());
+      });
+
+      testWidgets('실패가 있을 때 가리기만 바꾸면 보던 자리 그대로', (tester) async {
+        final repo = _ExportRepo(previewFail: true);
+        await pump(tester, repo);
+        await tester.tap(preview());
+        await tester.pumpAndSettle();
+        final at = list(tester).position.pixels;
+        await tester.tap(find.byType(PCheckbox));
+        await tester.pump();
+        expect(list(tester).position.pixels, at);
+        await tester.pumpAndSettle();
+        expect(repo.previewMasks, [false, true]);
+        expect(list(tester).position.pixels, at);
+      });
+
+      for (final fail in [true, false]) {
+        testWidgets('모션 줄이기 — ${fail ? '실패' : '결과'}가 미끄러지지 않고 바로 그 자리', (
+          tester,
+        ) async {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+          await pump(
+            tester,
+            _ExportRepo(previewFail: fail)..tablesFor = (m) => table('12000'),
+          );
+          // 목록 끝 자리가 이미 그려진 높이에서 — 미끄러질 수 있는 경우
+          list(tester).position.jumpTo(list(tester).position.maxScrollExtent);
+          await tester.pumpAndSettle();
+          await tester.tap(preview());
+          final seen = <double>{};
+          for (var i = 0; i < 40; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            seen.add(list(tester).position.pixels);
+          }
+          await tester.pumpAndSettle();
+          seen.add(list(tester).position.pixels);
+          expect(seen.length, lessThanOrEqualTo(2), reason: '$seen');
+          expectShown(tester, fail ? retry() : value('12000'));
+        });
+      }
+    });
+
     testWidgets('처음 받는 중에 가리기를 바꿔 다시 받아도 받은 뒤 결과로 내려간다', (tester) async {
       final repo = _ExportRepo()
         ..tablesFor = (m) => table(m ? '****' : '12000');
