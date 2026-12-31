@@ -365,6 +365,7 @@ class PRadioSelectBox<T> extends StatefulWidget {
     required this.value,
     required this.label,
     this.description,
+    this.descriptionShown,
     this.labelBadge,
     this.prefix,
     this.footer,
@@ -383,6 +384,9 @@ class PRadioSelectBox<T> extends StatefulWidget {
 
   /// 설명 — 13, 두 줄까지.
   final String? description;
+
+  /// 설명의 보이는 글 — 줄바꿈 자리를 따로 묶은 글(날짜 구간 `dateRangeShown`)일 때만. 읽는 이름은 늘 [description] 이다.
+  final String? descriptionShown;
 
   /// 제목 옆 배지 — 사이 4("추천" 같은 짧은 표시).
   final Widget? labelBadge;
@@ -464,6 +468,7 @@ class _PRadioSelectBoxState<T> extends State<PRadioSelectBox<T>>
     return _SelectBoxFrame(
       label: widget.label,
       description: widget.description,
+      descriptionShown: widget.descriptionShown,
       labelBadge: widget.labelBadge,
       prefix: widget.prefix,
       footer: widget.footer,
@@ -581,6 +586,7 @@ class _SelectBoxFrame extends StatefulWidget {
   const _SelectBoxFrame({
     required this.label,
     required this.description,
+    this.descriptionShown,
     required this.labelBadge,
     required this.prefix,
     required this.footer,
@@ -597,6 +603,7 @@ class _SelectBoxFrame extends StatefulWidget {
 
   final String label;
   final String? description;
+  final String? descriptionShown;
 
   /// 제목 옆 배지 — 사이 4("추천" 같은 짧은 표시).
   final Widget? labelBadge;
@@ -705,7 +712,7 @@ class _SelectBoxFrameState extends State<_SelectBoxFrame> {
           ),
           if (widget.description != null)
             Text(
-              keepAll(widget.description!),
+              keepAll(widget.descriptionShown ?? widget.description!),
               semanticsLabel: widget.description!,
               key: const ValueKey('select-box-description'),
               style: PTypography.t3.copyWith(
@@ -789,13 +796,38 @@ class _SelectBoxFrameState extends State<_SelectBoxFrame> {
       child: action,
     );
 
+    // 읽기 — 선택지 하나는 누르는 자리(앞 · 본문 · 컨트롤)만이다. 펼침 안의 입력은 묶이지 않고 저마다 읽힌다
+    final s = widget.semantics;
+    action = Semantics(
+      container: true,
+      explicitChildNodes: false,
+      enabled: enabled,
+      checked: s.checked,
+      selected: s.selected,
+      inMutuallyExclusiveGroup: s.inMutuallyExclusiveGroup ? true : null,
+      hint: s.hint,
+      validationResult: s.invalid
+          ? SemanticsValidationResult.invalid
+          : SemanticsValidationResult.none,
+      label: widget.description == null
+          ? widget.label
+          : '${widget.label}, ${widget.description}',
+      onTap: enabled ? widget.onActivate : null,
+      excludeSemantics: true,
+      child: action,
+    );
+
     final footer = widget.footer == null
         ? null
         : _Footer(
             open: _footerOpen,
             always:
                 widget.footerVisibility == PSelectBoxFooterVisibility.always,
-            child: widget.footer!,
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: widget.footer!,
+            ),
           );
 
     Widget box = LayoutBuilder(
@@ -839,43 +871,26 @@ class _SelectBoxFrameState extends State<_SelectBoxFrame> {
       child: box,
     );
 
-    final s = widget.semantics;
-    return Semantics(
-      container: true,
-      explicitChildNodes: false,
-      enabled: enabled,
-      checked: s.checked,
-      selected: s.selected,
-      inMutuallyExclusiveGroup: s.inMutuallyExclusiveGroup ? true : null,
-      hint: s.hint,
-      validationResult: s.invalid
-          ? SemanticsValidationResult.invalid
-          : SemanticsValidationResult.none,
-      label: widget.description == null
-          ? widget.label
-          : '${widget.label}, ${widget.description}',
-      onTap: enabled ? widget.onActivate : null,
-      excludeSemantics: true,
-      child: Shortcuts(
-        shortcuts: _spaceOnly,
-        child: Actions(
-          actions: {
-            _ActivateIntent: CallbackAction<_ActivateIntent>(
-              onInvoke: (_) {
-                widget.onActivate?.call();
-                return null;
-              },
-            ),
-          },
-          child: Focus(
-            focusNode: widget.focusNode,
-            canRequestFocus: enabled,
-            child: MouseRegion(
-              cursor: enabled
-                  ? SystemMouseCursors.click
-                  : SystemMouseCursors.forbidden,
-              child: box,
-            ),
+    return Shortcuts(
+      shortcuts: _spaceOnly,
+      child: Actions(
+        actions: {
+          _ActivateIntent: CallbackAction<_ActivateIntent>(
+            onInvoke: (_) {
+              widget.onActivate?.call();
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          includeSemantics: false,
+          focusNode: widget.focusNode,
+          canRequestFocus: enabled,
+          child: MouseRegion(
+            cursor: enabled
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.forbidden,
+            child: box,
           ),
         ),
       ),

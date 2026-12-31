@@ -2017,7 +2017,7 @@
   },
   "expItem": "Item",
   "expFilterApply": "Apply filter",
-  "expPeriodCustom": "Custom",
+  "expPeriodCustom": "Choose dates",
   "expDateRangeError": "Start date can't be after end date.",
   "expTxType": "Transaction type",
   "expAmountRange": "Amount range",
