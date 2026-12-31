@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:groo_damda_app/core/async/deleted_rows.dart';
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -10,6 +11,11 @@ import 'package:groo_damda_app/features/memo/domain/memo.dart';
 class MemoRepository {
   MemoRepository(this._dio);
   final Dio _dio;
+
+  final _writes = RunningById();
+
+  /// 도는 저장이 끝날 때까지 기다린다 — 태그를 지우기 전에 그 태그를 쓰는 수를 다시 볼 때 먼저 부른다
+  Future<void> writesSettled() => _writes.settled(0);
 
   /// kSilentErrorToast 표식을 싣는다 — 서버 원문 대신 화면이 고정 글로 알린다(I-15 12 · 13 · 21: 저장 실패는 시트 안 Callout, 삭제 · 고정 실패는 스낵바 + 다시 시도).
   static final Options _silent = Options(extra: {kSilentErrorToast: true});
@@ -32,7 +38,7 @@ class MemoRepository {
     String? content,
     String? tag,
     String? color,
-  }) async {
+  }) => _writes.run(0, () async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/memo',
@@ -48,7 +54,7 @@ class MemoRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   /// 수정 — 편집 화면이 소유한 칸만 키를 싣는다(QA #99).
   ///
@@ -71,7 +77,7 @@ class MemoRepository {
     Patch<String> content = const Patch.keep(),
     Patch<String> tag = const Patch.keep(),
     String? color,
-  }) async {
+  }) => _writes.run(0, () async {
     try {
       final res = await _dio.put<Map<String, dynamic>>(
         '/memo/$id',
@@ -87,7 +93,7 @@ class MemoRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   Future<void> delete(int id) =>
       DeletedRows.whileDeleting(RowKind.memo, id, () async {

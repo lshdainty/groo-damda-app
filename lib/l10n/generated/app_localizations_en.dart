@@ -5640,6 +5640,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stocksWatchGroupDeleteFail => 'Couldn\'t delete the group.';
 
   @override
+  String get stocksWatchGroupDeleteFailNoRetry =>
+      'Couldn\'t delete the group. Please try again in a moment.';
+
+  @override
   String get stocksWatchRemoveFail =>
       'Couldn\'t remove it from your watchlist. Please try again in a moment.';
 
@@ -5997,10 +6001,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mtagDeleteFailed => 'Couldn\'t delete the tag.';
 
   @override
+  String get mtagDeleteFailedNoRetry =>
+      'Couldn\'t delete the tag. Please try again in a moment.';
+
+  @override
   String get ttagSaveFailed => 'Couldn\'t save. Please try again in a moment.';
 
   @override
   String get ttagDeleteFailed => 'Couldn\'t delete the tag.';
+
+  @override
+  String get ttagDeleteFailedNoRetry =>
+      'Couldn\'t delete the tag. Please try again in a moment.';
 
   @override
   String get memoNewTag => 'Add tag';

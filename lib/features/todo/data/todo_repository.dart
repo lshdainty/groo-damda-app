@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:groo_damda_app/core/async/deleted_rows.dart';
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -11,6 +12,11 @@ import 'package:groo_damda_app/features/todo/domain/todo_stats.dart';
 class TodoRepository {
   TodoRepository(this._dio);
   final Dio _dio;
+
+  final _writes = RunningById();
+
+  /// 도는 저장이 끝날 때까지 기다린다 — 태그를 지우기 전에 그 태그를 쓰는 수를 다시 볼 때 먼저 부른다
+  Future<void> writesSettled() => _writes.settled(0);
 
   Future<List<Todo>> list({
     String? status,
@@ -44,7 +50,7 @@ class TodoRepository {
     String? dueDate,
     String? type,
     bool silent = false,
-  }) async {
+  }) => _writes.run(0, () async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/todo',
@@ -62,7 +68,7 @@ class TodoRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   /// 수정 — 편집 화면이 소유한 칸만 키를 싣는다(QA #99).
   ///
@@ -82,7 +88,7 @@ class TodoRepository {
     Patch<String> category = const Patch.keep(),
     Patch<String> dueDate = const Patch.keep(),
     bool silent = false,
-  }) async {
+  }) => _writes.run(0, () async {
     try {
       final res = await _dio.put<Map<String, dynamic>>(
         '/todo/$id',
@@ -99,7 +105,7 @@ class TodoRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   /// 상태 토글 — 이번 토글로 실제 적립된 별빛(earnedStarlight)을 돌려준다.
   /// 회수·평생 1회 차단이면 0. 화면 토스트가 이 값을 그대로 써야 "+N" 이 거짓이 되지 않는다.
@@ -170,13 +176,13 @@ class TodoRepository {
   }
 
   /// 태그 일괄 변경. PATCH /todo/{id}/tags.
-  Future<void> updateTags(int id, List<int> tagIds) async {
+  Future<void> updateTags(int id, List<int> tagIds) => _writes.run(0, () async {
     try {
       await _dio.patch<dynamic>('/todo/$id/tags', data: {'tagIds': tagIds});
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   /// 통계 (카운트 묶음). GET /todos/stats.
   Future<TodoStats> stats() async {

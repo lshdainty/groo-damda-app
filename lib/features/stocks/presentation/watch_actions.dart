@@ -309,19 +309,32 @@ class _GroupFormState extends ConsumerState<_GroupForm> {
 }
 
 /// 그룹 삭제 확인 — 확인창 뒤 실패는 공용 [askConfirmThenRequest] (critical 스낵바 + [다시 시도]).
+/// [다시 시도] 를 누른 때 확인창에 없던 종목이 담겨 있으면 확인창을 새 개수로 다시 연다.
 Future<void> confirmDeleteWatchGroup(
   BuildContext context,
   WidgetRef ref,
   StockWatchGroup g,
 ) async {
-  final l = AppLocalizations.of(context);
   final container = ProviderScope.containerOf(context);
+  if (await _askDeleteWatchGroup(context, container, g)) {
+    container.invalidate(watchGroupsProvider);
+  }
+}
+
+Future<bool> _askDeleteWatchGroup(
+  BuildContext context,
+  ProviderContainer container,
+  StockWatchGroup g,
+) {
+  final l = AppLocalizations.of(context);
   Future<void> request() async {
     final repo = await container.read(stocksRepositoryProvider.future);
     await repo.deleteWatchGroup(g.rowId, silent: true);
   }
 
-  final ok = await askConfirmThenRequest(
+  final shown = {for (final i in g.items) i.rowId};
+  var latest = g;
+  return askConfirmThenRequest(
     context,
     title: l.stocksWatchGroupDelete,
     description: g.items.isEmpty
@@ -332,12 +345,23 @@ Future<void> confirmDeleteWatchGroup(
     request: request,
     failedMessage: l.stocksWatchGroupDeleteFail,
     rows: [(RowKind.watchGroup, g.rowId)],
+    recheck: RetryRecheck(
+      context: context,
+      grew: () async {
+        final repo = await container.read(stocksRepositoryProvider.future);
+        await repo.writesSettled();
+        final groups = await repo.getWatchGroups();
+        latest = groups.firstWhere((x) => x.rowId == g.rowId, orElse: () => g);
+        return latest.items.any((i) => !shown.contains(i.rowId));
+      },
+      askAgain: () => _askDeleteWatchGroup(context, container, latest),
+      leftMessage: l.stocksWatchGroupDeleteFailNoRetry,
+    ),
     retryLabel: l.actionRetry,
     onRetried: () => container.invalidate(watchGroupsProvider),
     kind: WriteKind.delete,
     onUnconfirmed: () => container.invalidate(watchGroupsProvider),
   );
-  if (ok) container.invalidate(watchGroupsProvider);
 }
 
 /// 관심 별 토글(Q3-B) — 어느 그룹에든 있으면 전부 해제, 없으면 그룹이 하나면 바로 · 둘 이상이면 시트로 고른 그룹에

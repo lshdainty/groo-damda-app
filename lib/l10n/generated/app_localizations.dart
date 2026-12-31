@@ -9703,6 +9703,12 @@ abstract class AppLocalizations {
   /// **'그룹을 삭제하지 못했어요.'**
   String get stocksWatchGroupDeleteFail;
 
+  /// No description provided for @stocksWatchGroupDeleteFailNoRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'그룹을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get stocksWatchGroupDeleteFailNoRetry;
+
   /// No description provided for @stocksWatchRemoveFail.
   ///
   /// In ko, this message translates to:
@@ -10321,6 +10327,12 @@ abstract class AppLocalizations {
   /// **'태그를 삭제하지 못했어요.'**
   String get mtagDeleteFailed;
 
+  /// No description provided for @mtagDeleteFailedNoRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get mtagDeleteFailedNoRetry;
+
   /// No description provided for @ttagSaveFailed.
   ///
   /// In ko, this message translates to:
@@ -10332,6 +10344,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'태그를 삭제하지 못했어요.'**
   String get ttagDeleteFailed;
+
+  /// No description provided for @ttagDeleteFailedNoRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.'**
+  String get ttagDeleteFailedNoRetry;
 
   /// No description provided for @memoNewTag.
   ///

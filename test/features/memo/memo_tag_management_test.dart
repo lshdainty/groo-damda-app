@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/features/memo/application/memo_providers.dart';
+import 'package:groo_damda_app/features/memo/data/memo_repository.dart';
 import 'package:groo_damda_app/features/memo/data/memo_tag_repository.dart';
 import 'package:groo_damda_app/features/memo/domain/memo.dart';
 import 'package:groo_damda_app/features/memo/domain/memo_tag.dart';
@@ -40,6 +41,7 @@ class _Repo extends MemoTagRepository {
   int? updatedId;
   String? updatedName;
   final deleted = <int>[];
+  List<MemoTag> tags = const [];
   bool fail = false;
   Completer<void>? gate;
 
@@ -52,6 +54,9 @@ class _Repo extends MemoTagRepository {
       );
     }
   }
+
+  @override
+  Future<List<MemoTag>> list() async => tags;
 
   @override
   Future<MemoTag> create({required String tagName, String? color}) async {
@@ -92,12 +97,13 @@ Future<_Repo> _open(
   List<MemoTag> tags = const [],
   bool snackbarHost = false,
 }) async {
-  final repo = _Repo();
+  final repo = _Repo()..tags = tags;
   await pumpApp(
     tester,
     const MemoTagManagementScreen(),
     overrides: [
       memoTagRepositoryProvider.overrideWith((ref) async => repo),
+      memoRepositoryProvider.overrideWith((ref) async => MemoRepository(Dio())),
       memoTagListProvider.overrideWith((ref) async => tags),
       memoListProvider.overrideWith((ref) async => const <Memo>[]),
     ].cast(),
