@@ -848,6 +848,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assetDetailDeleteFailed => '자산을 삭제하지 못했어요.';
 
   @override
+  String get assetDeleteFailedNoRetry => '자산을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.';
+
+  @override
   String get assetNotFoundDesc => '지웠거나 없는 자산이에요.';
 
   @override

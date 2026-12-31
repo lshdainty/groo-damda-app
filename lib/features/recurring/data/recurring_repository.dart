@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:groo_damda_app/core/async/deleted_rows.dart';
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/core/network/api_response.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
@@ -9,6 +10,12 @@ import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.d
 class RecurringRepository {
   RecurringRepository(this._dio);
   final Dio _dio;
+
+  final _writes = RunningById();
+
+  /// 도는 반복 저장(만들기 · 고치기 · 켜고 끄기)이 모두 끝날 때까지 기다린다 — 자산을 지우기 전에 켜 둔 반복을 다시 볼 때
+  /// 방금 만들던 것을 놓치지 않게 먼저 부른다.
+  Future<void> writesSettled() => _writes.settled(0);
 
   /// [silent] 면 kSilentErrorToast 표식을 싣는다 — 화면이 자기 자리에서 고정 글로 알린다(서버 글은 보이지 않는다).
   static Options? _opts(bool silent) =>
@@ -87,7 +94,7 @@ class RecurringRepository {
     /// 고정 수입·지출 — 이체에는 싣지 않는다(서버도 무시한다).
     bool isFixed = false,
     bool silent = false,
-  }) async {
+  }) => _writes.run(0, () async {
     try {
       await _dio.post<dynamic>(
         '/recurring-transaction',
@@ -120,7 +127,7 @@ class RecurringRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   Future<void> update({
     required int id,
@@ -152,7 +159,7 @@ class RecurringRepository {
     /// 고정 수입·지출 — 이체에는 싣지 않는다(서버도 무시한다).
     bool isFixed = false,
     bool silent = false,
-  }) async {
+  }) => _writes.run(0, () async {
     try {
       await _dio.put<dynamic>(
         '/recurring-transaction/$id',
@@ -185,7 +192,7 @@ class RecurringRepository {
     } catch (e, s) {
       throwAsApiException(e, s);
     }
-  }
+  });
 
   Future<void> delete(int id, {bool silent = false}) =>
       DeletedRows.whileDeleting(RowKind.recurring, id, () async {
@@ -200,14 +207,15 @@ class RecurringRepository {
       });
 
   /// isActive 토글 (PATCH).
-  Future<void> toggle(int id, {bool silent = false}) async {
-    try {
-      await _dio.patch<dynamic>(
-        '/recurring-transaction/$id/toggle',
-        options: _opts(silent),
-      );
-    } catch (e, s) {
-      throwAsApiException(e, s);
-    }
-  }
+  Future<void> toggle(int id, {bool silent = false}) =>
+      _writes.run(0, () async {
+        try {
+          await _dio.patch<dynamic>(
+            '/recurring-transaction/$id/toggle',
+            options: _opts(silent),
+          );
+        } catch (e, s) {
+          throwAsApiException(e, s);
+        }
+      });
 }
