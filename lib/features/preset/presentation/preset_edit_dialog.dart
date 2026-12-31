@@ -267,6 +267,11 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
       _categoryRowId != null &&
       (!_categoriesLoaded || _selectedCategory != null);
 
+  /// 저장된 값이 있는데 목록을 받기 전 · 못 받은 동안의 글 — "없음 · 선택" 으로 말하지 않는다(거래 수정 폼과 같다).
+  String? _pendingAsset(int? id) => id != null && !_assetsLoaded ? '…' : null;
+  String? get _pendingCategory =>
+      _categoryRowId != null && !_categoriesLoaded ? '…' : null;
+
   bool get _dirty =>
       _type != _iType ||
       _nameCtrl.text != _iName ||
@@ -1047,7 +1052,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
             PickerRow(
               title: l.presetFromAccount,
               prefix: const Icon(LucideIcons.wallet),
-              value: from?.assetName,
+              value: from?.assetName ?? _pendingAsset(_assetRowId),
               placeholder: l.presetSelectOf(lowerFirst(l.presetFromAccount)),
               errorMessage: fromError,
               onTap: _pickFrom,
@@ -1055,7 +1060,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
             PickerRow(
               title: l.presetToAccount,
               prefix: const Icon(LucideIcons.wallet),
-              value: to?.assetName,
+              value: to?.assetName ?? _pendingAsset(_toAssetRowId),
               placeholder: l.presetSelectOf(lowerFirst(l.presetToAccount)),
               errorMessage: toError,
               onTap: _pickTo,
@@ -1089,7 +1094,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
             PickerRow(
               title: l.expCategory,
               prefix: const Icon(LucideIcons.tags),
-              value: cat?.categoryName,
+              value: cat?.categoryName ?? _pendingCategory,
               placeholder: l.presetSelectOf(lowerFirst(l.expCategory)),
               leading: cat == null
                   ? null
@@ -1124,6 +1129,7 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
               prefix: const Icon(LucideIcons.wallet),
               value:
                   from?.assetName ??
+                  _pendingAsset(_assetRowId) ??
                   (_isIncome ? l.txfNoDepositAccount : l.presetNoAccount),
               onTap: _pickAssetRow,
             ),
