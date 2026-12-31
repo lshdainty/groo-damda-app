@@ -148,6 +148,15 @@ bool isListButtonControl(Widget w) {
   return false;
 }
 
+/// 뒤 붙이개가 단추 · 링크뿐인가 — 값이 섞이면 아니다
+bool _controlsOnly(Widget? suffix) {
+  if (suffix == null) return false;
+  final parts = splitListSuffix(suffix);
+  return parts.values.isEmpty &&
+      parts.controls.isNotEmpty &&
+      parts.controls.every(isListButtonControl);
+}
+
 /// 좁은 줄의 문턱 — 줄 안 폭이 제목 글자 16개(16em)보다 좁으면 값(글 값 · 금액)이 본문 아래로 내려간다
 /// (list.yaml content.stackBelow, 03-D 결정 1 B). em 은 제목 글자(t5)의 **글자 배율을 곱한** 크기다.
 const double kPListStackBelowEm = 16;
@@ -778,6 +787,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
     Color arrowColor, {
     required TextStyle titleStyle,
     required double titleCap,
+    List<Widget> leads = const [],
     bool mergeValue = false,
   }) {
     final suffix = widget.suffix;
@@ -859,12 +869,17 @@ class _PListRowFrameState extends State<PListRowFrame> {
         if (!merge) {
           // 단추 · 링크만 든 뒤 붙이개 — 본문 최소 폭을 남기지 못하면 본문 아래 8, 오른쪽 끝으로 내린다(groo-design #329).
           // 값이 섞인 줄은 아래 16em 규칙, 꺾쇠 · 스위치 · 체크 · 라디오는 늘 줄 끝
-          if (parts.values.isEmpty &&
-              parts.controls.isNotEmpty &&
-              parts.controls.every(isListButtonControl)) {
+          if (_controlsOnly(suffix)) {
             return PListControlsWrap(
               minBody: controlsMin,
               crossAxis: crossAxis,
+              lead: leads.isEmpty
+                  ? null
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: crossAxis,
+                      children: leads,
+                    ),
               body: bodyNode,
               controls: styled,
             );
@@ -1149,27 +1164,33 @@ class _PListRowFrameState extends State<PListRowFrame> {
             hasPrefix: widget.prefix != null,
             hasExpandSlot: nest == PListNest.parent,
           );
+          final leads = <Widget>[
+            if (nest == PListNest.parent)
+              const SizedBox(
+                key: ValueKey('plist-expand-slot'),
+                width: kPListExpandSlot,
+                height: kPListExpandSlotHeight,
+              ),
+            if (widget.prefix != null)
+              Padding(
+                key: const ValueKey('plist-prefix'),
+                padding: const EdgeInsetsDirectional.only(end: PSpacing.x3),
+                child: IconTheme(
+                  data: IconThemeData(size: kPListIconSize, color: iconColor),
+                  child: widget.prefix!,
+                ),
+              ),
+          ];
+          // 단추 · 링크뿐인 줄은 앞 자리를 [PListControlsWrap] 안에 넣는다 — 단추가 내려가도 앞 붙이개가 단추를 뺀 본문에 맞는다
+          final leadsInWrap =
+              !narrow && leads.isNotEmpty && _controlsOnly(widget.suffix);
           return Row(
             key: const ValueKey('plist-row'),
             crossAxisAlignment: narrow || widget.align == PListAlign.top
                 ? CrossAxisAlignment.start
                 : CrossAxisAlignment.center,
             children: [
-              if (nest == PListNest.parent)
-                const SizedBox(
-                  key: ValueKey('plist-expand-slot'),
-                  width: kPListExpandSlot,
-                  height: kPListExpandSlotHeight,
-                ),
-              if (widget.prefix != null)
-                Padding(
-                  key: const ValueKey('plist-prefix'),
-                  padding: const EdgeInsetsDirectional.only(end: PSpacing.x3),
-                  child: IconTheme(
-                    data: IconThemeData(size: kPListIconSize, color: iconColor),
-                    child: widget.prefix!,
-                  ),
-                ),
+              if (!leadsInWrap) ...leads,
               Expanded(
                 child: narrow
                     ? _narrowBody(
@@ -1186,6 +1207,7 @@ class _PListRowFrameState extends State<PListRowFrame> {
                             buildBody(container: container),
                         detailColor,
                         arrowColor,
+                        leads: leadsInWrap ? leads : const [],
                         titleCap: (constraints.maxWidth - lead) / 2,
                         titleStyle: PTypography.t5.copyWith(
                           fontWeight: widget.titleWeight ?? FontWeight.w400,
@@ -1522,14 +1544,16 @@ class _RenderUnscaleBySpan extends RenderBox
 /// 단추 폭 > 줄 안 폭 − 본문 최소 폭([minBody])이면 단추를 본문 아래 8(controlsBelowGap), 오른쪽 끝(controlsBelowAlign)으로
 /// 내린다. 그렇지 않으면 `Row[Expanded(본문), 단추]` 와 똑같이 놓는다(100% 모양 불변). 본문 최소 폭은
 /// [listControlsMinBody](제목 · 설명 가운데 가장 긴 낱말, 본문 자리 절반까지 + 뒤 여백 10)다.
+/// [lead](앞 붙이개 · 꺾쇠 자리)는 단추가 내려가도 단추를 뺀 본문에만 맞춘다 — 단추까지 합친 높이의 가운데로 처지지 않는다(웹과 같다).
 class PListControlsWrap extends MultiChildRenderObjectWidget {
   PListControlsWrap({
     super.key,
     required this.minBody,
     required this.crossAxis,
+    Widget? lead,
     required Widget body,
     required Widget controls,
-  }) : super(children: [body, controls]);
+  }) : super(children: [?lead, body, controls]);
 
   final double minBody;
   final CrossAxisAlignment crossAxis;
@@ -1597,7 +1621,8 @@ class RenderPListControlsWrap extends RenderBox
   bool get stacked => _stacked;
   bool _stacked = false;
 
-  RenderBox get _body => firstChild!;
+  RenderBox? get _lead => childCount > 2 ? firstChild : null;
+  RenderBox get _body => childBefore(_controls)!;
   RenderBox get _controls => lastChild!;
 
   @override
@@ -1612,41 +1637,44 @@ class RenderPListControlsWrap extends RenderBox
   bool _shouldStack(double maxWidth, double controlsWidth) =>
       maxWidth.isFinite && controlsWidth > maxWidth - _minBody;
 
-  ({Size size, Offset body, Offset controls, bool stacked}) _place(
+  ({Size size, Offset lead, Offset body, Offset controls, bool stacked}) _place(
     BoxConstraints c,
     Size Function(RenderBox, BoxConstraints) layoutChild,
   ) {
-    final maxW = c.maxWidth;
+    final lead = _lead;
+    final ls = lead == null
+        ? Size.zero
+        : layoutChild(lead, const BoxConstraints());
+    // 앞 자리를 뺀 본문 + 단추 자리
+    final maxW = math.max(0.0, c.maxWidth - ls.width);
     final cs = layoutChild(_controls, BoxConstraints(maxWidth: maxW));
     final rtl = _textDirection == TextDirection.rtl;
+    double dy(double childH, double h) => switch (_crossAxis) {
+      CrossAxisAlignment.start => 0,
+      CrossAxisAlignment.end => h - childH,
+      _ => (h - childH) / 2,
+    };
     if (_shouldStack(maxW, cs.width)) {
       final bs = layoutChild(_body, BoxConstraints.tightFor(width: maxW));
-      final size = c.constrain(
-        Size(maxW, bs.height + PListControlsWrap.gap + cs.height),
-      );
+      // 첫 줄(앞 자리 + 본문)끼리만 맞추고, 단추는 그 아래
+      final h = math.max(ls.height, bs.height);
+      final controlsTop = h + PListControlsWrap.gap;
       return (
-        size: size,
-        body: Offset.zero,
-        controls: Offset(
-          rtl ? 0 : maxW - cs.width,
-          bs.height + PListControlsWrap.gap,
-        ),
+        size: c.constrain(Size(ls.width + maxW, controlsTop + cs.height)),
+        lead: Offset(rtl ? maxW : 0, dy(ls.height, h)),
+        body: Offset(rtl ? 0 : ls.width, dy(bs.height, h)),
+        controls: Offset(rtl ? 0 : ls.width + maxW - cs.width, controlsTop),
         stacked: true,
       );
     }
     final bodyW = maxW.isFinite ? math.max(0.0, maxW - cs.width) : 0.0;
     final bs = layoutChild(_body, BoxConstraints.tightFor(width: bodyW));
-    final h = math.max(bs.height, cs.height);
-    final size = c.constrain(Size(bodyW + cs.width, h));
-    double dy(double childH) => _crossAxis == CrossAxisAlignment.start
-        ? 0
-        : _crossAxis == CrossAxisAlignment.end
-        ? h - childH
-        : (h - childH) / 2;
+    final h = math.max(ls.height, math.max(bs.height, cs.height));
     return (
-      size: size,
-      body: Offset(rtl ? cs.width : 0, dy(bs.height)),
-      controls: Offset(rtl ? 0 : bodyW, dy(cs.height)),
+      size: c.constrain(Size(ls.width + bodyW + cs.width, h)),
+      lead: Offset(rtl ? cs.width + bodyW : 0, dy(ls.height, h)),
+      body: Offset(rtl ? cs.width : ls.width, dy(bs.height, h)),
+      controls: Offset(rtl ? 0 : ls.width + bodyW, dy(cs.height, h)),
       stacked: false,
     );
   }
@@ -1657,6 +1685,7 @@ class RenderPListControlsWrap extends RenderBox
       child.layout(c, parentUsesSize: true);
       return child.size;
     });
+    (_lead?.parentData as _WrapParentData?)?.offset = r.lead;
     (_body.parentData! as _WrapParentData).offset = r.body;
     (_controls.parentData! as _WrapParentData).offset = r.controls;
     _stacked = r.stacked;
@@ -1668,25 +1697,35 @@ class RenderPListControlsWrap extends RenderBox
       _place(constraints, (child, c) => child.getDryLayout(c)).size;
 
   @override
-  double computeMinIntrinsicWidth(double height) => math.max(
-    _body.getMinIntrinsicWidth(height),
-    _controls.getMinIntrinsicWidth(height),
-  );
+  double computeMinIntrinsicWidth(double height) =>
+      (_lead?.getMinIntrinsicWidth(height) ?? 0) +
+      math.max(
+        _body.getMinIntrinsicWidth(height),
+        _controls.getMinIntrinsicWidth(height),
+      );
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
+      (_lead?.getMaxIntrinsicWidth(height) ?? 0) +
       _body.getMaxIntrinsicWidth(height) +
       _controls.getMaxIntrinsicWidth(height);
 
   double _height(double width, double Function(RenderBox, double) h) {
+    final lead = _lead;
+    final lw = lead?.getMaxIntrinsicWidth(double.infinity) ?? 0;
+    final lh = lead == null ? 0.0 : h(lead, lw);
+    final inner = math.max(0.0, width - lw);
     final cw = _controls.getMaxIntrinsicWidth(double.infinity);
-    if (_shouldStack(width, cw)) {
-      return h(_body, width) + PListControlsWrap.gap + h(_controls, width);
+    if (_shouldStack(inner, cw)) {
+      return math.max(lh, h(_body, inner)) +
+          PListControlsWrap.gap +
+          h(_controls, inner);
     }
-    return math.max(
-      h(_body, width.isFinite ? math.max(0.0, width - cw) : width),
+    final side = math.max(
+      h(_body, inner.isFinite ? math.max(0.0, inner - cw) : inner),
       h(_controls, double.infinity),
     );
+    return math.max(lh, side);
   }
 
   @override
