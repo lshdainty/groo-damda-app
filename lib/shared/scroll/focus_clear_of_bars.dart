@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -25,6 +26,8 @@ class PFocusCover extends StatelessWidget {
 ///   요소와 링(바깥 4)이 다 보일 만큼만 옮긴다. 이미 다 보이면 움직이지 않는다
 ///   보이는 곳보다 큰 요소는 윗변을 맞춘다
 ///   손가락으로 쓰는 동안(링이 없다)은 움직이지 않는다. 모션 줄이기면 바로 옮긴다
+///   스크롤로 떨어져 나갔지만 살려 둔 것(KeepAlive — 종목 상세의 차트 · 호가)은 지금 자리가 없다. 목록이 기억하는 자리로 먼저
+///   스크롤해 다시 붙인 뒤 맞춘다
 ///
 /// 스낵바는 가로로도 겹칠 때만 센다. 초점이 온 뒤에 뜬 스낵바 때문에는 움직이지 않는다 — 다음에 옮긴 초점부터 그 위에 보인다.
 ///
@@ -66,7 +69,8 @@ class _PFocusClearOfBarsState extends State<PFocusClearOfBars> {
       ..ensureVisualUpdate();
   }
 
-  void _clear(FocusNode node) {
+  /// [reattached] — 떨어져 나간 것을 한 번 데려온 뒤다. 그래도 붙지 않았으면 되풀이하지 않는다.
+  void _clear(FocusNode node, {bool reattached = false}) {
     if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
       return;
     }
@@ -78,6 +82,11 @@ class _PFocusClearOfBarsState extends State<PFocusClearOfBars> {
     if (scrollable == null || view is! RenderBox || !view.hasSize) return;
     final position = scrollable.position;
     if (!position.hasPixels || !position.hasContentDimensions) return;
+
+    if (_isDetached(box)) {
+      if (!reattached) _reattach(node, target, box, position);
+      return;
+    }
 
     final rect = MatrixUtils.transformRect(
       box.getTransformTo(view),
@@ -107,15 +116,57 @@ class _PFocusClearOfBarsState extends State<PFocusClearOfBars> {
       position.maxScrollExtent,
     );
     if ((clamped - position.pixels).abs() < 0.5) return;
+    _scrollTo(position, clamped, target);
+  }
+
+  static Future<void> _scrollTo(
+    ScrollPosition position,
+    double to,
+    BuildContext target,
+  ) async {
     if (MediaQuery.disableAnimationsOf(target)) {
-      position.jumpTo(clamped);
+      position.jumpTo(to);
     } else {
-      position.animateTo(
-        clamped,
+      await position.animateTo(
+        to,
         duration: PDuration.d4,
         curve: PEasing.easing,
       );
     }
+  }
+
+  /// 게으른 목록이 떼어 놓았지만 살려 둔 것 안에 있는가 — 그동안은 화면의 어디인지 셈할 수 없다.
+  static bool _isDetached(RenderObject box) {
+    for (RenderObject? at = box; at != null; at = at.parent) {
+      final data = at.parentData;
+      if (data is SliverMultiBoxAdaptorParentData && data.keptAlive) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// 목록이 마지막으로 놓았던 자리로 스크롤해 다시 붙이고, 붙은 뒤의 진짜 자리로 한 번 더 맞춘다(그 사이 위의 높이가 바뀌었을 수 있다).
+  Future<void> _reattach(
+    FocusNode node,
+    BuildContext target,
+    RenderBox box,
+    ScrollPosition position,
+  ) async {
+    final to = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    await _scrollTo(
+      position,
+      (to - kFocusRingOffset - kFocusRingWidth).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+      target,
+    );
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted && node.hasPrimaryFocus) _clear(node, reattached: true);
+      })
+      ..ensureVisualUpdate();
   }
 
   /// 가장 가까운 세로 스크롤 상자 — 가로 줄(칩 · 표)은 지난다. 돌림판은 칸에 맞춰 서므로 건드리지 않는다.
