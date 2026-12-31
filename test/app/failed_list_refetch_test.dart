@@ -384,8 +384,10 @@ void main() {
     await h.end();
   });
 
-  // 캘린더 없이 보내면 서버는 내 기본 캘린더(3)를 붙인다 — 보이는 것이 상대의 기본 캘린더(2)일 때 보이는 곳과 다른 데 저장됐다.
-  testWidgets('새 일정 폼 — 공유받은 기본 캘린더가 앞이어도 보이는 캘린더로 저장한다', (tester) async {
+  // 상대의 기본 캘린더(2)가 앞이면 그것이 골라져 내 일정이 남의 캘린더에 들어갔다 — 내 기본 캘린더(3)를 고른다.
+  testWidgets('새 일정 폼 — 공유받은 기본 캘린더가 앞이어도 내 기본 캘린더가 보이고 거기에 저장한다', (
+    tester,
+  ) async {
     final h = await _launchOffline(tester);
     final sub = h.container.listen(userCalendarListProvider, (_, _) {});
     await h.wait(5000);
@@ -395,13 +397,13 @@ void main() {
       ..net = _Net.ok;
     showCalendarEventDialog(h.nav.context);
     await h.wait(1000);
-    expect(findText('함께 일정'), findsWidgets);
-    expect(findText('집안일'), findsNothing);
+    expect(findText('집안일'), findsWidgets);
+    expect(findText('함께 일정'), findsNothing);
     await tester.enterText(find.byType(EditableText).first, '모임');
     await tester.tap(findText('저장').last);
     await h.wait(1500);
     expect(h.server.savedEvent?['title'], '모임', reason: '전제 — 저장했다');
-    expect(h.server.savedEvent?['calendarRowId'], 2);
+    expect(h.server.savedEvent?['calendarRowId'], 3);
     sub.close();
     await h.end();
   });
