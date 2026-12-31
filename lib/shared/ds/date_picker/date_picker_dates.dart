@@ -313,23 +313,13 @@ String formatDateValue(DateTime? date, DateTime today) {
   return date.year == today.year ? text : '${date.year}년 $text';
 }
 
-/// 칸에 넣는 기간 — "10월 1일~10월 31일"(물결표를 앞뒤에 붙여 쓴다 — International Design). 올해가 아닌 날이 끼면
+/// 칸에 넣는 기간 — 공용 구간 글([dateRange]) 그대로다: "10월 1일~10월 31일" · en 같은 달 "Oct 1–31". 올해가 아닌 날이 끼면
 /// 양쪽에 연도("2026년 12월 28일~2027년 1월 3일"). 끝이 없으면 "".
 String formatRangeValue(PDateRange? range, DateTime today) {
   final start = range?.start;
   final end = range?.end;
   if (start == null || end == null) return '';
-  final withYear = start.year != today.year || end.year != today.year;
-  if (localeIsEn()) {
-    // en: 구간은 en dash — "Oct 1–Oct 31"
-    String en(DateTime d) => withYear
-        ? DateFormat.yMMMd('en').format(d)
-        : DateFormat.MMMd('en').format(d);
-    return '${en(start)}${rangeSeparator()}${en(end)}';
-  }
-  String text(DateTime d) =>
-      '${withYear ? '${d.year}년 ' : ''}${d.month}월 ${d.day}일';
-  return '${text(start)}${rangeSeparator()}${text(end)}';
+  return dateRange(start, end, now: today);
 }
 
 /// 이어지는 달 스크롤에서 위치가 든 달 — 정렬된 위치 목록에서 이진 탐색.

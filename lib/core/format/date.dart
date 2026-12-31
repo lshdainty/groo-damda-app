@@ -79,15 +79,16 @@ String rangeSeparator({bool? en}) => lookupAppLocalizations(
 /// 기간 줄 — ko "11월 2일~11월 8일" · en "Nov 2–8"(같은 달) / "Nov 2–Dec 1"(날짜 규칙: 올해 줄임, 0 채움 없음).
 /// 둘 중 하나라도 올해가 아니면 두 끝 모두 연도를 붙인다(ko "2025년 12월 29일~2026년 1월 4일" · en "Dec 29, 2025–Jan 4, 2026").
 /// 여러 줄이 될 수 있는 자리에 보일 때는 두 끝([dateRangeEnds])을 ds `joinDateRange` 로 이어 기호 뒤에서 먼저 꺾는다.
-String dateRange(DateTime from, DateTime to, {bool? en}) {
-  final r = dateRangeEnds(from, to, en: en);
+/// 올해를 가르는 오늘은 [now](비우면 [formatNow]).
+String dateRange(DateTime from, DateTime to, {bool? en, DateTime? now}) {
+  final r = dateRangeEnds(from, to, en: en, now: now);
   return '${r.start}${rangeSeparator(en: en)}${r.end}';
 }
 
 /// 구간의 양쪽 날짜에 연도를 적는가 — 올해(보는 날의 해)가 아닌 날이 하나라도 있으면 둘 다 적는다(date-picker.md "칸에 들어가는 값").
 /// 시각이 든 구간(일정 줄)도 이 한 자리를 본다.
-bool dateRangeNeedsYear(DateTime from, DateTime to) {
-  final thisYear = formatNow().year;
+bool dateRangeNeedsYear(DateTime from, DateTime to, {DateTime? now}) {
+  final thisYear = (now ?? formatNow()).year;
   return from.year != thisYear || to.year != thisYear;
 }
 
@@ -96,9 +97,10 @@ bool dateRangeNeedsYear(DateTime from, DateTime to) {
   DateTime from,
   DateTime to, {
   bool? en,
+  DateTime? now,
 }) {
   final isEn = en ?? localeIsEn();
-  final crossYear = dateRangeNeedsYear(from, to);
+  final crossYear = dateRangeNeedsYear(from, to, now: now);
   if (isEn && !crossYear && from.month == to.month) {
     // "Nov 2–8" — 같은 달은 뒤쪽 달 이름을 줄인다
     return (start: monthDay(from, en: isEn), end: '${to.day}');

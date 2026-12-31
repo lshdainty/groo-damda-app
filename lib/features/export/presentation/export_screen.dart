@@ -32,6 +32,7 @@ import 'package:groo_damda_app/shared/ds/select_box/p_select_box.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/tabs/p_tabs.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/keep_all_range.dart';
 import 'package:groo_damda_app/shared/ds/tag_group/p_tag_group.dart';
 import 'package:groo_damda_app/shared/ds/text/p_text.dart';
 import 'package:groo_damda_app/shared/ds/top_navigation/p_top_navigation.dart';
@@ -672,6 +673,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
               description: p.value == 'CUSTOM'
                   ? l.expPeriodCustom
                   : _rangeText(_resolveRange(p.value)),
+              descriptionShown: p.value == 'CUSTOM'
+                  ? null
+                  : _rangeText(_resolveRange(p.value), shown: true),
               footer: p.value == 'CUSTOM' ? _customBody(l, today) : null,
             ),
         ],
@@ -683,11 +687,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       exportShareRange(r.start, r.end) ?? _rangeText(r);
 
   /// 기간 고르기의 날짜 글 — 공용 구간 글. 1월의 "최근 3개월" 처럼 해를 걸치면 양쪽에 모두 연도가 붙는다.
-  String _rangeText(({String start, String end}) r) {
+  /// [shown] 은 보이는 글 — 줄이 바뀌면 구간 기호 뒤에서 먼저 꺾인다. 읽는 이름은 [shown] 없이 부른 원래 글이다.
+  String _rangeText(({String start, String end}) r, {bool shown = false}) {
     final a = DateTime.tryParse(r.start);
     final b = DateTime.tryParse(r.end);
     if (a == null || b == null) return '${r.start}${rangeSeparator()}${r.end}';
-    return dateRange(a, b);
+    return shown ? dateRangeShown(a, b) : dateRange(a, b);
   }
 
   Widget _customBody(AppLocalizations l, DateTime today) {

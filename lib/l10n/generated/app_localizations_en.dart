@@ -3540,7 +3540,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expFilterApply => 'Apply filter';
 
   @override
-  String get expPeriodCustom => 'Custom';
+  String get expPeriodCustom => 'Choose dates';
 
   @override
   String get expDateRangeError => 'Start date can\'t be after end date.';
