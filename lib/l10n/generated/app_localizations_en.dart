@@ -4285,7 +4285,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String devicesLogoutTitle(String device) {
-    return 'Log out of $device?';
+    return 'Log out of $device';
   }
 
   @override
@@ -4295,7 +4295,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get devicesLogoutAll => 'Log out all devices';
 
   @override
-  String get devicesLogoutAllTitle => 'Log out of all devices?';
+  String get devicesLogoutAllTitle => 'Log out of all devices';
 
   @override
   String get devicesLogoutAllConfirm =>
@@ -5814,7 +5814,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subFailed => 'Couldn\'t start the subscription.';
 
   @override
-  String get subCancelConfirmTitle => 'Cancel subscription';
+  String get subCancelConfirmTitle => 'Cancel Pro plan';
 
   @override
   String subCancelConfirmMsg(String date) {

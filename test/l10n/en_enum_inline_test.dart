@@ -57,7 +57,7 @@ Set<String> _inlineVars(String key) {
 /// - 화면 이름: 메뉴 표기 그대로(규칙 A) — 메뉴 · 탭 · 전체 화면 이름 키
 /// - 요일: 영어 고유명사("Every week on Mon")
 /// - 이름 대신 목록에 보이는 이름: 사용자가 이름을 안 적었거나 알 수 없을 때 그 자리에 보이는 글 — 사용자가 적은 이름과 같은 자리라
-///   목록에 보이는 그대로 부른다("More for Untitled" · "Log out of Unknown device?" · "Edit Category #12 budget")
+///   목록에 보이는 그대로 부른다("More for Untitled" · "Log out of Unknown device" · "Edit Category #12 budget")
 /// - 단추 이름: 화면에 보이는 단추 글 그대로 가리킨다("Create your first tag with Add tag.")
 final _keep = <RegExp, String>{
   RegExp(r'^(nav|tab|menu)[A-Z]'): '화면 이름',
