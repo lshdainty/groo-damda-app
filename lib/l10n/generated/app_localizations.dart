@@ -194,6 +194,12 @@ abstract class AppLocalizations {
   /// **'해지됐는지 확인하지 못했어요. 앱을 다시 열어 확인해주세요.'**
   String get withdrawUnconfirmed;
 
+  /// 저장하는 사이 폼이 사라진 뒤의 실패 띠 — "무엇을 저장하지 못했어요." 뒤에 잇는 둘째 문장(웹 query.retryLater)
+  ///
+  /// In ko, this message translates to:
+  /// **'잠시 뒤 다시 시도해주세요.'**
+  String get saveRetryLater;
+
   /// 스낵바 — 저장 · 추가 쓰기의 응답을 읽지 못했거나 받지 못했을 때(PARSE · NO_RESPONSE). 한 문장(목록은 저절로 다시 받는다), [다시 시도] 없음 — 웹과 같은 글
   ///
   /// In ko, this message translates to:
@@ -2959,6 +2965,12 @@ abstract class AppLocalizations {
   /// **'반복 · 알림 · 장소 · 설명'**
   String get calFormRowsMore;
 
+  /// 저장하는 사이 폼이 사라진 뒤의 실패 띠 — 일정
+  ///
+  /// In ko, this message translates to:
+  /// **'일정을 저장하지 못했어요.'**
+  String get calLeftSaveFailed;
+
   /// No description provided for @calFormSaveFailed.
   ///
   /// In ko, this message translates to:
@@ -4434,6 +4446,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'외화 자산은 환율을 입력해야 저장할 수 있어요.'**
   String get assetSaveRateRequired;
+
+  /// 저장하는 사이 폼이 사라진 뒤의 실패 띠 — 매매 기록
+  ///
+  /// In ko, this message translates to:
+  /// **'매매 기록을 저장하지 못했어요.'**
+  String get tradeLeftSaveFailed;
 
   /// No description provided for @tradeSaveFailed.
   ///
@@ -15133,6 +15151,12 @@ abstract class AppLocalizations {
   /// **'1번 이상 입력해주세요.'**
   String get recErrCountMin;
 
+  /// 저장하는 사이 폼이 사라진 뒤의 실패 띠 — 반복 거래
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 거래를 저장하지 못했어요.'**
+  String get recLeftSaveFailed;
+
   /// No description provided for @recSaveFailed.
   ///
   /// In ko, this message translates to:
@@ -15384,6 +15408,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'나눈 내역을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요.'**
   String get txfSplitsLoading;
+
+  /// 저장하는 사이 폼이 사라진 뒤의 실패 띠 — 거래
+  ///
+  /// In ko, this message translates to:
+  /// **'거래를 저장하지 못했어요.'**
+  String get txfLeftExpense;
+
+  /// 저장하는 사이 폼이 사라진 뒤의 실패 띠 — 이체
+  ///
+  /// In ko, this message translates to:
+  /// **'이체를 저장하지 못했어요.'**
+  String get txfLeftTransfer;
 
   /// No description provided for @txfSaveFailed.
   ///

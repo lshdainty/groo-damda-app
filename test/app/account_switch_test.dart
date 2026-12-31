@@ -56,8 +56,32 @@ import 'package:groo_damda_app/features/subscription/data/subscription_repositor
 import 'package:groo_damda_app/features/budget/application/budget_providers.dart';
 import 'package:groo_damda_app/features/memo/application/memo_providers.dart';
 import 'package:groo_damda_app/features/notification/application/notification_providers.dart';
+import 'package:groo_damda_app/shared/ds/callout/p_callout.dart';
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
+import 'package:groo_damda_app/core/update/app_update.dart';
+import 'package:groo_damda_app/features/auth/presentation/login_screen.dart';
+import 'package:groo_damda_app/features/update/presentation/update_gate_screen.dart';
+import 'package:groo_damda_app/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:groo_damda_app/shared/forms/form_error_callout.dart';
+import 'package:groo_damda_app/features/asset/presentation/asset_form_sheet.dart';
+import 'package:groo_damda_app/features/asset/domain/asset_transfer.dart';
+import 'package:groo_damda_app/features/budget/domain/budget.dart';
+import 'package:groo_damda_app/features/budget/presentation/budget_edit_dialog.dart';
+import 'package:groo_damda_app/features/calendar/domain/calendar_event.dart';
+import 'package:groo_damda_app/features/calendar/presentation/calendar_event_dialog.dart';
+import 'package:groo_damda_app/features/category/presentation/category_edit_dialog.dart';
+import 'package:groo_damda_app/features/expense/presentation/add_tx_sheet.dart';
+import 'package:groo_damda_app/features/memo/domain/memo.dart';
+import 'package:groo_damda_app/features/memo/presentation/memo_edit_dialog.dart';
+import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
+import 'package:groo_damda_app/features/recurring/presentation/recurring_form.dart';
+import 'package:groo_damda_app/features/saving_goal/domain/saving_goal.dart';
+import 'package:groo_damda_app/features/saving_goal/presentation/saving_goal_edit_dialog.dart';
+import 'package:groo_damda_app/features/todo/domain/todo.dart';
+import 'package:groo_damda_app/features/todo/presentation/todo_edit_dialog.dart';
+import '../features/asset/asset_form_test_helpers.dart' show buttonLabeled;
 import '../support/plain_text.dart';
+import '../support/trade_form_sheet.dart';
 
 const _alice = User(
   rowId: 1,
@@ -830,6 +854,147 @@ void main() {
     }
   });
 
+  // ─── 저장하는 사이 폼이 사라진다 ─────────────────────────────
+  group('저장하는 사이 폼이 사라지면 실패를 띠로 알린다', () {
+    const later = ' 잠시 뒤 다시 시도해주세요.';
+    Finder save() => buttonLabeled('저장');
+    // 폼 맨 위의 실패 글 — 띠는 늘 대상의 이름으로 시작하는 두 문장이거나 [다시 시도] 를 단다
+    final inForm = find.descendant(
+      of: find.byWidgetPredicate((w) => w is PCallout || w is FormErrorCallout),
+      matching: findTextContaining('하지 못했어요.'),
+    );
+
+    Future<_Harness> open(
+      WidgetTester tester,
+      void Function(BuildContext) show,
+    ) async {
+      final h = await _pumpApp(
+        tester,
+        signedInAs: _alice,
+        realAuth: true,
+        assets: [_bank, _card, _invest],
+        categories: [_food],
+      );
+      show(tester.element(find.byType(DashboardScreen)));
+      await h.settle();
+      if (save().evaluate().isEmpty) {
+        // 매매는 새 기록이라 채운다 — 미리보기가 끝난 뒤에 돌려준다
+        await tester.enterText(find.byType(TextField).at(0), '3');
+        await tester.enterText(find.byType(TextField).at(1), '150000');
+        await h.settle();
+      }
+      return h;
+    }
+
+    Future<void> submit(WidgetTester tester) => tester.tap(
+      (save().evaluate().isEmpty ? buttonLabeled('매수 기록') : save()).last,
+    );
+
+    for (final (name, show, failed) in _forms) {
+      testWidgets('$name — 로그인이 풀리면 로그인 화면에서 말한다', (tester) async {
+        final h = await open(tester, show);
+        h.server.expired = true;
+        await submit(tester);
+        await h.settle();
+        expect(h.container.read(authProvider).value, isNull);
+        expect(find.byType(LoginScreen), findsOneWidget);
+        expect(inForm, findsNothing);
+        expect(inBand('$failed$later'), findsOneWidget);
+        expect(inBand('다시 시도'), findsNothing);
+      });
+
+      testWidgets('$name — 업데이트 화면이 앞을 막은 뒤의 실패', (tester) async {
+        final h = await open(tester, show);
+        final held = h.server.heldWrite = Completer<void>();
+        h.server.writeStatus = 500;
+        await submit(tester);
+        await h.settle();
+        await h.releaseUpdate();
+        expect(find.byType(UpdateGateScreen), findsOneWidget);
+        expect(inForm, findsNothing);
+        held.complete();
+        await h.settle();
+        // 메모는 쓴 글을 쥐고 있어 [다시 시도] 를 단다
+        final memo = name == '메모';
+        expect(inBand(memo ? failed : '$failed$later'), findsOneWidget);
+        expect(inBand('다시 시도'), memo ? findsOneWidget : findsNothing);
+      });
+
+      testWidgets('$name — 폼이 그대로면 폼만 말한다', (tester) async {
+        final h = await open(tester, show);
+        h.server.writeStatus = 500;
+        await submit(tester);
+        await h.settle();
+        expect(inForm, findsOneWidget);
+        expect(inBand(failed), findsNothing);
+        expect(inBand('$failed$later'), findsNothing);
+      });
+    }
+
+    for (final (name, status, code, form, text) in [
+      ('거절', 400, 'X', 3, '할 일을 저장하지 못했어요.'),
+      ('잦은 요청', 429, 'X', 3, '할 일을 저장하지 못했어요.$later'),
+      ('메모의 거절', 400, 'X', 4, '메모를 저장하지 못했어요.'),
+      (
+        '까닭이 있는 거절',
+        400,
+        'AST_036',
+        9,
+        '자산을 저장하지 못했어요. 외화 자산은 환율을 입력해야 저장할 수 있어요.',
+      ),
+      ('보유 수량 부족', 400, 'ASSET_012', 12, '매매 기록을 저장하지 못했어요. 보유 수량이 부족해요.'),
+      ('응답 없음', null, null, 3, '저장됐는지 확인하지 못했어요.'),
+      ('메모의 응답 없음', null, null, 4, '저장됐는지 확인하지 못했어요.'),
+    ]) {
+      testWidgets('떠난 뒤 — $name', (tester) async {
+        final h = await open(tester, _forms[form].$2);
+        final held = h.server.heldWrite = Completer<void>();
+        h.server
+          ..writeStatus = status
+          ..writeCode = code
+          ..losesWrites = status == null;
+        await submit(tester);
+        await h.settle();
+        await h.releaseUpdate();
+        held.complete();
+        await h.settle();
+        expect(inBand(text), findsOneWidget);
+        expect(inBand('다시 시도'), findsNothing);
+      });
+    }
+
+    testWidgets('메모 — [다시 시도] 의 답이 없으면 또 보내게 하지 않는다', (tester) async {
+      final h = await open(tester, _forms[4].$2);
+      final held = h.server.heldWrite = Completer<void>();
+      h.server.writeStatus = 500;
+      await submit(tester);
+      await h.settle();
+      await h.releaseUpdate();
+      held.complete();
+      await h.settle();
+      h.server.losesWrites = true;
+      await tester.tap(inBand('다시 시도'));
+      await h.settle();
+      await h.settle();
+      expect(inBand('저장됐는지 확인하지 못했어요.'), findsOneWidget);
+      expect(inBand('다시 시도'), findsNothing);
+      expect(h.server.writes, hasLength(2));
+    });
+
+    testWidgets('다른 사람이 로그인하면 그 띠는 남지 않는다', (tester) async {
+      final h = await open(tester, _forms[3].$2);
+      h.server.expired = true;
+      await submit(tester);
+      await h.settle();
+      expect(inBand('할 일을 저장하지 못했어요.$later'), findsOneWidget);
+      h.server.expired = false;
+      h.exchange(_bob);
+      await h.settle();
+      expect(h.container.read(authProvider).value?.userId, 'bob');
+      expect(inBand('할 일을 저장하지 못했어요.$later'), findsNothing);
+    });
+  });
+
   // ─── 왜 비우는 것으로는 안 되나 ───────────────────────────────
   test('dio 를 무효화하는 것으로는 부족하다 — 다시 받는 동안 앞사람 값이 남는다', () async {
     // 설계의 근거를 못 박는다. 무효화는 riverpod 에서 "비우기" 가 아니라 "다시 받기" 라,
@@ -896,6 +1061,174 @@ const _carol = User(
 
 const _everyone = [_alice, _bob, _carol];
 
+/// 업데이트 확인 — 처음에는 새 버전이 없다.
+class _Update extends Notifier<UpdateStatus> {
+  @override
+  UpdateStatus build() => const UpdateStatus(currentBuild: 1, latest: null);
+
+  void release() => state = const UpdateStatus(
+    currentBuild: 1,
+    latest: AppRelease(
+      version: '9.9.9',
+      buildNumber: 2,
+      androidFile: 'a.apk',
+      iosFile: 'a.ipa',
+      notes: '',
+      minBuildNumber: 2,
+    ),
+  );
+}
+
+final _update = NotifierProvider<_Update, UpdateStatus>(_Update.new);
+
+// ─── 저장하는 사이 사라지는 폼 ─────────────────────────────────
+
+const _bank = Asset(
+  rowId: 8,
+  assetName: '주거래',
+  assetType: 'BANK_ACCOUNT',
+  balance: 1200000,
+  isIncludedInTotal: 'Y',
+);
+const _card = Asset(
+  rowId: 7,
+  assetName: '카드',
+  assetType: 'CREDIT_CARD',
+  balance: -500000,
+  isIncludedInTotal: 'Y',
+  creditLimit: 5000000,
+  paymentDay: 14,
+);
+const _invest = Asset(
+  rowId: 12,
+  assetName: '투자',
+  assetType: 'INVESTMENT',
+  balance: 5000000,
+  isIncludedInTotal: 'Y',
+);
+const _food = ExpenseCategory(
+  rowId: 5,
+  categoryName: '식비',
+  icon: 'utensils',
+  color: '#2c70bf',
+  expenseType: 'EXPENSE',
+);
+
+/// 있던 것을 고치는 폼 — 바로 [저장] 할 수 있다. (이름, 여는 법, 떠난 뒤의 글)
+final _forms = <(String, void Function(BuildContext), String)>[
+  (
+    '거래',
+    (c) => showAddTxSheet(
+      c,
+      edit: const Expense(
+        rowId: 1,
+        expenseType: 'EXPENSE',
+        amount: 5000,
+        categoryRowId: 5,
+        assetRowId: 8,
+        expenseDate: '2026-12-01T10:00:00',
+      ),
+    ),
+    '거래를 저장하지 못했어요.',
+  ),
+  (
+    '이체',
+    (c) => showAddTxSheet(
+      c,
+      editTransfer: const AssetTransfer(
+        rowId: 1,
+        fromAssetRowId: 8,
+        toAssetRowId: 12,
+        amount: 5000,
+        transferDate: '2026-12-01T10:00:00',
+      ),
+    ),
+    '이체를 저장하지 못했어요.',
+  ),
+  (
+    '반복 거래',
+    (c) => showRecurringFormSheet(
+      c,
+      recurring: const RecurringTransaction(
+        rowId: 1,
+        expenseType: 'EXPENSE',
+        frequency: 'MONTHLY',
+        amount: 5000,
+        categoryRowId: 5,
+        assetRowId: 8,
+        dayOfMonth: 1,
+        executionTime: '09:00:00',
+        startDate: '2026-12-01',
+      ),
+    ),
+    '반복 거래를 저장하지 못했어요.',
+  ),
+  (
+    '할 일',
+    (c) => showTodoEditDialog(c, edit: const Todo(rowId: 1, title: '장보기')),
+    '할 일을 저장하지 못했어요.',
+  ),
+  (
+    '메모',
+    (c) => showMemoEditDialog(c, edit: const Memo(rowId: 1, title: '메모')),
+    '메모를 저장하지 못했어요.',
+  ),
+  (
+    '예산',
+    (c) => showBudgetEditDialog(
+      c,
+      year: 2026,
+      month: 12,
+      edit: const Budget(
+        rowId: 1,
+        budgetAmount: 100000,
+        budgetYear: 2026,
+        budgetMonth: 12,
+      ),
+    ),
+    '예산을 저장하지 못했어요.',
+  ),
+  (
+    '저축 목표',
+    (c) => showSavingGoalEditDialog(
+      c,
+      edit: const SavingGoal(rowId: 1, title: '여행', targetAmount: 100000),
+    ),
+    '저축 목표를 저장하지 못했어요.',
+  ),
+  (
+    '일정',
+    (c) => showCalendarEventDialog(
+      c,
+      edit: const CalendarEvent(
+        rowId: 1,
+        title: '회의',
+        startDate: '2026-12-01T10:00:00',
+        endDate: '2026-12-01T11:00:00',
+      ),
+    ),
+    '일정을 저장하지 못했어요.',
+  ),
+  ('카테고리', (c) => showCategoryEditDialog(c, edit: _food), '카테고리를 저장하지 못했어요.'),
+  ('계좌', (c) => showAssetEditForm(c, _bank), '자산을 저장하지 못했어요.'),
+  ('카드', (c) => showAssetEditForm(c, _card), '자산을 저장하지 못했어요.'),
+  ('투자', (c) => showAssetEditForm(c, _invest), '자산을 저장하지 못했어요.'),
+  (
+    '매매',
+    (c) => showTradeFormSheet(
+      c,
+      asset: _invest,
+      holding: const AssetHolding(
+        rowId: 3,
+        linked: true,
+        tossSymbol: 'SPY',
+        quantity: '10',
+      ),
+    ),
+    '매매 기록을 저장하지 못했어요.',
+  ),
+];
+
 // ─── 서버 대역 ─────────────────────────────────────────────────
 
 /// 쿠키가 가리키는 사람에 따라 다르게 답하는 가짜 서버.
@@ -931,6 +1264,13 @@ class _Server implements HttpClientAdapter {
 
   /// 로그인이 풀렸다 — 모든 요청이 401.
   bool expired = false;
+
+  /// 쓰기를 이 상태로 거절한다([writeCode] — 서버 오류 코드).
+  int? writeStatus;
+  String? writeCode;
+
+  /// 쓰기의 답을 잃는다 — 요청은 닿았다.
+  bool losesWrites = false;
 
   /// 연결이 없다.
   bool offline = false;
@@ -1014,6 +1354,15 @@ class _Server implements HttpClientAdapter {
         accepted: accepted,
       ));
       await held?.future;
+      if (losesWrites) {
+        throw DioException.receiveTimeout(
+          timeout: Duration.zero,
+          requestOptions: options,
+        );
+      }
+      if (writeStatus case final status?) {
+        return _json(status, null, code: writeCode);
+      }
       return accepted
           ? _json(
               200,
@@ -1025,6 +1374,9 @@ class _Server implements HttpClientAdapter {
           : _json(403, null);
     }
 
+    if (path.endsWith('/splits')) {
+      return _json(200, {'splits': <Object>[]});
+    }
     if (path.endsWith('/notifications')) {
       notificationPolls++;
       return _json(200, {'notifications': <Object>[]});
@@ -1084,15 +1436,24 @@ class _Server implements HttpClientAdapter {
     return _everyone.where((u) => u.userId == id).firstOrNull;
   }
 
-  ResponseBody _json(int status, Object? data, {String? setCookie}) =>
-      ResponseBody.fromString(
-        jsonEncode({'success': status == 200, 'data': data, 'message': 'fake'}),
-        status,
-        headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
-          if (setCookie != null) HttpHeaders.setCookieHeader: [setCookie],
-        },
-      );
+  ResponseBody _json(
+    int status,
+    Object? data, {
+    String? setCookie,
+    String? code,
+  }) => ResponseBody.fromString(
+    jsonEncode({
+      'success': status == 200,
+      'data': data,
+      'message': 'fake',
+      'code': ?code,
+    }),
+    status,
+    headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+      if (setCookie != null) HttpHeaders.setCookieHeader: [setCookie],
+    },
+  );
 
   @override
   void close({bool force = false}) {}
@@ -1329,6 +1690,15 @@ class _Harness {
     );
   }
 
+  /// 새 버전이 나왔다 — 라우터가 업데이트 화면으로 앞을 막는다.
+  /// 가짜 서버가 답하지 않는 조회의 띠는 걷는다 — 그 뒤에 뜨는 띠를 기다리게 한다.
+  Future<void> releaseUpdate() async {
+    container.read(_update.notifier).release();
+    await settle();
+    PSnackbar.appHostKey.currentState!.dismiss();
+    await settle();
+  }
+
   /// 지금 컨테이너로 메모를 만든다 — 실패는 삼킨다.
   Future<void> createMemo() async {
     final c = container;
@@ -1410,6 +1780,9 @@ Future<_Harness> _pumpApp(
   required User signedInAs,
   bool realAuth = false,
   AppLockAuth? appLock,
+  List<Asset> assets = const [],
+  List<ExpenseCategory> categories = const [],
+  String locale = 'ko',
 }) async {
   // 로그인 화면을 거친다 — 테스트 폰트는 글자마다 정사각형이라 '그루 담다' 한 줄이
   // 390 폭에서 넘친다(테스트 환경 산물). 넘칠 자리를 준다.
@@ -1418,7 +1791,7 @@ Future<_Harness> _pumpApp(
   addTearDown(tester.view.reset);
 
   SharedPreferences.setMockInitialValues({
-    PrefsKeys.locale: 'ko',
+    PrefsKeys.locale: locale,
     if (appLock != null) PrefsKeys.appLock: true,
   });
   // 앞 테스트가 백그라운드로 보낸 채 끝났을 수 있다 — 매번 앞에서 시작한다.
@@ -1459,10 +1832,9 @@ Future<_Harness> _pumpApp(
         _fakeDio(server, cookies: realAuth),
         // 홈 셸이 읽는 것 — 이 테스트가 보는 조회가 아니라 빈 값으로 채워 조용히 둔다.
         // (순자산 요약은 덮지 않는다 — 가짜 서버가 사람마다 다르게 답한다.)
-        categoriesProvider.overrideWith(
-          (_) => Future.value(<ExpenseCategory>[]),
-        ),
-        assetsProvider.overrideWith((_) => Future.value(<Asset>[])),
+        categoriesProvider.overrideWith((_) => Future.value(categories)),
+        assetsProvider.overrideWith((_) => Future.value(assets)),
+        updateStatusProvider.overrideWith((ref) => ref.watch(_update)),
         monthExpensesProvider.overrideWith((_, _) => Future.value(<Expense>[])),
       ],
       child: const GrooDamdaApp(),

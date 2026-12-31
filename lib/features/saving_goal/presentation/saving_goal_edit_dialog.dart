@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/shared/forms/day_sheet.dart';
@@ -341,6 +342,8 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
       _failed = false;
       _submitting = true;
     });
+    final notice = LeftSaveNotice.of(context);
+    final snack = PSnackbar.maybeOf(context);
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -379,13 +382,15 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
             await repo.contribute(created.rowId, amount: current, silent: true);
           } on ApiException catch (e) {
             container.invalidate(savingGoalListProvider);
-            if (!mounted) return;
-            final l = AppLocalizations.of(context);
-            final snack = PSnackbar.of(context);
-            PBottomSheet.of(context).close();
+            // 로그인이 풀렸으면 [다시 시도] 를 달지 않는다 — 다른 계정에 저장될 수 있다
+            if (notice.signedOut(e)) {
+              notice.show(e, l.savingGoalFirstContributeFailed);
+              return;
+            }
+            if (mounted) PBottomSheet.of(context).close();
             // 납입 응답만 못 읽었다(서버는 납입했다) — [다시 시도] 를 주면 두 번 납입된다. 확인을 부탁한다(검수 M3)
             if (isUnconfirmedSave(e)) {
-              snack.show(
+              snack?.show(
                 message: unconfirmedWriteText(l, WriteKind.save),
                 tone: PSnackbarTone.critical,
               );
@@ -409,7 +414,10 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
       // 폼은 열린 채 쓴 값이 남는다 — 실패는 폼 맨 위 Callout 한 문장(우리 글, 서버 글 아님)이 말한다.
       // 응답만 못 읽었다(서버는 저장했다) — 성공 때와 같은 목록을 비운다
       if (isUnconfirmedSave(e)) container.invalidate(savingGoalListProvider);
-      if (!mounted) return;
+      if (notice.left(e, mounted: mounted)) {
+        notice.show(e, l.savingGoalSaveFailed);
+        return;
+      }
       setState(() {
         _failed = true;
         _failure = e;
@@ -429,11 +437,11 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
   static void _firstContributionFailed(
     ProviderContainer container,
     AppLocalizations l,
-    PSnackbarApi snack,
+    PSnackbarApi? snack,
     int goalId,
     int amount,
   ) {
-    snack.show(
+    snack?.show(
       message: l.savingGoalFirstContributeFailed,
       tone: PSnackbarTone.critical,
       action: PSnackbarAction(

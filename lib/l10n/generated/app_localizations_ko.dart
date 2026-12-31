@@ -57,6 +57,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get withdrawUnconfirmed => '해지됐는지 확인하지 못했어요. 앱을 다시 열어 확인해주세요.';
 
   @override
+  String get saveRetryLater => '잠시 뒤 다시 시도해주세요.';
+
+  @override
   String get unconfirmedSave => '저장됐는지 확인하지 못했어요.';
 
   @override
@@ -1596,6 +1599,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get calFormRowsMore => '반복 · 알림 · 장소 · 설명';
 
   @override
+  String get calLeftSaveFailed => '일정을 저장하지 못했어요.';
+
+  @override
   String get calFormSaveFailed => '일정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
@@ -2423,6 +2429,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get assetSaveRateRequired => '외화 자산은 환율을 입력해야 저장할 수 있어요.';
+
+  @override
+  String get tradeLeftSaveFailed => '매매 기록을 저장하지 못했어요.';
 
   @override
   String get tradeSaveFailed => '매매를 처리하지 못했어요.';
@@ -8824,6 +8833,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recErrCountMin => '1번 이상 입력해주세요.';
 
   @override
+  String get recLeftSaveFailed => '반복 거래를 저장하지 못했어요.';
+
+  @override
   String get recSaveFailed => '저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';
 
   @override
@@ -8966,6 +8978,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get txfSplitsLoading => '나눈 내역을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요.';
+
+  @override
+  String get txfLeftExpense => '거래를 저장하지 못했어요.';
+
+  @override
+  String get txfLeftTransfer => '이체를 저장하지 못했어요.';
 
   @override
   String get txfSaveFailed => '저장하지 못했어요. 잠시 뒤 다시 시도해주세요.';

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -97,14 +98,7 @@ Future<Memo> _saveMemo(ProviderContainer c, _SaveArgs a) async {
       color: a.color,
     );
   }
-  c.invalidate(memoListProvider);
-  // 홈 위젯(메모 개수·최근 메모)의 원본 — 셸 상주라 스스로 안 받는다.
-  c.invalidate(dashboardSummaryProvider);
-  // 별자리 게이미피케이션 — 메모 작성 별빛(+1, 일 2회) 반영
-  c
-    ..invalidate(constellationTodayProvider)
-    ..invalidate(constellationSkyProvider)
-    ..invalidate(constellationCollectionProvider);
+  _invalidateMemos(c);
   // 목록을 다시 받은 뒤에 끝낸다 — 받기 전에 시트를 닫으면 옛 값이 잠깐 비친다
   try {
     await c.read(memoListProvider.future);
@@ -113,6 +107,15 @@ Future<Memo> _saveMemo(ProviderContainer c, _SaveArgs a) async {
   }
   return saved;
 }
+
+void _invalidateMemos(ProviderContainer c) => c
+  ..invalidate(memoListProvider)
+  // 홈 위젯(메모 개수·최근 메모)의 원본 — 셸 상주라 스스로 안 받는다.
+  ..invalidate(dashboardSummaryProvider)
+  // 별자리 게이미피케이션 — 메모 작성 별빛(+1, 일 2회) 반영
+  ..invalidate(constellationTodayProvider)
+  ..invalidate(constellationSkyProvider)
+  ..invalidate(constellationCollectionProvider);
 
 class _DirtyProbe {
   bool Function() dirty = () => false;
@@ -297,24 +300,17 @@ class _MemoFormState extends ConsumerState<_MemoForm> {
       // 고정은 저장 본문에 칸이 없고 토글 하나로만 바뀐다 — 폼의 '상단에 고정' 이 지금과 다르면 저장 뒤 한 번 더 부른다(QA 30 8)
       pinChanged: (widget.edit?.pinned ?? false) != _pinned,
     );
+    final notice = LeftSaveNotice.of(context);
     Memo saved;
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     try {
       saved = await _saveMemo(c, args);
     } catch (e) {
       // 응답만 못 읽었다(서버는 저장했다) — 성공 때와 같은 목록을 비운다(검수 M3)
-      if (isUnconfirmedSave(e)) {
-        c
-          ..invalidate(memoListProvider)
-          ..invalidate(dashboardSummaryProvider)
-          ..invalidate(constellationTodayProvider)
-          ..invalidate(constellationSkyProvider)
-          ..invalidate(constellationCollectionProvider);
-      }
-      if (!mounted) {
-        // 폼이 사라졌다 — 저장 중에는 시트가 busy 라 닫히지 않으니, 남는 길은 화면이 통째로 바뀐 때(라우터 이동 · 계정 전환)
-        // 뿐이다. 실패 Callout 을 둘 자리가 없으니 스낵바 + [다시 시도] 로 알린다(L8 · N4)
-        _retrySnack(c, snack, l, args);
+      if (isUnconfirmedSave(e)) _invalidateMemos(c);
+      if (notice.left(e, mounted: mounted)) {
+        // 실패 Callout 을 둘 자리가 없다 — 스낵바가 알린다(L8 · N4)
+        _leftFailed(c, notice, snack, l, args, e);
         return;
       }
       setState(() {
@@ -334,10 +330,23 @@ class _MemoFormState extends ConsumerState<_MemoForm> {
     }
   }
 
-  /// 닫힌 폼의 저장 실패 — 스낵바 + [다시 시도]. 다시 시도는 **폼을 건드리지 않고** 쓴 값 그대로 바로 요청한다(컨테이너 · 호스트 · 글을 미리 잡아
+  /// 닫힌 폼의 저장 실패 — 다시 하면 될 수 있으면 [다시 시도] 를 달고(쓴 글을 쥐고 있다), 거절 · 응답 없음 · 로그인 풀림이면 글만 띄운다.
+  static void _leftFailed(
+    ProviderContainer c,
+    LeftSaveNotice notice,
+    PSnackbarApi? snack,
+    AppLocalizations l,
+    _SaveArgs args,
+    Object e,
+  ) => notice.canRetry(e)
+      ? _retrySnack(c, notice, snack, l, args)
+      : notice.show(e, l.memoSaveFailedToast);
+
+  /// 스낵바 + [다시 시도]. 다시 시도는 **폼을 건드리지 않고** 쓴 값 그대로 바로 요청한다(컨테이너 · 호스트 · 글을 미리 잡아
   /// 둔다). 성공 · 실패 모두 스낵바로 알린다 — 그새 연 다른 폼이 닫히거나 Callout 이 그 위에 뜨지 않는다(N2).
   static void _retrySnack(
     ProviderContainer c,
+    LeftSaveNotice notice,
     PSnackbarApi? snack,
     AppLocalizations l,
     _SaveArgs args,
@@ -359,8 +368,9 @@ class _MemoFormState extends ConsumerState<_MemoForm> {
             if (args.pinChanged) {
               await memoActions.pinDetached(c, snack, l, saved);
             }
-          } catch (_) {
-            _retrySnack(c, snack, l, args);
+          } catch (e) {
+            if (isUnconfirmedSave(e)) _invalidateMemos(c);
+            _leftFailed(c, notice, snack, l, args, e);
           }
         },
       ),

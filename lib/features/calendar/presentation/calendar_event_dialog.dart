@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -487,6 +488,7 @@ class _CalendarEventFormSheetState
       _submitting = true;
       _saveError = null;
     });
+    final notice = LeftSaveNotice.of(context);
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -552,7 +554,10 @@ class _CalendarEventFormSheetState
           orig: widget.edit,
         );
       }
-      if (!mounted) return;
+      if (notice.left(e, mounted: mounted)) {
+        notice.show(e, l.calLeftSaveFailed);
+        return;
+      }
       setState(() => _saveError = saveFailureText(l, e, l.calFormSaveFailed));
     } finally {
       sheet?.setBusy(false);

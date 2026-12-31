@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/core/async/deleted_rows.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
@@ -325,6 +326,7 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
       _failed = false;
       _submitting = true;
     });
+    final notice = LeftSaveNotice.of(context);
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -364,7 +366,10 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
         );
         container.invalidate(budgetComplianceProvider);
       }
-      if (!mounted) return;
+      if (notice.left(e, mounted: mounted)) {
+        notice.show(e, l.budgetSaveFailed);
+        return;
+      }
       setState(() {
         _failed = true;
         _failure = e;

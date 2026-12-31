@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -713,6 +714,11 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
       _failed = false;
       _submitting = true;
     });
+    final l = AppLocalizations.of(context);
+    final notice = LeftSaveNotice.of(
+      context,
+      reason: (code) => assetSaveReason(l, code),
+    );
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -775,7 +781,10 @@ class _InvestmentAddBodyState extends ConsumerState<InvestmentAddBody> {
         invalidateAfterAssetChangeIn(container);
         container.invalidate(investmentValuationMapProvider);
       }
-      if (!mounted) return;
+      if (notice.left(e, mounted: mounted)) {
+        notice.show(e, l.assetSaveFailed);
+        return;
+      }
       setState(() {
         _failed = true;
         _failCode = e.code;
