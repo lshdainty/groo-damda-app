@@ -749,7 +749,8 @@ class _CellMark extends StatelessWidget {
 }
 
 /// [밤하늘] 안의 두 진입 단추 — 한 줄에 반씩, 글자가 커져 한 칸에 안 들어가면 세로로 쌓는다(웹 `flex-wrap`).
-class _SkyLinks extends StatelessWidget {
+/// 바뀌어도 같은 단추라 키보드 초점이 남는다([PResponsivePair] 와 같다).
+class _SkyLinks extends StatefulWidget {
   const _SkyLinks({
     required this.reportLabel,
     required this.skyLabel,
@@ -763,20 +764,31 @@ class _SkyLinks extends StatelessWidget {
   final VoidCallback onSky;
 
   @override
+  State<_SkyLinks> createState() => _SkyLinksState();
+}
+
+class _SkyLinksState extends State<_SkyLinks> {
+  // Row 와 Column 사이를 옮겨도 단추의 상태(초점)를 잃지 않게 한다
+  final _reportKey = GlobalKey(debugLabel: 'sky-report');
+  final _skyKey = GlobalKey(debugLabel: 'sky-sky');
+
+  @override
   Widget build(BuildContext context) {
     final report = PButton(
-      label: reportLabel,
+      key: _reportKey,
+      label: widget.reportLabel,
       prefixIcon: LucideIcons.telescope,
       variant: PButtonVariant.neutralOutline,
       size: PButtonSize.small,
-      onPressed: onReport,
+      onPressed: widget.onReport,
     );
     final sky = PButton(
-      label: skyLabel,
+      key: _skyKey,
+      label: widget.skyLabel,
       prefixIcon: LucideIcons.sparkles,
       variant: PButtonVariant.neutralOutline,
       size: PButtonSize.small,
-      onPressed: onSky,
+      onPressed: widget.onSky,
     );
     return LayoutBuilder(
       builder: (context, box) {

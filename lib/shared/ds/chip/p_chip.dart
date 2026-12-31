@@ -508,11 +508,12 @@ class PChipToggle extends StatelessWidget {
 
 /// 입력값 칩 — 넣은 값(Outline Weak 의 고른 모습) + 뒤 지우기 버튼. 칩 자체는 누르지 않는다(호버 · 누름 없음) — 지우기가
 /// 칩 안에서 따로 눌린다. 지우기는 아이콘 14 · 14 · 16(글자색 그대로), 누르는 영역 24 × 24, 눌리면 지우기만 2px 거리
-/// 준다(기준 24). 비활성은 회색 바탕 + 짙은 1px. [onRemove] 가 없으면 비활성이다.
+/// 준다(기준 24). 비활성은 회색 바탕 + 짙은 1px. [onRemove] 가 없으면 비활성이다. 지우기에 키보드 초점이 오면 링은 지우기가 아니라
+/// 칩 둘레에 그리고, 가로 스크롤 줄에서는 칩 전체를 드러낸다.
 ///
 /// 읽기 — 글 + [removeLabel] 버튼("김하나 지우기"). 이름은 쓰는 쪽이 넘긴다(문자열은 호출하는 쪽 몫).
 /// 웹은 지운 뒤 포커스를 다음 칩의 지우기로 옮기지만 앱은 옮기지 않는다 — Flutter 가 빠진 자리의 포커스를 거둔다.
-class PInputChip extends StatelessWidget {
+class PInputChip extends StatefulWidget {
   const PInputChip({
     super.key,
     required this.label,
@@ -537,7 +538,28 @@ class PInputChip extends StatelessWidget {
   final IconData? prefixIcon;
 
   @override
+  State<PInputChip> createState() => _PInputChipState();
+}
+
+class _PInputChipState extends State<PInputChip> {
+  bool _ring = false;
+
+  void _onKeyboardFocus(bool focused) {
+    setState(() => _ring = focused);
+    // 초점은 지우기에 있어 줄이 지우기만 드러낸다 — 링을 두른 칩 전체를 드러낸다(chip.yaml scrollRow.scrollPadding)
+    if (focused) revealInRow(context);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final PInputChip(
+      :label,
+      :leading,
+      :removeLabel,
+      :onRemove,
+      :size,
+      :prefixIcon,
+    ) = widget;
     final c = context.colors;
     final m = PChipMetrics.of(size);
     final enabled = onRemove != null;
@@ -556,55 +578,60 @@ class PInputChip extends StatelessWidget {
           minHeight: m.height,
           maxWidth: _chipMaxWidth(context),
         ),
-        child: DecoratedBox(
-          key: const ValueKey('input-chip-box'),
-          decoration: BoxDecoration(
-            color: colors.background,
-            borderRadius: BorderRadius.circular(PRounded.full),
-            border: Border.all(color: colors.border),
-          ),
-          // 좌우 여백도 Row 안에 둔다 — 지우기의 누르는 영역(24 × 24)이 칩 가장자리 쪽으로 넓어져도 Row 안이라 받는다
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(width: m.paddingX),
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: PSpacing.x1_5),
-              ],
-              if (prefixIcon != null) ...[
-                _icon(prefixIcon!, m.prefixIcon, colors.foreground),
-                const SizedBox(width: PSpacing.x1_5),
-              ],
-              // 글 끝만 말줄임한다 — 지우기 ×는 줄지 않고 남는다
-              // 위아래 여백은 글에 둔다 — 줄이 칩 높이 전체라 지우기의 누르는 영역이 칩 높이만큼 받는다
-              Flexible(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: (m.height - kChipLineHeight) / 2,
-                  ),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: PTypography.t4.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: colors.foreground,
+        child: PFocusRing(
+          visible: _ring && enabled,
+          style: _chipFocusRing,
+          child: DecoratedBox(
+            key: const ValueKey('input-chip-box'),
+            decoration: BoxDecoration(
+              color: colors.background,
+              borderRadius: BorderRadius.circular(PRounded.full),
+              border: Border.all(color: colors.border),
+            ),
+            // 좌우 여백도 Row 안에 둔다 — 지우기의 누르는 영역(24 × 24)이 칩 가장자리 쪽으로 넓어져도 Row 안이라 받는다
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(width: m.paddingX),
+                if (leading != null) ...[
+                  leading,
+                  const SizedBox(width: PSpacing.x1_5),
+                ],
+                if (prefixIcon != null) ...[
+                  _icon(prefixIcon, m.prefixIcon, colors.foreground),
+                  const SizedBox(width: PSpacing.x1_5),
+                ],
+                // 글 끝만 말줄임한다 — 지우기 ×는 줄지 않고 남는다
+                // 위아래 여백은 글에 둔다 — 줄이 칩 높이 전체라 지우기의 누르는 영역이 칩 높이만큼 받는다
+                Flexible(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: (m.height - kChipLineHeight) / 2,
+                    ),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: PTypography.t4.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: colors.foreground,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: PSpacing.x1_5),
-              _RemoveButton(
-                size: m.removeIcon,
-                color: colors.foreground,
-                label: removeLabel,
-                onRemove: onRemove,
-              ),
-              SizedBox(width: m.paddingX),
-            ],
+                const SizedBox(width: PSpacing.x1_5),
+                _RemoveButton(
+                  size: m.removeIcon,
+                  color: colors.foreground,
+                  label: removeLabel,
+                  onRemove: onRemove,
+                  onKeyboardFocus: _onKeyboardFocus,
+                ),
+                SizedBox(width: m.paddingX),
+              ],
+            ),
           ),
         ),
       ),
@@ -619,12 +646,14 @@ class _RemoveButton extends StatelessWidget {
     required this.color,
     required this.label,
     required this.onRemove,
+    required this.onKeyboardFocus,
   });
 
   final double size;
   final Color color;
   final String label;
   final VoidCallback? onRemove;
+  final ValueChanged<bool> onKeyboardFocus;
 
   /// 누르는 영역 — 24 × 24(AAA 44 밖이다 — 스펙이 정한 값).
   static const double touch = 24;
@@ -635,6 +664,7 @@ class _RemoveButton extends StatelessWidget {
       enabled: onRemove != null,
       onTap: onRemove,
       touchMin: touch,
+      onKeyboardFocus: onKeyboardFocus,
       semantics: (child, enabled, onTap) => Semantics(
         container: true,
         button: true,

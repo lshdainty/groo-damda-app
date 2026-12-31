@@ -2,7 +2,7 @@
 // 라이트 · 다크의 칩 상자 · 아이콘 · 글 · 색 · 누름 축소와, 입력값 칩 · 묶음(줄바꿈 · 가로 스크롤) · 동작 · 읽는 말.
 // 웹은 같은 JSON 을 크로미움에서 잰다.
 //
-// 앱에 없는 상태(웹의 hovered · focused — 올림 · 포커스 링)는 재지 않는다. 문장으로 된 값은 그린 결과나 동작으로 본다 —
+// 앱에 없는 상태(웹의 hovered — 올림)는 재지 않는다. 문장으로 된 값은 그린 결과나 동작으로 본다 —
 // 누르는 영역("44 × 44")은 누른 자리로, 누름 축소("칩 전체 2px")는 그려진 배율로, 가로 스크롤은 스크롤해 본다.
 import 'dart:math' as math;
 
@@ -23,10 +23,8 @@ import '../../support/plain_text.dart';
 
 final _spec = DesignSpec.load('chip');
 
-/// 앱의 상태 — 웹의 hovered(올림) · focused(키보드 포커스 링)는 앱에 없다.
-final _appStates = _spec.states
-    .where((s) => s != 'hovered' && s != 'focused')
-    .toList();
+/// 앱의 상태 — 웹의 hovered(올림)는 앱에 없다.
+final _appStates = _spec.states.where((s) => s != 'hovered').toList();
 
 Widget _host(
   Brightness mode,
@@ -81,6 +79,7 @@ Future<TestGesture?> _settle(
     gesture = await tester.startGesture(tester.getCenter(target));
     await tester.pump();
   }
+  if (state == 'focused') await tester.sendKeyEvent(LogicalKeyboardKey.tab);
   await tester.pump(const Duration(milliseconds: 400));
   return gesture;
 }
@@ -206,9 +205,6 @@ class _Check {
     }
   }
 }
-
-/// 앱에 없는 값 — 포커스 링은 웹 상태(키보드 포커스 링)다.
-const _webOnly = {'focusRing.width', 'focusRing.offset', 'focusRing.color'};
 
 /// 다른 테스트가 재는 값 — 입력값 칩 · 묶음 · 스크롤 줄(아래 group)과, 동작으로 보는 값(누르는 영역 · 전환이 무엇을 바꾸는지).
 const _elsewhere = {
@@ -428,7 +424,22 @@ void main() {
           // 최소 폭은 아래 "글이 짧아도" 에서 잰다
           m(['root.minWidth']);
 
-          k.coverage(measured, {..._webOnly, ..._elsewhere});
+          // 키보드 링 — 두께 2 · 띄움 2 · 상자를 따라 둥글다. 초점이 없으면 없다
+          final ring = find.byKey(const ValueKey('focus-ring'));
+          if (state == 'focused') {
+            final ringBorder = _decoration(tester, ring).border! as Border;
+            k.px('focusRing.width', ringBorder.top.width);
+            k.color('focusRing.color', ringBorder.top.color);
+            k.px(
+              'focusRing.offset',
+              rect.left - tester.getRect(ring).left - ringBorder.top.width,
+            );
+          } else {
+            expect(ring, findsNothing, reason: title);
+          }
+          m(['focusRing.width', 'focusRing.color', 'focusRing.offset']);
+
+          k.coverage(measured, _elsewhere);
           await gesture?.up();
           await tester.pump(const Duration(milliseconds: 400));
           if (k.failures.isNotEmpty) fail(k.failures.join('\n'));

@@ -2,7 +2,7 @@
 // 비활성) × 라이트 · 다크의 트랙 · 칸 · 글 · 고른 알약 · 알림 점과 움직임, 칸 수 · 고른 알약 자리, 키보드 · 읽는 말.
 // 웹은 같은 JSON 을 크로미움에서 잰다.
 //
-// 앱에 없는 상태(웹의 hovered · focused — 올림 · 포커스 링)는 재지 않는다. 문장으로 된 값은 그린 결과나 동작으로 본다 —
+// 앱에 없는 상태(웹의 hovered — 올림)는 재지 않는다. 문장으로 된 값은 그린 결과나 동작으로 본다 —
 // 칸 폭("똑같이 나눈다")은 칸 수를 바꿔 가며, 누름 축소("글 2px 거리")는 그려진 배율로, 누르는 영역("칸 전체")은 누른
 // 자리로 잰다.
 import 'dart:math' as math;
@@ -24,10 +24,8 @@ import '../../support/plain_text.dart';
 
 final _spec = DesignSpec.load('segmented-control');
 
-/// 앱의 상태 — 웹의 hovered(올림) · focused(키보드 포커스 링)는 앱에 없다.
-final _appStates = _spec.states
-    .where((s) => s != 'hovered' && s != 'focused')
-    .toList();
+/// 앱의 상태 — 웹의 hovered(올림)는 앱에 없다.
+final _appStates = _spec.states.where((s) => s != 'hovered').toList();
 
 Widget _host(
   Brightness mode,
@@ -159,6 +157,7 @@ Future<TestGesture?> _settle(
     // 누른 프레임 — 여기서 누름 색 · 축소가 시작된다
     await tester.pump();
   }
+  if (state == 'focused') await tester.sendKeyEvent(LogicalKeyboardKey.tab);
   await tester.pump(const Duration(milliseconds: 400));
   return gesture;
 }
@@ -285,9 +284,6 @@ class _Check {
   }
 }
 
-/// 앱에 없는 값 — 포커스 링은 웹 상태(키보드 포커스 링)다.
-const _webOnly = {'focusRing.width', 'focusRing.offset', 'focusRing.color'};
-
 /// 동작 테스트가 보는 값 — 트랙 폭 · 칸 수("칸 수로 똑같이 나눈다") · 누르는 영역("칸 전체") · 글 정렬 · 전환이
 /// 무엇을 바꾸는지의 글(색 셋이 한 전환으로, 알약은 옮김으로).
 const _behavior = {
@@ -302,6 +298,8 @@ void main() {
   for (final mode in Brightness.values) {
     for (final combo in _spec.combos(['selected'])) {
       for (final state in _appStates) {
+        // 초점은 고른 칸에만 선다(라디오 묶음)
+        if (state == 'focused' && combo['selected'] != 'selected') continue;
         final title = '${mode.name} ${combo['selected']} $state';
         testWidgets('$title — 스펙 값이다', (tester) async {
           final selected = combo['selected'] == 'selected';
@@ -537,7 +535,22 @@ void main() {
             m(key);
           }
 
-          k.coverage(measured, {..._webOnly, ..._behavior});
+          // 키보드 링 — 두께 2 · 띄움 2 · 상자를 따라 둥글다. 초점이 없으면 없다
+          final ring = find.byKey(const ValueKey('focus-ring'));
+          if (state == 'focused') {
+            final ringBorder = _decoration(tester, ring).border! as Border;
+            k.px('focusRing.width', ringBorder.top.width);
+            k.color('focusRing.color', ringBorder.top.color);
+            k.px(
+              'focusRing.offset',
+              middle.left - tester.getRect(ring).left - ringBorder.top.width,
+            );
+          } else {
+            expect(ring, findsNothing, reason: title);
+          }
+          ['focusRing.width', 'focusRing.color', 'focusRing.offset'].forEach(m);
+
+          k.coverage(measured, _behavior);
           await gesture?.up();
           await tester.pump(const Duration(milliseconds: 400));
           if (k.failures.isNotEmpty) fail(k.failures.join('\n'));
