@@ -513,20 +513,29 @@ void main() {
       expect(focusedText(), '투자');
     });
 
-    testWidgets('기준 지역 줄 — 화면 제목', (tester) async {
-      final repo = _PrefsRepo()..fail = true;
-      await _pump(
-        tester,
-        const AppearanceScreen(),
-        overrides: [
-          userPreferencesRepositoryProvider.overrideWith((ref) async => repo),
-        ],
+    for (final first in [true, false]) {
+      testWidgets(
+        '표시 설정 ${first ? '기준 지역' : '기본 통화'}의 [다시 시도] — 두 줄이 함께 돌아와 앞의 "기준 지역" 줄',
+        (tester) async {
+          final repo = _PrefsRepo()..fail = true;
+          await _pump(
+            tester,
+            const AppearanceScreen(),
+            overrides: [
+              userPreferencesRepositoryProvider.overrideWith(
+                (ref) async => repo,
+              ),
+            ],
+          );
+          repo.fail = false;
+          final retry = findWidgetWithText(PButton, '다시 시도');
+          await _press(tester, first ? retry.first : retry.last);
+          expect(findText('다시 시도'), findsNothing);
+          expect(focusedText(), '기준 지역');
+          expect(FocusManager.instance.primaryFocus!.debugLabel, 'PListRow');
+        },
       );
-      repo.fail = false;
-      await _press(tester, findWidgetWithText(PButton, '다시 시도').first);
-      expect(findText('다시 시도'), findsNothing);
-      expect(focusedText(), '표시 설정');
-    });
+    }
 
     testWidgets('내보내기 건수 — 데이터 종류 제목', (tester) async {
       final repo = _ExportRepo()..countsFail = true;

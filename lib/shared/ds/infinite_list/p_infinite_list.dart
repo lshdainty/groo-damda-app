@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/button/p_button.dart';
+import 'package:groo_damda_app/shared/ds/overlay/p_focus_return.dart';
 import 'package:groo_damda_app/shared/ds/progress_circle/p_progress_circle.dart';
 import 'package:groo_damda_app/shared/ds/result_section/retry_on_reconnect.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
@@ -38,6 +39,10 @@ const double kPInfiniteListReach = 300;
 /// 받는 동안 거듭 부르지 않게. error(다시 받는 동안 포함) · end 이면 부르지 않고, error 에서 돌아온 loading 은 다시 받기가
 /// 끝나 줄이 붙은 것이라 바로 무장한다(groo-design#343).
 /// "더 보기" 버튼은 두지 않는다. 첫 쪽을 못 불러오면 이 자리가 아니라 목록 자리가 Result Section 실패다.
+///
+/// 초점 — "다시 시도" 에 있던 초점은 다시 받는 동안 · 또 못 받았을 때 그 단추에 그대로 있다. 받아서 단추가 사라지면 새로 받은 첫 줄,
+/// 새 줄 없이 끝났으면 받아 둔 마지막 줄, 줄이 초점을 받지 않는 목록이면 목록의 제목이다([PFocusGoneTo.nextRow]). 망이 돌아와 저절로
+/// 받은 때도 같다. 쓰는 쪽이 따로 옮기지 않는다.
 ///
 /// 읽기 — 못 불러옴 · 끝 글은 상태 글(live region)로 한 번 읽힌다. 받는 동안 목록에 바쁨을 거는 것은 쓰는 쪽의 몫이다.
 class PInfiniteListEnd extends StatefulWidget {
@@ -229,13 +234,16 @@ class _PInfiniteListEndState extends State<PInfiniteListEnd> {
                     ),
                   ),
                   const SizedBox(height: PSpacing.x3),
-                  PButton(
-                    key: const ValueKey('infinite-list-retry'),
-                    label: l.dsCommonRetry,
-                    variant: PButtonVariant.neutralWeak,
-                    size: PButtonSize.small,
-                    loading: widget.retrying,
-                    onPressed: widget.onRetry,
+                  PKeepFocusWhenGone(
+                    to: PFocusGoneTo.nextRow,
+                    child: PButton(
+                      key: const ValueKey('infinite-list-retry'),
+                      label: l.dsCommonRetry,
+                      variant: PButtonVariant.neutralWeak,
+                      size: PButtonSize.small,
+                      loading: widget.retrying,
+                      onPressed: widget.onRetry,
+                    ),
                   ),
                 ],
               );
