@@ -1506,6 +1506,41 @@ void main() {
       expect(findText('EXPENSE'), findsOneWidget);
     });
 
+    testWidgets('띠가 떠 있어도 2단계 · 완료의 바닥 버튼을 덮지 않는다 — 버튼 위 8', (tester) async {
+      final repo = _ImportRepo()
+        ..result = const ImportExecuteResult(
+          imported: 9,
+          skipped: 1,
+          failed: 0,
+        );
+      await _pump(
+        tester,
+        Scaffold(body: ImportView(pickFiles: pick(2048))),
+        overrides: [importRepositoryProvider.overrideWith((ref) async => repo)],
+      );
+      final band = find.byKey(const ValueKey('snackbar-band'));
+      Future<double> gapOver(String label) async {
+        PSnackbar.of(
+          tester.element(find.byType(ImportView)),
+        ).show(message: '더치페이를 바꾸지 못했어요.');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        final gap =
+            tester.getRect(findWidgetWithText(PButton, label)).top -
+            tester.getRect(band).bottom;
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        return gap;
+      }
+
+      await tester.tap(find.byKey(const ValueKey('attachment-pick')));
+      await tester.pumpAndSettle();
+      expect(await gapOver(_l.importDoImport(8)), 8);
+      await tester.tap(findWidgetWithText(PButton, _l.importDoImport(8)));
+      await tester.pumpAndSettle();
+      expect(await gapOver(_l.importGoExpense), 8);
+    });
+
     test('실행 응답 파싱 — 실패 줄 · 잘림 · 만든 카테고리, 옛 응답은 빈 값', () {
       final r = ImportExecuteResult.fromJson({
         'imported': 5,

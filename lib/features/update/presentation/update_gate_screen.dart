@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/update/apk_installer.dart';
 import 'package:groo_damda_app/core/update/app_update.dart';
@@ -66,18 +67,23 @@ class UpdateGateScreen extends ConsumerWidget {
         body: SafeArea(
           // 넓은 화면(768 이상)에서는 본문 720 가운데
           child: PScreenContent(
-            child: Padding(
-              padding: const EdgeInsets.all(PSpacing.x6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 바닥 [취소][설치] 위가 한 스크롤 영역이다 — 바닥 고정 버튼 위 화면 전체 스크롤이라
-                  // page 흐림(위 20 · 아래 80, 같은 만큼의 안쪽 여백)을 두 모양 모두에 늘 건다
-                  // (scroll-fog.md "넘쳤는지 재서 켜고 끄지 않는다"). 보통은 넘치지 않고 "바뀐 내용"
-                  // 상자가 여백을 뺀 남은 공간을 다 써 그 안에서 스크롤한다(흐림은 빈 여백 위). 글자가
-                  // 아주 크면(iOS AX5 · 안드 200%) 상자가 내용 높이를 갖고 이 영역 전체가 스크롤된다
-                  // ([_ChangesSliver]).
-                  Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 바닥 [취소][설치] 위가 한 스크롤 영역이다 — 바닥 고정 버튼 위 화면 전체 스크롤이라
+                // page 흐림(위 20 · 아래 80, 같은 만큼의 안쪽 여백)을 두 모양 모두에 늘 건다
+                // (scroll-fog.md "넘쳤는지 재서 켜고 끄지 않는다"). 보통은 넘치지 않고 "바뀐 내용"
+                // 상자가 여백을 뺀 남은 공간을 다 써 그 안에서 스크롤한다(흐림은 빈 여백 위). 글자가
+                // 아주 크면(iOS AX5 · 안드 200%) 상자가 내용 높이를 갖고 이 영역 전체가 스크롤된다
+                // ([_ChangesSliver]).
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PSpacing.x6,
+                      PSpacing.x6,
+                      PSpacing.x6,
+                      0,
+                    ),
                     child: PScrollFog.slivers(
                       use: PScrollFogUse.page,
                       // 넘치지 않을 때(보통 글자) 영역이 끌리지 않게 — primary 면 늘 스크롤되는 물리를 받아
@@ -112,16 +118,20 @@ class UpdateGateScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  // 영역은 바닥 짝 바로 위에서 끝난다 — 사이 간격은 page 흐림의 아래 여백 80 이 맡는다
-                  // (scroll-fog.yaml page: 화면 아래 여백 대신 80, "바닥 고정 버튼 위에서 끝난다")
-                  _Actions(
+                ),
+                // 영역은 바닥 짝 바로 위에서 끝난다 — 사이 간격은 page 흐림의 아래 여백 80 이 맡는다
+                // (scroll-fog.yaml page: 화면 아래 여백 대신 80, "바닥 고정 버튼 위에서 끝난다")
+                PPageFooter(
+                  top: 0,
+                  bottom: PSpacing.x6,
+                  child: _Actions(
                     release: release,
                     forced: forced,
                     onCancel: () =>
                         _cancel(context, ref, status: status, forced: forced),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

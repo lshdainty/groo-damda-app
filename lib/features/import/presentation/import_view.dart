@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/network/api_exception.dart';
@@ -508,8 +509,9 @@ class _ImportViewState extends ConsumerState<ImportView> {
             ],
           ),
         ),
-        _bottomBar(
-          PResponsivePair(
+        PPageFooter(
+          bottom: PSpacing.x6,
+          child: PResponsivePair(
             secondary: PButton(
               label: l.importPrev,
               variant: PButtonVariant.neutralWeak,
@@ -737,34 +739,18 @@ class _ImportViewState extends ConsumerState<ImportView> {
           ),
         ),
         // 바닥 CTA 하나 — 좌우 24 · 위 12 · 아래 24, 안전 영역 위
-        _bottomBar(
-          SizedBox(
-            width: double.infinity,
-            child: PButton(
-              label: l.importGoExpense,
-              variant: PButtonVariant.neutralSolid,
-              size: PButtonSize.large,
-              onPressed: () => context.go('/expense?tab=expense'),
-            ),
+        PPageFooter(
+          bottom: PSpacing.x6,
+          child: PButton(
+            label: l.importGoExpense,
+            variant: PButtonVariant.neutralSolid,
+            size: PButtonSize.large,
+            onPressed: () => context.go('/expense?tab=expense'),
           ),
         ),
       ],
     );
   }
-
-  /// 화면 바닥 줄 — 좌우 24 · 위 12 · 아래 24, 안전 영역 위(I-05 27 · 45).
-  Widget _bottomBar(Widget child) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(
-        PSpacing.globalGutter,
-        PSpacing.x3,
-        PSpacing.globalGutter,
-        PSpacing.x6,
-      ),
-      child: child,
-    ),
-  );
 
   String _fmt(int v) {
     final s = v.toString();

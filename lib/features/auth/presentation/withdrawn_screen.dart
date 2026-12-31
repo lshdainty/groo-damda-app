@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
@@ -64,20 +65,13 @@ class WithdrawnScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      PSpacing.x6,
-                      0, // 결과 ↔ 버튼은 결과의 아래 안쪽 16 만(웹과 같다)
-                      PSpacing.x6,
-                      PSpacing.x6,
-                    ),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: PButton(
-                        label: l.withdrawnToLogin,
-                        size: PButtonSize.large,
-                        onPressed: () => _toLogin(context, ref),
-                      ),
+                  PPageFooter(
+                    top: 0, // 결과 ↔ 버튼은 결과의 아래 안쪽 16 만(웹과 같다)
+                    bottom: PSpacing.x6,
+                    child: PButton(
+                      label: l.withdrawnToLogin,
+                      size: PButtonSize.large,
+                      onPressed: () => _toLogin(context, ref),
                     ),
                   ),
                 ],

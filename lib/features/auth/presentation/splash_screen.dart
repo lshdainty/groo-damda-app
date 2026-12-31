@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/auth/auth_notifier.dart';
 import 'package:groo_damda_app/core/network/device_connectivity.dart';
@@ -223,22 +224,15 @@ class _CheckFailedState extends ConsumerState<_CheckFailed> {
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PSpacing.x6,
-                    0, // 결과 ↔ 버튼은 결과의 아래 안쪽 16 만(해지 완료 화면과 같다)
-                    PSpacing.x6,
-                    PSpacing.x6,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: PButton(
-                      key: const ValueKey('splash-check-retry'),
-                      label: l.actionRetry,
-                      size: PButtonSize.large,
-                      loading: widget.retrying,
-                      onPressed: _retry,
-                    ),
+                PPageFooter(
+                  top: 0, // 결과 ↔ 버튼은 결과의 아래 안쪽 16 만(해지 완료 화면과 같다)
+                  bottom: PSpacing.x6,
+                  child: PButton(
+                    key: const ValueKey('splash-check-retry'),
+                    label: l.actionRetry,
+                    size: PButtonSize.large,
+                    loading: widget.retrying,
+                    onPressed: _retry,
                   ),
                 ),
               ],

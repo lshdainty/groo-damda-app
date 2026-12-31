@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/settings/hide_amounts_cards.dart';
 import 'package:groo_damda_app/core/settings/hide_amounts_unlock_dialog.dart';
@@ -143,7 +144,6 @@ class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen>
     final allOnThisTab = tabCards.every(draft.contains);
     final onThisTab = tabCards.where(draft.contains).length;
     final dirty = loaded && _dirty(saved);
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     // 저장 중에는 묻지 않고 막는다(뒤로 · 예측형 뒤로 · 앱바 ←) — 실패 Callout 을 그릴 화면이 남아 있게. 묻는 확인창은 저장 중이
     // 아닐 때만 뜬다
@@ -328,29 +328,15 @@ class _HideAmountsScreenState extends ConsumerState<HideAmountsScreen>
                   ),
                 ),
               ),
-              // 저장 — 화면 아래 고정, 위에 끝까지 닿는 선. 고르는 동안에는 아무것도 반영되지 않으므로 여기까지 와야 끝난다.
-              DecoratedBox(
+              // 저장 — 화면 아래 고정. 고르는 동안에는 아무것도 반영되지 않으므로 여기까지 와야 끝난다.
+              PPageFooter(
                 key: const ValueKey('hide-amounts-bottom'),
-                decoration: BoxDecoration(
-                  color: c.bgLayerDefault,
-                  border: Border(top: BorderSide(color: c.strokeNeutralSubtle)),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    PSpacing.globalGutter,
-                    PSpacing.x3,
-                    PSpacing.globalGutter,
-                    PSpacing.x4 + bottomInset,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: PButton(
-                      label: l.actionSave,
-                      size: PButtonSize.large,
-                      loading: _saving,
-                      onPressed: dirty && !_saving ? () => _save(saved) : null,
-                    ),
-                  ),
+                divided: true,
+                child: PButton(
+                  label: l.actionSave,
+                  size: PButtonSize.large,
+                  loading: _saving,
+                  onPressed: dirty && !_saving ? () => _save(saved) : null,
                 ),
               ),
             ],

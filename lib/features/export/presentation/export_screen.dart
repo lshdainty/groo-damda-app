@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:groo_damda_app/shared/ds/screen_band/p_page_footer.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/clock/clock.dart';
 import 'package:groo_damda_app/core/format/date.dart';
@@ -763,33 +764,25 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   // ── 바닥 버튼 ────────────────────────────────────────────
 
+  /// 화면 바닥 짝 — 좌우 24 · 위 12 · 아래 24, 안전 영역(제스처 막대) 위(I-05 27 · 45).
   Widget _actions(AppLocalizations l) {
     final disabled = _selected.isEmpty || _customInvalid;
-    return SafeArea(
-      top: false,
-      // 화면 바닥 짝 — 좌우 24 · 위 12 · 아래 24, 안전 영역(제스처 막대) 위(I-05 27 · 45)
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          PSpacing.globalGutter,
-          PSpacing.x3,
-          PSpacing.globalGutter,
-          PSpacing.x6,
+    return PPageFooter(
+      bottom: PSpacing.x6,
+      child: PResponsivePair(
+        secondary: PButton(
+          label: l.exportPreview,
+          variant: PButtonVariant.neutralWeak,
+          size: PButtonSize.large,
+          loading: _previewing,
+          onPressed: disabled ? null : _runPreview,
         ),
-        child: PResponsivePair(
-          secondary: PButton(
-            label: l.exportPreview,
-            variant: PButtonVariant.neutralWeak,
-            size: PButtonSize.large,
-            loading: _previewing,
-            onPressed: disabled ? null : _runPreview,
-          ),
-          primary: PButton(
-            label: l.exportRun,
-            variant: PButtonVariant.neutralSolid,
-            size: PButtonSize.large,
-            loading: _downloading,
-            onPressed: disabled ? null : _runExport,
-          ),
+        primary: PButton(
+          label: l.exportRun,
+          variant: PButtonVariant.neutralSolid,
+          size: PButtonSize.large,
+          loading: _downloading,
+          onPressed: disabled ? null : _runExport,
         ),
       ),
     );
