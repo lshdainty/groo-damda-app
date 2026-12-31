@@ -1237,7 +1237,7 @@
   "expAmount": "Amount",
   "expCategory": "Category",
   "expDate": "Date",
-  "expPaymentMethod": "Payment",
+  "expPaymentMethod": "Payment method",
   "expForeignPayment": "Foreign payment",
   "expCurrency": "Currency",
   "expExchangeRate": "Exchange rate",
@@ -1288,7 +1288,7 @@
       }
     }
   },
-  "expDescription": "Note",
+  "expDescription": "Memo",
   "expTypeIncome": "Income",
   "expTypeExpense": "Expense",
   "transferFeePrefix": "Fee",
@@ -4945,7 +4945,7 @@
   "dutchRatioLabel": "{name}'s share",
   "@dutchRatioLabel": {"placeholders": {"name": {"type": "String"}}},
   "dutchRatioLabelMe": "Your share",
-  "dutchNoteTitle": "Note",
+  "dutchNoteTitle": "Memo",
   "dutchNotePh": "A note to keep with this split",
   "dutchPerPersonMe": "{amount} · {rest} is mine",
   "@dutchPerPersonMe": {"placeholders": {"amount": {"type": "String"}, "rest": {"type": "String"}}},

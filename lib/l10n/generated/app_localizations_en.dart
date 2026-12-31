@@ -2243,7 +2243,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expDate => 'Date';
 
   @override
-  String get expPaymentMethod => 'Payment';
+  String get expPaymentMethod => 'Payment method';
 
   @override
   String get expForeignPayment => 'Foreign payment';
@@ -2315,7 +2315,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get expDescription => 'Note';
+  String get expDescription => 'Memo';
 
   @override
   String get expTypeIncome => 'Income';
@@ -9836,7 +9836,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dutchRatioLabelMe => 'Your share';
 
   @override
-  String get dutchNoteTitle => 'Note';
+  String get dutchNoteTitle => 'Memo';
 
   @override
   String get dutchNotePh => 'A note to keep with this split';
