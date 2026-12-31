@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
@@ -516,6 +517,13 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       // 때만 생긴다. 칸도 같은 값으로 바뀌어, 보이는 거래 일시와 저장되는 값이 같다
       _tradeAt = _capToNow(_tradeAt);
     });
+    final l = AppLocalizations.of(context);
+    final notice = LeftSaveNotice.of(
+      context,
+      reason: (code) => code == 'ASSET_012'
+          ? l.tradeSaveInsufficientQty
+          : tradeDateErrorText(l, code, _floor),
+    );
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -552,7 +560,10 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
       if (isUnconfirmedSave(e)) {
         invalidateAfterTradeChangeIn(container);
       }
-      if (!mounted) return;
+      if (notice.left(e, mounted: mounted)) {
+        notice.show(e, l.tradeLeftSaveFailed);
+        return;
+      }
       setState(() {
         _failed = true;
         _failCode = e.code;

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -182,6 +183,7 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
       _failed = false;
       _submitting = true;
     });
+    final notice = LeftSaveNotice.of(context);
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -221,7 +223,10 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
         container.invalidate(todoListProvider);
         container.invalidate(dashboardSummaryProvider);
       }
-      if (!mounted) return;
+      if (notice.left(e, mounted: mounted)) {
+        notice.show(e, l.todoSaveFailed);
+        return;
+      }
       setState(() {
         _failed = true;
         _failure = e;

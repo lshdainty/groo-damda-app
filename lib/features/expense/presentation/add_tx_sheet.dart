@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/shared/forms/focus_release.dart';
 import 'package:groo_damda_app/shared/forms/day_sheet.dart';
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
@@ -1252,7 +1253,11 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
   ///
   /// 응답만 못 읽었으면(PARSE — 서버는 거래 · 이체를 만들었다) 실패라 하지 않는다: 성공 때처럼 가계부 · 자산 · 홈을 비우고
   /// "저장됐는지 확인하지 못했어요. 목록에서 확인해주세요." 를 둔다. 폼은 닫지 않는다(검수 M3 — 다시 누르면 두 번 생긴다).
-  void _failSave(ApiException e, ProviderContainer container) {
+  void _failSave(
+    ApiException e,
+    ProviderContainer container,
+    LeftSaveNotice notice,
+  ) {
     // 화면이 닫힌 뒤에도 서버는 저장했으니 목록은 비운다 — 가드는 그 뒤에 둔다
     if (isUnconfirmedSave(e)) {
       container.invalidate(monthExpensesProvider);
@@ -1262,7 +1267,15 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
         container.invalidate(expenseSplitsProvider(edited.rowId));
       }
     }
-    if (!mounted) return;
+    if (notice.left(e, mounted: mounted)) {
+      notice.show(
+        e,
+        _input.type == 'TRANSFER'
+            ? notice.l.txfLeftTransfer
+            : notice.l.txfLeftExpense,
+      );
+      return;
+    }
     final l = AppLocalizations.of(context);
     setState(() => _saveError = saveFailureText(l, e, l.txfSaveFailed));
     scrollSheetBodyToTop(context);
@@ -1311,6 +1324,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       _submitting = true;
       _saveError = null;
     });
+    final notice = LeftSaveNotice.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       final repo = await container.read(expenseRepositoryProvider.future);
@@ -1444,7 +1458,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
         );
       }
     } on ApiException catch (e) {
-      _failSave(e, container);
+      _failSave(e, container, notice);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -1461,6 +1475,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       _submitting = true;
       _saveError = null;
     });
+    final notice = LeftSaveNotice.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       final fee = int.tryParse(c.feeCtrl.text.replaceAll(',', ''));
@@ -1529,7 +1544,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       widget.onFinished?.call();
       PBottomSheet.of(context).close();
     } on ApiException catch (e) {
-      _failSave(e, container);
+      _failSave(e, container, notice);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -1597,6 +1612,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       _submitting = true;
       _saveError = null;
     });
+    final notice = LeftSaveNotice.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       final repo = await container.read(expenseRepositoryProvider.future);
@@ -1658,7 +1674,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
         widget.onFinished?.call();
         if (mounted) PBottomSheet.of(context).close();
       } else {
-        _failSave(e, container);
+        _failSave(e, container, notice);
       }
     } finally {
       if (mounted) setState(() => _submitting = false);

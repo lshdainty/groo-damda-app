@@ -62,6 +62,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t confirm the cancellation. Please reopen the app to check.';
 
   @override
+  String get saveRetryLater => 'Please try again in a moment.';
+
+  @override
   String get unconfirmedSave => 'We couldn\'t confirm it was saved.';
 
   @override
@@ -1678,6 +1681,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calFormRowsMore => 'Repeat, reminder, location and description';
 
   @override
+  String get calLeftSaveFailed => 'Couldn\'t save the event.';
+
+  @override
   String get calFormSaveFailed =>
       'Couldn\'t save the event. Please try again in a moment.';
 
@@ -2541,6 +2547,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assetSaveRateRequired =>
       'Enter the exchange rate to save a foreign-currency asset.';
+
+  @override
+  String get tradeLeftSaveFailed => 'Couldn\'t save the trade.';
 
   @override
   String get tradeSaveFailed => 'Couldn\'t process the trade.';
@@ -9402,6 +9411,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recErrCountMin => 'Enter 1 or more.';
 
   @override
+  String get recLeftSaveFailed => 'Couldn\'t save the recurring transaction.';
+
+  @override
   String get recSaveFailed => 'Couldn\'t save. Please try again in a moment.';
 
   @override
@@ -9548,6 +9560,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get txfSplitsLoading =>
       'Loading the split items. Try again in a moment.';
+
+  @override
+  String get txfLeftExpense => 'Couldn\'t save the transaction.';
+
+  @override
+  String get txfLeftTransfer => 'Couldn\'t save the transfer.';
 
   @override
   String get txfSaveFailed => 'Couldn\'t save. Please try again in a moment.';

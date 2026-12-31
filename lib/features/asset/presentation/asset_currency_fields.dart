@@ -124,6 +124,13 @@ String assetSaveFailedText(AppLocalizations l, String? code) => switch (code) {
   _ => l.assetSaveFailed,
 };
 
+/// 자산 저장이 거절된 까닭 — 폼 없이도 뜻이 통하는 것만(웹 `assetSaveReason` 과 같다).
+String? assetSaveReason(AppLocalizations l, String code) => switch (code) {
+  'AST_037' => l.assetSaveCardForeign,
+  'AST_036' => l.assetSaveRateRequired,
+  _ => null,
+};
+
 /// 1400.000000 을 1400 으로 — 서버가 소수 6자리로 주는 값을 그대로 채워 두면
 /// 편집 폼이 지저분하고, 사용자가 고치려고 지웠다 다시 적게 된다.
 String trimExchangeRate(double rate) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/shared/forms/left_save_notice.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -914,14 +915,22 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
 
   // ── 저장 ──────────────────────────────────────────────────
   /// 저장 실패 Callout 을 켜고 보이는 자리로 끌어온다(본문 맨 위라 아래로 내린 뒤엔 가려진다).
-  void _showSaveError(ProviderContainer container, [Object? error]) {
+  void _showSaveError(
+    ProviderContainer container,
+    LeftSaveNotice notice,
+    String leftFailed,
+    Object error,
+  ) {
     // 응답만 못 읽었다(서버는 저장했다) — 성공 때와 같은 목록을 비운다(검수 M3). 화면이 닫힌 뒤여도 비우고, 가드는 그 뒤에 둔다
     if (isUnconfirmedSave(error)) {
       container.invalidate(recurringListProvider);
       container.invalidate(monthExpensesProvider);
       invalidateAfterExpenseChangeIn(container);
     }
-    if (!mounted) return;
+    if (notice.left(error, mounted: mounted)) {
+      notice.show(error, leftFailed);
+      return;
+    }
     setState(() {
       _saveError = true;
       _failure = error;
@@ -954,6 +963,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
       return;
     }
     setState(() => _submitting = true);
+    final notice = LeftSaveNotice.of(context);
     final sheet = PBottomSheet.maybeOf(context)?..setBusy(true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -963,13 +973,16 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
           _toAssetRowId != null &&
           container.read(assetsProvider).value == null) {
         try {
-          await container.read(assetsProvider.future);
-        } catch (_) {
-          if (!mounted) return;
-          _showSaveError(container);
+          await readBeforeRetry(() => container.read(assetsProvider.future));
+        } catch (e) {
+          _showSaveError(container, notice, l.recLeftSaveFailed, e);
           return;
         }
-        if (!mounted) return;
+        // 폼이 사라졌다 — 이자 판정을 못 해 보내지 않는다
+        if (!mounted) {
+          notice.show(null, l.recLeftSaveFailed);
+          return;
+        }
         if (_errInterest(l) != null) {
           setState(() {});
           return;
@@ -1065,7 +1078,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
       }
     } on ApiException catch (e) {
       // 표면이 닫히지 않고 쓴 값이 남는다 — 알림은 폼 맨 위 Callout(고정 글, 서버 원문 없음)
-      _showSaveError(container, e);
+      _showSaveError(container, notice, l.recLeftSaveFailed, e);
     } finally {
       sheet?.setBusy(false);
       if (mounted) setState(() => _submitting = false);
