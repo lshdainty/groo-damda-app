@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groo_damda_app/app/theme/theme_data.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/features/expense/presentation/widgets/ledger_header.dart';
+import 'package:groo_damda_app/shared/ds/text/tail_icon_text.dart';
 import 'package:groo_damda_app/shared/forms/month_row.dart';
 import '../support/plain_text.dart';
 
@@ -68,8 +69,8 @@ void main() {
 
   testWidgets('달 글 숫자 — tabularFigures 켜면 고정폭, 기본(캘린더)은 끔', (tester) async {
     bool tab(WidgetTester t) {
-      final text = t.widget<Text>(findTextContaining('2026').first);
-      return text.style?.fontFeatures?.any(
+      final text = t.widget<TailIconText>(find.byType(TailIconText));
+      return text.style.fontFeatures?.any(
             (f) => f == const FontFeature.tabularFigures(),
           ) ??
           false;
@@ -94,8 +95,9 @@ void main() {
       );
     await tester.runAsync(l.load);
     await _pump(tester, 1.0, tabular: true);
-    final w = tester.getSize(findTextContaining('2026').first).width;
-    expect(w, closeTo(94.2, 0.5));
+    // 글 + 틈 4 + 꺾쇠 16
+    final w = tester.getSize(find.byType(TailIconText)).width;
+    expect(w - 20, closeTo(94.2, 0.5));
   });
 
   testWidgets('가계부 · 할 일 달 글(LedgerMonthNav)도 고정폭', (tester) async {
@@ -114,9 +116,9 @@ void main() {
         ),
       ),
     );
-    final text = tester.widget<Text>(findText('2026년 10월'));
+    final text = tester.widget<TailIconText>(find.byType(TailIconText));
     expect(
-      text.style!.fontFeatures!.contains(const FontFeature.tabularFigures()),
+      text.style.fontFeatures!.contains(const FontFeature.tabularFigures()),
       isTrue,
     );
   });

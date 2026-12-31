@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show RenderProxyBox, SemanticsRole;
+import 'package:flutter/rendering.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,7 +11,7 @@ import 'package:groo_damda_app/shared/ds/button/p_button.dart';
 import 'package:groo_damda_app/shared/ds/chip/p_chip.dart';
 import 'package:groo_damda_app/shared/ds/date_picker/date_picker_dates.dart';
 import 'package:groo_damda_app/shared/ds/date_picker/p_date_picker_day.dart';
-import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/tail_icon_text.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart'
     show keyboardHighlight;
 import 'package:groo_damda_app/shared/ds/wheel_picker/p_wheel_picker.dart';
@@ -823,11 +823,6 @@ class _PDatePickerState extends State<PDatePicker> {
       color: c.fgNeutral,
       fontWeight: FontWeight.w700,
     );
-    // WidgetSpan 은 글자 배율로 커진다 — 셰브론 20 · 앞 4 는 배율로 나눠 px 그대로 그린다
-    final spanScale = scaler.scale(titleStyle.fontSize!) / titleStyle.fontSize!;
-    final split = title.lastIndexOf(' ') + 1;
-    final lead = title.substring(0, split);
-    final lastWord = title.substring(split);
     final header = Row(
       key: const ValueKey('date-header'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -856,59 +851,21 @@ class _PDatePickerState extends State<PDatePicker> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: PSpacing.x1,
                       ),
-                      child: Text.rich(
-                        TextSpan(
-                          // 낱말 사이에서만 줄을 바꾼다. 마지막 낱말과 셰브론은 한 자리(WidgetSpan)에 묶어 함께 넘어간다 — 글 뒤
-                          // 자리 하나만 두면 셰브론이 홀로 다음 줄로 넘어간다
-                          text: keepAll(lead),
-                          semanticsLabel: lead,
-                          children: [
-                            WidgetSpan(
-                              // 기준선 맞춤 — 마지막 낱말이 앞 글과 같은 기준선 · 같은 줄 높이(22 × 배율)에 선다. 셰브론은 기준선을
-                              // 내지 않아([_NoBaseline]) 줄 가운데에 선다
-                              alignment: PlaceholderAlignment.baseline,
-                              baseline: TextBaseline.alphabetic,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  // 낱말 하나가 줄보다 길면 그 안에서 끊는다(칸 끝 끊기 — DESIGN.md 줄바꿈)
-                                  Flexible(
-                                    child: Text(
-                                      keepAll(lastWord),
-                                      key: const ValueKey('date-title-last'),
-                                      semanticsLabel: lastWord,
-                                      // 자리째 제목 배율로 커진다 — 글자가 한 번 더 커지지 않게
-                                      textScaler: TextScaler.noScaling,
-                                      style: titleStyle,
-                                    ),
-                                  ),
-                                  SizedBox(width: PSpacing.x1 / spanScale),
-                                  _NoBaseline(
-                                    child: AnimatedRotation(
-                                      key: const ValueKey('date-title-icon'),
-                                      turns: _wheelOpen ? 0.5 : 0,
-                                      duration: reduceMotion
-                                          ? Duration.zero
-                                          : PDuration.d3,
-                                      curve: PEasing.easing,
-                                      child: Icon(
-                                        LucideIcons.chevronDown,
-                                        size: _titleIcon / spanScale,
-                                        color: c.fgNeutral,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        key: const ValueKey('date-title-text'),
+                      child: TailIconText(
+                        textKey: const ValueKey('date-title-text'),
+                        text: title,
                         style: titleStyle,
-                        // 줄마다 제목 한 줄 높이(22 × 배율) — 마지막 낱말 자리만 남은 줄이 2 ~ 3 더 늘어나지 않게
-                        strutStyle: StrutStyle.fromTextStyle(
-                          titleStyle,
-                          forceStrutHeight: true,
+                        lastWordKey: const ValueKey('date-title-last'),
+                        icon: (scale) => AnimatedRotation(
+                          key: const ValueKey('date-title-icon'),
+                          turns: _wheelOpen ? 0.5 : 0,
+                          duration: reduceMotion ? Duration.zero : PDuration.d3,
+                          curve: PEasing.easing,
+                          child: Icon(
+                            LucideIcons.chevronDown,
+                            size: _titleIcon / scale,
+                            color: c.fgNeutral,
+                          ),
                         ),
                       ),
                     ),
@@ -1178,24 +1135,4 @@ class _ContinuousMonth extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 기준선을 내지 않는 상자 — 머리 제목 끝 자리(마지막 낱말 + 셰브론)에서 셰브론이 줄의 기준선을 정하지 않게 한다. 그러면 자리의
-/// 기준선은 마지막 낱말의 것이고(기준선 맞춤 WidgetSpan), 셰브론은 줄 가운데(Row center)에 선다.
-class _NoBaseline extends SingleChildRenderObjectWidget {
-  const _NoBaseline({required super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderNoBaseline();
-}
-
-class _RenderNoBaseline extends RenderProxyBox {
-  @override
-  double? computeDistanceToActualBaseline(TextBaseline baseline) => null;
-
-  @override
-  double? computeDryBaseline(
-    BoxConstraints constraints,
-    TextBaseline baseline,
-  ) => null;
 }
