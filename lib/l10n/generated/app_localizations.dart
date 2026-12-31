@@ -16291,6 +16291,60 @@ abstract class AppLocalizations {
   /// **'문제가 생겼어요. 잠시 뒤 다시 시도해주세요.'**
   String get assistantErrUnknown;
 
+  /// No description provided for @assistantErrUnconfirmed.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇 설정이 바뀌었는지 확인하지 못했어요.'**
+  String get assistantErrUnconfirmed;
+
+  /// No description provided for @assistantFailTurnOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇을 켜지 못했어요.'**
+  String get assistantFailTurnOn;
+
+  /// No description provided for @assistantFailTurnOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇을 끄지 못했어요.'**
+  String get assistantFailTurnOff;
+
+  /// No description provided for @assistantFailKeyAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 키를 넣지 못했어요.'**
+  String get assistantFailKeyAdd;
+
+  /// No description provided for @assistantFailKeyReplace.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 키를 바꾸지 못했어요.'**
+  String get assistantFailKeyReplace;
+
+  /// No description provided for @assistantFailKeyDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'Anthropic 키를 지우지 못했어요.'**
+  String get assistantFailKeyDelete;
+
+  /// No description provided for @assistantFailLimit.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇의 하루 요금 상한을 바꾸지 못했어요.'**
+  String get assistantFailLimit;
+
+  /// No description provided for @assistantFailConsent.
+  ///
+  /// In ko, this message translates to:
+  /// **'담다 챗봇 동의를 저장하지 못했어요.'**
+  String get assistantFailConsent;
+
+  /// assistantFail… 뒤에 붙는 문장 — [다시 시도] 가 있는 띠에는 붙이지 않는다. 웹 assistant.fail.* 는 두 문장을 한 글로 둔다
+  ///
+  /// In ko, this message translates to:
+  /// **'잠시 뒤 다시 시도해주세요.'**
+  String get assistantFailLater;
+
   /// No description provided for @assistantConsentReview.
   ///
   /// In ko, this message translates to:

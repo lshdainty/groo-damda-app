@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
-import 'package:groo_damda_app/core/network/api_exception.dart';
 import 'package:groo_damda_app/features/assistant/application/assistant_providers.dart';
 import 'package:groo_damda_app/features/assistant/domain/assistant_status.dart';
 import 'package:groo_damda_app/features/assistant/presentation/assistant_error_text.dart';
@@ -168,6 +167,8 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
       case AssistantKeyShape.ok:
         break;
     }
+    final onScreen = onScreenOf(context);
+    final snack = PSnackbar.maybeOf(context);
     final sheet = PBottomSheet.maybeOf(context);
     final container = ProviderScope.containerOf(context, listen: false);
     // 보낸다 — 이제 칸에 남기지 않는다(거절되면 다시 붙여 넣는다)
@@ -189,12 +190,20 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
       sheet?.close(AssistantKeySheetResult.saved);
     } catch (e) {
       // 응답을 못 받았으면 등록됐을 수 있다 — 상태를 다시 받는다
-      if (e is ApiException && e.code == kApiNoResponseCode) {
-        container.invalidate(assistantStatusProvider);
-      }
+      if (isUnconfirmedSave(e)) container.invalidate(assistantStatusProvider);
+      final left = !onScreen();
+      final message = assistantErrorText(
+        l,
+        e,
+        action: widget.replace
+            ? AssistantAction.keyReplace
+            : AssistantAction.keyAdd,
+        left: left,
+      );
+      if (left) snack?.show(message: message, tone: PSnackbarTone.critical);
       if (!mounted) return;
       setState(() {
-        _error = assistantErrorText(l, e);
+        _error = message;
         _submitting = false;
       });
     } finally {
@@ -211,23 +220,21 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
     final snack = PSnackbar.maybeOf(context);
     final container = ProviderScope.containerOf(context, listen: false);
     void refresh() => container.invalidate(assistantStatusProvider);
-    setState(() => _deleting = true);
-    final ok = await askConfirmThenRequest(
-      context,
-      title: l.assistantKeyDeleteTitle,
-      description: l.assistantKeyDeleteDesc,
-      actionLabel: l.assistantKeyDelete,
-      cancelLabel: l.actionCancel,
-      request: () async {
-        final repo = await container.read(
-          assistantSettingsRepositoryProvider.future,
-        );
-        await repo.deleteKey();
-      },
-      failedMessage: l.assistantErrUnknown,
-      retryLabel: l.actionRetry,
-      // [다시 시도] 로 지웠다 — 시트가 열려 있으면 닫고(부른 쪽이 알린다), 이미 닫혔으면 여기서 알린다
-      onRetried: () {
+    Future<void> request() async {
+      final repo = await container.read(
+        assistantSettingsRepositoryProvider.future,
+      );
+      await repo.deleteKey();
+    }
+
+    // [다시 시도] 로 지웠다 — 시트가 열려 있으면 닫고(부른 쪽이 알린다), 이미 닫혔으면 여기서 알린다
+    final again = AssistantRetry(
+      onScreen: onScreenOf(context),
+      snack: snack,
+      l: l,
+      action: AssistantAction.keyDelete,
+      request: request,
+      done: () {
         refresh();
         if (mounted) {
           sheet.close(AssistantKeySheetResult.deleted);
@@ -235,7 +242,21 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
           snack?.show(message: l.assistantKeyDeleted);
         }
       },
+    );
+    setState(() => _deleting = true);
+    final ok = await askConfirmThenRequest(
+      context,
+      title: l.assistantKeyDeleteTitle,
+      description: l.assistantKeyDeleteDesc,
+      actionLabel: l.assistantKeyDelete,
+      cancelLabel: l.actionCancel,
+      request: request,
+      failedMessage: AssistantAction.keyDelete.failed(l),
+      retryLabel: l.actionRetry,
+      retry: again.retry,
+      onRetried: again.onRetried,
       kind: WriteKind.delete,
+      unconfirmedMessage: l.assistantErrUnconfirmed,
       onUnconfirmed: refresh,
     );
     if (ok) {

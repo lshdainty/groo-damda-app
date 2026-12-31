@@ -32,19 +32,21 @@ class RetryRecheck {
   /// 화면을 떠났을 때의 글 — [다시 시도] 가 없는 두 문장("…하지 못했어요. 잠시 뒤 다시 시도해주세요.")
   final String leftMessage;
 
-  /// 화면이 지금 맨 위에 보이는가 — 닫혔거나 다른 화면 · 탭이 덮었으면 거짓
-  bool get _onScreen {
-    if (!context.mounted || !TickerMode.valuesOf(context).enabled) return false;
-    BuildContext? at = context;
-    while (at != null) {
-      final route = ModalRoute.of(at);
-      if (route == null) return true;
-      if (!route.isCurrent) return false;
-      at = route.navigator?.context;
-    }
-    return true;
-  }
+  bool get _onScreen => onScreenOf(context)();
 }
+
+/// 화면이 지금 맨 위에 보이는가를 묻는 함수 — 닫혔거나 다른 화면 · 탭이 덮었으면 거짓. 요청 **전에** 받아 두고 끝난 뒤에 부른다
+bool Function() onScreenOf(BuildContext context) => () {
+  if (!context.mounted || !TickerMode.valuesOf(context).enabled) return false;
+  BuildContext? at = context;
+  while (at != null) {
+    final route = ModalRoute.of(at);
+    if (route == null) return true;
+    if (!route.isCurrent) return false;
+    at = route.navigator?.context;
+  }
+  return true;
+};
 
 /// 확인창 뒤 요청이 실패했을 때의 표시 — 디자인 확정(alert-dialog.md): **확인창 닫기 + critical 스낵바(6초) +
 /// [다시 시도](묻지 않고 바로 요청)**. 스낵바 호스트는 길잡이 바깥이라 시트 · 확인창 **위**에 뜬다(snackbar.md).

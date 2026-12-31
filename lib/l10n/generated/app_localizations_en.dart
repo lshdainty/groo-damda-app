@@ -10102,6 +10102,36 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong. Please try again in a moment.';
 
   @override
+  String get assistantErrUnconfirmed =>
+      'We couldn\'t confirm your Damda chatbot settings changed.';
+
+  @override
+  String get assistantFailTurnOn => 'Couldn\'t turn on Damda chatbot.';
+
+  @override
+  String get assistantFailTurnOff => 'Couldn\'t turn off Damda chatbot.';
+
+  @override
+  String get assistantFailKeyAdd => 'Couldn\'t add your Anthropic key.';
+
+  @override
+  String get assistantFailKeyReplace => 'Couldn\'t replace your Anthropic key.';
+
+  @override
+  String get assistantFailKeyDelete => 'Couldn\'t delete your Anthropic key.';
+
+  @override
+  String get assistantFailLimit =>
+      'Couldn\'t change Damda chatbot\'s daily cost limit.';
+
+  @override
+  String get assistantFailConsent =>
+      'Couldn\'t save your Damda chatbot agreement.';
+
+  @override
+  String get assistantFailLater => 'Please try again in a moment.';
+
+  @override
   String get assistantConsentReview => 'Review notice';
 
   @override

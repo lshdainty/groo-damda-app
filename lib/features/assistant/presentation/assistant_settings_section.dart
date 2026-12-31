@@ -88,12 +88,15 @@ class _AssistantSettingsSectionState
 
   void _refresh(ProviderContainer c) => c.invalidate(assistantStatusProvider);
 
-  /// 설정 쓰기 하나 — 실패는 스낵바(+ 다시 시도), 응답을 못 받았으면 "바뀌었는지 확인하지 못했어요" + 다시 받기.
+  /// 설정 쓰기 하나 — 실패는 스낵바(+ 다시 시도), 화면을 떠났으면 [다시 시도] 없이. 응답을 못 받았으면 "바뀌었는지
+  /// 확인하지 못했어요" + 다시 받기.
   Future<bool> _write(
     _Busy kind,
+    AssistantAction action,
     Future<void> Function() request, {
     required String okMessage,
   }) async {
+    final onScreen = onScreenOf(context);
     final l = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final snack = PSnackbar.maybeOf(context);
@@ -115,21 +118,20 @@ class _AssistantSettingsSectionState
       await run();
     } catch (e) {
       // 켜려는데 동의가 같이 와야 한다 — 알림 한 장(문서 §6 ASSIST_004)
-      if (e is ApiException && e.code == 'ASSIST_004' && mounted) {
+      if (e is ApiException && e.code == 'ASSIST_004' && onScreen()) {
         _refresh(container);
         return false;
       }
-      showConfirmFailSnackbar(
-        snack,
+      showAssistantFail(
+        AssistantRetry(
+          onScreen: onScreen,
+          snack: snack,
+          l: l,
+          action: action,
+          request: run,
+          done: done,
+        ),
         error: e,
-        // [다시 시도] 가 붙은 띠라 한 문장 — 망 오류는 앞 문장만(snackbar.md 글)
-        message: e is ApiException && e.code == 'NETWORK'
-            ? networkErrorShortText(l)
-            : assistantErrorText(l, e),
-        retryLabel: l.actionRetry,
-        retry: run,
-        onRetried: done,
-        unconfirmedMessage: l.unconfirmedToggle,
         onUnconfirmed: () => _refresh(container),
       );
       return false;
@@ -139,11 +141,12 @@ class _AssistantSettingsSectionState
   }
 
   Future<void> _turnOn(AssistantStatus s) async {
+    final onScreen = onScreenOf(context);
     final l = AppLocalizations.of(context);
     final repoFuture = ref.read(assistantSettingsRepositoryProvider.future);
     if (!(s.consentRequired || s.consentAt == null)) {
       var askConsent = false;
-      await _write(_Busy.toggle, () async {
+      await _write(_Busy.toggle, AssistantAction.turnOn, () async {
         try {
           await (await repoFuture).updateSettings(enabled: true);
         } on ApiException catch (e) {
@@ -151,7 +154,7 @@ class _AssistantSettingsSectionState
           rethrow;
         }
       }, okMessage: l.assistantSettingsTurnedOn);
-      if (!askConsent) return;
+      if (!askConsent || !onScreen()) return;
     }
     if (!mounted) return;
     final agreed = await showAssistantConsentSheet(
@@ -161,6 +164,7 @@ class _AssistantSettingsSectionState
     if (!agreed || !mounted) return;
     await _write(
       _Busy.toggle,
+      AssistantAction.turnOn,
       () async =>
           (await repoFuture).updateSettings(enabled: true, consent: true),
       okMessage: l.assistantSettingsTurnedOn,
@@ -172,6 +176,7 @@ class _AssistantSettingsSectionState
     final repoFuture = ref.read(assistantSettingsRepositoryProvider.future);
     await _write(
       _Busy.toggle,
+      AssistantAction.turnOff,
       () async => (await repoFuture).updateSettings(enabled: false),
       okMessage: l.assistantSettingsTurnedOff,
     );
@@ -188,6 +193,7 @@ class _AssistantSettingsSectionState
     if (!agreed || !mounted) return;
     await _write(
       _Busy.consent,
+      AssistantAction.consent,
       () async => (await repoFuture).updateSettings(consent: true),
       okMessage: l.assistantSettingsTurnedOn,
     );
@@ -232,6 +238,9 @@ class _AssistantSettingsSectionState
   }
 
   Future<void> _saveLimit(AssistantStatus s) async {
+    final onScreen = onScreenOf(context);
+    final snack = PSnackbar.maybeOf(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final l = AppLocalizations.of(context);
     final cents = AssistantCents.parse(_limitCtrl.text);
     if (cents == null) return;
@@ -242,33 +251,36 @@ class _AssistantSettingsSectionState
       _setBusy(_Busy.saveLimit);
       await (await repoFuture).updateSettings(dailyCostLimit: value);
     } on ApiException catch (e) {
-      if (!mounted) return;
-      if (e.code == 'ASSIST_008') {
+      final left = !onScreen();
+      if (e.code == 'ASSIST_008' && !left) {
         setState(
           () => _limitServerError = assistantErrorText(
             l,
             e,
+            action: AssistantAction.limit,
             maxLimit: s.dailyCostMax,
           ),
         );
         return;
       }
-      if (isUnconfirmedSave(e)) ref.invalidate(assistantStatusProvider);
-      PSnackbar.maybeOf(context)?.show(
-        message: isUnconfirmedSave(e)
-            ? l.unconfirmedSave
-            : assistantErrorText(l, e),
+      if (isUnconfirmedSave(e)) _refresh(container);
+      snack?.show(
+        message: assistantErrorText(
+          l,
+          e,
+          action: AssistantAction.limit,
+          left: left,
+        ),
         tone: PSnackbarTone.critical,
       );
       return;
     } finally {
       _setBusy(null);
     }
-    if (!mounted) return;
+    _refresh(container);
     // 칸은 보낸 값 그대로 — 받은 서버 값이 같으면 그대로 맞는다
-    _limitCtrl.text = value;
-    ref.invalidate(assistantStatusProvider);
-    PSnackbar.maybeOf(context)?.show(message: l.assistantLimitSaved);
+    if (mounted) _limitCtrl.text = value;
+    snack?.show(message: l.assistantLimitSaved);
   }
 
   Future<void> _resetLimit() async {
@@ -278,6 +290,7 @@ class _AssistantSettingsSectionState
     _limitCtrl.text = _syncedLimit ?? '';
     await _write(
       _Busy.resetLimit,
+      AssistantAction.limit,
       () async => (await repoFuture).updateSettings(resetDailyCostLimit: true),
       okMessage: l.assistantLimitSaved,
     );

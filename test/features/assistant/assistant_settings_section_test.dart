@@ -2,6 +2,7 @@
 // 키 거절 · 키 모양 · 상한 범위 밖 · 상한 저장 · 키가 상태에 남지 않음. 진짜 요청 없음(가짜 저장소).
 //
 // 그림: `ASSIST_SHOT_OUT` 환경 변수 폴더에 상태별 PNG 를 쓴다(없으면 건너뜀). 실제 글꼴(Pretendard)로 그린다.
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -51,15 +52,21 @@ class _Repo extends AssistantSettingsRepository {
   _Repo(this.status, {this.keyError, this.loadError = false, this.updateError})
     : super(Dio());
   AssistantStatus status;
-  final ApiException? updateError;
-  final String? keyError;
+  ApiException? updateError;
+  String? keyError;
   final bool loadError;
   final settings = <Map<String, Object?>>[];
   final keys = <String>[];
   var deletes = 0;
+  var reads = 0;
+
+  /// 있으면 쓰기가 이 약속이 풀릴 때까지 답하지 않는다
+  Completer<void>? gate;
+  ApiException? deleteError;
 
   @override
   Future<AssistantStatus> getStatus() async {
+    reads++;
     if (loadError) throw ApiException(code: 'NETWORK', message: '');
     return status;
   }
@@ -77,6 +84,7 @@ class _Repo extends AssistantSettingsRepository {
       'dailyCostLimit': ?dailyCostLimit,
       if (resetDailyCostLimit) 'resetDailyCostLimit': true,
     });
+    await gate?.future;
     if (updateError != null) throw updateError!;
     if (dailyCostLimit == '0.99') {
       throw ApiException(code: 'ASSIST_008', message: '', statusCode: 400);
@@ -87,6 +95,10 @@ class _Repo extends AssistantSettingsRepository {
   @override
   Future<AssistantStatus> registerKey(String apiKey) async {
     keys.add(apiKey);
+    await gate?.future;
+    if (keyError == 'NO_RESPONSE') {
+      throw ApiException(code: 'NO_RESPONSE', message: '', statusCode: 504);
+    }
     if (keyError != null) {
       throw ApiException(code: keyError!, message: '', statusCode: 400);
     }
@@ -96,6 +108,8 @@ class _Repo extends AssistantSettingsRepository {
   @override
   Future<AssistantStatus> deleteKey() async {
     deletes++;
+    await gate?.future;
+    if (deleteError != null) throw deleteError!;
     return status;
   }
 }
@@ -610,6 +624,267 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('assistant-limit-reset')));
     await tester.pumpAndSettle();
     expect(repo.settings.last, {'resetDailyCostLimit': true});
+  });
+
+  group('바꾸다 실패하면 무엇이 안 됐는지 말한다', () {
+    AssistantStatus on({
+      bool enabled = true,
+      bool again = false,
+      bool key = false,
+      bool custom = false,
+    }) => _status(
+      enabled: enabled,
+      consentAt: '2026-11-30T05:02:00',
+      consentRequired: again,
+      key: key,
+      custom: custom,
+      limit: custom ? '0.50' : '0.30',
+    );
+    Future<void> tap(WidgetTester tester, String key) async {
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> enterKey(WidgetTester tester) async {
+      await tester.enterText(_keyInput, _fakeKey);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-key-submit')));
+      await tester.pump();
+    }
+
+    const later = '잠시 뒤 다시 시도해주세요.';
+    const unconfirmed = '담다 챗봇 설정이 바뀌었는지 확인하지 못했어요.';
+    // 이름 · 상태 · 한 일 · 첫 문장 · 화면에 있을 때 [다시 시도] 가 붙는가(붙으면 한 문장)
+    final cases =
+        <
+          (
+            String,
+            AssistantStatus,
+            Future<void> Function(WidgetTester),
+            String,
+            bool,
+          )
+        >[
+          (
+            '켜기',
+            on(enabled: false),
+            (t) async {
+              await t.tap(find.byKey(const ValueKey('assistant-switch')));
+              await t.pump();
+            },
+            '담다 챗봇을 켜지 못했어요.',
+            true,
+          ),
+          (
+            '동의하고 켜기',
+            _status(),
+            (t) async {
+              await tap(t, 'assistant-switch');
+              await t.tap(
+                find.byKey(const ValueKey('assistant-consent-agree')),
+              );
+              await t.pump();
+              await t.pump(const Duration(milliseconds: 400));
+            },
+            '담다 챗봇을 켜지 못했어요.',
+            true,
+          ),
+          (
+            '끄기',
+            on(),
+            (t) async {
+              await t.tap(find.byKey(const ValueKey('assistant-switch')));
+              await t.pump();
+            },
+            '담다 챗봇을 끄지 못했어요.',
+            true,
+          ),
+          (
+            '다시 동의',
+            on(again: true),
+            (t) async {
+              await t.tap(findText(l.assistantConsentReview));
+              await t.pumpAndSettle();
+              await t.tap(
+                find.byKey(const ValueKey('assistant-consent-agree')),
+              );
+              await t.pump();
+              await t.pump(const Duration(milliseconds: 400));
+            },
+            '담다 챗봇 동의를 저장하지 못했어요.',
+            true,
+          ),
+          (
+            '상한 저장',
+            on(),
+            (t) async {
+              await t.enterText(
+                find.descendant(
+                  of: find.byKey(const ValueKey('assistant-limit-field')),
+                  matching: find.byType(TextField),
+                ),
+                '0.40',
+              );
+              await t.pump();
+              await t.tap(find.byKey(const ValueKey('assistant-limit-save')));
+              await t.pump();
+            },
+            '담다 챗봇의 하루 요금 상한을 바꾸지 못했어요.',
+            false,
+          ),
+          (
+            '상한 기본으로',
+            on(custom: true),
+            (t) async {
+              await t.tap(find.byKey(const ValueKey('assistant-limit-reset')));
+              await t.pump();
+            },
+            '담다 챗봇의 하루 요금 상한을 바꾸지 못했어요.',
+            true,
+          ),
+          (
+            '키 넣기',
+            on(),
+            (t) async {
+              await tap(t, 'assistant-key-add');
+              await enterKey(t);
+            },
+            'Anthropic 키를 넣지 못했어요.',
+            false,
+          ),
+          (
+            '키 바꾸기',
+            on(key: true),
+            (t) async {
+              await tap(t, 'assistant-key-row');
+              await enterKey(t);
+            },
+            'Anthropic 키를 바꾸지 못했어요.',
+            false,
+          ),
+          (
+            '키 지우기',
+            on(key: true),
+            (t) async {
+              await tap(t, 'assistant-key-row');
+              await t.tap(find.widgetWithText(PButton, l.assistantKeyDelete));
+              await t.pumpAndSettle();
+              await t.tap(findText(l.assistantKeyDelete).last);
+              await t.pump();
+            },
+            'Anthropic 키를 지우지 못했어요.',
+            true,
+          ),
+        ];
+    void failWith(_Repo repo, String code) {
+      final e = ApiException(code: code, message: '');
+      repo
+        ..updateError = e
+        ..deleteError = e
+        ..keyError = code;
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    /// 화면을 떠난다 — 시트 · 확인창 · 설정이 모두 사라진다
+    void leave(WidgetTester tester) => unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushAndRemoveUntil(
+            MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+            (_) => false,
+          ),
+    );
+
+    for (final (i, name) in const [
+      '켜기',
+      '동의하고 켜기',
+      '끄기',
+      '다시 동의',
+      '상한 저장',
+      '상한 기본으로',
+      '키 넣기',
+      '키 바꾸기',
+      '키 지우기',
+    ].indexed) {
+      testWidgets('$name — 까닭을 모르는 실패', (tester) async {
+        final (_, status, act, first, retry) = cases[i];
+        final (repo, _) = await _pump(tester, _Repo(status), snackbar: true);
+        failWith(repo, 'HTTP_500');
+        await act(tester);
+        await settle(tester);
+        expect(findPlain(retry ? first : '$first $later'), findsOneWidget);
+        expect(findText(l.actionRetry), retry ? findsOneWidget : findsNothing);
+        expect(findTextContaining('문제가 생겼어요'), findsNothing);
+        await _shot(tester, '20-fail-$i');
+        await tester.pump(const Duration(seconds: 7));
+      });
+
+      testWidgets('$name — 502 · 504 는 바뀌었는지 모른다고 말하고 다시 받는다', (tester) async {
+        final (_, status, act, first, _) = cases[i];
+        final (repo, _) = await _pump(tester, _Repo(status), snackbar: true);
+        failWith(repo, 'NO_RESPONSE');
+        final reads = repo.reads;
+        await act(tester);
+        await settle(tester);
+        expect(findPlain(unconfirmed), findsOneWidget);
+        expect(findTextContaining(first), findsNothing);
+        expect(repo.reads, greaterThan(reads));
+        await tester.pump(const Duration(seconds: 7));
+      });
+
+      // 지우는 동안은 확인창이 막아 떠날 수 없다 — 띠의 [다시 시도] 로 본다(아래)
+      if (name != '키 지우기') {
+        for (final code in ['ASSIST_004', 'NETWORK']) {
+          testWidgets('$name — 떠난 뒤 $code 는 무엇이 안 됐는지, [다시 시도] 없이', (
+            tester,
+          ) async {
+            final (_, status, act, first, _) = cases[i];
+            final (repo, _) = await _pump(
+              tester,
+              _Repo(status),
+              snackbar: true,
+            );
+            failWith(repo, code);
+            repo.gate = Completer();
+            await act(tester);
+            leave(tester);
+            await settle(tester);
+            repo.gate!.complete();
+            await settle(tester);
+            expect(findPlain('$first $later'), findsOneWidget);
+            expect(findText(l.actionRetry), findsNothing);
+            await tester.pump(const Duration(seconds: 7));
+          });
+        }
+      }
+    }
+
+    for (final i in [2, 8]) {
+      testWidgets(
+        '띠가 떠 있는 채 떠나 [다시 시도] 가 또 실패하면 [다시 시도] 없이(${i == 2 ? '끄기' : '키 지우기'})',
+        (tester) async {
+          final (_, status, act, first, _) = cases[i];
+          final (repo, _) = await _pump(tester, _Repo(status), snackbar: true);
+          failWith(repo, 'NETWORK');
+          await act(tester);
+          await settle(tester);
+          leave(tester);
+          await settle(tester);
+          await tester.tap(findText(l.actionRetry));
+          await settle(tester);
+          expect(repo.settings.length + repo.deletes, 2);
+          expect(findPlain('$first $later'), findsOneWidget);
+          expect(findText(l.actionRetry), findsNothing);
+          expect(findPlain(l.assistantKeyDeleted), findsNothing);
+          await tester.pump(const Duration(seconds: 7));
+        },
+      );
+    }
   });
 
   testWidgets('그림 — 다크 · 영어 켜짐/키 있음', (tester) async {
