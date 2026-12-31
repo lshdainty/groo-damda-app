@@ -201,10 +201,8 @@ void main() {
 
   testWidgets('키보드(Enter)로 눌러도 같다', (tester) async {
     await _open(tester);
-    // 손가락 누름 기록이 낡을 만큼 시각을 옮긴다 — 키보드 초점만으로 누른 자리를 잡는지 본다
-    final base = DateTime.now();
-    PFocusReturn.now = () => base.add(const Duration(seconds: 5));
-    addTearDown(() => PFocusReturn.now = DateTime.now);
+    // 손가락으로 누른 기록을 비운다 — 키보드만으로 누른 자리를 잡는지 본다
+    PFocusReturn.debugReset();
     final node = Focus.of(
       tester.element(
         find.descendant(of: _button('가람'), matching: find.text('가람')),
