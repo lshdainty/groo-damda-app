@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groo_damda_app/shared/forms/pending_value.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -266,11 +267,6 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
   bool get _hasCategory =>
       _categoryRowId != null &&
       (!_categoriesLoaded || _selectedCategory != null);
-
-  /// 저장된 값이 있는데 목록을 받기 전 · 못 받은 동안의 글 — "없음 · 선택" 으로 말하지 않는다(거래 수정 폼과 같다).
-  String? _pendingAsset(int? id) => id != null && !_assetsLoaded ? '…' : null;
-  String? get _pendingCategory =>
-      _categoryRowId != null && !_categoriesLoaded ? '…' : null;
 
   bool get _dirty =>
       _type != _iType ||
@@ -1052,7 +1048,8 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
             PickerRow(
               title: l.presetFromAccount,
               prefix: const Icon(LucideIcons.wallet),
-              value: from?.assetName ?? _pendingAsset(_assetRowId),
+              value: from?.assetName,
+              pending: ref.read(assetsProvider).pendingFor(_assetRowId),
               placeholder: l.presetSelectOf(lowerFirst(l.presetFromAccount)),
               errorMessage: fromError,
               onTap: _pickFrom,
@@ -1060,7 +1057,8 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
             PickerRow(
               title: l.presetToAccount,
               prefix: const Icon(LucideIcons.wallet),
-              value: to?.assetName ?? _pendingAsset(_toAssetRowId),
+              value: to?.assetName,
+              pending: ref.read(assetsProvider).pendingFor(_toAssetRowId),
               placeholder: l.presetSelectOf(lowerFirst(l.presetToAccount)),
               errorMessage: toError,
               onTap: _pickTo,
@@ -1094,7 +1092,8 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
             PickerRow(
               title: l.expCategory,
               prefix: const Icon(LucideIcons.tags),
-              value: cat?.categoryName ?? _pendingCategory,
+              value: cat?.categoryName,
+              pending: ref.read(categoriesProvider).pendingFor(_categoryRowId),
               placeholder: l.presetSelectOf(lowerFirst(l.expCategory)),
               leading: cat == null
                   ? null
@@ -1129,8 +1128,8 @@ class _PresetFormState extends ConsumerState<_PresetForm> {
               prefix: const Icon(LucideIcons.wallet),
               value:
                   from?.assetName ??
-                  _pendingAsset(_assetRowId) ??
                   (_isIncome ? l.txfNoDepositAccount : l.presetNoAccount),
+              pending: ref.read(assetsProvider).pendingFor(_assetRowId),
               onTap: _pickAssetRow,
             ),
             _stepRow(

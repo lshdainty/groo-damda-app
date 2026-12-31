@@ -1,8 +1,11 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:groo_damda_app/app/theme/groo_tokens.g.dart';
+import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
 import 'package:groo_damda_app/shared/ds/list/p_list.dart';
+import 'package:groo_damda_app/shared/forms/pending_value.dart';
 
 /// 폼 안 "고르는 값" 줄 — 제목 + 값(앞 점 · 아이콘 포함) 한 줄. 치는 값은 칸(PField + PInput), 고르는 값은 이 줄이다
 /// (I-19 폼 문법). 꺾쇠는 두지 않는다 — 화살표는 화면을 옮기는 줄에만(list.md).
@@ -17,6 +20,7 @@ class PickerRow extends StatelessWidget {
     this.value,
     this.placeholder,
     this.semanticValue,
+    this.pending,
     this.leading,
     this.prefix,
     this.errorMessage,
@@ -35,6 +39,10 @@ class PickerRow extends StatelessWidget {
   /// 읽는 값 — 보이는 글과 다를 때(아직 고르지 않았으면 "선택 안 함").
   final String? semanticValue;
 
+  /// 고른 값의 이름을 아직 모른다 — 그 목록의 질의([PendingValue.pendingFor]). 값 자리는 "…" 로 보이고 "불러오는 중" ·
+  /// "불러오지 못했어요" 로 읽힌다.
+  final AsyncValue<Object?>? pending;
+
   /// 값 앞 그림(점 · 아이콘) — 값 글과 함께 줄바꿈한다.
   final Widget? leading;
 
@@ -51,8 +59,13 @@ class PickerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final hasValue = value != null && value!.isNotEmpty;
-    final shown = hasValue ? value! : (placeholder ?? '');
+    final pending = this.pending;
+    final value = pending == null ? this.value : kPendingValue;
+    final semanticValue = pending == null
+        ? this.semanticValue
+        : pending.pendingLabel(AppLocalizations.of(context));
+    final hasValue = value != null && value.isNotEmpty;
+    final shown = hasValue ? value : (placeholder ?? '');
     final valueText = Text.rich(
       TextSpan(
         children: [

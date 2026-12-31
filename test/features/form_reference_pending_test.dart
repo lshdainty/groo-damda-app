@@ -16,6 +16,7 @@ import 'package:groo_damda_app/features/preset/presentation/preset_edit_dialog.d
 import 'package:groo_damda_app/features/recurring/application/recurring_providers.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_form.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/forms/pending_value.dart';
 import 'package:groo_damda_app/shared/forms/picker_row.dart';
 
 import '../support/offline_shot.dart';
@@ -40,11 +41,13 @@ Future<T> _as<T>(_Load s, T value) => switch (s) {
   _Load.done => Future.value(value),
 };
 
-/// 줄의 값 — 비었으면 고르지 않은 때의 글이 보인다.
-String? _value(WidgetTester tester, String title) => tester
-    .widgetList<PickerRow>(find.byType(PickerRow))
-    .firstWhere((r) => r.title == title)
-    .value;
+/// 줄의 값 — 이름을 아직 모르면 "…", 비었으면 고르지 않은 때의 글이 보인다.
+String? _value(WidgetTester tester, String title) {
+  final row = tester
+      .widgetList<PickerRow>(find.byType(PickerRow))
+      .firstWhere((r) => r.title == title);
+  return row.pending != null ? kPendingValue : row.value;
+}
 
 Future<void> _open(
   WidgetTester tester,
