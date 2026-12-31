@@ -50,12 +50,16 @@ class _Repo extends ExpenseSplitRepository {
     _split(2, 50000, order: 1),
   ];
   bool failDelete = true;
-  bool failList = false;
+
+  /// 분할 읽기가 던질 오류 코드.
+  String? listError;
   int deletes = 0;
 
   @override
   Future<List<ExpenseSplit>> list(int expenseId) async {
-    if (failList) throw ApiException(code: 'X', message: 'boom');
+    if (listError != null) {
+      throw ApiException(code: listError!, message: 'boom');
+    }
     return server;
   }
 
@@ -187,12 +191,15 @@ void main() {
     expect(repo.deletes, 1);
   });
 
-  testWidgets('지금 분할을 못 읽으면 풀지 않고 실패 띠를 다시 띄운다', (tester) async {
-    final repo = _Repo();
-    await _failOnce(tester, repo);
-    repo.failList = true;
-    await _retry(tester);
-    expect(repo.deletes, 1);
-    expect(findText('다시 시도'), findsOneWidget);
-  });
+  // 읽기의 응답을 못 받은 것도 실패다 — 풀기는 보낸 적이 없으니 "삭제됐는지 확인하지 못했어요" 가 아니다
+  for (final error in ['X', kApiNoResponseCode, kApiParseErrorCode]) {
+    testWidgets('지금 분할을 못 읽으면($error) 풀지 않고 실패 띠를 다시 띄운다', (tester) async {
+      final repo = _Repo();
+      await _failOnce(tester, repo);
+      repo.listError = error;
+      await _retry(tester);
+      expect(repo.deletes, 1);
+      expect(findText('다시 시도'), findsOneWidget);
+    });
+  }
 }

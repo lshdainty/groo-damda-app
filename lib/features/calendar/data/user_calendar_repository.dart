@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:groo_damda_app/core/async/running_by_id.dart';
 import 'package:groo_damda_app/core/network/silent_error_toast.dart';
 
 import 'package:groo_damda_app/core/network/api_exception.dart';
@@ -12,6 +13,15 @@ class UserCalendarRepository {
 
   static final Options _silent = Options(extra: {kSilentErrorToast: true});
   final Dio _dio;
+
+  final _sharing = RunningById();
+
+  /// 이 캘린더의 초대 코드를 만들거나 끄는 요청 [run] 을 한다 — 끝날 때까지 [sharingSettled] 가 기다린다.
+  Future<void> whileSharing(int id, Future<void> Function() run) =>
+      _sharing.run(id, run);
+
+  /// 도는 코드 만들기 · 끄기가 끝날 때까지 기다린다 — [다시 시도] 가 방금 만든 코드를 못 보고 무효로 만들지 않게 먼저 부른다.
+  Future<void> sharingSettled(int id) => _sharing.settled(id);
 
   Future<List<UserCalendar>> list() async {
     try {

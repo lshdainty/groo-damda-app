@@ -422,7 +422,7 @@ class AssistantShownConversations {
     final guard = _container.read(assistantDeleteGuardProvider);
     if (guard.allDeleted != _allDeleted) return AssistantShownDeleted.nothing;
     final repo = await _container.read(assistantChatRepositoryProvider.future);
-    var (:targets, :kept) = await _targets(repo);
+    var (:targets, :kept) = await readBeforeRetry(() => _targets(repo));
     try {
       for (final id in targets) {
         if (guard.allDeleted != _allDeleted) {
@@ -450,29 +450,19 @@ class AssistantShownConversations {
   ) async {
     final targets = <String>{};
     var kept = false;
-    try {
-      for (var page = 0, more = true; more; page++) {
-        final p = await repo.listConversations(
-          page: page,
-          size: AssistantHistoryController.pageSize,
-        );
-        for (final c in p.items) {
-          if (_wasThere(c)) {
-            targets.add(c.id);
-          } else {
-            kept = true;
-          }
-        }
-        more = p.hasNext;
-      }
-    } on ApiException catch (e) {
-      // 읽기의 응답을 못 받았다 — 지우기는 보낸 적이 없으니 "지워졌는지 모름" 이 아니라 실패다
-      if (!isUnconfirmedSave(e)) rethrow;
-      throw ApiException(
-        code: 'NETWORK',
-        message: e.message,
-        statusCode: e.statusCode,
+    for (var page = 0, more = true; more; page++) {
+      final p = await repo.listConversations(
+        page: page,
+        size: AssistantHistoryController.pageSize,
       );
+      for (final c in p.items) {
+        if (_wasThere(c)) {
+          targets.add(c.id);
+        } else {
+          kept = true;
+        }
+      }
+      more = p.hasNext;
     }
     return (targets: targets, kept: kept);
   }
