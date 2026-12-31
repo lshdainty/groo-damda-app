@@ -18,6 +18,7 @@ import 'package:groo_damda_app/features/expense/presentation/tx_detail_dialog.da
 import 'package:groo_damda_app/features/expense_split/application/expense_split_providers.dart';
 import 'package:groo_damda_app/features/preset/application/preset_providers.dart';
 import 'package:groo_damda_app/features/recurring/application/recurring_providers.dart';
+import 'package:groo_damda_app/features/recurring/domain/recurring_schedule.dart';
 import 'package:groo_damda_app/features/recurring/domain/recurring_transaction.dart';
 import 'package:groo_damda_app/features/recurring/presentation/recurring_detail_sheet.dart';
 import 'package:groo_damda_app/features/stocks/data/securities_dto.dart';
@@ -151,8 +152,9 @@ Future<void> _open(
 
 void main() {
   setUpAll(loadRealFonts);
-  setUp(() => formatNow = () => DateTime(2026, 12, 29, 13, 5));
-  tearDown(() => formatNow = DateTime.now);
+  // 반복은 제 시계(recurringNow)로 올해를 가른다 — 둘을 같은 날로 고정한다
+  setUp(() => recurringNow = formatNow = () => DateTime(2026, 12, 29, 13, 5));
+  tearDown(() => recurringNow = formatNow = DateTime.now);
 
   for (final width in [360.0, 393.0]) {
     final w = width.toInt();
