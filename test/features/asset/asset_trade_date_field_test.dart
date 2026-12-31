@@ -86,6 +86,12 @@ class _Repo extends AssetRepository {
   String? previewErrorCode;
   String? saveErrorCode;
 
+  /// 거래일시마다 거절할 코드 — 없으면 받는다
+  final rejects = <String, String>{};
+
+  /// 미리보기 답이 걸리는 시간
+  Duration previewDelay = Duration.zero;
+
   final previews = <_Call>[];
   String? createdTradeDate;
   int? createdSettlement;
@@ -143,6 +149,11 @@ class _Repo extends AssetRepository {
     TradeFxSettlement? fx,
   }) async {
     previews.add((quantity: quantity, amount: amount, tradeDate: tradeDate));
+    if (previewDelay > Duration.zero) await Future<void>.delayed(previewDelay);
+    final reject = rejects[tradeDate];
+    if (reject != null) {
+      throw ApiException(code: reject, message: _serverMsg, statusCode: 400);
+    }
     if ((previewFloorError || previewErrorCode != null) && tradeDate != null) {
       throw ApiException(
         code: previewErrorCode ?? kTradeBeforeInitCode,
@@ -450,6 +461,84 @@ void main() {
       await _open(tester, _Repo());
       await _pickDay(tester, DateTime(2026, 12, 3));
       expect(focused(tester, _date), isTrue);
+    });
+  });
+
+  group('②-c 거래 일시를 바꾸면 앞의 날짜 오류를 바로 걷는다 — 답이 6초 걸려도', () {
+    const slow = Duration(seconds: 6);
+
+    /// 날짜 오류가 선 폼 — [slow] 는 오류가 선 뒤부터다
+    Future<_Repo> openWithError(WidgetTester tester, String code) async {
+      final repo = _Repo()..rejects['2026-12-03T09:50:00'] = code;
+      await _open(tester, repo);
+      await _fill(tester);
+      await _pickTime(tester, const PTimeValue(9, 50));
+      repo.previewDelay = slow;
+      return repo;
+    }
+
+    String textOf(String code) =>
+        code == kTradeBeforeInitCode ? _floorText(l) : l.tradeFutureError;
+
+    for (final code in [kTradeBeforeInitCode, 'AST_047']) {
+      testWidgets('$code — 시각을 고치면 바로 사라지고, 답이 와도 다시 서지 않는다', (tester) async {
+        await openWithError(tester, code);
+        expect(findPlain(textOf(code)), findsOneWidget);
+        await _pickTime(tester, const PTimeValue(9, 40));
+        expect(findPlain(textOf(code)), findsNothing, reason: '답이 오기 전');
+        await tester.pump(slow);
+        await tester.pumpAndSettle();
+        expect(findPlain(textOf(code)), findsNothing);
+      });
+
+      testWidgets('$code — 날짜를 고쳐도 바로 사라진다', (tester) async {
+        await openWithError(tester, code);
+        await _pickDay(tester, DateTime(2026, 12, 2));
+        expect(findPlain(textOf(code)), findsNothing, reason: '답이 오기 전');
+        await tester.pump(slow);
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('$code — 새 값도 잘못이면 답이 온 뒤 다시 선다', (tester) async {
+        final repo = await openWithError(tester, code);
+        repo.rejects['2026-12-03T09:40:00'] = code;
+        await _pickTime(tester, const PTimeValue(9, 40));
+        expect(findPlain(textOf(code)), findsNothing, reason: '답이 오기 전');
+        await tester.pump(slow);
+        await tester.pumpAndSettle();
+        expect(findPlain(textOf(code)), findsOneWidget);
+      });
+    }
+
+    testWidgets('같은 시각을 다시 고르면 오류는 그대로다 — 값이 안 바뀌었다', (tester) async {
+      await openWithError(tester, 'AST_047');
+      await _pickTime(tester, const PTimeValue(9, 50));
+      expect(findPlain(l.tradeFutureError), findsOneWidget);
+      await tester.pump(slow);
+      await tester.pumpAndSettle();
+      expect(findPlain(l.tradeFutureError), findsOneWidget);
+    });
+
+    testWidgets('저장 때 받은 오류도 답이 오기 전에 걷힌다', (tester) async {
+      final repo = _Repo()..saveErrorCode = 'AST_047';
+      await _open(tester, repo);
+      await _fill(tester);
+      await tester.tap(
+        find
+            .ancestor(
+              of: findText(l.tradeRecordBuy),
+              matching: find.byType(PButton),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(findPlain(l.tradeFutureError), findsOneWidget);
+      repo.previewDelay = slow;
+      await _pickTime(tester, const PTimeValue(9, 40));
+      expect(findPlain(l.tradeFutureError), findsNothing);
+      await tester.pump(slow);
+      await tester.pumpAndSettle();
+      expect(findPlain(l.tradeFutureError), findsNothing);
     });
   });
 

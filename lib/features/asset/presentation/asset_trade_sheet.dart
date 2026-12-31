@@ -256,11 +256,13 @@ class _TradeBodyState extends ConsumerState<AssetTradeForm> {
 
   /// 거래 일시를 바꾼다 — 하한보다 이르면 하한으로 올리고, 지금보다 늦으면 지금으로 내린다(시각 시트에는 상 · 하한이 없어
   /// "완료" 때 맞춘다). 하한은 자산을 만든 시각이라 지금보다 늦을 수 없어 둘이 부딪히지 않는다. 저장 때 받은 AST_046 · AST_047 은 낡은
-  /// 글이라 걷는다(미리보기가 새 값으로 다시 판단한다).
+  /// 글이라 걷는다(미리보기가 새 값으로 다시 판단한다). 미리보기가 준 같은 오류도 값이 바뀌면 답을 기다리지 않고 걷는다(웹과 같다).
   void _setTradeAt(DateTime next) {
+    final before = _tradeDateText;
     setState(() {
       _tradeAt = _capToNow(_liftToFloor(next));
       _tradeAtPicked = true;
+      if (_tradeDateText != before) _previewDateCode = null;
       if (_isTradeDateCode(_failCode)) {
         _failed = false;
         _failCode = null;
