@@ -13,7 +13,6 @@ import 'package:groo_damda_app/core/format/amount_limits.dart';
 import 'package:groo_damda_app/core/format/amount_input_formatter.dart';
 import 'package:groo_damda_app/core/format/chart_palette.dart';
 import 'package:groo_damda_app/core/format/currency.dart';
-import 'package:groo_damda_app/features/dutch_pay/domain/dutch_pay.dart';
 import 'package:groo_damda_app/features/dutch_pay/presentation/dutch_follow.dart';
 import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/krw.dart';
@@ -1316,7 +1315,7 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
     try {
       final repo = await container.read(expenseRepositoryProvider.future);
       Expense? savedEdit;
-      Future<List<DutchPay>>? followList;
+      DutchFollowList? followList;
       final edited = _edit;
       if (edited != null) {
         final locked = c.moneyLocked;
@@ -1418,7 +1417,11 @@ class _TxFormFlowState extends ConsumerState<TxFormFlow> {
       invalidateAfterExpenseChangeIn(container);
       // 상세로 돌아가는 길이면 목록을 다시 받은 다음 단계를 옮긴다 — 돌아간 상세가 옛 값을 먼저 그리지 않게(I-21 ⑧)
       if (savedEdit != null && widget.onSaved != null) {
-        await _refetchMonth(container, d.year, d.month);
+        // 더치페이 목록을 못 받아 안내할 때가 되면 더 기다리지 않는다 — 안내는 상세로 돌아간 다음이라, 다 기다리면 저장부터 10초를 넘는다
+        await Future.any([
+          _refetchMonth(container, d.year, d.month),
+          ?followList?.noticeDue,
+        ]);
       }
       if (!mounted) return;
       // 금액이 바뀌었고 이 거래로 만든 더치페이 총액이 새 금액과 다르면 시트가 닫힌 뒤 묻는다(사용자 결정 5)

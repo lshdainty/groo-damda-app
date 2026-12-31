@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +11,8 @@ import 'package:groo_damda_app/features/dutch_pay/domain/dutch_pay.dart';
 import 'package:groo_damda_app/features/expense/data/expense_latest_write.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/l10n/generated/app_localizations.dart';
+import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart'
+    show PLoadingTiming;
 import 'package:groo_damda_app/shared/ds/snackbar/p_snackbar.dart';
 import 'package:groo_damda_app/shared/forms/save_failure.dart';
 import 'package:groo_damda_app/shared/ui/confirm_fail_snackbar.dart';
@@ -84,18 +88,43 @@ bool _superseded(int rowId, int amount) =>
       ExpenseDeleted() || ExpenseUnknown() => true,
     };
 
+/// 저장이 끝난 때부터 이만큼 지나도 더치페이 목록을 못 받았으면 안내를 띄운다 — 안내가 10초([PLoadingTiming.timeout]) 안에
+/// **보이게** 2초를 남긴다. 안드로이드에서 잰 값(#856 뒤, 7번)으로 저장 응답부터 요청이 나가기까지 0.4~0.9초, 끊은 뒤 안내가
+/// 보이기까지 0.2~0.8초라 가장 느린 것을 더하면 1.7초다. 웹도 같은 값이다(`use-ask-dutch-follow.ts` 의 `NOTICE_AFTER`).
+///
+/// 요청은 끊지 않는다 — 그 뒤에 답이 와도 묻는다([askDutchFollow]).
+const Duration dutchFollowNoticeAfter = Duration(milliseconds: 8000);
+
+/// 저장 직후 받기 시작한 더치페이 목록과 안내할 때 — [startDutchFollowList] 가 만들어 [askDutchFollow] 가 이어받는다
+class DutchFollowList {
+  DutchFollowList._(this.list) {
+    _timer = Timer(dutchFollowNoticeAfter, _due.complete);
+    // 받았으면 안내할 것이 없다
+    list.then((_) => cancel(), onError: (Object _) {});
+  }
+
+  final Future<List<DutchPay>> list;
+  final _due = Completer<void>();
+  late final Timer _timer;
+
+  /// 저장부터 [dutchFollowNoticeAfter] 가 지났는데 목록을 받지 못했다(아직 안 왔거나 실패했다). 받았으면 끝나지 않는다
+  Future<void> get noticeDue => _due.future;
+
+  void cancel() => _timer.cancel();
+}
+
 /// 거래가 저장된 바로 뒤 부른다 — 금액이 바뀌었으면 더치페이 목록을 받기 시작한다. 돌려준 것을 [askDutchFollow] 의 `started` 로 넘긴다.
 ///
 /// 상세에서 고치면 그 달 거래 목록을 다시 받은 다음에야 상세로 돌아가 묻는다. 더치페이 목록을 그 뒤에 요청하면 저장부터 최대
 /// 19.9초가 걸렸다 — 안내는 저장이 끝난 때부터 10초 안(연결 없음은 약 3초)이라 요청을 앞당긴다(디자인시스템 판정, 웹과 같게).
-Future<List<DutchPay>>? startDutchFollowList(
+DutchFollowList? startDutchFollowList(
   ProviderContainer c, {
   required Expense before,
   required Expense after,
 }) {
   if (before.amount == after.amount) return null;
   // 실패는 이어받은 askDutchFollow 가 말한다 — 그사이 시트가 사라져 이어받지 못하면 말할 자리가 없다
-  return _fetchList(c, before, after)..ignore();
+  return DutchFollowList._(_fetchList(c, before, after)..ignore());
 }
 
 /// 더치페이 목록 — 도는 총액 바꾸기가 끝난 뒤 받는다(고쳐 쓰기는 옛 번호로 도는 것도)
@@ -131,12 +160,15 @@ Future<List<DutchPay>> _fetchList(
 ///
 /// [started] 는 저장 직후 받기 시작한 목록([startDutchFollowList]) — 첫 번은 또 요청하지 않고 그 결과를 이어받는다. [다시 시도]는
 /// 늘 새로 받는다.
+///
+/// 저장부터 [dutchFollowNoticeAfter] 가 지나도 목록이 안 왔으면 먼저 안내한다. 요청은 제 한도까지 두어, 그 뒤에 답이 오면 안내를
+/// 걷고 묻는다.
 Future<void> askDutchFollow(
   BuildContext host,
   ProviderContainer c, {
   required Expense before,
   required Expense after,
-  Future<List<DutchPay>>? started,
+  DutchFollowList? started,
 }) async {
   if (before.amount == after.amount) return;
   // 다시 시도는 host 가 다시 그려진 뒤일 수 있다 — 스낵바 길 · 글은 미리 쥔다
@@ -148,22 +180,38 @@ Future<void> askDutchFollow(
       ? c.read(dutchPayListProvider).value
       : null;
 
-  Future<void> look(int amount, {Future<List<DutchPay>>? started}) async {
+  // 받아 둔 목록에 바꿀 것이 없으면 null — 이 안내는 말하지 않는다
+  final message = held == null
+      ? l.dutchFollowLoadFailed
+      : dutchFollowTargets(held, before.rowId, after.amount.abs()).isEmpty
+      ? null
+      : l.dutchFollowFailed;
+  // 답을 기다리는 채 안내를 띄웠다
+  var told = false;
+
+  Future<void> look(int amount, {Future<List<DutchPay>>? list}) async {
     final to = amount.abs();
-    final List<DutchPay> list;
+    final List<DutchPay> got;
     try {
       // 저장소로 바로 받는다 — 화면이 지켜보는 목록(dutchPayListProvider)을 다시 받게 하면 그 실패를 조회 실패 관찰자가
       // "새로 고치지 못했어요." 로 또 알렸다. 이 안내가 [다시 시도]로 떠 있는 동안 그 띠가 뒤에 줄 서 있다가, 다시 시도가
       // 성공한 뒤에 떴다(QA iOS). 못 받은 것은 아래 이 안내 하나로만 알린다
-      list = await (started ?? _fetchList(c, before, after));
+      got = await (list ?? _fetchList(c, before, after));
     } on Object catch (e) {
       await ExpenseLatestWrite.settled(after.rowId);
       if (_superseded(after.rowId, amount)) return;
+      // 안내의 [다시 시도]가 실패했어도 그사이 늦게 온 첫 답으로 이미 물었으면 알리지 않는다
+      final write = ExpenseLatestWrite.of(after.rowId);
+      if (write != null && identical(follow.asked[after.rowId], write)) return;
       throw _ListReadFailed(e);
+    }
+    // 못 받았다고 알린 뒤에 답이 왔다 — 더는 맞지 않는 안내를 걷는다
+    if (told && message != null && (snack?.isShowing(message) ?? false)) {
+      snack?.dismiss();
     }
     // 받았으면 화면이 지켜보는 목록도 새로 받는다 — 고쳐 쓰기는 서버가 더치페이를 새 거래로 옮겼다
     c.invalidate(dutchPayListProvider);
-    final targets = dutchFollowTargets(list, after.rowId, to);
+    final targets = dutchFollowTargets(got, after.rowId, to);
     if (targets.isEmpty) return;
     // 목록을 받는 사이 그 거래를 또 저장했거나 지웠을 수도, 다른 확인창이 떠 있을 수도 있다
     while (ExpenseLatestWrite.isWriting(after.rowId) ||
@@ -197,32 +245,42 @@ Future<void> askDutchFollow(
     await look(now);
   }
 
+  void tell(String message) => showConfirmFailSnackbar(
+    snack,
+    message: message,
+    retryLabel: l.actionRetry,
+    retry: retry,
+    // 읽기 실패는 "확인하지 못했어요" 가 아니다(_ListReadFailed 는 응답 못 받은 쓰기가 아니다) — 글은 자리만 채운다
+    unconfirmedMessage: unconfirmedWriteText(l, WriteKind.save),
+    onUnconfirmed: () => c.invalidate(dutchPayListProvider),
+  );
+
+  final first =
+      started ?? startDutchFollowList(c, before: before, after: after)!;
+  var ended = false;
+  unawaited(
+    first.noticeDue.then((_) async {
+      await ExpenseLatestWrite.settled(after.rowId);
+      if (ended || message == null || _superseded(after.rowId, after.amount)) {
+        return;
+      }
+      told = true;
+      tell(message);
+    }),
+  );
   try {
-    await look(after.amount, started: started);
+    await look(after.amount, list: first.list);
   } on _ListReadFailed {
-    final String message;
-    if (held == null) {
-      message = l.dutchFollowLoadFailed;
-    } else if (dutchFollowTargets(
-      held,
-      before.rowId,
-      after.amount.abs(),
-    ).isEmpty) {
+    if (told) return;
+    if (message == null) {
       // 이 안내가 말하지 않으니 화면의 목록도 다시 받는다 — 또 실패하면 공통 안내가 규칙대로 말한다
       c.invalidate(dutchPayListProvider);
       return;
-    } else {
-      message = l.dutchFollowFailed;
     }
-    showConfirmFailSnackbar(
-      snack,
-      message: message,
-      retryLabel: l.actionRetry,
-      retry: retry,
-      // 읽기 실패는 "확인하지 못했어요" 가 아니다(_ListReadFailed 는 응답 못 받은 쓰기가 아니다) — 글은 자리만 채운다
-      unconfirmedMessage: unconfirmedWriteText(l, WriteKind.save),
-      onUnconfirmed: () => c.invalidate(dutchPayListProvider),
-    );
+    tell(message);
+  } finally {
+    ended = true;
+    first.cancel();
   }
 }
 

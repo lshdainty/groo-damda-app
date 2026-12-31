@@ -1,6 +1,7 @@
 // 거래 저장 뒤 더치페이 안내가 뜨는 때 — 저장이 끝난 때부터 10초 안(연결 없음은 약 3초, 디자인시스템 판정, 웹과 같게).
 // 상세에서 고치면 그 달 거래 목록을 다시 받은 다음 상세로 돌아가 묻는다. 더치페이 목록을 그 뒤에야 요청하면 저장부터 최대
 // 19.9초가 걸렸다 — 저장 직후 요청하고 그 결과를 이어받는다. 요청 수 · 상세로 돌아가는 순서는 그대로다.
+// 안내가 10초 안에 **보이게** 목록을 8초까지만 기다린다(그리는 시간 여유 2초). 요청은 10초까지 두어 늦은 답에도 묻는다.
 // 실제 시트 · 실제 dio 층(10초 어댑터 · 다시 시도 인터셉터) · 가짜 시계로 잰다
 import 'dart:async';
 import 'dart:convert';
@@ -20,6 +21,7 @@ import 'package:groo_damda_app/features/asset/application/asset_providers.dart';
 import 'package:groo_damda_app/features/dutch_pay/application/dutch_pay_providers.dart';
 import 'package:groo_damda_app/features/dutch_pay/data/dutch_pay_repository.dart';
 import 'package:groo_damda_app/features/expense/application/expense_providers.dart';
+import 'package:groo_damda_app/features/expense/data/expense_latest_write.dart';
 import 'package:groo_damda_app/features/expense/data/expense_repository.dart';
 import 'package:groo_damda_app/features/expense/domain/expense.dart';
 import 'package:groo_damda_app/features/expense/domain/expense_category.dart';
@@ -54,7 +56,7 @@ const _tx = Expense(
   expenseDate: '2026-09-10T10:00:00',
 );
 
-enum _Net { hang, serverError, slowServerError, offline, ok }
+enum _Net { hang, serverError, slowServerError, offline, ok, late, lateOnce }
 
 /// 더치페이 목록을 답하는 가짜 서버 — 그 앞의 10초 어댑터 · 다시 시도 인터셉터는 실제 것이다
 class _Server implements HttpClientAdapter {
@@ -81,30 +83,37 @@ class _Server implements HttpClientAdapter {
           requestOptions: options,
           reason: 'offline',
         );
+      case _Net.lateOnce when requests.length > 1:
+        return Completer<ResponseBody>().future;
+      case _Net.late || _Net.lateOnce:
+        await Future<void>.delayed(const Duration(milliseconds: 9500));
+        return _dutchPays();
       case _Net.ok:
-        return _json(200, {
-          'success': true,
-          'code': 'OK',
-          'message': '',
-          'data': {
-            'dutchPays': [
-              {
-                'rowId': 1,
-                'sourceExpenseRowId': 78,
-                'title': '금요일 저녁 회식',
-                'totalAmount': 40000,
-                'isSettled': false,
-                'participants': <Object>[],
-              },
-            ],
-          },
-        });
+        return _dutchPays();
       case _Net.slowServerError:
         await Future<void>.delayed(const Duration(seconds: 2));
       case _Net.serverError:
     }
     return _json(500, {'success': false});
   }
+
+  ResponseBody _dutchPays() => _json(200, {
+    'success': true,
+    'code': 'OK',
+    'message': '',
+    'data': {
+      'dutchPays': [
+        {
+          'rowId': 1,
+          'sourceExpenseRowId': 78,
+          'title': '금요일 저녁 회식',
+          'totalAmount': 40000,
+          'isSettled': false,
+          'participants': <Object>[],
+        },
+      ],
+    },
+  });
 
   ResponseBody _json(int status, Object body) => ResponseBody.fromString(
     jsonEncode(body),
@@ -140,6 +149,8 @@ class _ExpenseRepo extends ExpenseRepository {
     bool silent = false,
   }) async {
     onSaved();
+    // 실제 저장소처럼 마지막 저장을 남긴다 — 저장 하나에 한 번만 묻는다
+    ExpenseLatestWrite.noteSaved(id, amount);
     return _tx.copyWith(amount: amount);
   }
 }
@@ -156,6 +167,7 @@ Future<_Result> _editAmount(
   required Duration monthTakes,
   required String shown,
   String? amount = '55000',
+  Future<void> Function(int Function() ms)? then,
 }) async {
   tester.view.physicalSize = const Size(1500, 2600);
   tester.view.devicePixelRatio = 3.0;
@@ -249,6 +261,7 @@ Future<_Result> _editAmount(
       break;
     }
   }
+  await then?.call(() => now().difference(saved!).inMilliseconds);
   final requests = [
     for (final at in server.requests) at.difference(saved!).inMilliseconds,
   ];
@@ -261,14 +274,17 @@ Future<_Result> _editAmount(
 void main() {
   const failed = '더치페이를 불러오지 못했어요';
   const slowMonth = Duration(milliseconds: 9900);
-  // 목록이 실패하는 네 가지 — 저장부터 안내까지의 한도(ms)와 요청 시각
+  const ask = '더치페이도 바꿀까요?';
+  // 안내를 띄우는 때 — 잰 지연(0.4~0.9 + 0.2~0.8초)을 더해도 10초 안이다
+  const due = 8000;
+  // 목록이 실패하는 네 가지 — 저장부터 안내까지(ms)와 요청 시각
   const cases = [
-    (name: '응답 없음', net: _Net.hang, at: 10000, requests: [0]),
+    (name: '응답 없음', net: _Net.hang, at: 8000, requests: [0]),
     (name: '서버 오류', net: _Net.serverError, at: 3000, requests: [0, 1000, 3000]),
     (
       name: '느린 서버 오류',
       net: _Net.slowServerError,
-      at: 9000,
+      at: 8000,
       requests: [0, 3000, 7000],
     ),
     (name: '연결 없음', net: _Net.offline, at: 3000, requests: [0, 1000, 3000]),
@@ -290,8 +306,12 @@ void main() {
           monthTakes: p.month,
           shown: failed,
         );
-        // 상세는 거래 목록을 다시 받은 다음 돌아가 묻는다 — 그 전에 띄우지 않는다
-        final back = p.fromDetail ? p.month.inMilliseconds : 0;
+        // 상세는 거래 목록을 다시 받은 다음 돌아가 묻는다 — 그 전에 띄우지 않되, 안내할 때가 되면 더 기다리지 않는다
+        final back = !p.fromDetail
+            ? 0
+            : p.month.inMilliseconds < due
+            ? p.month.inMilliseconds
+            : due;
         final want = c.at > back ? c.at : back;
         printOnFailure('$r');
         expect(r.shownAt, isNotNull);
@@ -313,6 +333,63 @@ void main() {
     expect(r.shownAt, inInclusiveRange(9900, 10300));
     expect(r.requests, [0]);
     expect(r.monthReads, 1);
+  });
+
+  for (final fromDetail in [false, true]) {
+    final place = fromDetail ? '상세' : '줄을 밀어 연 폼';
+    testWidgets('$place · 답이 9.5초에 오면 — 먼저 띄운 안내를 걷고 묻는다. 요청은 한 번', (
+      tester,
+    ) async {
+      final r = await _editAmount(
+        tester,
+        net: _Net.late,
+        fromDetail: fromDetail,
+        monthTakes: Duration.zero,
+        shown: failed,
+        then: (ms) async {
+          while (ms() < 9400) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(findTextContaining(ask), findsNothing);
+          expect(findTextContaining(failed), findsOneWidget);
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(findTextContaining(ask), findsOneWidget);
+          expect(findTextContaining(failed), findsNothing);
+          await tester.tap(findText('그대로 두기'));
+          await tester.pumpAndSettle();
+        },
+      );
+      expect(r.shownAt, inInclusiveRange(due, due + 100));
+      expect(r.requests, [0]);
+    });
+  }
+
+  testWidgets('안내의 [다시 시도]를 누른 뒤 첫 답이 늦게 오면 한 번만 묻고, 다시 시도가 실패해도 알리지 않는다', (
+    tester,
+  ) async {
+    await _editAmount(
+      tester,
+      net: _Net.lateOnce,
+      fromDetail: false,
+      monthTakes: Duration.zero,
+      shown: failed,
+      then: (ms) async {
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(findText('다시 시도'));
+        while (ms() < 10500) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(findTextContaining(ask), findsOneWidget);
+        await tester.tap(findText('그대로 두기'));
+        while (ms() < 20000) {
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(findTextContaining(failed), findsNothing);
+        }
+        expect(findTextContaining(ask), findsNothing);
+      },
+    );
   });
 
   testWidgets('금액이 그대로면 더치페이 목록을 요청하지 않는다', (tester) async {
