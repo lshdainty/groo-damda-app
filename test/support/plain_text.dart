@@ -7,6 +7,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:groo_damda_app/shared/ds/text/tail_icon_text.dart';
+
 /// 줄바꿈 보호 글자(U+2060 · U+200B — keepAll · keepAllAmount)와 자리 표시(U+FFFC)를 빼고, 줄바꿈 없는 공백(U+00A0)은
 /// 보통 공백으로 바꾼 글.
 String plainOf(String s) => s
@@ -15,8 +17,9 @@ String plainOf(String s) => s
     .replaceAll('￼', '')
     .replaceAll(' ', ' ');
 
-/// [Text] 의 글 — `data` 가 없으면(Text.rich) span 을 이은 글.
+/// [Text] 의 글 — `data` 가 없으면(Text.rich) span 을 이은 글. 달 글([TailIconText])은 마지막 낱말이 꺾쇠와 따로 묶여 있어 원래 글로 본다.
 String? _textOf(Widget w) {
+  if (w is TailIconText) return w.text;
   if (w is! Text) return null;
   return w.data ?? w.textSpan?.toPlainText(includePlaceholders: false);
 }

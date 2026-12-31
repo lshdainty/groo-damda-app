@@ -7,6 +7,7 @@ import 'package:groo_damda_app/core/format/date.dart';
 import 'package:groo_damda_app/core/format/format_locale.dart';
 import 'package:groo_damda_app/shared/ds/chip/press_area.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
+import 'package:groo_damda_app/shared/ds/text/tail_icon_text.dart';
 
 /// 달 줄 — 달 글 + 아래 꺾쇠(‹ › 없음, 10-29 — 연 · 월은 휠로만 옮긴다)와 오른쪽 동작(스펙 부품이 아니라 ds 를 조합한 줄 조각). 달 글을 누르면 달 고르기.
 /// 예산 · 캘린더가 함께 쓰고, 둘레 여백 · 글 크기 · 최소 높이만 화면이 정한다.
@@ -78,28 +79,26 @@ class MonthRow extends StatelessWidget {
                               : c.bgLayerDefaultPressed.withValues(alpha: 0),
                           borderRadius: BorderRadius.circular(PRounded.r2),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: PSpacing.x1,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                label,
-                                style: labelStyle.copyWith(
-                                  color: c.fgNeutral,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: tabularFigures
-                                      ? const [FontFeature.tabularFigures()]
-                                      : null,
-                                ),
-                              ),
+                        // 최소 높이 44 안 세로 가운데 — 줄을 바꾸면 줄 수만큼 높아진다
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: TailIconText(
+                            text: label,
+                            style: labelStyle.copyWith(
+                              color: c.fgNeutral,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: tabularFigures
+                                  ? const [FontFeature.tabularFigures()]
+                                  : null,
                             ),
-                            Icon(
+                            icon: (scale) => Icon(
                               LucideIcons.chevronDown,
-                              size: 16,
+                              size: 16 / scale,
                               color: c.fgNeutralMuted,
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),

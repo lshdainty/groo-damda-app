@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -17,6 +19,7 @@ import 'package:groo_damda_app/shared/ds/overflow_center/p_overflow_center.dart'
 import 'package:groo_damda_app/shared/ds/scroll_auto_hide/p_scroll_auto_hide.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/p_skeleton.dart';
 import 'package:groo_damda_app/shared/ds/text/keep_all.dart';
+import 'package:groo_damda_app/shared/ds/text/tail_icon_text.dart';
 import 'package:groo_damda_app/shared/ds/skeleton/loading_region.dart';
 import 'package:groo_damda_app/shared/ds/focus_ring/p_focus_ring.dart';
 
@@ -134,6 +137,20 @@ class LedgerMonthNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final l = AppLocalizations.of(context);
+    final labelStyle = PTypography.t6.copyWith(
+      color: c.fgNeutral,
+      fontWeight: FontWeight.w700,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    // 첫 줄 띠 — 달 글 한 줄의 높이(최소 44). 달 글이 줄을 바꿔도 오른쪽 단추는 크기 그대로 이 띠 가운데(첫 줄 옆)에 선다
+    // (date-picker.md "글자 크기 설정" — 이전 · 다음과 같다)
+    final firstLine = showMonth
+        ? math.max(
+            PTouch.min,
+            MediaQuery.textScalerOf(context).scale(labelStyle.fontSize!) *
+                labelStyle.height!,
+          )
+        : PTouch.min;
     return Padding(
       padding: const EdgeInsets.only(
         left: PSpacing.globalGutter - _bleedStart,
@@ -143,10 +160,11 @@ class LedgerMonthNav extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: PTouch.min),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (showMonth)
               // 남는 폭은 모두 이 자리(Expanded)가 받고 달 글은 왼쪽에 붙는다 — 거르기 · [+] 가 늘 오른쪽 끝에 선다.
-              // 달 글이 길면(큰 글자) 이 폭 안에서만 줄여 담는다.
+              // 달 글이 이 폭보다 길면(큰 글자) 줄이지 않고 낱말 사이에서 줄을 바꾼다.
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -174,34 +192,20 @@ class LedgerMonthNav extends StatelessWidget {
                             : c.bgLayerDefaultPressed.withValues(alpha: 0),
                         borderRadius: BorderRadius.circular(PRounded.r2),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: PSpacing.x1,
-                        children: [
-                          // 큰 글자에서도 한 줄 — 글자 가운데에서 줄이 바뀌지 않게 모자라면 조금 줄여 담는다
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                style: PTypography.t6.copyWith(
-                                  color: c.fgNeutral,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          Icon(
+                      // 최소 높이 44 안 세로 가운데 — 줄을 바꾸면 줄 수만큼 높아진다
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: TailIconText(
+                          text: label,
+                          style: labelStyle,
+                          icon: (scale) => Icon(
                             LucideIcons.chevronDown,
-                            size: 16,
+                            size: 16 / scale,
                             color: c.fgNeutralMuted,
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -211,33 +215,42 @@ class LedgerMonthNav extends StatelessWidget {
               const Spacer(),
             // 걸린 조건의 개수는 배지로 말하지 않는다 — 가계부는 아래 칩 줄이, 할 일은 알림 점 하나가 말한다.
             if (onOpenFilter != null)
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  PButton.icon(
-                    icon: LucideIcons.slidersHorizontal,
-                    semanticLabel: filterOn ? l.tdmFilterOn : l.expFilter,
-                    variant: PButtonVariant.ghost,
-                    onPressed: onOpenFilter,
-                  ),
-                  if (filterOn)
-                    const Positioned.fill(
-                      child: IgnorePointer(
-                        child: Center(
-                          child: PNotificationBadge(
-                            child: SizedBox.square(dimension: PSpacing.x4_5),
+              SizedBox(
+                height: firstLine,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    PButton.icon(
+                      icon: LucideIcons.slidersHorizontal,
+                      semanticLabel: filterOn ? l.tdmFilterOn : l.expFilter,
+                      variant: PButtonVariant.ghost,
+                      onPressed: onOpenFilter,
+                    ),
+                    if (filterOn)
+                      const Positioned.fill(
+                        child: IgnorePointer(
+                          child: Center(
+                            child: PNotificationBadge(
+                              child: SizedBox.square(dimension: PSpacing.x4_5),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             if (onAddTx != null)
-              PButton.icon(
-                icon: LucideIcons.plus,
-                semanticLabel: l.expAdd,
-                variant: PButtonVariant.ghost,
-                onPressed: onAddTx,
+              SizedBox(
+                height: firstLine,
+                child: Center(
+                  widthFactor: 1,
+                  child: PButton.icon(
+                    icon: LucideIcons.plus,
+                    semanticLabel: l.expAdd,
+                    variant: PButtonVariant.ghost,
+                    onPressed: onAddTx,
+                  ),
+                ),
               ),
           ],
         ),

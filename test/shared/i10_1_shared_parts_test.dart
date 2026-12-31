@@ -78,14 +78,12 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         final text = tester.getRect(findText('2026년 12월'));
+        expect(text.left, 24);
         if (scale == 1.0) {
-          expect(text.left, 24);
           oneLine = text.height;
         } else {
-          // 200% 에서도 한 줄 — 높이가 한 줄(100% 높이)의 2배 안쪽(글자를 줄여 담아도 두 줄이 되지 않는다)
-          expect(text.height, lessThan(oneLine! * 2.2));
-          // 글자를 크게 줄이지 않는다 — 200% 에서 100% 글자보다 확실히 크다(1.5배 넘게)
-          expect(text.height, greaterThan(oneLine * 1.5));
+          // 글자를 줄여 담지 않는다 — 줄 높이가 배율 그대로다(한 줄 또는 두 줄, date-picker.md "글자 크기 설정")
+          expect(text.height / (oneLine! * scale), isIn([1.0, 2.0]));
         }
         // [+] 는 늘 오른쪽 끝(화면 여백 24 → 336) — 달 글 바로 뒤에 붙지 않는다
         expect(tester.getRect(find.byIcon(LucideIcons.plus)).right, 336);
